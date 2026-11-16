@@ -8,12 +8,15 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Часть core/tests/proxy_resilience: вход (core/tests/test_proxy_resilience.py) собирает части по порядку.
 """
 import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from fastapi import HTTPException
-from core.api.sections import catalog as catalog_routes
-from core.classes import http_cache, image_proxy
+from core.api.sections import catalog as catalog_routes, images as image_routes
+from core.classes import http_cache, image_proxy, image_store
+from core.functions import image_upkeep
 from core.modules import title_cache, title_pages
 from core.tests.image_proxy.lib import request
 
@@ -66,13 +69,16 @@ class RussianSearchTests(unittest.IsolatedAsyncioTestCase):
         ])
 
     async def test_shiki_image_proxy_accepts_current_host_but_not_lookalikes(self):
-        fetch = AsyncMock(return_value=(b"image", "image/jpeg"))
-        with patch.object(image_proxy, "fetch", fetch):
-            image = await catalog_routes.proxy_img(request(), "https://shikimori.io/system/animes/preview/42310.jpg")
-            self.assertEqual(image.body, b"image")
-            with self.assertRaises(HTTPException) as error:
-                await catalog_routes.proxy_img(request(), "https://shikimori.io.evil.example/image.jpg")
-            self.assertEqual(error.exception.status_code, 403)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "k.jpg"
+            path.write_bytes(b"image")
+            fetch = AsyncMock(return_value=image_store.Stored(path, "image/jpeg", "k"))
+            with patch.object(image_proxy, "fetch", fetch), patch.object(image_upkeep, "_shown", set()):
+                image = await image_routes.proxy_img(request(), "https://shikimori.io/system/animes/preview/42310.jpg")
+                self.assertEqual(Path(image.path).read_bytes(), b"image")
+                with self.assertRaises(HTTPException) as error:
+                    await image_routes.proxy_img(request(), "https://shikimori.io.evil.example/image.jpg")
+                self.assertEqual(error.exception.status_code, 403)
         fetch.assert_awaited_once()
 
     async def test_reserve_preserves_ids_titles_and_pagination(self):

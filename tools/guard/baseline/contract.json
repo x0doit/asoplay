@@ -39,7 +39,7 @@
   "GET /shiki/search",
   "GET /proxy/jikan/{path:path}",
   "POST /proxy/anilist",
-  "GET /proxy/img",
+  "GET,HEAD /proxy/img",
   "POST /auth/login",
   "POST /auth/logout",
   "GET /auth/me",
@@ -132,6 +132,8 @@
   "GET /api/admin/titles",
   "PUT /api/admin/titles/{mal_id}",
   "POST /api/admin/titles/{mal_id}/purge",
+  "GET /api/admin/images",
+  "DELETE /api/admin/images/titles/{mal_id}",
   "GET /api/admin/summary",
   "GET /api/social/lists/{user_id}",
   "GET /manifest.webmanifest",
@@ -2676,6 +2678,62 @@
     "summary": "Audit List"
    }
   },
+  "/api/admin/images": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Images Get Api Admin Images Get",
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Images Get"
+   }
+  },
+  "/api/admin/images/titles/{mal_id}": {
+   "delete": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mal_id",
+      "required": true,
+      "schema": {
+       "title": "Mal Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Images Title Delete Api Admin Images Titles  Mal Id  Delete",
+         "type": "object"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Images Title Delete"
+   }
+  },
   "/api/admin/reports": {
    "get": {
     "parameters": [
@@ -4866,6 +4924,38 @@
   },
   "/proxy/img": {
    "get": {
+    "parameters": [
+     {
+      "in": "query",
+      "name": "url",
+      "required": true,
+      "schema": {
+       "title": "Url",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Proxy Img"
+   },
+   "head": {
     "parameters": [
      {
       "in": "query",

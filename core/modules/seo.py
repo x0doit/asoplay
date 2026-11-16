@@ -6,7 +6,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 В карте сайта — главная, разделы каталога и страницы тайтлов из кеша (core/modules/title_cache.py): до 5000
 последних, без скрытых панелью Anime Social. robots.txt закрывает от поисковиков аккаунт, вход, прокси и служебные
-адреса и называет карту сайта.
+адреса, кроме картинок /proxy/img (на них — og:image и image страниц тайтлов; длинное правило сильнее короткого),
+и называет карту сайта.
 """
 from __future__ import annotations
 
@@ -68,6 +69,7 @@ def robots() -> PlainTextResponse:
         "Disallow: /auth/",
         "Disallow: /my/",
         "Disallow: /login",
+        "Allow: /proxy/img",
         "Disallow: /proxy/",
         "Disallow: /shiki/",
         "Disallow: /src/",

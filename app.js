@@ -12,7 +12,7 @@
 import * as account from "./js/account.js?v=20261110-favdub1";
 import * as dubNames from "./js/dub-names.js?v=20261110-favdub1";
 import { setupNavigation, setActiveSection, SheetDrag } from "./js/navigation.js?v=20261030-live1";
-import * as images from "./js/images.js?v=20261031-img1";
+import * as images from "./js/images.js?v=20261116-img2";
 import * as realtime from "./js/realtime.js?v=20261102-chat1";
 import { EpisodeChat } from "./js/episode-chat.js?v=20261105-replay1";
 import { bindPlayerKeys } from "./js/player-keys.js?v=20261105-keys1";
@@ -3667,8 +3667,8 @@ function applyBackendStatus({ ok, sources, site: panel }) {
   state.backendAvailable = ok;
   state.useProxy = ok;
   state.backendSources = sources || [];
-  // Какие картинки идут через /proxy/img: хосты из панели — сразу, остальные — запасным путём (js/images.js)
-  images.configure({ backend: BACKEND, available: ok, proxyHosts: panel?.proxy_hosts, imgHosts: panel?.img_hosts });
+  // Картинки хостов каталога и панели — через /proxy/img, при ошибке — повтор напрямую (js/images.js)
+  images.configure({ backend: BACKEND, available: ok, imgHosts: panel?.img_hosts });
   // Плашка, скрытые и 18+ тайтлы, способы входа и порядок источников — из панели Anime Social
   site.apply(panel);
 }
@@ -3732,7 +3732,7 @@ bind();
 
 (async function boot() {
   await refreshBackend();
-  images.install();  // до первой картинки на странице: запасной путь через /proxy/img
+  images.install();  // до первой картинки на странице: не вышло через /proxy/img — повтор напрямую
   await account.setup({
     state,
     backendUrl: BACKEND,

@@ -19,12 +19,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from core.admin import audit as admin_audit, auth as admin_auth, reports as admin_reports, router as admin_router
-from core.admin import settings as admin_settings, summary as admin_summary, titles as admin_titles
+from core.admin import images as admin_images, settings as admin_settings, summary as admin_summary
+from core.admin import titles as admin_titles
 from core import core as main
 
 SECRET = "x" * 48
 # Части админ-API, которые ходят в базу: подмена connect нужна в каждой
-ADMIN_PARTS = (admin_reports, admin_audit, admin_settings, admin_titles, admin_summary)
+ADMIN_PARTS = (admin_reports, admin_audit, admin_settings, admin_titles, admin_summary, admin_images)
 LOCAL = ("127.0.0.1", 50000)
 
 

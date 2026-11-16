@@ -24,14 +24,15 @@ chief_moderator и moderator — жалобы и тайтлы), решает п�
     audit.py     журнал действий
     settings.py  настройки сайта
     titles.py    тайтлы: поиск, пометки, сброс кеша
+    images.py    хранилище картинок: сводка, удаление картинок тайтла
     summary.py   обзор
 """
 from __future__ import annotations
 
 from fastapi import APIRouter
 
-from core.admin import audit, reports, settings, summary, titles
+from core.admin import audit, images, reports, settings, summary, titles
 
 router = APIRouter(prefix="/api/admin")
-for _part in (reports, audit, settings, titles, summary):  # порядок — как до деления: он решает, какой маршрут ответит
+for _part in (reports, audit, settings, titles, images, summary):  # порядок — как до деления: он решает, какой маршрут ответит
     router.include_router(_part.router)

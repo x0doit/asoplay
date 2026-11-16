@@ -16,6 +16,7 @@ import html
 import json
 import re
 from typing import Any
+from urllib.parse import quote
 
 from fastapi.responses import HTMLResponse
 
@@ -81,6 +82,7 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
     synopsis = (info.get("synopsis") or "").strip()
     short_desc = synopsis[:160] + ("…" if len(synopsis) > 160 else "")
     poster = info.get("poster_url") or ""
+    og_image = f"{SITE_URL}/proxy/img?url={quote(poster, safe='')}" if poster else ""  # наш адрес, как на сайте
     year = info.get("year") or ""
     kind = info.get("kind") or ""
     episodes_total = info.get("episodes_total") or ""
@@ -95,7 +97,7 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
         "@type": "Movie" if kind.lower() == "movie" else "TVSeries",
         "name": main_title,
         "alternateName": all_titles[1:] if len(all_titles) > 1 else None,
-        "image": poster or None,
+        "image": og_image or None,
         "description": synopsis or None,
         "url": canonical,
         "inLanguage": "ru",
@@ -125,7 +127,7 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
         f'<meta property="og:title" content="{html.escape(main_title)}">\n'
         f'<meta property="og:description" content="{html.escape(short_desc)}">\n'
         f'<meta property="og:url" content="{html.escape(canonical)}">\n'
-        + (f'<meta property="og:image" content="{html.escape(poster)}">\n' if poster else '')
+        + (f'<meta property="og:image" content="{html.escape(og_image)}">\n' if og_image else '')
         + f'<meta name="twitter:card" content="summary_large_image">\n'
         + (f'<meta property="og:locale" content="ru_RU">\n')
         + f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>\n'

@@ -77,9 +77,9 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 - **Публичные профили** со списками, которые учитывают настройки приватности,
   и графиком активности.
 - **Прокси, health-state и кэш во время работы** для внешних API, источников
-  видео, данных и изображений. Обложка, которая не открылась у посетителя напрямую (ошибка или
-  6 секунд без ответа), приходит через `/proxy/img`, и дальше картинки этого хоста у него сутки идут
-  через прокси сразу.
+  видео, данных и изображений. Картинки каталога (постеры, баннеры, персонажи) идут с нашего адреса
+  `/proxy/img`: сервер хранит каждую на диске, отдаёт с кешем браузера на год и заранее скачивает картинки
+  известных тайтлов. Не вышло через сайт — один повтор напрямую.
 - **Опциональный xray bridge (VLESS + Reality или Shadowsocks)** для окружений,
   где внешние anime API недоступны напрямую.
 - **Интерфейс на дизайн-системе EDDAS**, общей с AnimeSocial: светлая и тёмная
@@ -172,7 +172,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │       └── kodik-skin.css      AsoPlayer/Kodik visual skin
 ├── js/
 │   ├── account.js              auth UI, личные разделы, store, профили
-│   ├── images.js               картинки чужих хостов: напрямую или через /proxy/img, запасной путь и память
+│   ├── images.js               картинки чужих хостов: через /proxy/img, при ошибке — повтор напрямую
 │   ├── navigation.js           каркас: лист «Ещё», поиск в шапке, тема, активный раздел
 │   ├── profile-activity.js     группировка дневника и календарь активности
 │   ├── realtime.js             живое соединение вкладки с сервером (WebSocket /ws)
@@ -191,7 +191,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       names.py (имена озвучек для выбора любимой)
 │   │   ├── activity.py         /account/activity: график и лента активности
 │   │   ├── auth.py             /auth/login, logout, me, register, config: вход паролем и настройки соцсети
-│   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori, перевод, картинки
+│   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori
+│   │   ├── images.py           /proxy/img: картинка из хранилища — nginx по X-Accel-Redirect или файлом; HEAD
 │   │   ├── comments.py         /comments…: комментарии к тайтлам и чат серии через соцсеть
 │   │   ├── friends.py          /account/friends…: друзья, заявки, «Возможные друзья», действия с дружбой
 │   │   ├── health.py           /health, /sources, /source-health, /adblock/…: состояние сервера
@@ -204,7 +205,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── admin/                  админ-API для раздела «AsoPlay» в /cpanel AnimeSocial (HMAC)
 │   │   ├── router.py           вход: подключает части в порядке маршрутов
 │   │   ├── auth.py             подпись, повторы, ошибки, обёртка ответов, страницы
-│   │   └── reports.py, audit.py, settings.py, titles.py, summary.py   разделы панели
+│   │   └── reports.py, audit.py, settings.py, titles.py, images.py, summary.py   разделы панели
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла, маршруты оболочки SPA
 │   │   ├── title_render.py     HTML страницы тайтла: мета-теги, Open Graph, JSON-LD; общая оболочка и заглушка 404
@@ -227,6 +228,13 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── site_settings.py    что решила панель: пометки тайтлов, плашка, функции, источники, хосты картинок,
 │   │   │                       выключенные виды плееров
 │   │   ├── image_hosts.py      хосты /proxy/img: каталога и из панели, правило имени, проверка адреса
+│   │   ├── image_upkeep.py     хранилище картинок: показы одной вставкой, удаление, сверх 20 ГиБ, кадр панели
+│   │   ├── image_cleanup.py    суточная уборка, всегда: 90 дней без показов, файлы без строки, брошенные .tmp
+│   │   ├── image_fill.py       наполнение заранее: тайтл целиком и отметка «наполнен», работник не падает
+│   │   ├── image_queue.py      очередь тайтлов наполнения: один раз, по своему сроку, ночные — до 05:00
+│   │   ├── image_pace.py       темп и паузы источников наполнения: хосты картинок, AniList, каталог
+│   │   ├── image_schedule.py   когда наполнять: новые тайтлы сразу, остальное — ночью 00:30–05:00 UTC
+│   │   ├── image_titles.py     что наполнять: тайтлы без отметки и без скрытых, баннеры AniList, персонажи
 │   │   ├── public_suffix.py    общие суффиксы (Public Suffix List): ни их, ни их родителей нельзя внести в список панели
 │   │   ├── video_reports.py    жалобы «Не работает»: причины, статусы, очистка текста — для раздела и панели
 │   │   ├── lists.py            list/status/favorite domain и auto-rules; счётчики и записи публичного профиля
@@ -255,9 +263,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── http_cache.py       кеш апстримов на диске, повторы и паузы апстримов, один запрос на одинаковые
 │   │   ├── http_public.py      выход только на публичные адреса: сетевой слой клиентов прокси плеера и картинок
 │   │   ├── http_bridge.py      выход через VPN-мост: имя — DoH по мосту, CONNECT ровно на проверенный адрес
-│   │   ├── image_proxy.py      картинки /proxy/img: кеш, одна выборка, старая копия, пределы выборок
+│   │   ├── image_proxy.py      картинки /proxy/img: хранилище, одна закачка на адрес, пределы выборок
 │   │   ├── image_fetch.py      картинка одним путём: перенаправления с проверкой, только картинки без сжатия
-│   │   ├── image_cache.py      кеш картинок на диске: срок, предел 1 ГБ, уборка сразу при переполнении
+│   │   ├── image_store.py      хранилище картинок на диске: файл на адрес, тип по байтам, объём
 │   │   ├── image_limits.py     места выборок картинок (всего, на посетителя, на хост) и пауза хоста после сбоев
 │   │   ├── jikan/              каталог MAL: catalog.py (запросы, кеш, лимит, фильтры), php_bridge.py (запуск PHP)
 │   │   ├── jikan/php/          PHP-мост, Composer manifest и lockfile
@@ -359,6 +367,9 @@ mysql -u root AnimeSocial < core/migrations/2026-10-30_presence.sql
 mysql -u root AnimeSocial < core/migrations/2026-10-31_task_runs.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-02_as_events.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-02_title_pages_server.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-05_progress_last_seconds.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-10_dub_names.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-16_image_store.sql
 ```
 
 Запустить приложение:
@@ -383,6 +394,16 @@ http://127.0.0.1:8787
 # /www/server/panel/vhost/nginx/extension/<сайт>/asoplay.conf
 proxy_cache off;
 proxy_buffering off;
+
+# Хранилище картинок /proxy/img (AV_IMG_ACCEL=1): приложение находит файл, байты отдаёт nginx. Кеш на год — только
+# на удачный ответ (без always): 404 удалённого файла браузер не запомнит; CSP и nosniff — на любой
+location ^~ /_asoplay_img/ {
+    internal;
+    alias /www/asoplay-img/;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    add_header Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'" always;
+    add_header X-Content-Type-Options nosniff always;
+}
 ```
 
 Кеш в настройках обратного прокси aaPanel не включайте: он кеширует всё подряд, не глядя на `Set-Cookie`
@@ -458,6 +479,9 @@ Backend читает runtime settings из `.env`, `core/config/db.php` и
   снова через 15 минут.
 - `AV_ADBLOCK_REGEX_LIMIT`, `AV_ADBLOCK_SNIPPET_LIMIT` — parser safety limits
   для runtime filters.
+- `AV_IMG_DIR`, `AV_IMG_ACCEL`, `AV_IMG_FILL` — хранилище картинок `/proxy/img`: папка (на проде — вне папки
+  сайта, иначе `core/config/cache/img-store`), отдача файла nginx по `X-Accel-Redirect` (`1`; нужна внутренняя
+  location `/_asoplay_img/`) и наполнение заранее (`1`; без него картинка скачивается при первом показе).
 - `AV_PLAYER_PROXY_MAX_TEXT_REWRITE` — лимит размера текстовых player-ресурсов
   для rewriting.
 - `AV_VPN_ENABLED` — `0` временно отключает xray bridge, не стирая параметры
@@ -587,8 +611,9 @@ UNIQUE KEY uq_act_dedup (user_id, day, kind, mal_id, meta(64))
 - `/proxy/img` берёт картинки только с хостов каталога и из списка панели и только с публичных адресов: через
   VPN-мост имя разрешается DoH по самому мосту, и мост подключается ровно к проверенному адресу. Каждое
   перенаправление проверяется, с https на http — отказ. Отдаются только JPEG, PNG, GIF, WebP и AVIF без сжатия,
-  до 8 МБ — с `Content-Security-Policy: sandbox` и `X-Content-Type-Options: nosniff`. Промахи кеша ограничены
-  на посетителя, выборки наверх — по числу сразу, кеш — по размеру.
+  до 8 МБ — с `Content-Security-Policy: sandbox` и `X-Content-Type-Options: nosniff`; тип — по самим байтам,
+  не растровое не хранится. Промахи хранилища ограничены на посетителя, выборки наверх — по числу сразу,
+  хранилище — по объёму (20 ГиБ) и сроку (90 дней без показа).
 - `robots.txt` закрывает внутренние account/auth/proxy/source endpoints.
 
 ---
@@ -686,9 +711,9 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
 - **Public profiles** with lists that respect privacy settings and activity
   graph rendering.
 - **Runtime proxy, health state and cache** for external APIs, video sources,
-  data and media images. A cover that does not open for a visitor directly (an error or 6 seconds without an
-  answer) comes through `/proxy/img`, and that host's images then go through the proxy for that visitor for a
-  day.
+  data and media images. Catalog images (posters, banners, characters) come from our address, `/proxy/img`:
+  the server keeps each one on disk, serves it with a one-year browser cache and downloads the known titles'
+  images in advance. If that fails, the browser tries the image directly once.
 - **Optional xray bridge (VLESS + Reality or Shadowsocks)** for environments
   where upstream anime metadata APIs are blocked.
 - **EDDAS interface** shared with AnimeSocial: light and dark themes, and a phone
@@ -784,7 +809,7 @@ Key capabilities:
 │       └── kodik-skin.css      AsoPlayer/Kodik visual skin
 ├── js/
 │   ├── account.js              auth UI, personal sections, store, profiles
-│   ├── images.js               images from other hosts: direct or through /proxy/img, the fallback and its memory
+│   ├── images.js               images from other hosts: through /proxy/img, retried directly on an error
 │   ├── navigation.js           shell: "Ещё" sheet, header search, theme, active section
 │   ├── profile-activity.js     diary grouping and activity calendar
 │   ├── realtime.js             the tab's live connection to the server (WebSocket /ws)
@@ -803,7 +828,8 @@ Key capabilities:
 │   │   │                       names.py (dub names for picking a favourite)
 │   │   ├── activity.py         /account/activity: the activity graph and feed
 │   │   ├── auth.py             /auth/login, logout, me, register, config: password sign-in, social settings
-│   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori, translate, images
+│   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori
+│   │   ├── images.py           /proxy/img: an image from the store, by nginx X-Accel-Redirect or as a file; HEAD
 │   │   ├── comments.py         /comments…: title comments and the episode chat through AnimeSocial
 │   │   ├── friends.py          /account/friends…: friends, requests, suggestions, friendship actions
 │   │   ├── health.py           /health, /sources, /source-health, /adblock/…: server state
@@ -816,7 +842,7 @@ Key capabilities:
 │   ├── admin/                  admin API for the «AsoPlay» section in AnimeSocial /cpanel (HMAC)
 │   │   ├── router.py           entry: includes the parts in route order
 │   │   ├── auth.py             signature, replays, errors, response envelope, pages
-│   │   └── reports.py, audit.py, settings.py, titles.py, summary.py   panel sections
+│   │   └── reports.py, audit.py, settings.py, titles.py, images.py, summary.py   panel sections
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page, the SPA shell routes
 │   │   ├── title_render.py     title page HTML: meta tags, Open Graph, JSON-LD; the generic shell and the 404 stub
@@ -839,6 +865,13 @@ Key capabilities:
 │   │   ├── site_settings.py    what the panel decided: title flags, notice, features, sources, image hosts,
 │   │   │                       player kinds switched off
 │   │   ├── image_hosts.py      /proxy/img hosts: the catalog's and the panel's, the name rule, the address check
+│   │   ├── image_upkeep.py     the image store: shows in one insert, removal, over 20 GiB, the panel frame
+│   │   ├── image_cleanup.py    the daily cleanup, always: 90 days unseen, files without a row, stale .tmp
+│   │   ├── image_fill.py       filling in advance: a whole title and its «filled» mark; the worker never dies
+│   │   ├── image_queue.py      the filling queue: a title once, each at its time, night titles until 05:00
+│   │   ├── image_pace.py       pace and pauses of the filling sources: image hosts, AniList, the catalog
+│   │   ├── image_schedule.py   when to fill: new titles at once, the rest at night 00:30–05:00 UTC
+│   │   ├── image_titles.py     what to fill: titles without a mark and not hidden, AniList banners, characters
 │   │   ├── public_suffix.py    public suffixes (Public Suffix List): the panel's list takes neither them nor their parents
 │   │   ├── video_reports.py    «Не работает» reports: kinds, statuses, text cleanup — for the section and the panel
 │   │   ├── lists.py            list/status/favorite domain and auto-rules; counts and entries for the public profile
@@ -867,9 +900,9 @@ Key capabilities:
 │   │   ├── http_cache.py       upstream disk cache, retries and upstream pauses, one request for equal ones
 │   │   ├── http_public.py      connections to public addresses only: the player and image proxy clients' layer
 │   │   ├── http_bridge.py      out through the VPN bridge: names via DoH over the bridge, CONNECT to the checked address
-│   │   ├── image_proxy.py      /proxy/img images: cache, one fetch, the old copy, fetch limits
+│   │   ├── image_proxy.py      /proxy/img images: the store, one download per address, fetch limits
 │   │   ├── image_fetch.py      one image over one path: checked redirects, images only, no compression
-│   │   ├── image_cache.py      the image disk cache: lifetime, a 1 GB limit, cleaned at once when over it
+│   │   ├── image_store.py      the image store on disk: a file per address, the type from the bytes, the size
 │   │   ├── image_limits.py     image fetch places (in all, per visitor, per host) and a host's rest after failures
 │   │   ├── jikan/              MAL catalog: catalog.py (requests, cache, rate limit, filters), php_bridge.py (PHP runs)
 │   │   ├── jikan/php/          PHP bridge, Composer manifest and lockfile
@@ -972,6 +1005,9 @@ mysql -u root AnimeSocial < core/migrations/2026-10-30_presence.sql
 mysql -u root AnimeSocial < core/migrations/2026-10-31_task_runs.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-02_as_events.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-02_title_pages_server.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-05_progress_last_seconds.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-10_dub_names.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-16_image_store.sql
 ```
 
 Start the application:
@@ -996,6 +1032,17 @@ that aaPanel does not rewrite when the site is edited:
 # /www/server/panel/vhost/nginx/extension/<site>/asoplay.conf
 proxy_cache off;
 proxy_buffering off;
+
+# The /proxy/img image store (AV_IMG_ACCEL=1): the app finds the file, nginx sends the bytes. The one-year cache
+# goes only on a successful answer (no always), so a browser never keeps a 404 of a removed file; CSP and nosniff
+# go on every answer
+location ^~ /_asoplay_img/ {
+    internal;
+    alias /www/asoplay-img/;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    add_header Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'" always;
+    add_header X-Content-Type-Options nosniff always;
+}
 ```
 
 Do not enable the cache in aaPanel's reverse proxy settings: it caches everything, ignoring `Set-Cookie` and
@@ -1073,6 +1120,10 @@ Important environment groups:
   from its old cache and is tried again in 15 minutes.
 - `AV_ADBLOCK_REGEX_LIMIT`, `AV_ADBLOCK_SNIPPET_LIMIT` — parser safety limits
   for runtime filters.
+- `AV_IMG_DIR`, `AV_IMG_ACCEL`, `AV_IMG_FILL` — the `/proxy/img` image store: its folder (on production outside
+  the site folder, otherwise `core/config/cache/img-store`), files served by nginx through `X-Accel-Redirect` (`1`;
+  needs the internal location `/_asoplay_img/`) and filling in advance (`1`; without it an image is downloaded at
+  its first show).
 - `AV_PLAYER_PROXY_MAX_TEXT_REWRITE` — maximum textual player resource size for
   rewriting.
 - `AV_VPN_ENABLED` — `0` temporarily disables the xray bridge without erasing the
@@ -1206,8 +1257,9 @@ UNIQUE KEY uq_act_dedup (user_id, day, kind, mal_id, meta(64))
   through the VPN bridge a name is resolved by DoH over the bridge itself, and the bridge connects to exactly the
   checked address. Every redirect is checked, and https to http is refused. Only JPEG, PNG, GIF, WebP and AVIF
   without compression are served, up to 8 MB, with `Content-Security-Policy: sandbox` and
-  `X-Content-Type-Options: nosniff`. Cache misses are limited per visitor, upstream fetches by how many run at
-  once, and the cache by size.
+  `X-Content-Type-Options: nosniff`; the type comes from the bytes themselves, and what is not a raster image is
+  not kept. Store misses are limited per visitor, upstream fetches by how many run at once, and the store by size
+  (20 GiB) and age (90 days without a show).
 - `robots.txt` blocks internal account/auth/proxy/source endpoints.
 
 ---

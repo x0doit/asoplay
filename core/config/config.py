@@ -28,7 +28,7 @@ PLAYER_DIR = ROOT / "design" / "EDDAS" / "player"
 # Рабочие файлы, вне git: HTTP-кеш, списки adblock, конфиг и журнал запущенного xray
 CACHE_DIR = CONFIG_DIR / "cache"
 ADBLOCK_CACHE_DIR = CACHE_DIR / "adblock"
-IMG_CACHE_DIR = CACHE_DIR / "img"  # картинки /proxy/img: своя папка с пределом размера (core/classes/image_cache.py)
+IMG_STORE_DIR = CACHE_DIR / "img-store"  # хранилище картинок /proxy/img без AV_IMG_DIR (core/classes/image_store.py)
 # Public Suffix List (publicsuffix.org, MPL-2.0): общие суффиксы не берутся строкой списка хостов панели
 PUBLIC_SUFFIX_FILE = CONFIG_DIR / "public_suffix_list.dat"
 XRAY_RUNTIME = CACHE_DIR / "xray-runtime.json"
@@ -244,6 +244,21 @@ def _csv(name: str) -> tuple[str, ...]:
     """Список через запятую из переменной окружения."""
     raw = os.environ.get(name, "")
     return tuple(x.strip() for x in raw.split(",") if x.strip())
+
+
+def img_dir() -> Path:
+    """AV_IMG_DIR — папка хранилища картинок /proxy/img (на проде — вне папки сайта); без неё — IMG_STORE_DIR."""
+    return Path(os.environ.get("AV_IMG_DIR") or IMG_STORE_DIR)
+
+
+def img_accel() -> bool:
+    """AV_IMG_ACCEL=1 — файл картинки отдаёт nginx по X-Accel-Redirect; без неё — само приложение."""
+    return os.environ.get("AV_IMG_ACCEL", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def img_fill() -> bool:
+    """AV_IMG_FILL=1 — картинки тайтлов скачиваются в хранилище заранее (на проде); без неё — только при показе."""
+    return os.environ.get("AV_IMG_FILL", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def adblock_enabled() -> bool:
