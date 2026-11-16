@@ -89,7 +89,7 @@ class SocialLink:
         self._url_pool: concurrent.futures.ThreadPoolExecutor | None = None
         self._deadline: asyncio.Timeout | None = None
         self._down_since = time.monotonic()
-        self._down_logged = 0.0
+        self._down_logged = float("-inf")  # не 0: monotonic() считает от загрузки машины
 
     # ----- что сообщать соцсети -----
     def presence(self, user_id: int, online: bool, watching: dict[str, str] | None) -> None:

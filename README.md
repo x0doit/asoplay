@@ -261,7 +261,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── image_limits.py     места выборок картинок (всего, на посетителя, на хост) и пауза хоста после сбоев
 │   │   ├── jikan/              каталог MAL: catalog.py (запросы, кеш, лимит, фильтры), php_bridge.py (запуск PHP)
 │   │   ├── jikan/php/          PHP-мост, Composer manifest и lockfile
-│   │   ├── adblock/            блокировщик плеера: rules.py (разбор фильтров AdGuard), engine.py (списки, проверка)
+│   │   ├── adblock/            блокировщик плеера: rules.py (разбор фильтров AdGuard), lists.py (загрузка списков), engine.py (проверка адреса)
 │   │   ├── vpn/                VPN-мост: xray.py (конфиг и процесс xray), bridge.py (жизненный цикл, сторож)
 │   │   ├── sources/animevost.py native AnimeVost source adapter
 │   │   └── sources/oldyummy.py native old.yummyani source adapter
@@ -452,8 +452,10 @@ Backend читает runtime settings из `.env`, `core/config/db.php` и
 - `AV_LISTS_SWEEP_AT` — когда идёт правило 30 дней: время UTC «ЧЧ:ММ», по умолчанию 04:00; не «ЧЧ:ММ» —
   ошибка в журнал и 04:00, `off` — не по расписанию. Проход раз в сутки переносит auto-«Смотрю» без
   просмотра этого тайтла 30 дней в «Брошено»; после простоя сервера пропущенный проход идёт сразу при старте.
-- `AV_ADBLOCK_ENABLED`, `AV_ADBLOCK_FILTER_URLS`,
-  `AV_ADBLOCK_CACHE_TTL_SECONDS` — player Shield filtering behavior.
+- `AV_ADBLOCK_ENABLED`, `AV_ADBLOCK_FILTER_URLS`, `AV_ADBLOCK_CACHE_TTL` — player Shield filtering behavior:
+  фильтр, свои списки и срок их кеша в секундах (по умолчанию сутки, не меньше часа). Списки обновляются без
+  перезапуска, к ближайшему истечению кеша; список, который не скачался, берётся из старого кеша и скачивается
+  снова через 15 минут.
 - `AV_ADBLOCK_REGEX_LIMIT`, `AV_ADBLOCK_SNIPPET_LIMIT` — parser safety limits
   для runtime filters.
 - `AV_PLAYER_PROXY_MAX_TEXT_REWRITE` — лимит размера текстовых player-ресурсов
@@ -871,7 +873,7 @@ Key capabilities:
 │   │   ├── image_limits.py     image fetch places (in all, per visitor, per host) and a host's rest after failures
 │   │   ├── jikan/              MAL catalog: catalog.py (requests, cache, rate limit, filters), php_bridge.py (PHP runs)
 │   │   ├── jikan/php/          PHP bridge, Composer manifest and lockfile
-│   │   ├── adblock/            player ad-block: rules.py (AdGuard filter parsing), engine.py (lists, checks)
+│   │   ├── adblock/            player ad-block: rules.py (AdGuard filter parsing), lists.py (loading the lists), engine.py (URL checks)
 │   │   ├── vpn/                VPN bridge: xray.py (xray config and process), bridge.py (lifecycle, watchdog)
 │   │   ├── sources/animevost.py native AnimeVost source adapter
 │   │   └── sources/oldyummy.py native old.yummyani source adapter
@@ -1065,8 +1067,10 @@ Important environment groups:
 - `AV_LISTS_SWEEP_AT` — when the 30-day rule runs: UTC «HH:MM», 04:00 by default; anything else is logged as an
   error and falls back to 04:00, `off` turns the schedule off. Once a day the run moves an auto «Watching» title
   nobody has watched for 30 days to «Dropped»; after downtime the missed run happens right at start.
-- `AV_ADBLOCK_ENABLED`, `AV_ADBLOCK_FILTER_URLS`,
-  `AV_ADBLOCK_CACHE_TTL_SECONDS` — player Shield filtering behavior.
+- `AV_ADBLOCK_ENABLED`, `AV_ADBLOCK_FILTER_URLS`, `AV_ADBLOCK_CACHE_TTL` — player Shield filtering behavior:
+  the filter switch, custom lists and how long the lists stay cached, in seconds (a day by default, at least an
+  hour). The lists refresh without a restart, when the soonest cache expires; a list that fails to download comes
+  from its old cache and is tried again in 15 minutes.
 - `AV_ADBLOCK_REGEX_LIMIT`, `AV_ADBLOCK_SNIPPET_LIMIT` — parser safety limits
   for runtime filters.
 - `AV_PLAYER_PROXY_MAX_TEXT_REWRITE` — maximum textual player resource size for

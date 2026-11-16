@@ -39,19 +39,10 @@
   "= a772f4addc15"
  ],
  "AdblockEngine": [
-  "class()"
+  "class(FilterLists)"
  ],
  "AdblockEngine.__init__": [
   "def(self) -> None"
- ],
- "AdblockEngine._get_filter_text": [
-  "async def(self, client: httpx.AsyncClient, url: str) -> str | None"
- ],
- "AdblockEngine._load_cached": [
-  "async def(self) -> None"
- ],
- "AdblockEngine._refresh": [
-  "async def(self) -> None"
  ],
  "AdblockEngine.filter_videos": [
   "async def(self, videos: list[dict[str, Any]]) -> list[dict[str, Any]]"
@@ -379,6 +370,30 @@
  "FeaturesIn.password_login": [
   "bool | None = 6eef6648406c"
  ],
+ "FilterLists": [
+  "class()"
+ ],
+ "FilterLists._build": [
+  "async def(self, texts: list[str]) -> None"
+ ],
+ "FilterLists._get_filter_text": [
+  "async def(self, client: httpx.AsyncClient, url: str) -> str | None"
+ ],
+ "FilterLists._load_cached": [
+  "async def(self) -> None"
+ ],
+ "FilterLists._next_wait": [
+  "def(self) -> float"
+ ],
+ "FilterLists._read_cache": [
+  "def(self, url: str) -> str | None"
+ ],
+ "FilterLists._refresh": [
+  "async def(self) -> None"
+ ],
+ "FilterLists._refresh_forever": [
+  "async def(self) -> None"
+ ],
  "Flags": [
   "class()"
  ],
@@ -582,6 +597,9 @@
  ],
  "LIST_KINDS": [
   "= e8f4b9b6b0df"
+ ],
+ "LIST_RETRY": [
+  "= 957e22e4f240"
  ],
  "LIST_TTL": [
   "= afea213dc1b7"
@@ -1838,6 +1856,9 @@
  ],
  "_cache": [
   "= a902315319ba"
+ ],
+ "_cache_file": [
+  "def(url: str)"
  ],
  "_cache_get_any": [
   "def(key: str) -> tuple[bytes, str, int] | None"
@@ -3245,6 +3266,7 @@
   "= a4c65cd75c4e",
   "= a4c65cd75c4e",
   "= a4c65cd75c4e",
+  "= b3b24f687743",
   "= b3b24f687743",
   "= b424f540bc0b",
   "= b868a9c74338",
