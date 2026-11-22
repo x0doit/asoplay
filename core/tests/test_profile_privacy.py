@@ -1,6 +1,7 @@
 """
 Открытый профиль: при «Скрыть мои списки» действия со списками не видны постороннему ни в ленте, ни в графике
-активности; страница, заблокированная или удалённая в соцсети, — 404. Без базы и без соцсети: ответы подменены.
+активности; страница, заблокированная или удалённая в соцсети, — 404; ответы соцсети помнятся TTL секунд, «нет» —
+тоже, а сброс (бан, переименование) отправляет следующий вопрос в соцсеть. Без базы и без соцсети: ответы подменены.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -11,8 +12,8 @@ from unittest.mock import patch
 from fastapi import HTTPException
 
 from core.api.sections import profile
-from core.classes import as_api
-from core.functions import activity_feed, social_pages
+from core.classes import accounts, as_api, as_health
+from core.functions import activity_feed
 from core.functions.activity import LIST_KINDS
 from core.modules import profile_pages
 from core.tests.as_events.lib import FakeConn
@@ -27,7 +28,7 @@ class HiddenListsTests(unittest.TestCase):
         """Что профиль просит не показывать в графике и ленте: сводка, график и лента по очереди."""
         seen = []
         with patch.object(profile, "resolve_handle", return_value=TARGET), \
-                patch.object(social_pages, "closed", return_value=False), \
+\
                 patch.object(profile, "read_privacy", return_value=privacy), \
                 patch.object(profile.lists, "counts_for", return_value={}), \
                 patch.object(profile, "graph_for_user_public", side_effect=lambda uid, days, without: seen.append(without)), \
@@ -67,57 +68,55 @@ class HiddenListsTests(unittest.TestCase):
 
 class ClosedPageTests(unittest.TestCase):
     def setUp(self):
-        social_pages._cache.clear()
+        for item in (patch.object(accounts, "_people", accounts.OrderedDict()),
+                     patch.object(accounts, "_ids", accounts.OrderedDict()), patch.object(accounts, "_retry", {}),
+                     patch.object(as_health, "_down_until", [0.0])):
+            item.start()
+            self.addCleanup(item.stop)
 
-    def tearDown(self):
-        social_pages._cache.clear()
-
-    def answer(self, state):
-        return patch.object(as_api, "call", return_value={"items": [{"id": 7, "deactivated": state}]})
+    def answer(self, state, **extra):
+        return patch.object(as_api, "call", return_value={"id": 7, "alias": "naruto", "first_name": "Наруто",
+                                                          "deactivated": state, **extra})
 
     def test_a_banned_or_deleted_page_has_no_open_profile(self):
         for state in ("banned", "deleted"):
-            social_pages._cache.clear()
-            with self.answer(state), patch.object(profile, "resolve_handle", return_value=TARGET), \
-                    patch.object(profile_pages, "resolve_handle", return_value=TARGET):
+            accounts._people.clear()
+            with self.answer(state):
                 with self.assertRaises(HTTPException) as caught:
-                    profile.profile_lists("naruto", status="watching", viewer=None)
+                    profile.profile_lists("profile7", status="watching", viewer=None)
                 self.assertEqual(caught.exception.status_code, 404)
-                self.assertEqual(profile_pages.profile_page("naruto").status_code, 404)
+                self.assertEqual(profile_pages.profile_page("profile7").status_code, 404)
 
-    def test_an_open_page_is_asked_once_while_the_answer_is_fresh(self):
+    def test_an_open_page_and_a_missing_one_are_asked_once_while_the_answer_is_fresh(self):
         with self.answer(None) as call:
-            self.assertFalse(social_pages.closed(7))
-            self.assertFalse(social_pages.closed(7))
-        call.assert_called_once_with("GET", "/users?ids=7")
-
-    def test_without_an_answer_the_last_one_counts_and_with_none_the_page_stays_open(self):
-        with self.answer("banned"), patch.object(social_pages.time, "monotonic", return_value=1000.0):
-            self.assertTrue(social_pages.closed(7))
-        down = patch.object(as_api, "call", side_effect=as_api.ASApiError(503, "unavailable"))
-        later = patch.object(social_pages.time, "monotonic", return_value=1000.0 + social_pages.CACHE_SECONDS + 1)
-        with down, later:
-            self.assertTrue(social_pages.closed(7))
-            self.assertFalse(social_pages.closed(8))
+            self.assertEqual(accounts.resolve_handle("profile7")["handle"], "naruto")
+            self.assertEqual(accounts.resolve_handle("profile7")["deactivated"], None)
+        call.assert_called_once_with("GET", "/users/7", timeout=as_api.FAST)
+        with patch.object(as_api, "call", side_effect=as_api.ASApiError(404, "not_found")) as missing:
+            self.assertIsNone(accounts.resolve_handle("nobody"))
+            self.assertIsNone(accounts.resolve_handle("nobody"))  # перебор адресов не идёт в соцсеть каждый раз
+        missing.assert_called_once_with("GET", "/resolve?alias=nobody", timeout=as_api.FAST)
 
     def test_memory_has_a_limit_dropping_expired_answers_first_then_the_oldest(self):
         def ask(user_id, at):
-            with patch.object(social_pages.time, "monotonic", return_value=at):
-                social_pages.closed(user_id)
+            with patch.object(accounts.time, "monotonic", return_value=at):
+                accounts.by_id(user_id)
 
-        with self.answer(None), patch.object(social_pages, "CACHE_MAX", 3):
+        with self.answer(None), patch.object(accounts, "CACHE_MAX", 3):
             for uid in (1, 2, 3):
                 ask(uid, 0.0)
             ask(4, 10.0)  # никто не просрочен — уходит самый давний
-            self.assertEqual(list(social_pages._cache), [2, 3, 4])
-            ask(5, social_pages.CACHE_SECONDS + 5.0)  # 2 и 3 просрочены — уходят они, свежий 4 остаётся
-            self.assertEqual(list(social_pages._cache), [4, 5])
+            self.assertEqual(list(accounts._people), [2, 3, 4])
+            ask(5, accounts.TTL + 5.0)  # 2 и 3 просрочены — уходят они, свежий 4 остаётся
+            self.assertEqual(list(accounts._people), [4, 5])
 
     def test_forget_makes_the_next_question_go_to_the_social_network(self):
-        with self.answer(None) as call:
-            social_pages.closed(7)
-            social_pages.forget(7)
-            social_pages.closed(7)
+        with self.answer(None, alias="naruto") as call:
+            with patch.object(accounts, "_ids", accounts.OrderedDict({"naruto": (7, accounts.time.monotonic())})):
+                accounts.resolve_handle("naruto")
+                accounts.forget(7)
+                self.assertNotIn("naruto", accounts._ids)  # alias мог смениться — спросить заново
+            accounts.by_id(7)
         self.assertEqual(call.call_count, 2)
 
 

@@ -7,13 +7,14 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import importlib.util
 import unittest
+from collections import OrderedDict
 from unittest.mock import patch
 
 from fastapi import HTTPException, Response
 from starlette.requests import Request
 from core.api.sections import auth as auth_routes
-from core.classes import accounts, as_api, as_sessions, db
-from core.functions import rate_limit, sessions, social_login
+from core.classes import accounts, as_api, as_sessions, as_tokens, db
+from core.functions import rate_limit, session_people, sessions, social_login
 
 
 def make_request(peer="203.0.113.5", headers=None):
@@ -134,9 +135,10 @@ class SocialPasswordLoginTests(Login):
             patch.object(as_api, "logout", side_effect=lambda token, *_: self.logged_out.append(token)),
             patch.object(sessions, "create_session", return_value="t" * 64),
             patch.object(sessions, "revoke_session", side_effect=self.revoked.append),
-            patch.object(as_sessions, "insert", side_effect=lambda session, uid, tokens: self.inserted.append((session, uid))),
+            patch.object(as_tokens, "insert", side_effect=lambda session, uid, tokens: self.inserted.append((session, uid))),
             patch.object(social_login, "session_user", side_effect=lambda s: self.profile if s == "t" * 64 else None),
             patch.object(as_sessions, "end_session", side_effect=lambda s, *_: self.ended.append(s)),
+            patch.object(session_people, "_memory", OrderedDict()),
         ]
         for p in patches:
             p.start()
@@ -207,11 +209,16 @@ class SocialPasswordLoginTests(Login):
                 self.assertEqual(self.attempt("sakura@example.test", "right-password")[0], 503)
         self.assertEqual(self.inserted, [])
 
-    def test_an_account_missing_from_the_asoplay_database_gets_no_session(self):
-        self.profile = None
-        with self.assertLogs("asoplay.as_login", level="ERROR"):
-            self.assertEqual(self.attempt("sakura@example.test", "right-password")[0], 503)
-        self.assertEqual((self.ended, self.revoked), (["t" * 64], ["t" * 64]))
+    def test_the_person_comes_from_the_sign_in_answer_without_asking_the_social_network_again(self):
+        me = {"id": 7, "first_name": "Сакура", "last_name": "Харуно", "alias": "sakura", "email": "sakura@example.test"}
+        self.answer = lambda *a: {"tokens": {"access_token": "asa_x", "refresh_token": "asr_x"}, "user": me}
+        with patch.object(social_login, "session_user", side_effect=sessions.touch_session),                 patch.object(sessions, "_owner", return_value=(7, "198.51.100.9", "Firefox")), patch.object(as_api, "call") as call:
+            status, body, _ = self.attempt("sakura@example.test", "right-password")
+        self.assertEqual(status, 200)
+        user = body["user"]
+        self.assertEqual((user["name"], user["handle"], user["email"]), ("Сакура Харуно", "sakura", "sakura@example.test"))
+        self.assertNotIn("login", user)
+        call.assert_not_called()  # без GET /me
 
 
 if __name__ == "__main__":

@@ -5,7 +5,8 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Соцсеть присылает события людям AsoPlay (core/classes/as_realtime.py): друг зашёл в соцсеть или вышел, изменилась
-дружба, страницу заблокировали. Состояние сервера (status — то, что раньше вкладки спрашивали у /health раз в 30
+дружба, страницу заблокировали, человек сменил имя, адрес страницы или аватар (profile_info: его вкладкам — кадр me
+с ним самим, почта — только им). Состояние сервера (status — то, что раньше вкладки спрашивали у /health раз в 30
 секунд) приходит при подключении и при изменении; его даёт status_provider — связывает core.py. HubSocial — миксин
 Hub (core/functions/realtime.py): своего состояния нет.
 """
@@ -15,21 +16,36 @@ import asyncio
 import logging
 from typing import Any, Callable
 
-from core.functions import friends as friend_data, presence_batch, sessions, social_pages
+from core.classes import accounts
+from core.config import animesocial
+from core.functions import friends as friend_data, presence_batch, sessions
 
 log = logging.getLogger("asoplay.realtime")
+
+# Что из profile_info меняет шапку, профиль и кадры друзьям
+SHOWN = {"name", "alias", "avatar"}
 
 # Задаёт core/core.py: состояние сервера для вкладок. Не связан — status() бросает RuntimeError, а не отдаёт тихое
 # «всё хорошо, источников нет»
 status_provider: Callable[[], dict[str, Any]] | None = None
 
 
+def brief(user: dict[str, Any]) -> dict[str, Any]:
+    """Кто это — для событий друзьям: те же поля, что у друга в /account/friends; без почты."""
+    uid = int(user["id"])
+    avatar = user.get("avatar") or None
+    if avatar == animesocial.avatar_url(uid, None):
+        avatar = None
+    return {"id": uid, "name": user.get("name") or f"id{uid}", "avatar": avatar,
+            "profile_path": user.get("profile_path") or f"/@profile{uid}"}
+
+
 class HubSocial:
     """Соцсеть и состояние сервера: события Anime Social людям AsoPlay, кадры «lists» и status.
 
     Миксин Hub (core/functions/realtime.py): своего состояния нет. Берёт у Hub:
-    - атрибуты из Hub.__init__: _loop, _status, by_user, conns, friends;
-    - методы Hub: close, send;
+    - атрибуты из Hub.__init__: _loop, _status, briefs, by_user, conns, friends;
+    - методы Hub: close, send, spawn;
     - метод HubPresence: set_friends."""
     async def social_snapshot(self) -> dict[str, Any]:
         """Снимок для соцсети при каждом подключении — то же, что запасной пакет: кто на AsoPlay, что смотрит."""
@@ -72,7 +88,7 @@ class HubSocial:
             uid = data.get("user_id")
             if not isinstance(uid, int):
                 return
-            social_pages.forget(uid)  # открытого профиля у него больше нет — без ожидания памяти ответа
+            accounts.forget(uid)  # открытого профиля у него больше нет — без ожидания памяти ответа
             try:
                 await asyncio.to_thread(sessions.revoke_user_sessions, uid)
             except Exception:  # noqa: BLE001 — вкладки закроем всё равно; сессии закроет сверка
@@ -81,9 +97,30 @@ class HubSocial:
                 conn = self.conns.get(conn_id)
                 if conn:
                     await self.close(conn, 4001)
+        elif name == "profile_info":
+            self.spawn(self.profile_changed(data))  # /me — своей задачей: кадры соцсети за ним не ждут
         elif name == "client_comment":
             await self.comment_event(data)  # вкладкам, подписанным на эту ветку (HubComments)
         # notify и account_state — для значка соцсети в шапке: его у AsoPlay пока нет
+
+    async def profile_changed(self, data: dict[str, Any]) -> None:
+        """profile_info: имя, адрес страницы или аватар человека изменились — его открытый профиль забыть, его самого
+        перечитать (GET /me одной из его живых сессий), его вкладкам — кадр me, друзьям — новое имя в кадрах."""
+        uid, changed = data.get("user_id"), data.get("changed")
+        changed = [changed] if isinstance(changed, str) else changed
+        if type(uid) is not int or (isinstance(changed, list) and not SHOWN & {str(c) for c in changed}):
+            return
+        accounts.forget(uid)
+        conns = [self.conns[c] for c in self.by_user.get(uid, ()) if c in self.conns]
+        found = await asyncio.to_thread(sessions.refresh_person, uid, list(dict.fromkeys(c.session for c in conns)))
+        if found is None:
+            return
+        fresh = brief(found)
+        for conn in conns:
+            conn.brief = fresh
+        if uid in self.briefs:
+            self.briefs[uid] = fresh
+        await self._to_people([uid], {"type": "me", "user": found})
 
     async def lists_changed(self, user_id: int, items: list[dict[str, Any]]) -> None:
         """Сервер перенёс тайтлы человека (правило 30 дней, досмотр по каталогу): кадр «lists» во все его вкладки."""

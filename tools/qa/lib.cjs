@@ -22,7 +22,8 @@ const TITLES = [
   [31964, "Моя геройская академия", "https://cdn.myanimelist.net/images/anime/10/78745l.jpg", 13],
 ];
 const STATUSES = ["watching", "planned", "completed", "postponed", "dropped"];
-const USER = { id: 900001, login: "qa-viewer", email: "qa-viewer@example.test", name: "Тестовый зритель с очень длинным именем для проверки",
+// Как /auth/me с АП-Л5.3: человек из соцсети, поля login нет
+const USER = { id: 900001, email: "qa-viewer@example.test", name: "Тестовый зритель с очень длинным именем для проверки",
   alias: "qa-viewer", handle: "qa-viewer", profile_path: "/@qa-viewer", avatar: "", avatar_small: "", profile_url: "" };
 
 function accountMocks(state) {

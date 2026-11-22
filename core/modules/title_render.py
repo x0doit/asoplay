@@ -29,13 +29,20 @@ _INDEX_HTML = env.ROOT / "index.html"
 
 # ---------- HTML rendering ----------
 _CACHE_SHELL: tuple[str, float] | None = None
+# JSON внутри <script> (JSON-LD, предзагрузка): < > & и U+2028/U+2029 — экранами \uXXXX, тег изнутри не закрыть
+_SCRIPT_SAFE = {ord("<"): "\\u003c", ord(">"): "\\u003e", ord("&"): "\\u0026", 0x2028: "\\u2028", 0x2029: "\\u2029"}
+
+
+def script_json(data: Any, *, compact: bool = False) -> str:
+    """JSON для вставки внутрь <script>: имя или название вида «</script><script>» остаётся текстом. compact — без
+    пробелов после «,» и «:» (кадр плеера)."""
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":") if compact else None).translate(_SCRIPT_SAFE)
 
 
 def read_shell() -> str:
     """Текст index.html — оболочки SPA; в памяти он держится 2 секунды, чтобы не читать диск на каждый запрос."""
     global _CACHE_SHELL
-    # In dev, index.html changes often; cache for 2 s to avoid repeated disk reads
-    # but stay fresh.
+    # In dev, index.html changes often; cache for 2 s to avoid repeated disk reads but stay fresh.
     import time as _t
 
     now = _t.time()
@@ -48,25 +55,24 @@ def read_shell() -> str:
 
 def override_head(shell: str, *, title: str | None = None,
                   description: str | None = None, robots: str | None = None) -> str:
-    """Заменяет существующий <title> / <meta name=description> / <meta name=robots>
-    в HTML-оболочке. Без этого SSR-вставка `head_extra` добавляла ВТОРОЙ
-    <title>, и браузер показывал первый (дефолтный) из index.html."""
+    """Заменяет существующий <title> / <meta name=description> / <meta name=robots> в HTML-оболочке (иначе браузер
+    показывал первый, дефолтный <title> из index.html). Замена — функцией: «\\1» в имени или названии — просто текст."""
     if title is not None:
         shell = re.sub(
             r"<title>[^<]*</title>",
-            f"<title>{html.escape(title)}</title>",
+            lambda _: f"<title>{html.escape(title)}</title>",
             shell, count=1,
         )
     if description is not None:
         shell = re.sub(
             r'<meta\s+name=(?:"|\')description(?:"|\')\s+content=(?:"|\')[^"\'>]*(?:"|\')\s*/?>',
-            f'<meta name="description" content="{html.escape(description)}" />',
+            lambda _: f'<meta name="description" content="{html.escape(description)}" />',
             shell, count=1, flags=re.IGNORECASE,
         )
     if robots is not None:
         shell = re.sub(
             r'<meta\s+name=(?:"|\')robots(?:"|\')\s+content=(?:"|\')[^"\'>]*(?:"|\')\s*/?>',
-            f'<meta name="robots" content="{html.escape(robots)}" />',
+            lambda _: f'<meta name="robots" content="{html.escape(robots)}" />',
             shell, count=1, flags=re.IGNORECASE,
         )
     return shell
@@ -130,7 +136,7 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
         + (f'<meta property="og:image" content="{html.escape(og_image)}">\n' if og_image else '')
         + f'<meta name="twitter:card" content="summary_large_image">\n'
         + (f'<meta property="og:locale" content="ru_RU">\n')
-        + f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>\n'
+        + f'<script type="application/ld+json">{script_json(jsonld)}</script>\n'
     )
 
     preload_json = {
@@ -151,14 +157,8 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
         "score": score,
         "genres": info.get("genres") or [],
     }
-    # <script type="application/json"> is RAWTEXT — HTML entities are NOT
-    # decoded inside. We only need to break the closing tag to keep the parser
-    # from leaving the script context early.
-    preload_script = (
-        '<script id="av-preload" type="application/json">'
-        + json.dumps(preload_json, ensure_ascii=False).replace("</", "<\\/")
-        + "</script>"
-    )
+    # <script type="application/json"> — RAWTEXT: сущности HTML внутри не раскрываются, а закрыть тег не даёт script_json
+    preload_script = '<script id="av-preload" type="application/json">' + script_json(preload_json) + "</script>"
 
     # Visible title for crawlers that do not execute JS: we slip a short
     # `<noscript>` block inside <body> with the main title and description.

@@ -57,7 +57,8 @@ async def ws_endpoint(ws: WebSocket) -> None:
         return
     ip = rate_limit.client_ip(ws)
     session = ws.cookies.get(sessions.COOKIE_NAME) or ""
-    user = await asyncio.to_thread(realtime.session_user, session) if session else None
+    agent = ws.headers.get("user-agent") or ""
+    user = await asyncio.to_thread(realtime.session_user, session, ip, agent) if session else None
     if not realtime.hub.has_room(user, ip):
         await ws.close(code=1013)
         return

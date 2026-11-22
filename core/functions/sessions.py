@@ -5,25 +5,32 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Сессии лежат в aviev_sessions; токен — 64 hex-знака в cookie HttpOnly, JavaScript его не видит. Сессия, которой
-не пользовались SESSION_TTL_DAYS, закрывается при первом обращении. Модуль в functions, а не в core/auth.py: сессии
-нужны логике входа через соцсеть (social_login) и живому соединению (realtime). После части K (конец шага 5) решим,
-поднимать ли cookie и current_user_* в core/auth.py, когда маршруты уйдут из functions.
+не пользовались SESSION_TTL_DAYS, закрывается при первом обращении. Сам человек — из соцсети (GET /me токеном
+сессии, core/functions/session_people.py): соцсеть сказала, что сессии больше нет, — она закрывается здесь же, а её
+вкладки — через on_closed (его связывает core.py: realtime сам импортирует sessions). Соцсеть не ответила, а прошлого
+ответа нет, — запрос идёт как от гостя, сессия остаётся. Модуль в functions, а не в core/auth.py: сессии нужны логике
+входа через соцсеть (social_login) и живому соединению (realtime).
 """
 from __future__ import annotations
 
+import logging
 import secrets
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
-from typing import Any
+from typing import Any, Callable, Iterable
 
 from fastapi import Cookie, Depends, HTTPException, Request, Response
 
-from core.classes import accounts
 from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.config import config
-from core.functions import rate_limit
+from core.functions import rate_limit, session_people
+
+log = logging.getLogger("asoplay.as_login")
 
 COOKIE_NAME = "aviev_session"
+# Закрыть вкладки сессии (realtime.drop_session) — связывает core.py
+on_closed: Callable[[str], None] | None = None
 
 
 # ---------- session storage ----------
@@ -45,56 +52,87 @@ def create_session(user_id: int, request: Request) -> str:
     return token
 
 
-def touch_session(token: str) -> dict[str, Any] | None:
-    """Resolve a session token to a user. Returns None for revoked/expired/missing."""
-    if not token or len(token) != 64:
-        return None
+def _owner(token: str) -> tuple[int, str, str] | None:
+    """Чья сессия: (id человека, его адрес и браузер при входе) или None — сессии нет, она закрыта или истекла (тогда
+    закрывается)."""
     cutoff = utc_now() - timedelta(days=config.SESSION_TTL_DAYS)
     with connect() as conn:
         cur = conn.cursor()
-        cur.execute(
-            """SELECT user_id, last_seen_at, revoked FROM `aviev_sessions`
-                WHERE `token` = %s LIMIT 1""",
-            (token,),
-        )
+        cur.execute("SELECT user_id, last_seen_at, revoked, ip, user_agent FROM `aviev_sessions` WHERE `token` = %s "
+                    "LIMIT 1", (token,))
         row = cur.fetchone()
-        if not row:
+        if not row or row[2]:
             return None
-        user_id, last_seen_at, revoked = row
-        if revoked:
-            return None
-        if last_seen_at and last_seen_at < cutoff:
-            cur.execute(
-                "UPDATE `aviev_sessions` SET `revoked` = 1 WHERE `token` = %s",
-                (token,),
-            )
+        if row[1] and row[1] < cutoff:
+            cur.execute("UPDATE `aviev_sessions` SET `revoked` = 1 WHERE `token` = %s", (token,))
             conn.commit()
             return None
-        cur.execute(
-            "UPDATE `aviev_sessions` SET `last_seen_at` = %s WHERE `token` = %s",
-            (utc_now(), token),
-        )
+        cur.execute("UPDATE `aviev_sessions` SET `last_seen_at` = %s WHERE `token` = %s", (utc_now(), token))
         conn.commit()
+        return int(row[0]), str(row[3] or ""), str(row[4] or "")
 
-        schema = accounts.introspect_schema()
-        select_cols = ["id_col", "login_col", "email_col", "name_col", "avatar_col", "handle_col"]
-        picked = {k: schema[k] for k in select_cols if schema.get(k)}
-        sql_cols = ", ".join(f"`{v}`" for v in picked.values())
-        cur.execute(
-            f"SELECT {sql_cols} FROM `{schema['user_table']}` WHERE `{schema['id_col']}` = %s LIMIT 1",
-            (user_id,),
-        )
-        urow = cur.fetchone()
-        if not urow:
-            return None
-        data = dict(zip(picked.keys(), urow))
-        return accounts.serialize_user(data)
+
+def touch_session(token: str, user_ip: str = "", user_agent: str = "", *, force: bool = False) -> dict[str, Any] | None:
+    """Человек по токену сессии или None: сессии нет, она закрыта или истекла, или соцсеть сказала, что её больше нет
+    (тогда она закрывается здесь же, бан — все сессии человека). Соцсеть не ответила, а прошлого ответа нет, —
+    session_people.Unavailable. Без адреса и браузера (фон: сверка, profile_info, /ws) соцсети идут те, что были при
+    входе: её лимиты считают человека, а не сервер AsoPlay. force — только свежий ответ соцсети (profile_info)."""
+    if not token or len(token) != 64:
+        return None
+    owner = _owner(token)
+    if owner is None:
+        return None
+    user_id, row_ip, row_agent = owner
+    try:
+        return session_people.get(token, user_id, user_ip or row_ip, user_agent or row_agent, force=force)
+    except session_people.Gone as gone:
+        log.info("Anime Social says the session of %s is over%s: closing it", user_id, " (banned)" if gone.banned else "")
+        closed = revoke_user_sessions(user_id) if gone.banned else [token]
+        if not gone.banned:
+            revoke_session(token)
+        for session in closed:
+            if on_closed is not None:
+                on_closed(session)
+        return None
+
+
+def is_closed(token: str) -> bool:
+    """Сверка вкладок: закрыта ли сессия. Соцсеть или база не ответили — «нет»: сбой не делает людей гостями."""
+    try:
+        return touch_session(token) is None
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def closed_among(tokens: list[str]) -> list[str]:
+    """Сверка вкладок раз в несколько минут: какие из сессий закрыты. Память моложе 10 минут — только строка сессии
+    в базе; устаревшая — ещё и /me, до 4 сессий одновременно."""
+    with ThreadPoolExecutor(max_workers=4, thread_name_prefix="session-check") as pool:
+        return [token for token, closed in zip(tokens, pool.map(is_closed, tokens)) if closed]
+
+
+def refresh_person(user_id: int, live: Iterable[str]) -> dict[str, Any] | None:
+    """Событие profile_info: память его сессий — устаревшая, человек заново из GET /me одной из его живых сессий
+    (только свежий ответ, после запроса, который уже в пути), ответ — и в другие его сессии. None — ни одна не
+    ответила: прежняя память остаётся ответом до следующего вопроса."""
+    cached = session_people.expire_user(user_id)
+    for token in live:
+        try:
+            found = touch_session(token, force=True)
+        except Exception:  # noqa: BLE001 — соцсеть или база не ответили: попробовать другую сессию
+            continue
+        if found is not None and found["id"] == user_id:
+            for other in [s for s in cached if s != token]:
+                session_people.put(other, found)
+            return found
+    return None
 
 
 def revoke_session(token: str) -> None:
     """Закрыть сессию по токену; пустой токен — ничего."""
     if not token:
         return
+    session_people.forget(token)
     with connect() as conn:
         cur = conn.cursor()
         cur.execute(
@@ -104,13 +142,18 @@ def revoke_session(token: str) -> None:
         conn.commit()
 
 
-def revoke_user_sessions(user_id: int) -> None:
-    """Страницу заблокировали в Anime Social: все сессии человека в AsoPlay и их связи с соцсетью — закрыть."""
+def revoke_user_sessions(user_id: int) -> list[str]:
+    """Страницу заблокировали в Anime Social: все сессии человека в AsoPlay и их связи с соцсетью — закрыть. Ответ —
+    закрытые сессии."""
+    session_people.forget_user(user_id)
     with connect() as conn:
         cur = conn.cursor()
+        cur.execute("SELECT `token` FROM `aviev_sessions` WHERE `user_id` = %s AND `revoked` = 0", (user_id,))
+        closed = [str(row[0]) for row in cur.fetchall()]
         cur.execute("UPDATE `aviev_sessions` SET `revoked` = 1 WHERE `user_id` = %s", (user_id,))
         cur.execute("DELETE FROM `aviev_as_sessions` WHERE `user_id` = %s", (user_id,))
         conn.commit()
+    return closed
 
 
 # ---------- FastAPI dependencies ----------
@@ -118,12 +161,13 @@ def current_user_optional(
     request: Request,
     token: str | None = Cookie(default=None, alias=COOKIE_NAME),
 ) -> dict[str, Any] | None:
-    """Человек по cookie сессии или None: cookie нет, сессия закрыта или база недоступна."""
+    """Человек по cookie сессии или None: cookie нет, сессия закрыта, база недоступна или соцсеть не ответила, а
+    прошлого ответа нет (тогда этот запрос — как от гостя, сессия остаётся)."""
     if not token:
         return None
     try:
-        return touch_session(token)
-    except HTTPException:
+        return touch_session(token, rate_limit.client_ip(request), request.headers.get("user-agent") or "")
+    except (HTTPException, session_people.Unavailable):
         return None
 
 

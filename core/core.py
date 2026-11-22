@@ -38,7 +38,7 @@ from core.classes.vpn import bridge as vpn_bridge
 from core.config import config
 from core.functions import (
     as_events_sender, image_cleanup, image_schedule, image_upkeep, lists_sweep, presence_batch, realtime,
-    realtime_social, site_settings, sources, title_completion,
+    realtime_social, sessions, site_settings, sources, title_completion,
 )
 from core.modules import profile_pages, seo, title_cache, title_pages
 from core.modules.player import routes as player_proxy
@@ -156,6 +156,8 @@ realtime_social.status_provider = lambda: {
     "site": site_settings.public_state(),
 }
 realtime_ws.extra_origins = {o.rstrip("/") for o in config.ALLOWED_ORIGINS if o != "*"}
+# Соцсеть сказала, что сессии больше нет: её вкладки переподключаются гостями (sessions не импортирует realtime)
+sessions.on_closed = realtime.drop_session
 site_settings.listeners.append(lambda _what: realtime.status_changed())
 admin_summary.loaded_sources = sources.all_sources
 # Каталог (core/classes/jikan) ниже site_settings и не импортирует его: скрытые по жалобе правообладателя

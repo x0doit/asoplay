@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.api.sections import comments as routes
-from core.classes import as_api, as_sessions
+from core.classes import as_api, as_sessions, as_tokens
 from core.functions import comments, realtime, sessions
 
 LIST = {"items": [], "next_cursor": None, "total": 0, "comments_count": 0}
@@ -190,8 +190,8 @@ class StaleToken(unittest.TestCase):
     def test_a_stale_token_is_refreshed_only_if_nobody_refreshed_it_yet(self):
         row = {"access": "old", "refresh": "r1", "access_expires_at": 10**12}
         tokens = {"access_token": "new", "refresh_token": "r2", "expires_in": 3600}
-        with patch.object(as_sessions, "_load", side_effect=lambda s: dict(row)), \
-                patch.object(as_sessions, "_update", side_effect=lambda s, t: row.update(access=t["access_token"])), \
+        with patch.object(as_tokens, "load", side_effect=lambda s: dict(row)), \
+                patch.object(as_tokens, "update", side_effect=lambda s, t: row.update(access=t["access_token"])), \
                 patch.object(as_api, "refresh", return_value=tokens) as refresh:
             self.assertEqual(as_sessions.access_token("s"), "old")              # по сроку живой — без обновления
             self.assertEqual(as_sessions.access_token("s", stale="old"), "new")  # соцсеть его не приняла

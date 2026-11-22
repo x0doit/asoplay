@@ -68,7 +68,6 @@ SESSION_TTL_DAYS = int(os.environ.get("AV_SESSION_TTL_DAYS", "30") or 30)
 _COOKIE_SECURE_DEFAULT = "1" if SITE_URL.lower().startswith("https://") else "0"
 COOKIE_SECURE = (os.environ.get("AV_COOKIE_SECURE") or _COOKIE_SECURE_DEFAULT) in ("1", "true", "yes", "on")
 COOKIE_SAMESITE = os.environ.get("AV_COOKIE_SAMESITE", "lax").lower()
-AUTH_VERIFIER = (os.environ.get("AV_AUTH_VERIFIER") or "auto").strip().lower()
 
 # ---------- плеер (при старте) ----------
 PLAYER_MAX_TEXT_REWRITE = int(os.environ.get("AV_PLAYER_PROXY_MAX_TEXT_REWRITE", str(3 * 1024 * 1024)))
@@ -111,16 +110,6 @@ def db_settings() -> dict[str, Any]:
         "prefix": os.environ.get("AV_DB_PREFIX") or php.get("DBPREFIX", "Just"),
         "port": int(os.environ.get("AV_DB_PORT", "3306") or 3306),
     }
-
-
-def user_table() -> str | None:
-    """AV_USER_TABLE — таблица людей, если автоопределение ошиблось."""
-    return os.environ.get("AV_USER_TABLE")
-
-
-def user_column(env_key: str) -> str | None:
-    """Колонка таблицы людей из AV_USER_ID_COL, AV_USER_LOGIN_COL, AV_USER_EMAIL_COL, AV_USER_NAME_COL и т. п."""
-    return os.environ.get(env_key)
 
 
 def register_url_override() -> str:

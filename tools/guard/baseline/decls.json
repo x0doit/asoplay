@@ -8,6 +8,9 @@
  "ADBLOCK_CACHE_DIR": [
   "= ff8f2bf1b1a4"
  ],
+ "ALIAS": [
+  "= 91f03e72c916"
+ ],
  "ALLOWED_DAYS": [
   "= 3e614fd36757"
  ],
@@ -46,9 +49,6 @@
  ],
  "AUTHOR_URL": [
   "= 3d6003370d33"
- ],
- "AUTH_VERIFIER": [
-  "= a772f4addc15"
  ],
  "AdblockEngine": [
   "class(FilterLists)"
@@ -170,10 +170,8 @@
   "= c5061ae78c53"
  ],
  "CACHE_MAX": [
+  "= 8a12a315082a",
   "= 8a12a315082a"
- ],
- "CACHE_SECONDS": [
-  "= e26973e6ee8a"
  ],
  "CATALOG": [
   "= 89f8a418f503"
@@ -316,6 +314,9 @@
  "DOWN_ERROR_AFTER": [
   "= e6c3dd630428"
  ],
+ "DOWN_FOR": [
+  "= 57eb3a49d9ad"
+ ],
  "DubPrefIn": [
   "class(BaseModel)"
  ],
@@ -333,6 +334,9 @@
  ],
  "FAIL_THRESHOLD": [
   "= 77de68daecd8"
+ ],
+ "FAST": [
+  "= 6780c0a07a9f"
  ],
  "FINISHED": [
   "= f94d8bc52e1e"
@@ -357,6 +361,9 @@
  ],
  "FRAME_WINDOW": [
   "= 41c6e99b9747"
+ ],
+ "FRESH": [
+  "= afea213dc1b7"
  ],
  "FRIENDS_TTL": [
   "= 775bc5c30e27"
@@ -445,6 +452,12 @@
  ],
  "GUEST_TTL": [
   "= c23f7da70705"
+ ],
+ "Gone": [
+  "class(Exception)"
+ ],
+ "Gone.__init__": [
+  "def(self, banned: bool=False)"
  ],
  "HistoryIn": [
   "class(BaseModel)"
@@ -578,6 +591,9 @@
  "HubSocial.on_social_event": [
   "async def(self, name: str, data: dict[str, Any], to: list[int]) -> None"
  ],
+ "HubSocial.profile_changed": [
+  "async def(self, data: dict[str, Any]) -> None"
+ ],
  "HubSocial.social_snapshot": [
   "async def(self) -> dict[str, Any]"
  ],
@@ -640,6 +656,9 @@
  ],
  "Job.tries": [
   "int = b6589fc6ab0d"
+ ],
+ "KEYS_TTL": [
+  "= df1f005bd0e9"
  ],
  "KINDS": [
   "= 2081d71fbd6c",
@@ -811,6 +830,9 @@
  ],
  "PAUSE": [
   "= f694530210a6"
+ ],
+ "PAUSE_MAX": [
+  "= 8a12a315082a"
  ],
  "PENDING_MAX": [
   "= e3cbba8883fe"
@@ -984,7 +1006,9 @@
   "= e6c3dd630428"
  ],
  "RETRY": [
+  "= 57eb3a49d9ad",
   "= 66fdd0b61068",
+  "= df1f005bd0e9",
   "= df1f005bd0e9"
  ],
  "RETRY_AFTER": [
@@ -1094,6 +1118,9 @@
  ],
  "SHIKI_ORIGIN": [
   "= f89a088539c9"
+ ],
+ "SHOWN": [
+  "= 6e311d6de546"
  ],
  "SHOWN_MAX": [
   "= 409e9519c662"
@@ -1401,6 +1428,9 @@
  "TRIES": [
   "= 77de68daecd8"
  ],
+ "TTL": [
+  "= df1f005bd0e9"
+ ],
  "TTL_FRESH": [
   "= 1a50418c7d7f"
  ],
@@ -1457,6 +1487,10 @@
  "URL_TTL": [
   "= a032c7639cf6"
  ],
+ "Unavailable": [
+  "class(Exception)",
+  "class(Exception)"
+ ],
  "VIA": [
   "= c082f5493569"
  ],
@@ -1484,6 +1518,9 @@
  ],
  "VPN_STICKY_SECONDS": [
   "= afea213dc1b7"
+ ],
+ "WAIT": [
+  "= c23f7da70705"
  ],
  "WATCH_EVENT_HAS_PROGRESS_SQL": [
   "= 7feb4591118b"
@@ -1627,6 +1664,12 @@
  "_FRAME_SANDBOX": [
   "= 708cdc188489"
  ],
+ "_Flight": [
+  "class()"
+ ],
+ "_Flight.__init__": [
+  "def(self)"
+ ],
  "_FlowStore": [
   "class()"
  ],
@@ -1710,6 +1753,9 @@
  "_NON_ALNUM": [
   "= a17d35a61d0c"
  ],
+ "_NOT_FOUND": [
+  "= c1fb69f27e05"
+ ],
  "_ONCE": [
   "= 522214a1b4b6"
  ],
@@ -1725,6 +1771,9 @@
  ],
  "_PLAYER": [
   "= 2a60e0240262"
+ ],
+ "_PROFILE_ID": [
+  "= 343b50cabe67"
  ],
  "_PROXY_VERSION": [
   "= 6d9afe2344ba"
@@ -1789,6 +1838,9 @@
  ],
  "_ResourceTagParser.handle_starttag": [
   "def(self, tag, attrs)"
+ ],
+ "_SCRIPT_SAFE": [
+  "= ba311c6c08f8"
  ],
  "_SESSION": [
   "= d5e00b34696d",
@@ -1941,6 +1993,9 @@
  "_YUMMY_SITE": [
   "= 367e9fc8f96f"
  ],
+ "__all__": [
+  "= 642f2e190378"
+ ],
  "_activity_title": [
   "def(value: str | None) -> str"
  ],
@@ -1962,6 +2017,9 @@
  "_announced": [
   "= 3454bbbafed6"
  ],
+ "_answer": [
+  "def(after: float | None) -> bool | None"
+ ],
  "_as_guest": [
   "def(request: Request, path: str, key: str) -> Any"
  ],
@@ -1969,7 +2027,8 @@
   "def(url: str) -> str"
  ],
  "_ask": [
-  "async def(server: str, name: str, code: int, kind: str) -> tuple[list[str], int]"
+  "async def(server: str, name: str, code: int, kind: str) -> tuple[list[str], int]",
+  "def(cache: OrderedDict, key: Any, path: str, parse: Callable[[Any], Any]) -> Any"
  ],
  "_attach_shell": [
   "def(app, path: str) -> None"
@@ -1991,12 +2050,6 @@
  ],
  "_bridge_script": [
   "def(base: str) -> str"
- ],
- "_brief": [
-  "def(user: dict[str, Any]) -> dict[str, Any]"
- ],
- "_cache": [
-  "= a902315319ba"
  ],
  "_cache_file": [
   "def(url: str)"
@@ -2052,9 +2105,6 @@
  "_decode_text": [
   "def(response: httpx.Response) -> str"
  ],
- "_delete": [
-  "def(session: str) -> None"
- ],
  "_doh": [
   "= 6eef6648406c"
  ],
@@ -2063,6 +2113,9 @@
  ],
  "_domain_from_anchor": [
   "def(pattern: str) -> str | None"
+ ],
+ "_down_until": [
+  "= 3454bbbafed6"
  ],
  "_evict_soon": [
   "def() -> None"
@@ -2078,6 +2131,9 @@
  ],
  "_fail": [
   "def(status: int, detail: str, **headers: str) -> HTTPException"
+ ],
+ "_failed": [
+  "def(session: str, exc: as_api.ASApiError) -> NoReturn"
  ],
  "_fails": [
   "= bf21a9e8fbc5"
@@ -2118,8 +2174,14 @@
  "_flags_for": [
   "def(ids: list[int]) -> dict[int, tuple]"
  ],
+ "_flights": [
+  "= bf21a9e8fbc5"
+ ],
  "_folder": [
   "def(cur: Any, folder: Path, started: float) -> int"
+ ],
+ "_follow": [
+  "def(flight: _Flight) -> dict[str, Any]"
  ],
  "_friend_action": [
   "def(request: Request, session: str | None, user: dict[str, Any], method: str, peer_id: int, suffix: str='') -> dict[str, Any]"
@@ -2145,9 +2207,6 @@
  "_guest_lock": [
   "= c6d6acc28078"
  ],
- "_handle_for": [
-  "def(user_id: int, alias: str | None) -> str"
- ],
  "_headers_for_upstream": [
   "def(request: Request, url: str, base: str | None, referer: str | None=None) -> dict[str, str]"
  ],
@@ -2168,6 +2227,9 @@
  ],
  "_httpx_limits": [
   "= f57f9067d46e"
+ ],
+ "_ids": [
+  "= a902315319ba"
  ],
  "_image_hosts": [
   "def() -> list[dict[str, Any]]"
@@ -2217,8 +2279,12 @@
  "_key": [
   "def() -> bytes | None"
  ],
+ "_keys": [
+  "= c8e3c7b46b19"
+ ],
  "_known": [
-  "def(cur: Any, keys: list[str]) -> set[str]"
+  "def(cur: Any, keys: list[str]) -> set[str]",
+  "def(session: str) -> tuple[dict[str, Any], float] | None"
  ],
  "_known_and_long": [
   "async def(mal_id: int, counts: Counter) -> bool"
@@ -2247,9 +2313,6 @@
  "_lists_url": [
   "def(user_id: int) -> str"
  ],
- "_load": [
-  "def(session: str) -> dict[str, Any] | None"
- ],
  "_load_raw": [
   "def() -> dict[str, Any]"
  ],
@@ -2257,7 +2320,16 @@
   "= c6d6acc28078",
   "= c6d6acc28078",
   "= c6d6acc28078",
+  "= c6d6acc28078",
+  "= c6d6acc28078",
+  "= c6d6acc28078",
   "= c6d6acc28078"
+ ],
+ "_lock_for": [
+  "def(session: str) -> threading.Lock"
+ ],
+ "_locked_logged": [
+  "= 72caf7c39aee"
  ],
  "_log_refusal": [
   "= 2490ebf6e2b0"
@@ -2287,6 +2359,12 @@
  ],
  "_match_first": [
   "def(patterns: tuple[str, ...], text: str) -> str"
+ ],
+ "_me": [
+  "def(session: str, user_ip: str, user_agent: str) -> dict[str, Any]"
+ ],
+ "_memory": [
+  "= a902315319ba"
  ],
  "_minutes": [
   "def(duration: str) -> float | None"
@@ -2331,6 +2409,9 @@
  "_orphans": [
   "def() -> int"
  ],
+ "_owner": [
+  "def(token: str) -> tuple[int, str, str] | None"
+ ],
  "_page": [
   "def(items: list, page: int, limit: int, has_next: bool) -> dict",
   "def(items: list[dict[str, Any]], key: str='id') -> dict[str, Any]"
@@ -2354,9 +2435,11 @@
   "def(pattern: str) -> re.Pattern[str] | None"
  ],
  "_pause": [
+  "def(session: str, retry_after: int=0) -> NoReturn",
   "def(source: str) -> None"
  ],
  "_paused": [
+  "= bf21a9e8fbc5",
   "= bf21a9e8fbc5"
  ],
  "_pending": [
@@ -2367,6 +2450,9 @@
  ],
  "_pending_fetches": [
   "= bf21a9e8fbc5"
+ ],
+ "_people": [
+  "= a902315319ba"
  ],
  "_php": [
   "= 6eef6648406c"
@@ -2398,11 +2484,17 @@
  "_poster": [
   "def(url: str | None) -> str | None"
  ],
+ "_probe": [
+  "= c6d6acc28078"
+ ],
  "_proxy_hosts_diff": [
   "def(old: Any, new: list[dict[str, str]]) -> dict[str, Any]"
  ],
  "_proxy_url": [
   "def(url: str, base: str | None=None) -> str"
+ ],
+ "_public": [
+  "def(data: Any) -> dict[str, Any] | None"
  ],
  "_purge": [
   "def(mal_id: int, admin: int) -> dict[str, Any]",
@@ -2454,7 +2546,7 @@
   "= 9aadf8ef192d"
  ],
  "_refusal": [
-  "def(exc: as_api.ASApiError, session: str | None) -> HTTPException"
+  "def(exc: as_api.ASApiError, session: str | None, token: str | None) -> HTTPException"
  ],
  "_refusals": [
   "= bf21a9e8fbc5"
@@ -2466,7 +2558,7 @@
   "def() -> str"
  ],
  "_remember": [
-  "def(user_id: int, state: str | None, now: float) -> None"
+  "def(cache: OrderedDict, key: Any, value: Any, now: float) -> None"
  ],
  "_render_shell": [
   "def(head_extra: str, noscript: str, *, title: str | None=None, description: str | None=None, robots: str | None=None) -> HTMLResponse"
@@ -2500,6 +2592,9 @@
  ],
  "_restart_lock": [
   "= c6d6acc28078"
+ ],
+ "_retry": [
+  "= bf21a9e8fbc5"
  ],
  "_retry_after": [
   "= 38f6d7875e31"
@@ -2552,9 +2647,6 @@
  "_save_title": [
   "def(mal_id: int, changes: dict[str, Any], admin: int, name: str) -> tuple[dict[str, Any], bool]"
  ],
- "_schema_cache": [
-  "= 6eef6648406c"
- ],
  "_sealed": [
   "def(session: str, tokens: dict[str, Any]) -> tuple[bytes, int, bytes, int]"
  ],
@@ -2594,7 +2686,7 @@
   "def(text: str) -> str"
  ],
  "_social_failure": [
-  "def(session: str | None, exc: as_api.ASApiError, unlinked: dict[str, Any]) -> dict[str, Any]"
+  "def(session: str | None, exc: as_api.ASApiError, unlinked: dict, token: str | None) -> dict"
  ],
  "_social_origins": [
   "def() -> set[str]"
@@ -2687,6 +2779,9 @@
  "_tls_context": [
   "@functools.lru_cache(maxsize=4) def(ca: str) -> ssl.SSLContext"
  ],
+ "_token": [
+  "def(session: str, user_ip: str, user_agent: str, stale: str | None=None) -> str"
+ ],
  "_too_short": [
   "def(card: dict) -> bool"
  ],
@@ -2708,14 +2803,17 @@
  "_unregistered": [
   "def(*_args, **_kwargs)"
  ],
- "_update": [
-  "def(session: str, tokens: dict[str, Any]) -> None"
- ],
  "_upstream_connect_failures": [
   "= bf21a9e8fbc5"
  ],
  "_upstream_retry_after": [
   "= bf21a9e8fbc5"
+ ],
+ "_url": [
+  "def(value: Any) -> str"
+ ],
+ "_user_id": [
+  "def(data: Any) -> int | None"
  ],
  "_valid_http_url": [
   "def(url: str) -> bool"
@@ -2809,7 +2907,7 @@
   "def(path: str) -> str"
  ],
  "access_token": [
-  "def(session: str, user_ip: str='', user_agent: str='', *, stale: str | None=None) -> str | None"
+  "def(session: str, user_ip: str='', user_agent: str='', *, stale: str | None=None, strict: bool=False) -> str | None"
  ],
  "activate": [
   "def() -> bool"
@@ -2978,11 +3076,17 @@
  "breaker": [
   "= b3baedf540b2"
  ],
+ "brief": [
+  "def(user: dict[str, Any]) -> dict[str, Any]"
+ ],
  "build_batch": [
   "def() -> dict[str, Any]"
  ],
  "build_config": [
   "def() -> dict | None"
+ ],
+ "by_id": [
+  "def(user_id: int) -> dict[str, Any] | None"
  ],
  "cache_drop": [
   "def(key: str) -> bool"
@@ -3002,7 +3106,7 @@
  "call": [
   "async def(fn, *args, **kwargs)",
   "async def(payload: dict) -> dict",
-  "def(method: str, path: str, *, token: str | None=None, body: dict[str, Any] | None=None, user_ip: str='', user_agent: str='') -> Any"
+  "def(method: str, path: str, *, token: str | None=None, body: dict[str, Any] | None=None, user_ip: str='', user_agent: str='', timeout: httpx.Timeout | None=None) -> Any"
  ],
  "canonical": [
   "def(url: str) -> str"
@@ -3055,8 +3159,8 @@
  "client_ip": [
   "def(request: Request) -> str"
  ],
- "closed": [
-  "def(user_id: int) -> bool"
+ "closed_among": [
+  "def(tokens: list[str]) -> list[str]"
  ],
  "comment_add": [
   "@router.post('') async def(payload: CommentIn, request: Request, user: dict[str, Any]=_USER, session: str | None=_SESSION) -> Any"
@@ -3121,17 +3225,20 @@
  "db_settings": [
   "def() -> dict[str, Any]"
  ],
- "deactivated": [
-  "def(user_id: int) -> str | None"
- ],
  "debug_check": [
   "@router.get('/debug/check') def(url: str=Query(..., min_length=4))"
+ ],
+ "delete": [
+  "def(session: str) -> None"
  ],
  "destinations_pinned": [
   "def() -> bool"
  ],
  "done": [
   "def(mal_id: int) -> None"
+ ],
+ "down": [
+  "def() -> bool"
  ],
  "drop_night": [
   "def() -> int"
@@ -3188,6 +3295,9 @@
  "exchange_code": [
   "def(code: str, verifier: str, user_ip: str='', user_agent: str='') -> dict[str, Any]"
  ],
+ "expire_user": [
+  "def(user_id: int) -> list[str]"
+ ],
  "extra_origins": [
   "= 9aadf8ef192d"
  ],
@@ -3208,7 +3318,8 @@
  ],
  "fetch": [
   "async def(path: str, params: dict | None=None, *, timeout: float=25) -> tuple[bytes, str, int]",
-  "async def(url: str, *, allowed: Callable[[httpx.URL], bool], via: str='site', key: str='', take: Callable[[], int]=lambda: 0, visitor: str='', mal_id: int | None=None, kind: str='other') -> Stored"
+  "async def(url: str, *, allowed: Callable[[httpx.URL], bool], via: str='site', key: str='', take: Callable[[], int]=lambda: 0, visitor: str='', mal_id: int | None=None, kind: str='other') -> Stored",
+  "def(session: str, user_id: int, user_ip: str, user_agent: str) -> dict[str, Any]"
  ],
  "fetch_and_store": [
   "async def(mal_id: int, *, sweep: bool=True) -> dict[str, Any] | None"
@@ -3249,13 +3360,14 @@
  ],
  "forget": [
   "def(mal_id: int) -> None",
+  "def(session: str) -> None",
   "def(user_id: int) -> None"
  ],
  "forget_friends": [
   "def(user_id: int) -> None"
  ],
  "forget_if_dead": [
-  "def(session: str, exc: as_api.ASApiError) -> bool"
+  "def(session: str, exc: as_api.ASApiError, token: str) -> bool"
  ],
  "forget_shiki_title": [
   "def(mal_id: int) -> bool"
@@ -3263,12 +3375,18 @@
  "forget_title": [
   "def(mal_id: int) -> int"
  ],
+ "forget_user": [
+  "def(user_id: int) -> list[str]"
+ ],
  "found": [
   "def(cur, since: datetime, now: datetime, window: timedelta, types: tuple[str, ...]=tuple(QUERIES)) -> dict[str, list[tuple]]"
  ],
  "frame": [
   "@router.get('/frame') async def(request: Request, url: str=Query(..., min_length=8))",
   "def(row: Row) -> dict[str, Any]"
+ ],
+ "fresh": [
+  "def(session: str) -> bool"
  ],
  "friend_accept": [
   "@router.post('/friends/{peer_id}/accept') def(peer_id: int, request: Request, user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
@@ -3305,7 +3423,8 @@
  ],
  "get": [
   "async def(route: str, url: str, allowed: Callable[[httpx.URL], bool], timeout: httpx.Timeout=TIMEOUT) -> tuple[bytes, str]",
-  "def(key: str) -> Any"
+  "def(key: str) -> Any",
+  "def(session: str, user_id: int, user_ip: str='', user_agent: str='', *, force: bool=False) -> dict[str, Any]"
  ],
  "get_client": [
   "async def() -> httpx.AsyncClient"
@@ -3395,14 +3514,14 @@
  "insert": [
   "def(session: str, uid: int, tokens: dict[str, Any]) -> None"
  ],
- "introspect_schema": [
-  "def() -> dict[str, Any]"
- ],
  "is_active": [
   "def() -> bool"
  ],
  "is_available": [
   "def(source: str) -> bool"
+ ],
+ "is_closed": [
+  "def(token: str) -> bool"
  ],
  "is_disabled_player_url": [
   "def(url: str) -> bool"
@@ -3424,6 +3543,9 @@
  ],
  "key_of": [
   "def(url: str) -> str"
+ ],
+ "keys_work": [
+  "def(after: float | None=None) -> bool | None"
  ],
  "kind": [
   "def(error: object) -> str"
@@ -3471,6 +3593,9 @@
  "link": [
   "def(session: str, uid: int, tokens: dict[str, Any], user_ip: str='', user_agent: str='') -> None"
  ],
+ "link_session": [
+  "def(session: str, uid: int, tokens: dict[str, Any], user: dict[str, Any], user_ip: str, user_agent: str) -> None"
+ ],
  "linked": [
   "def(cur: Any, user_id: int) -> bool"
  ],
@@ -3508,7 +3633,8 @@
   "def() -> str"
  ],
  "load": [
-  "def() -> None"
+  "def() -> None",
+  "def(session: str) -> dict[str, Any] | None"
  ],
  "load_cached": [
   "def(mal_id: int) -> dict[str, Any] | None"
@@ -3533,7 +3659,6 @@
   "= 2e576a67b5c6",
   "= 32d06339fc74",
   "= 331c30afefaa",
-  "= 3acb6a6c60f8",
   "= 3b50242b957a",
   "= 48bd8c61a38f",
   "= 48bd8c61a38f",
@@ -3564,12 +3689,15 @@
   "= bd836eb04249",
   "= c37b55460f21",
   "= cc6e10537509",
+  "= cc6e10537509",
   "= d4a1c99740de",
   "= d4a1c99740de",
   "= d4a1c99740de",
   "= ea77bb90f150",
   "= eae50792383d",
   "= eae50792383d",
+  "= ee32d4684644",
+  "= ee32d4684644",
   "= ee32d4684644",
   "= ee32d4684644",
   "= ee32d4684644",
@@ -3599,6 +3727,9 @@
  ],
  "mark": [
   "def(mal_id: int, poster_url: str) -> None"
+ ],
+ "mark_down": [
+  "def(retry_after: int=0) -> None"
  ],
  "mark_failure": [
   "def(source: str, error: object, title: str | None=None) -> None"
@@ -3652,6 +3783,9 @@
   "def(data: Any) -> dict[str, Any]",
   "def(source: str) -> None"
  ],
+ "on_closed": [
+  "= 6eef6648406c"
+ ],
  "on_new": [
   "def(waker: Callable[[], None]) -> None"
  ],
@@ -3659,7 +3793,7 @@
   "def(source: str, obj, route: str)"
  ],
  "open_session": [
-  "def(uid: int, tokens: dict[str, Any], request: Request, user_ip: str, user_agent: str) -> str | None"
+  "def(uid: int, tokens: dict[str, Any], user: dict[str, Any], request: Request, user_ip: str, user_agent: str) -> str | None"
  ],
  "ospanel_dir": [
   "def() -> Path"
@@ -3693,6 +3827,7 @@
   "def(key: str, **params: Any) -> str"
  ],
  "paused": [
+  "def(session: str) -> bool",
   "def(source: str) -> bool"
  ],
  "paused_until": [
@@ -3702,7 +3837,8 @@
   "def(ids: list[int], token: str, user_ip: str, user_agent: str) -> list[dict[str, Any]]"
  ],
  "person": [
-  "def(user: dict[str, Any]) -> dict[str, Any]"
+  "def(user: dict[str, Any]) -> dict[str, Any]",
+  "def(user: dict[str, Any], *, email: bool=False) -> dict[str, Any]"
  ],
  "pinned": [
   "def() -> tuple[int, ...]"
@@ -3823,6 +3959,7 @@
  ],
  "put": [
   "def(obj: Any) -> str",
+  "def(session: str, found: dict[str, Any]) -> None",
   "def(url: str, content: bytes, *, mal_id: int | None=None, kind: str='other') -> Stored | None"
  ],
  "put_back": [
@@ -3858,6 +3995,9 @@
  "read_shell": [
   "def() -> str"
  ],
+ "readable": [
+  "def() -> bool"
+ ],
  "ready": [
   "def(source: str) -> None"
  ],
@@ -3888,6 +4028,9 @@
  "refresh_later": [
   "def(mal_id: int) -> bool"
  ],
+ "refresh_person": [
+  "def(user_id: int, live: Iterable[str]) -> dict[str, Any] | None"
+ ],
  "refresh_soon": [
   "def(mal_id: int) -> None"
  ],
@@ -3905,6 +4048,9 @@
  ],
  "register_url_override": [
   "def() -> str"
+ ],
+ "remember": [
+  "def(session: str, me: dict[str, Any]) -> dict[str, Any]"
  ],
  "remember_route": [
   "def(host: str, route: str) -> None"
@@ -3958,7 +4104,7 @@
   "def(token: str) -> None"
  ],
  "revoke_user_sessions": [
-  "def(user_id: int) -> None"
+  "def(user_id: int) -> list[str]"
  ],
  "robots": [
   "@router.get('/robots.txt', response_class=PlainTextResponse) def() -> PlainTextResponse"
@@ -4017,6 +4163,9 @@
   "def(now: datetime | None=None) -> dict[str, int] | None",
   "def(now: datetime | None=None, *, name: str=NAME, at: tuple[int, int]=DEFAULT_AT, batch: int=lists.SWEEP_BATCH, on_batch: Callable[[list[tuple[int, dict[str, Any]]]], None] | None=None) -> int | None"
  ],
+ "script_json": [
+  "def(data: Any, *, compact: bool=False) -> str"
+ ],
  "seal": [
   "def(text: str, context: str) -> bytes"
  ],
@@ -4033,15 +4182,12 @@
  "send_message": [
   "@router.post('/messages/{peer_id}') def(peer_id: int, payload: MessageIn, request: Request, user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
  ],
- "serialize_public": [
-  "def(row: dict[str, Any]) -> dict[str, Any]"
- ],
- "serialize_user": [
-  "def(row: dict[str, Any]) -> dict[str, Any]"
- ],
  "session_user": [
   "def(session: str) -> dict[str, Any] | None",
-  "def(session: str) -> dict[str, Any] | None"
+  "def(session: str, ip: str='', user_agent: str='') -> dict[str, Any] | None"
+ ],
+ "sessions.on_closed": [
+  "= ac1030dd5fea"
  ],
  "set_favorite": [
   "@router.put('/{mal_id}/favorite') async def(mal_id: int, payload: FavoriteIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
@@ -4180,7 +4326,8 @@
  ],
  "state": [
   "= 09c0d3d8663d",
-  "def() -> dict[str, Any]"
+  "def() -> dict[str, Any]",
+  "def(session: str) -> str"
  ],
  "status": [
   "def() -> dict",
@@ -4254,11 +4401,12 @@
   "def() -> int | None"
  ],
  "touch_session": [
-  "def(token: str) -> dict[str, Any] | None"
+  "def(token: str, user_ip: str='', user_agent: str='', *, force: bool=False) -> dict[str, Any] | None"
  ],
  "transport": [
   "def(**kwargs: typing.Any) -> httpx.AsyncHTTPTransport",
-  "def(**kwargs: typing.Any) -> httpx.AsyncHTTPTransport"
+  "def(**kwargs: typing.Any) -> httpx.AsyncHTTPTransport",
+  "def(exc: as_api.ASApiError) -> bool"
  ],
  "trouble": [
   "def(source: str, refused: bool) -> Wait"
@@ -4276,6 +4424,9 @@
  "unseal": [
   "def(blob: bytes, context: str) -> str | None"
  ],
+ "update": [
+  "def(session: str, tokens: dict[str, Any]) -> None"
+ ],
  "upsert_episode_progress": [
   "def(conn, user_id: int, mal_id: int, episode_num: int, seconds: int, duration: int, updated_at: datetime | None=None) -> bool"
  ],
@@ -4287,12 +4438,6 @@
  ],
  "url_refusal": [
   "def(url: httpx.URL | str, hosts: Iterable[str]) -> str | None"
- ],
- "user_column": [
-  "def(env_key: str) -> str | None"
- ],
- "user_table": [
-  "def() -> str | None"
  ],
  "utc_now": [
   "def() -> datetime"

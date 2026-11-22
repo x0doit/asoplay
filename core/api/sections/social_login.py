@@ -141,13 +141,13 @@ def as_callback(request: Request, code: str = "", state: str = "", error: str = 
             as_sessions.logout_quietly(str(tokens["access_token"]), user_ip, user_agent)
             return fail("other")
         try:
-            as_sessions.link(current, uid, tokens, user_ip, user_agent)
+            social_login.link_session(current, uid, tokens, user, user_ip, user_agent)
         except Exception:  # noqa: BLE001 — как и при входе: связи нет, хвосты убираем
             log.exception("Could not link the session to Anime Social")
             as_sessions.logout_quietly(str(tokens["access_token"]), user_ip, user_agent)
             return fail("error")
         return _finish(flow["next"])
-    session = social_login.open_session(uid, tokens, request, user_ip, user_agent)
+    session = social_login.open_session(uid, tokens, user, request, user_ip, user_agent)
     if session is None:
         return _finish("/login?as=error")
     resp = _finish(flow["next"])
@@ -204,7 +204,7 @@ def as_to_social(request: Request, next: str = "/", nonce: str = "",
     path = _safe_next(next)
     target = as_api.site_url() + path
     user_ip, user_agent = rate_limit.client_ip(request), request.headers.get("user-agent") or ""
-    user = sessions.touch_session(session) if session else None
+    user = social_login.session_user(session or "")
     token = as_sessions.access_token(session, user_ip, user_agent) if user else None
     if token:
         try:

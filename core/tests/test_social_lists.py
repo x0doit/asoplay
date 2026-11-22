@@ -89,7 +89,7 @@ class BlockTests(unittest.TestCase):
     def build(self, conn, hidden=False):
         with patch.object(social_lists, "read_privacy", return_value={"hide_lists": hidden}), \
                 patch.object(social_lists, "connect", return_value=conn), \
-                patch.object(social_lists, "resolve_handle", return_value={"handle": "sakura_chan"}), \
+\
                 patch.object(social_lists.site_settings, "img_hosts", return_value=[]), \
                 patch.object(social_lists.image_hosts, "url_refusal",
                              side_effect=lambda url, hosts: None if "cdn.myanimelist.net" in url else "host"):
@@ -103,7 +103,7 @@ class BlockTests(unittest.TestCase):
         self.assertEqual(data["counts"], {"watching": 0, "planned": 0, "completed": 0})
         self.assertEqual(data["items"], {"watching": [], "planned": [], "completed": []})
         self.assertEqual((data["hidden"], data["updated_at"], data["lists_url"]),
-                         (False, None, f"{SITE_URL}/@sakura_chan/lists"))
+                         (False, None, f"{SITE_URL}/@profile20/lists"))  # по id: alias может смениться
 
     def test_a_full_block_has_own_addresses_plain_titles_and_episodes_only_for_watching(self):
         poster = "https://cdn.myanimelist.net/images/anime/1/1.jpg"
@@ -134,7 +134,7 @@ class ListsPageTests(unittest.TestCase):
     def test_the_lists_link_opens_the_profile_page_which_scrolls_to_the_lists(self):
         person = {"id": 20, "handle": "sakura_chan", "name": "Сакура", "avatar": ""}
         with patch.object(main.profile_pages, "resolve_handle", side_effect=lambda h: person if h == "sakura_chan" else None), \
-                patch.object(main.profile_pages.social_pages, "closed", return_value=False), \
+\
                 patch.object(main.profile_pages, "read_privacy", return_value={"hide_lists": False, "hide_activity": False}), \
                 patch.object(main.profile_pages.lists, "counts_for", return_value={}):
             client = TestClient(main.app)

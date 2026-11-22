@@ -12,7 +12,7 @@
 
 import { calendarMonth, dayDate, groupActivity } from "./profile-activity.js?v=20261027-profile6";
 import { activeSection, applyTheme, getTheme, syncThemeLabels, themeLabel, SheetDrag } from "./navigation.js?v=20261030-live1";
-import * as realtime from "./realtime.js?v=20261030-live1";
+import * as realtime from "./realtime.js?v=20261122-me1";
 import * as siteState from "./site.js?v=20261105-adult1";
 
 let ctx = null;
@@ -61,6 +61,16 @@ export function getSocialConfig() { return authConfig.social; }
 
 // Вход закрыли в другой вкладке или страницу заблокировали в соцсети: шапка и разделы — как у гостя
 document.addEventListener("av:session-ended", () => { if (ctx?.state.user) refresh(); });
+
+// Имя, адрес страницы или аватар сменились в соцсети (кадр me): шапка и «Настройки → Аккаунт» — сразу
+document.addEventListener("av:me", (e) => {
+  const user = e.detail?.user;
+  if (!ctx?.state.user || !user || user.id !== ctx.state.user.id) return;
+  ctx.state.user = user;
+  renderHeader();
+  const kv = document.querySelector("#avSetAccountKv");
+  if (kv) kv.innerHTML = _accountKv(user);
+});
 
 // Запись списка с сервера (как в /account/lists) — в store вкладки; пустые название и постер берутся из прежней
 function _storeListEntry(entry, prev) {
@@ -408,7 +418,7 @@ let cleanupHeader = () => {};
 // EDDAS avatar: initials until the real picture has loaded, so a blocked or
 // missing image never shows a broken-image icon.
 function _avatarHtml(user, size = "") {
-  const name = user.name || user.login || user.handle || "А";
+  const name = user.name || user.handle || "А";
   const letter = Array.from(name.trim())[0]?.toUpperCase() || "А";
   return `<span class="ed-ava${size ? ` ${size}` : ""}" data-account-avatar><span class="ed-ava__initials">${esc(letter)}</span></span>`;
 }
@@ -466,7 +476,7 @@ export function renderHeader() {
     return;
   }
 
-  const name = user.name || user.login || user.email || "Аккаунт";
+  const name = user.name || user.email || "Аккаунт";
   const profile = _profilePath(user);
   // Друзья приходят из Anime Social — без входа через соцсеть разделу неоткуда их взять
   const friends = !!authConfig.as_login;
@@ -1803,6 +1813,13 @@ function _bindListCardActions(grid, currentStatus) {
   });
 }
 
+// «Настройки → Аккаунт»: имя, профиль и почта
+function _accountKv(s) {
+  return `<dt>Имя</dt><dd>${esc(s.name || s.email || "")}</dd>
+              ${s.handle ? `<dt>Профиль</dt><dd><a href="${esc(s.profile_path || "/@" + s.handle)}">@${esc(s.handle)}</a></dd>` : ""}
+              ${s.email ? `<dt>Электронная почта</dt><dd>${esc(s.email)}</dd>` : ""}`;
+}
+
 export async function viewMySettings(tab) {
   ctx.setActive("my-settings");
   if (!ctx.state.user) { openGate("settings"); ctx.nav("/login?next=/my/settings"); return; }
@@ -1827,10 +1844,8 @@ export async function viewMySettings(tab) {
         <section class="ed-panel" aria-labelledby="avSetAccount">
           <div class="ed-panel__head"><span id="avSetAccount">Аккаунт</span></div>
           <div class="ed-panel__body settings-body">
-            <dl class="ed-kv">
-              <dt>Имя</dt><dd>${esc(s.name || s.login || s.email || "")}</dd>
-              ${s.handle ? `<dt>Профиль</dt><dd><a href="${esc(s.profile_path || "/@" + s.handle)}">@${esc(s.handle)}</a></dd>` : ""}
-              ${s.email ? `<dt>Электронная почта</dt><dd>${esc(s.email)}</dd>` : ""}
+            <dl class="ed-kv" id="avSetAccountKv">
+              ${_accountKv(s)}
             </dl>
             <div class="ed-note"><i class="fas fa-circle-info" aria-hidden="true"></i><div>Имя и пароль меняются в <a href="${esc(socialSiteUrl())}" target="_blank" rel="noopener">кабинете ${esc(socialSiteName())}</a>.</div></div>
           </div>
@@ -2602,7 +2617,14 @@ export async function viewProfile(handle, { lists = false } = {}) {
     const period = window.matchMedia("(max-width: 720px)").matches ? 30 : 365;
     data = await _fetchJson(`/profile/${encodeURIComponent(handle)}/summary?days=${period}`);
   } catch (exc) {
-    ctx.outlet.innerHTML = ctx.errorPage({
+    // 5xx — соцсеть или сервер сейчас не ответили: это не «профиля нет», страница повторит запрос
+    ctx.outlet.innerHTML = ctx.errorPage((exc?.status || 0) >= 500 ? {
+      code: String(exc.status),
+      title: "Профиль временно недоступен",
+      message: "Не удалось получить данные профиля. Попробуйте повторить чуть позже.",
+      action: { href: location.pathname, label: "Повторить" },
+      secondary: { href: "/", label: "На главную" },
+    } : {
       code: "404",
       title: "Профиль не найден",
       message: `Пользователь @${handle} не существует или был удалён.`,

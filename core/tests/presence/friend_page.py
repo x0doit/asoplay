@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from core.classes import as_api, as_sessions
+from core.classes import as_api, as_sessions, as_tokens
 from core.api.sections import friends as friend_routes, messages as message_routes
 from core.functions import friends as friend_data, presence, privacy as privacy_rules, sessions
 
@@ -108,7 +108,9 @@ class WriteTests(unittest.TestCase):
         patches = [
             patch.object(as_sessions, "enabled", return_value=True),
             patch.object(as_sessions, "access_token", side_effect=lambda *a: self.token),
-            patch.object(as_sessions, "_delete", side_effect=self.forgotten.append),
+            patch.object(as_tokens, "delete", side_effect=self.forgotten.append),
+            # Связь — с тем же токеном, которым шёл запрос: мёртвый ответ её удаляет
+            patch.object(as_tokens, "load", side_effect=lambda s: {"access": self.token, "access_expires_at": 0, "refresh": "r"}),
             patch.object(as_api, "call", side_effect=call),
         ]
         for p in patches:

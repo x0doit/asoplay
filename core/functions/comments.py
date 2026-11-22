@@ -64,11 +64,11 @@ def token_of(request: Request, session: str | None) -> str | None:
     return as_sessions.access_token(session, user_ip, user_agent)
 
 
-def _refusal(exc: as_api.ASApiError, session: str | None) -> HTTPException:
-    """Отказ соцсети — короткий код наружу; текст — в журнал."""
+def _refusal(exc: as_api.ASApiError, session: str | None, token: str | None) -> HTTPException:
+    """Отказ соцсети на запрос токеном token — короткий код наружу; текст — в журнал."""
     if exc.status == 401 and exc.code != "invalid_client":
-        if session:
-            as_sessions.forget_if_dead(session, exc)  # завершённая сессия соцсети — связь удаляется
+        if session and token:
+            as_sessions.forget_if_dead(session, exc, token)  # завершённая сессия соцсети — связь удаляется
         return HTTPException(401, "as_link_required")
     if exc.status == 429 or exc.code == "rate_limited":
         return HTTPException(429, exc.code or "rate_limited", headers={"Retry-After": str(exc.retry_after or 60)})
@@ -90,7 +90,7 @@ def social_call(request: Request, session: str | None, method: str, path: str, b
                 token = as_sessions.access_token(session, user_ip, user_agent, stale=token)
                 if token:
                     continue
-            raise _refusal(exc, session) from exc
+            raise _refusal(exc, session, token) from exc
     raise AssertionError("unreachable")
 
 

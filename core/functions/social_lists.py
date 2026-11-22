@@ -5,7 +5,8 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Адреса — только на сайт AsoPlay (SITE_URL): тайтл, списки (/@handle/lists — профиль сразу у списков), настройки и
+Адреса — только на сайт AsoPlay (SITE_URL): тайтл, списки (/@profile{id}/lists — профиль сразу у списков; адрес по id
+не ломается, когда человек сменит alias, а canonical страницы и так ведёт на /@alias), настройки и
 постер — через свой /proxy/img, и только с хоста, который /proxy/img примет; иначе постера нет. Название — текст без
 HTML, до TITLE_MAX знаков. Скрыл человек списки — {"hidden": true, "settings_url"} без чисел и записей. Отвечает
 GET /api/social/lists/{user_id} (core/admin/social.py); об изменениях соцсеть узнаёт сигналом
@@ -20,7 +21,6 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
-from core.classes.accounts import resolve_handle
 from core.classes.db import connect
 from core.config.config import SITE_URL
 from core.functions import image_hosts, site_settings
@@ -50,9 +50,9 @@ def _poster(url: str | None) -> str | None:
 
 
 def _lists_url(user_id: int) -> str:
-    """Все списки человека на AsoPlay: профиль /@alias (без него — /@profile{id}), сразу у списков."""
-    person = resolve_handle(f"profile{user_id}")
-    return f"{SITE_URL}/@{person['handle'] if person else f'profile{user_id}'}/lists"
+    """Все списки человека на AsoPlay: его профиль по id, сразу у списков. Без встречного запроса к соцсети: этот
+    ответ и так идёт внутри её запроса."""
+    return f"{SITE_URL}/@profile{int(user_id)}/lists"
 
 
 def _rows(cur, user_id: int) -> tuple[dict[str, int], dict[str, list[tuple]], dict[int, int], dict[int, str]]:

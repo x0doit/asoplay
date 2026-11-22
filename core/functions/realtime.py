@@ -23,11 +23,10 @@ from typing import Any, Callable
 from fastapi import WebSocket
 
 from core.classes import as_realtime
-from core.config import animesocial
 from core.functions import friends as friend_data, presence, presence_batch, privacy as privacy_rules, sessions
 from core.functions.realtime_comments import HubComments
 from core.functions.realtime_presence import HubPresence
-from core.functions.realtime_social import HubSocial
+from core.functions.realtime_social import HubSocial, brief
 
 log = logging.getLogger("asoplay.realtime")
 
@@ -66,24 +65,15 @@ class Conn:
         return True
 
 
-def session_user(session: str) -> dict[str, Any] | None:
-    """Человек по сессии AsoPlay или None: сессии нет, она закрыта или база недоступна — тогда гость."""
+def session_user(session: str, ip: str = "", user_agent: str = "") -> dict[str, Any] | None:
+    """Человек по сессии AsoPlay или None: сессии нет, она закрыта или база недоступна — тогда гость. ip и user_agent —
+    живые адрес и браузер вкладки (соцсети — для её лимитов)."""
     if not session:
         return None
     try:
-        return sessions.touch_session(session)
+        return sessions.touch_session(session, ip, user_agent)
     except Exception:  # noqa: BLE001 — база недоступна: подключаем как гостя
         return None
-
-
-def _brief(user: dict[str, Any]) -> dict[str, Any]:
-    """Кто это — для событий друзьям: те же поля, что у друга в /account/friends."""
-    uid = int(user["id"])
-    avatar = user.get("avatar") or None
-    if avatar == animesocial.avatar_url(uid, None):
-        avatar = None
-    return {"id": uid, "name": user.get("name") or f"id{uid}", "avatar": avatar,
-            "profile_path": user.get("profile_path") or f"/@profile{uid}"}
 
 
 class Hub(HubPresence, HubSocial, HubComments):
@@ -109,6 +99,7 @@ class Hub(HubPresence, HubSocial, HubComments):
         self._status: dict[str, Any] | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._task: asyncio.Task | None = None
+        self._check: asyncio.Task | None = None  # сверка сессий в пути — следующая не начинается поверх
         # Ссылки на фоновые задачи: без них asyncio может собрать задачу на полпути
         self._background: set[asyncio.Task] = set()
         # Соединение сервер–сервер с realtime соцсети
@@ -131,7 +122,7 @@ class Hub(HubPresence, HubSocial, HubComments):
     def join(self, ws: WebSocket, user: dict[str, Any] | None, session: str, ip: str) -> Conn:
         """Принять соединение: у человека — запомнить вкладку и кто он, гостя — посчитать по адресу."""
         conn = Conn(ws, next(self._ids), int(user["id"]) if user else 0, session if user else "", ip,
-                    _brief(user) if user else None)
+                    brief(user) if user else None)
         self.conns[conn.id] = conn
         if conn.user_id:
             self.by_user.setdefault(conn.user_id, set()).add(conn.id)
@@ -227,10 +218,14 @@ class Hub(HubPresence, HubSocial, HubComments):
         await self.broadcast_status()
 
     async def check_sessions(self) -> None:
-        """Сверка сессий: закрытая в другой вкладке или на другом устройстве — её вкладки переподключаются гостями."""
-        for session in {c.session for c in self.conns.values() if c.session}:
-            if await asyncio.to_thread(session_user, session) is None:
+        """Сверка сессий: закрытая в другой вкладке или на другом устройстве — её вкладки переподключаются гостями.
+        Своей задачей, мимо цикла хаба: в сеть — только сессии с устаревшей памятью (sessions.closed_among)."""
+        try:
+            tokens = sorted({c.session for c in self.conns.values() if c.session})
+            for session in await asyncio.to_thread(sessions.closed_among, tokens):
                 await self.drop_session(session)
+        except Exception:  # noqa: BLE001 — следующая сверка всё равно будет
+            log.exception("Realtime session check failed")
 
     async def _loop_forever(self) -> None:
         """Фон хаба: sweep раз в SWEEP_EVERY секунд, сверка сессий раз в SESSION_CHECK_EVERY; сбой — в журнал."""
@@ -239,9 +234,9 @@ class Hub(HubPresence, HubSocial, HubComments):
             await asyncio.sleep(SWEEP_EVERY)
             try:
                 await self.sweep()
-                if self._clock() - last_check >= SESSION_CHECK_EVERY:
+                if self._clock() - last_check >= SESSION_CHECK_EVERY and (self._check is None or self._check.done()):
                     last_check = self._clock()
-                    await self.check_sessions()
+                    self._check = asyncio.create_task(self.check_sessions())
             except Exception:  # noqa: BLE001 — следующий проход всё равно будет
                 log.exception("Realtime sweep failed")
 
@@ -254,11 +249,12 @@ class Hub(HubPresence, HubSocial, HubComments):
         self.social.start()
 
     async def stop(self) -> None:
-        """Остановка: связь с соцсетью, фон и все вкладки — с кодом 1012, они переподключатся сами."""
+        """Остановка: связь с соцсетью, фон, сверка сессий и все вкладки — с кодом 1012, они переподключатся сами."""
         await self.social.stop()
-        if self._task is not None:
-            self._task.cancel()
-            self._task = None
+        for task in (self._task, self._check):
+            if task is not None:
+                task.cancel()
+        self._task = self._check = None
         # 1012 — сервер перезапускается: вкладки переподключатся сами
         for conn in list(self.conns.values()):
             await self.close(conn, 1012)

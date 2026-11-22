@@ -217,6 +217,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── functions/
 │   │   ├── social_login.py     вход через AnimeSocial: PKCE, сессия AsoPlay со связью с соцсетью, вход паролем
 │   │   ├── sessions.py         сессии AsoPlay: создать, проверить, закрыть; cookie и текущий пользователь
+│   │   ├── session_people.py   человек сессии из соцсети: память на сессию, один запрос /me на сессию
+│   │   ├── session_me.py       запрос /me токеном сессии и что значит отказ: закрыть, пауза сессии, окно
 │   │   ├── presence.py         присутствие на AsoPlay: вкладки и «смотрит»; presence_batch.py — пакет соцсети
 │   │   ├── as_events.py        очередь событий просмотра для соцсети: серия, досмотр, оценка; as_events_sender.py —
 │   │   │                       отправка кадром events по соединению сервер–сервер с подтверждением
@@ -254,9 +256,11 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   └── player_hosts.py     политика плееров: белый список хостов прокси, VK, неиграющие плееры
 │   ├── classes/
 │   │   ├── db.py               подключение к базе AnimeSocial: настройки, соединение, проверка для /health
-│   │   ├── accounts.py         аккаунты соцсети: схема таблицы, @handle, открытый профиль без почты и логина
+│   │   ├── accounts.py         люди соцсети через её API: открытый профиль по @handle без почты и логина
 │   │   ├── as_api.py           клиент API v2 AnimeSocial
 │   │   ├── as_sessions.py      сессии соцсети у сессий AsoPlay (токены, обновление, выход); включён ли вход
+│   │   ├── as_tokens.py        токены сессий соцсети в aviev_as_sessions: шифрование, запись, чтение, удаление
+│   │   ├── as_health.py        соцсеть на пути запроса страницы: окно «лежит» на общий сбой, проверка ключей
 │   │   ├── as_realtime.py      соединение сервер–сервер с realtime AnimeSocial
 │   │   ├── token_box.py        шифрование токенов соцсети в базе (AES-GCM)
 │   │   ├── http.py             клиенты (напрямую и через VPN-мост), маршрут для хоста, темп запросов к MAL
@@ -452,8 +456,6 @@ Backend читает runtime settings из `.env`, `core/config/db.php` и
 - `AV_SITE_URL`, `AV_SITE_NAME` — canonical SEO URLs и имя сайта.
 - `AV_ALLOWED_ORIGINS` — CORS origins для development/production.
 - `AV_DB_*` — optional DB overrides.
-- `AV_USER_*` — optional AnimeSocial users-table/column overrides.
-- `AV_AUTH_VERIFIER` — override password verification strategy.
 - `AV_COOKIE_SECURE`, `AV_COOKIE_SAMESITE`, `AV_SESSION_TTL_DAYS` — session
   cookie behavior.
 - `AV_ANIMESOCIAL_SITE_URL` — public host override для AnimeSocial.
@@ -854,6 +856,8 @@ Key capabilities:
 │   ├── functions/
 │   │   ├── social_login.py     sign-in with AnimeSocial: PKCE, the AsoPlay session linked to it, password sign-in
 │   │   ├── sessions.py         AsoPlay sessions: create, check, revoke; the cookie and the current user
+│   │   ├── session_people.py   the session's person from AS: cached per session, one /me per session
+│   │   ├── session_me.py       /me with the session's token and what a refusal means: close, session pause, window
 │   │   ├── presence.py         presence on AsoPlay: tabs and «watching»; presence_batch.py — the batch for AS
 │   │   ├── as_events.py        the queue of watch events for AS: episode, completed, rating; as_events_sender.py —
 │   │   │                       sends them as an events frame over the server-to-server link, with confirmation
@@ -891,9 +895,11 @@ Key capabilities:
 │   │   └── player_hosts.py     player policy: the proxy host list, VK, players that do not play
 │   ├── classes/
 │   │   ├── db.py               AnimeSocial DB connection: settings, connect, the /health probe
-│   │   ├── accounts.py         social network accounts: table layout, @handle, public profile without e-mail or login
+│   │   ├── accounts.py         social network people through its API: the public profile by @handle, no e-mail or login
 │   │   ├── as_api.py           AnimeSocial API v2 client
 │   │   ├── as_sessions.py      social network sessions of AsoPlay sessions (tokens, refresh, logout); login on/off
+│   │   ├── as_tokens.py        social session tokens in aviev_as_sessions: encryption, write, read, delete
+│   │   ├── as_health.py        AS on a page request's path: the «down» window on a shared failure, the keys check
 │   │   ├── as_realtime.py      server-to-server link with AnimeSocial realtime
 │   │   ├── token_box.py        encryption of social network tokens at rest (AES-GCM)
 │   │   ├── http.py             clients (direct and through the VPN bridge), route per host, MAL pacing
@@ -1091,8 +1097,6 @@ Important environment groups:
 - `AV_SITE_URL`, `AV_SITE_NAME` — canonical SEO URLs and site name.
 - `AV_ALLOWED_ORIGINS` — CORS origins for development or production.
 - `AV_DB_*` — optional DB overrides.
-- `AV_USER_*` — optional AnimeSocial users-table/column overrides.
-- `AV_AUTH_VERIFIER` — password verification strategy override.
 - `AV_COOKIE_SECURE`, `AV_COOKIE_SAMESITE`, `AV_SESSION_TTL_DAYS` — session
   cookie behavior.
 - `AV_ANIMESOCIAL_SITE_URL` — AnimeSocial public host override.

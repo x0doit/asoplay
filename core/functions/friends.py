@@ -150,7 +150,7 @@ def social_call(request: Request, session: str | None, method: str, path: str,
     try:
         return as_api.call(method, path, token=token, body=body, user_ip=user_ip, user_agent=user_agent)
     except as_api.ASApiError as exc:
-        if session and as_sessions.forget_if_dead(session, exc):
+        if session and as_sessions.forget_if_dead(session, exc, token):  # токен всё ещё её — связь удаляется
             raise HTTPException(409, "not linked to Anime Social") from exc
         if exc.code == "rate_limited":
             raise HTTPException(429, "rate_limited", headers={"Retry-After": str(exc.retry_after or 60)}) from exc

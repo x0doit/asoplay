@@ -4,11 +4,12 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Handle — alias из Just_accounts (например, edward), а если alias пуст — profile{user_id}. Приватность решает сервер:
+Handle — alias человека в соцсети (например, edward), а без него — profile{user_id}; человека даёт соцсеть
+(core/classes/accounts.py). Приватность решает сервер:
 скрыл человек списки (hide_lists) или активность (hide_activity) — посторонний их не получает вовсе, никакого
 скрытия в CSS; владелец видит всё. Скрытые списки прячут и действия со списками в ленте и графике активности.
-Страница человека в соцсети заблокирована или удалена — профиля нет (404). Страница /@handle для поисковиков —
-core/modules/profile_pages.py.
+Страница человека в соцсети заблокирована или удалена — профиля нет (404); соцсеть не ответила, а прошлого ответа
+нет, — 503. Страница /@handle для поисковиков — core/modules/profile_pages.py.
 """
 from __future__ import annotations
 
@@ -16,8 +17,9 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from core.classes import accounts
 from core.classes.accounts import resolve_handle
-from core.functions import lists, social_pages
+from core.functions import lists
 from core.functions.activity import LIST_KINDS
 from core.functions.activity_feed import fetch_recent_paged, graph_for_user_public
 from core.functions.privacy import read_privacy
@@ -27,9 +29,13 @@ router = APIRouter()
 
 
 def _target(handle: str) -> dict[str, Any]:
-    """Человек открытого профиля; такого нет или его страница в соцсети заблокирована или удалена — 404."""
-    target = resolve_handle(handle)
-    if not target or social_pages.closed(target["id"]):
+    """Человек открытого профиля; такого нет или его страница в соцсети заблокирована или удалена — 404, соцсеть
+    не ответила — 503."""
+    try:
+        target = resolve_handle(handle)
+    except accounts.Unavailable:
+        raise HTTPException(503, "social_unavailable") from None
+    if not target or target.get("deactivated"):
         raise HTTPException(404, "profile not found")
     return target
 

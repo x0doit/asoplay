@@ -221,7 +221,7 @@ class HubTests(unittest.TestCase):
         naruto, naruto_ws = self.connect(2, "Наруто")
         self.run_async(self.hub.drop_session("s1"))
         self.assertEqual((sakura_ws.closed, naruto_ws.closed), (4001, None))
-        with patch.object(realtime, "session_user", side_effect=lambda s: None):
+        with patch.object(realtime.sessions, "is_closed", return_value=True):
             self.run_async(self.hub.check_sessions())
         self.assertEqual(naruto_ws.closed, 4001)
 
@@ -250,7 +250,7 @@ class EndpointTests(unittest.TestCase):
             patch.object(realtime, "hub", self.hub),
             patch.object(presence, "presence", self.store),
             patch.object(privacy_rules, "for_users", return_value={}),
-            patch.object(realtime, "session_user", side_effect=lambda s: self.users.get(s)),
+            patch.object(realtime, "session_user", side_effect=lambda s, *where: self.users.get(s)),
             patch.object(realtime_social, "status_provider", lambda: {"ok": True, "sources": ["kodik"], "vpn": False}),
             # Друзей здесь не грузим: фоновую задачу закрываем, не запуская
             patch.object(realtime.Hub, "spawn", lambda self, coro: coro.close()),
