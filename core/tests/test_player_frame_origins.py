@@ -6,6 +6,7 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
+import json
 import re
 import unittest
 from types import SimpleNamespace
@@ -55,9 +56,11 @@ class FrameCarriesOrigins(unittest.TestCase):
         self.assertEqual(self.frame(None)[0], "[]")
 
     def test_script_end_inside_is_escaped(self):
-        value, _ = self.frame(["</script><b>"])
+        value, _ = self.frame(["</script><b>&"])
         self.assertNotIn("</script>", value)
-        self.assertIn("<\\/script>", value)
+        slash = chr(92)  # обратная косая черта: < > & внутри <script> — экранами (title_render.script_json)
+        self.assertIn(f"{slash}u003c/script{slash}u003e{slash}u003cb{slash}u003e{slash}u0026", value)
+        self.assertEqual(json.loads(value), ["</script><b>&"])  # а JSON читается тем же значением
 
     def test_the_frame_checks_source_and_origin_and_announces_seek(self):
         _, body = self.frame(["https://play.example"])

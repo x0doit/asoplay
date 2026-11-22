@@ -38,31 +38,31 @@
   "sha256": "c3858d66244abdfff97e0e3f584359a3fd915420a9b5bc53705365c01b7224db"
  },
  "clean_video_frame/cvh": {
-  "bytes": 26663,
+  "bytes": 26673,
   "headers": {
    "cache-control": "no-store",
    "content-security-policy": "default-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "f31f33b257bae6181f2a88eed4d3380ceb27cc67d65ab89ed482341a628ca96f"
+  "sha256": "2bc3d0fbb99f887c17a7c6762fcaa1c06e20eb5b8dc490af238a53bc112f16f1"
  },
  "clean_video_frame/sibnet": {
-  "bytes": 26588,
+  "bytes": 26598,
   "headers": {
    "cache-control": "no-store",
    "content-security-policy": "default-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "3445bfa4f1344531f6e41999beb273c1a2636ab6298aa1e734569bfe5a34102d"
+  "sha256": "28a9ed73ecd36bd4916a2fbe412564a8dd39f65d79c4181a6aa2457d0bfc001f"
  },
  "clean_video_frame/vk": {
-  "bytes": 26515,
+  "bytes": 26535,
   "headers": {
    "cache-control": "no-store",
    "content-security-policy": "default-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "5ee9a1c0baa835627ddbe44dbcd5b9aaa1a7da46c3339c588c976762a7d6f5cd"
+  "sha256": "200f751910dabb7fa5087793c2b2701e09ef8d508d6511abf518fddb6c7de5cf"
  },
  "cvh_error_frame/message": {
   "bytes": 427,

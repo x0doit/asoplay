@@ -28,6 +28,7 @@ from core.classes.adblock import engine as adblock
 from core.config import config
 from core.functions import site_settings
 from core.functions.player_hosts import is_disabled_player_url, proxy_url_refusal, vk_video_ref
+from core.modules import title_render
 
 log = logging.getLogger("asoplay.player_proxy")
 
@@ -699,9 +700,10 @@ def _clean_video_frame(
     safe_id = html.escape(element_id, quote=True)
     proxied_poster = html.escape(_proxy_url(poster_url, base_url), quote=True) if poster_url else ""
     poster_attr = f' poster="{proxied_poster}"' if proxied_poster else ""
-    sources_json = json.dumps(source_items, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    # JSON внутри <script> — через title_render.script_json: < > & и U+2028/U+2029 экранами, тег изнутри не закрыть
+    sources_json = title_render.script_json(source_items, compact=True)
     # Адреса страниц сайта: только от них кадр принимает перемотку и полный экран (чат серии)
-    origins_json = json.dumps(page_origins or []).replace("</", "<\\/")
+    origins_json = title_render.script_json(page_origins or [])
     body = _fill(_FRAME_PAGE, safe_id=safe_id, proxied_src=proxied_src, poster_attr=poster_attr,
                  sources_json=sources_json, hls_only="true" if hls_only else "false", page_origins=origins_json)
     headers = {
@@ -933,7 +935,7 @@ def _is_alloha_base(base: str) -> bool:
 
 
 def _bridge_script(base: str) -> str:
-    base_js = json.dumps(base)
+    base_js = title_render.script_json(base)  # адрес — внутри <script>: «</script>» в нём остаётся текстом
     is_kodik_js = json.dumps(_is_kodik_base(base))
     is_alloha_js = json.dumps(_is_alloha_base(base))
     kodik_skin = (
