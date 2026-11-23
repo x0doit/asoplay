@@ -1,6 +1,6 @@
 """
 Флаги тайтлов из панели: список, поиск по ссылке, скрыть, закрепить, 18+, сброс кеша; медленный каталог
-не держит панель.
+не держит панель; тайтл для панели (title_cache.lookup) — из кеша страниц, а нет его там — из каталога.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -108,6 +108,14 @@ class TitleTests(PanelCase):
         with patch.object(title_cache, "lookup", side_effect=lookup):
             resp = self.panel.call("PUT", "/api/admin/titles/2", {"hidden": True})
         self.assertEqual((resp.status_code, resp.json()["error"]["code"]), (404, "title_not_found"))
+
+    def test_the_panel_s_title_comes_from_the_page_cache_and_without_it_from_the_catalog(self):
+        catalog = {"mal_id": 2, "title_ru": "Из каталога"}
+        with patch.object(title_cache, "load_cached", side_effect=[{"mal_id": 1}, None]), \
+                patch.object(title_cache, "fetch_and_store", side_effect=[catalog]) as fetch:
+            found = [asyncio.run(title_cache.lookup(mal_id)) for mal_id in (1, 2)]
+        self.assertEqual(found, [{"mal_id": 1}, catalog])
+        fetch.assert_awaited_once_with(2)
 
     def test_resetting_the_cache_drops_the_card_and_the_page(self):
         with patch.object(jikan_catalog, "forget_title", return_value=2) as card, \

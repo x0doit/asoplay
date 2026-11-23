@@ -1,190 +1,39 @@
 """
-Кеш страниц тайтлов: адрес страницы, чтение и запись aviev_title_pages, заполнение из каталога.
+Кеш страниц тайтлов: заполнение из каталога и обновление в фоне; хранение — core/modules/title_store.py.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Отсюда берут данные страница тайтла (core/modules/title_pages.py) и её HTML (title_render.py), а карта сайта
-(seo.py) — адреса. Кеш заполняет только сервер, из своего каталога: тайтла нет — fetch_and_store берёт его из Jikan
-(русское название — с Shikimori), запись устарела (fresh_until, TTL_FRESH) — страница отдаётся из кеша, а
+(seo.py) — адреса; имена хранилища (load_cached, store_title, stale, forget, canonical_path, canonical_url,
+TTL_FRESH) — тоже отсюда. Кеш заполняет только сервер, из своего каталога: тайтла нет — fetch_and_store берёт его
+из Jikan (русское название — с Shikimori), запись устарела (fresh_until, TTL_FRESH) — страница отдаётся из кеша, а
 refresh_later обновляет её в фоне: одна загрузка на тайтл, не больше REFRESH_PER_MINUTE в минуту. Каталог
 недоступен — запись остаётся прежней, попытка — при следующем заходе; Shikimori не ответил — прежнее русское
 название, а без него запись живёт RU_RETRY, не неделю. Данные от браузера сюда не попадают: их читают поисковики и
-превью ссылок. Адрес — /anime/{mal_id}-{slug}/: slug латиницей из названия, занят — с суффиксом mal_id, нет — mal-{id}.
+превью ссылок.
 """
 from __future__ import annotations
 
 import asyncio
 import json
 import logging
-import re
 import time
-import unicodedata
 from datetime import timedelta
 from typing import Any
 
 from fastapi import HTTPException
 
 from core.classes import http_cache
-from core.classes.clock import utc_now
-from core.classes.db import connect
 from core.classes.http_cache import SHIKI_HEADERS, SHIKI_ORIGIN
 from core.classes.jikan import catalog as jikan_catalog
-from core.config.config import SITE_URL
-from core.functions import title_completion
+from core.modules.title_store import (  # noqa: F401 — хранилище; снаружи его имена берут через title_cache
+    TTL_FRESH, canonical_path, canonical_url, forget, load_cached, stale, store_title)
 
 log = logging.getLogger("asoplay.title_cache")
 
-TTL_FRESH = timedelta(days=7)
 RU_RETRY = timedelta(minutes=15)  # Shikimori не ответил, а русского названия ещё нет — повтор через столько
 REFRESH_PER_MINUTE = 30
-
-
-# ---------- slug helpers ----------
-_NON_ALNUM = re.compile(r"[^a-z0-9]+")
-
-
-def _slugify(text: str) -> str:
-    """Латинский slug из названия, до 80 знаков; слишком короткий или из одних цифр — пусто."""
-    if not text:
-        return ""
-    # transliterate lossy but predictable; latin-only slugs work best for URLs
-    norm = unicodedata.normalize("NFKD", text)
-    ascii_only = norm.encode("ascii", "ignore").decode("ascii").lower().strip()
-    slug = _NON_ALNUM.sub("-", ascii_only).strip("-")
-    # Очень короткие («ii», «3», «2007») или цифровые — бессмысленны в URL: пусто, а дальше fallback `mal-{id}`
-    if len(slug) < 3 or slug.isdigit():
-        return ""
-    return slug[:80]
-
-
-def canonical_path(mal_id: int, slug: str) -> str:
-    """Путь страницы тайтла: /anime/{mal_id}-{slug}/."""
-    return f"/anime/{mal_id}-{slug}/"
-
-
-def canonical_url(mal_id: int, slug: str) -> str:
-    """Полный адрес страницы тайтла на сайте."""
-    return f"{SITE_URL}{canonical_path(mal_id, slug)}"
-
-
-# ---------- cache read/write ----------
-def _row_to_dict(row: tuple) -> dict[str, Any]:
-    """Строка aviev_title_pages → словарь: genres_json — в список genres, score — в float."""
-    keys = ["mal_id", "slug", "title_ru", "title_en", "title_jp", "synopsis", "poster_url", "banner_url", "year",
-            "kind", "airing_status", "episodes_total", "score", "genres_json", "studios", "cached_at", "fresh_until",
-            "publish_state"]
-    data: dict[str, Any] = dict(zip(keys, row))
-    try:
-        genres = json.loads(data["genres_json"]) if data.get("genres_json") else []
-    except (TypeError, json.JSONDecodeError):
-        genres = []
-    data["genres"] = genres if isinstance(genres, list) else []
-    if data.get("score") is not None:
-        data["score"] = float(data["score"])
-    return data
-
-
-def load_cached(mal_id: int) -> dict[str, Any] | None:
-    """Тайтл из кеша страниц; нет его там — None."""
-    with connect() as conn:
-        cur = conn.cursor()
-        cur.execute(
-            """SELECT mal_id, slug, title_ru, title_en, title_jp, synopsis,
-                      poster_url, banner_url, year, kind, airing_status,
-                      episodes_total, score, genres_json, studios,
-                      cached_at, fresh_until, publish_state
-                FROM aviev_title_pages WHERE mal_id=%s LIMIT 1""",
-            (mal_id,),
-        )
-        row = cur.fetchone()
-    if not row:
-        return None
-    return _row_to_dict(row)
-
-
-def stale(info: dict[str, Any]) -> bool:
-    """Запись кеша устарела: срок fresh_until прошёл или его нет."""
-    return info.get("fresh_until") is None or info["fresh_until"] <= utc_now()
-
-
-def store_title(payload: dict[str, Any], *, sweep: bool = True, fresh_for: timedelta = TTL_FRESH) -> dict[str, Any]:
-    """Записать тайтл из каталога в кеш — новый или поверх прежнего. Запись узнала, что тайтл вышел целиком, —
-    досмотр и списки тем, кто уже досмотрел его последнюю серию (title_completion.title_finished; sweep=False — без
-    этого, для подсчёта досылки); fresh_for — срок записи. Возвращает mal_id, slug, cached_at и fresh_until."""
-    now = utc_now()
-    fresh_until = now + fresh_for
-    mal_id = int(payload["mal_id"])
-    # slug — из латинского названия: кириллицу ASCII-срез всё равно вырезал бы (/anime/1-cowboy-bebop/)
-    slug = _slugify(payload.get("title_en") or payload.get("title_ru") or payload.get("title_jp") or "")
-    if not slug or slug == "anime":
-        slug = f"mal-{mal_id}"
-    finished = sweep and str(payload.get("airing_status") or "").strip() == title_completion.FINISHED
-    found = None
-    with connect() as conn:
-        cur = conn.cursor()
-        before = title_completion.last_episode(cur, mal_id) if finished else None
-        cur.execute(
-            "SELECT mal_id FROM aviev_title_pages WHERE slug=%s LIMIT 1",
-            (slug,),
-        )
-        clash = cur.fetchone()
-        if clash and int(clash[0]) != mal_id:
-            slug = f"{slug}-{mal_id}"
-
-        cur.execute(
-            """INSERT INTO aviev_title_pages
-                (mal_id, slug, title_ru, title_en, title_jp, synopsis,
-                 poster_url, banner_url, year, kind, airing_status,
-                 episodes_total, score, genres_json, studios,
-                 snapshot_json, cached_at, fresh_until, publish_state)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'live')
-                ON DUPLICATE KEY UPDATE
-                    slug=VALUES(slug),
-                    title_ru=VALUES(title_ru),
-                    title_en=VALUES(title_en),
-                    title_jp=VALUES(title_jp),
-                    synopsis=VALUES(synopsis),
-                    poster_url=VALUES(poster_url),
-                    banner_url=VALUES(banner_url),
-                    year=VALUES(year),
-                    kind=VALUES(kind),
-                    airing_status=VALUES(airing_status),
-                    episodes_total=VALUES(episodes_total),
-                    score=VALUES(score),
-                    genres_json=VALUES(genres_json),
-                    studios=VALUES(studios),
-                    snapshot_json=VALUES(snapshot_json),
-                    cached_at=VALUES(cached_at),
-                    fresh_until=VALUES(fresh_until)""",
-            (
-                mal_id,
-                slug,
-                (payload.get("title_ru") or "")[:500],
-                (payload.get("title_en") or "")[:500],
-                (payload.get("title_jp") or "")[:500],
-                (payload.get("synopsis") or "")[:20000],
-                (payload.get("poster_url") or "")[:500],
-                (payload.get("banner_url") or "")[:500],
-                payload.get("year"),
-                (payload.get("kind") or "")[:24],
-                (payload.get("airing_status") or "")[:24],
-                payload.get("episodes_total"),
-                payload.get("score"),
-                json.dumps(payload.get("genres") or [], ensure_ascii=False),
-                (payload.get("studios") or "")[:500],
-                json.dumps(payload.get("snapshot") or {}, ensure_ascii=False) if payload.get("snapshot") else None,
-                now,
-                fresh_until,
-            ),
-        )
-        total = int(payload.get("episodes_total") or 0)
-        if finished and total and before != total:  # тайтл впервые известен как вышедший — или сменилось число серий
-            found = title_completion.title_finished(conn, payload, total, now)
-        conn.commit()
-    if found:
-        title_completion.announce(*found)
-    return {"mal_id": mal_id, "slug": slug, "cached_at": now.isoformat(), "fresh_until": fresh_until.isoformat()}
 
 
 # ---------- заполнение из каталога ----------
@@ -285,14 +134,6 @@ async def _refresh(mal_id: int) -> None:
 
 
 # ---------- для панели Anime Social ----------
-def forget(mal_id: int) -> None:
-    """Сбросить страницу тайтла: следующий заход заново возьмёт его из каталога (кнопка «Сбросить кеш» в панели)."""
-    with connect() as conn:
-        cur = conn.cursor()
-        cur.execute("DELETE FROM aviev_title_pages WHERE mal_id = %s", (mal_id,))
-        conn.commit()
-
-
 async def lookup(mal_id: int) -> dict[str, Any] | None:
     """Тайтл из кеша страниц, а нет его там — из каталога (заодно в кеш). None — такого тайтла в MAL нет;
     каталог недоступен — HTTPException 503."""

@@ -14,7 +14,7 @@ from unittest.mock import Mock, patch
 
 from core.api.sections.lists import progress_event
 from core.functions import as_events, lists, title_completion
-from core.modules import title_cache
+from core.modules import title_cache, title_store
 from core.tests.as_events.lib import AT, FakeConn
 
 NOW = datetime(2026, 11, 2, 12, 0)
@@ -80,7 +80,7 @@ class StoringAPage(unittest.TestCase):
             return [], 1
         conn = FakeConn(answer)
         conn.commit = lambda: order.append("commit")
-        with patch.object(title_cache, "connect", return_value=conn), \
+        with patch.object(title_store, "connect", return_value=conn), \
                 patch.object(title_completion, "title_finished", return_value=(1, [(20, ENTRY)])) as finished, \
                 patch.object(title_completion, "announce", side_effect=lambda *found: order.append(found)):
             title_cache.store_title(dict(payload), sweep=sweep)

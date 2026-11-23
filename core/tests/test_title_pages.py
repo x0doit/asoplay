@@ -1,10 +1,10 @@
 """
 Страницы тайтлов: кеш пишет только сервер из своего каталога. Маршрута, через который браузер записывал страницу,
-нет; русское название — с Shikimori: не ответил (сбой, пауза после 429, на паузе отдан устаревший ответ) — прежнее
-название, а без него — пусто на RU_RETRY; 404 — названия нет, на неделю; срок записи — тот, что передан (store_title
-на поддельной базе); устаревшая страница отдаётся из кеша и обновляется в фоне — один раз на тайтл и не больше
-REFRESH_PER_MINUTE в минуту; каталог недоступен — запись остаётся прежней, попытка — при следующем заходе. Без сети
-и без базы.
+нет; русское название — с Shikimori, свежесть ответа — по ключу самой карточки (cache_key без params и тела): не
+ответил (сбой, пауза после 429, на паузе отдан устаревший ответ) — прежнее название, а без него — пусто на RU_RETRY;
+404 — названия нет, на неделю; срок записи — тот, что передан (store_title на поддельной базе); устаревшая страница
+отдаётся из кеша и обновляется в фоне — один раз на тайтл и не больше REFRESH_PER_MINUTE в минуту; каталог
+недоступен — запись остаётся прежней, попытка — при следующем заходе. Без сети и без базы.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -21,7 +21,7 @@ from fastapi.responses import HTMLResponse
 
 from core.classes import http_cache
 from core.classes.jikan import catalog as jikan_catalog
-from core.modules import title_cache, title_pages, title_render
+from core.modules import title_cache, title_pages, title_render, title_store
 
 JIKAN = {"data": {"mal_id": 1535, "title": "Death Note", "title_english": "Death Note", "title_japanese": "デスノート",
                   "synopsis": "A notebook.", "images": {"jpg": {"large_image_url": "https://cdn.myanimelist.net/1.jpg"}},
@@ -38,7 +38,7 @@ class Fresh(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         title_cache._refreshing.clear()
         title_cache._refreshed_at.clear()
-        for p in (patch.object(title_cache, "utc_now", return_value=NOW),
+        for p in (patch.object(title_store, "utc_now", return_value=NOW),
                   patch.object(title_render, "render_title_page", side_effect=lambda info: HTMLResponse("page")),
                   patch.object(title_pages.site_settings, "hidden", return_value=False)):
             p.start()
@@ -65,9 +65,10 @@ class FromTheCatalogOnly(Fresh):
             self.assertTrue(url.endswith("/api/animes/1535"))
             return json.dumps({"russian": "Тетрадь смерти"}).encode(), "application/json", 200
         with patch.object(jikan_catalog, "fetch", jikan), patch.object(http_cache, "cached_fetch", shiki), \
-                patch.object(http_cache, "cache_get", return_value=(b"", "application/json", 200)), \
+                patch.object(http_cache, "cache_get", return_value=(b"", "application/json", 200)) as fresh, \
                 patch.object(title_cache, "store_title", side_effect=lambda p, **_: stored.append(p) or {"slug": "x"}):
             await title_cache.fetch_and_store(1535)  # cache_get: ответ свежий, не отданный на паузе
+        fresh.assert_called_once_with(http_cache.cache_key("GET", f"{http_cache.SHIKI_ORIGIN}/api/animes/1535"), 86400)
         (payload,) = stored
         self.assertEqual((payload["title_ru"], payload["title_en"], payload["episodes_total"]),
                          ("Тетрадь смерти", "Death Note", 37))
@@ -140,7 +141,7 @@ class FromTheCatalogOnly(Fresh):
 
             def commit(self):
                 pass
-        with patch.object(title_cache, "connect", return_value=Conn()):
+        with patch.object(title_store, "connect", return_value=Conn()):
             title_cache.store_title({"mal_id": 1535, "title_en": "Death Note"})
             title_cache.store_title({"mal_id": 1535, "title_en": "Death Note"}, fresh_for=title_cache.RU_RETRY)
         self.assertFalse(any("aviev_title_refresh_queue" in q for q, _ in sql), sql)
