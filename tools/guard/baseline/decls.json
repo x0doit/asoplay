@@ -513,16 +513,10 @@
   "str = f8ee4cc99729"
  ],
  "Hub": [
-  "class(HubPresence, HubSocial, HubComments)"
+  "class(HubTabs, HubBackground, HubPresence, HubSocial, HubComments)"
  ],
  "Hub.__init__": [
   "def(self, clock: Callable[[], float]=time.monotonic)"
- ],
- "Hub._loop_forever": [
-  "async def(self) -> None"
- ],
- "Hub.check_sessions": [
-  "async def(self) -> None"
  ],
  "Hub.close": [
   "async def(self, conn: Conn, code: int) -> None"
@@ -533,31 +527,28 @@
  "Hub.drop_session_from_thread": [
   "def(self, session: str) -> None"
  ],
- "Hub.handle": [
-  "async def(self, conn: Conn, text: str) -> None"
- ],
- "Hub.has_room": [
-  "def(self, user: dict[str, Any] | None, ip: str) -> bool"
- ],
- "Hub.join": [
-  "def(self, ws: WebSocket, user: dict[str, Any] | None, session: str, ip: str) -> Conn"
- ],
- "Hub.leave": [
-  "async def(self, conn: Conn) -> None"
- ],
  "Hub.send": [
   "async def(self, conn: Conn, data: dict[str, Any]) -> None"
  ],
  "Hub.spawn": [
   "def(self, coro) -> None"
  ],
- "Hub.start": [
+ "HubBackground": [
+  "class()"
+ ],
+ "HubBackground._loop_forever": [
   "async def(self) -> None"
  ],
- "Hub.stop": [
+ "HubBackground.check_sessions": [
   "async def(self) -> None"
  ],
- "Hub.sweep": [
+ "HubBackground.start": [
+  "async def(self) -> None"
+ ],
+ "HubBackground.stop": [
+  "async def(self) -> None"
+ ],
+ "HubBackground.sweep": [
   "async def(self) -> None"
  ],
  "HubComments": [
@@ -637,6 +628,21 @@
  ],
  "HubSocial.status_changed_from_thread": [
   "def(self) -> None"
+ ],
+ "HubTabs": [
+  "class()"
+ ],
+ "HubTabs.handle": [
+  "async def(self, conn: Conn, text: str) -> None"
+ ],
+ "HubTabs.has_room": [
+  "def(self, user: dict[str, Any] | None, ip: str) -> bool"
+ ],
+ "HubTabs.join": [
+  "def(self, ws: WebSocket, user: dict[str, Any] | None, session: str, ip: str) -> Conn"
+ ],
+ "HubTabs.leave": [
+  "async def(self, conn: Conn) -> None"
  ],
  "IDLE": [
   "= df1f005bd0e9"
