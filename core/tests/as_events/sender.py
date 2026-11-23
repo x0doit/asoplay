@@ -179,23 +179,39 @@ class Waking(SenderCase):
 
 
 class NoLink(SenderCase):
+    ROWS = 0  # очередь пуста: отправитель не ждёт ответа на пакет, и каждое пробуждение в окне — через ветку без связи
+
     async def test_waking_without_a_link_does_not_spin_and_lets_the_loop_run(self):
         # Обрыв 02.11 на проде: сохранение прогресса будило отправителя, пока соединения не было, — ожидание
         # возвращалось сразу, цикл событий вставал (ни /health, ни переподключения), память росла до OOM
-        takes, beats = [], []
+        takes, beats, rests = [], [], []
         self.sender._take = lambda: takes.append(1) or self.take()
         self.link.ready = False
+        rest = self.sender._rest
+
+        async def counted_rest():  # заходы в ожидание: без холостого круга — около одного на пробуждение
+            rests.append(1)
+            await rest()
+        self.sender._rest = counted_rest
+        wakes = 5
 
         async def heartbeat():
             while True:
                 beats.append(time.monotonic())
                 await asyncio.sleep(0.01)
+        start = time.monotonic()
         task = asyncio.create_task(heartbeat())
         try:
-            for _ in range(5):
+            for _ in range(wakes):
                 threading.Thread(target=as_events.wake).start()
                 await asyncio.sleep(0.05)
         finally:
             task.cancel()
-        self.assertGreater(len(beats), 15)  # цикл событий жив: соседняя задача шла всё время
+        # Цикл событий жив: соседняя задача шла всё окно без пауз дольше 0,1 с. По времени, а не по числу тактов:
+        # шаг таймера Windows около 15,6 мс, и sleep(0.01) за 0,25 с даёт лишь около 16 тактов
+        edges = [start, *beats, time.monotonic()]
+        self.assertLess(max(b - a for a, b in zip(edges, edges[1:])), 0.1)
         self.assertEqual(takes, [])         # без соединения очередь не читается
+        # Не крутится вхолостую: флаг пробуждения гасится, и на пробуждение — не больше двух заходов в ожидание
+        # (без гашения их тысячи, хотя sleep(0) в run и уступает ход — на проде это 100 % процессора)
+        self.assertLessEqual(len(rests), 2 * wakes, len(rests))
