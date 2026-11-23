@@ -12,6 +12,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
                     {"type": "presence", "user": {...}, "on_asoplay": true, "watching": {...} | null}
                     {"type": "social_presence", "user_id": 17, "online_where": "site", "last_seen": …}  друг в соцсети
                     {"type": "friendship", "user_id": 17, "status": "friends"}   изменилась дружба
+                    {"type": "me", "user": {...}}                       имя, адрес страницы или аватар — в соцсети
+                    {"type": "counters", "messages": 2, "notifications": 5, "friend_requests": 1}   колокольчик;
+                    {"type": "counters"} — чисел нет (как до первого кадра)
 
 Подключаться можно только со страниц самого AsoPlay (заголовок Origin): иначе чужой сайт по cookie человека
 слушал бы, кто из его друзей где. Обрыв соединения и «вышел» сервер замечает по ping-кадрам WebSocket (uvicorn,
@@ -25,7 +28,7 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from core.functions import rate_limit, realtime, sessions
+from core.functions import rate_limit, realtime, sessions, social_counters
 
 log = logging.getLogger("asoplay.realtime")
 
@@ -65,10 +68,12 @@ async def ws_endpoint(ws: WebSocket) -> None:
     await ws.accept()
     conn = realtime.hub.join(ws, user, session, ip)
     try:
+        social_counters.joined(realtime.hub, conn)  # до первого await: первая ли это вкладка человека после перерыва
         await realtime.hub.send(conn, {"type": "hello", "user_id": conn.user_id or None,
                                        "status": realtime.hub.status()})
         if conn.user_id:
             realtime.hub.spawn(realtime.hub.load_friends(conn))
+            realtime.hub.spawn(social_counters.greet(realtime.hub, conn))  # числа колокольчика соцсети
         while True:
             await realtime.hub.handle(conn, await ws.receive_text())
     except WebSocketDisconnect:
@@ -77,3 +82,4 @@ async def ws_endpoint(ws: WebSocket) -> None:
         log.debug("Realtime connection %s ended with an error", conn.id, exc_info=True)
     finally:
         await realtime.hub.leave(conn)
+        social_counters.left(realtime.hub, conn.user_id)

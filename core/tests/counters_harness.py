@@ -1,0 +1,115 @@
+"""
+Общая обвязка проверок колокольчика (test_social_counters*.py): хаб без сети, поддельный GET соцсети, своё состояние
+модуля на каждую проверку, вход через соцсеть включён. Не раздел проверок (run.py берёт только test_*.py).
+
+Автор: Чепела Даниил Максимович.
+AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+"""
+import asyncio
+import faulthandler
+import threading
+import time
+import unittest
+from collections import OrderedDict
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from core.classes import as_health, as_sessions
+from core.functions import session_counters, session_me, social_counters as counters
+
+LIMIT = 15  # секунд на одну проверку: дольше — значит зависла
+N1 = {"messages": 2, "notifications": 5, "friend_requests": 1, "balance": 900}
+N2 = {"messages": 0, "notifications": 6, "friend_requests": 1}
+
+
+class Hub:
+    """Хаб без сети: вкладки, отправленные кадры, фоновые задачи."""
+
+    def __init__(self):
+        self.by_user, self.conns, self.sent, self.tasks = {}, {}, [], []
+
+    def tab(self, user_id, cid, session=None):
+        """Вкладка в хабе, как после hub.join — без counters.joined."""
+        self.conns[cid] = SimpleNamespace(id=cid, user_id=user_id, session=session or f"s{user_id}", ip="203.0.113.7",
+                                          ws=SimpleNamespace(headers={"user-agent": "Firefox"}))
+        self.by_user.setdefault(user_id, set()).add(cid)
+        return self.conns[cid]
+
+    async def join(self, user_id, cid, session=None):
+        """Вкладка подключилась, как в ws_endpoint: join, joined до первого await, потом hello и greet."""
+        conn = self.tab(user_id, cid, session)
+        counters.joined(self, conn)
+        await counters.greet(self, conn)
+        return conn
+
+    def close(self, cid):
+        """Вкладка закрылась, как в ws_endpoint: leave, потом left."""
+        conn = self.conns.pop(cid)
+        self.by_user[conn.user_id].discard(cid)
+        if not self.by_user[conn.user_id]:
+            del self.by_user[conn.user_id]
+        counters.left(self, conn.user_id)
+
+    async def send(self, conn, frame):
+        self.sent.append((conn.id, frame))
+
+    async def _to_people(self, user_ids, frame):
+        for uid in user_ids:
+            for cid in sorted(self.by_user.get(uid, ())):
+                self.sent.append((cid, frame))
+
+    def spawn(self, coro, limit=5.0):
+        """Фоновая задача со своим сроком: круг без конца (потерянный return) падает за секунды, а не вешает прогон."""
+        self.tasks.append(asyncio.ensure_future(asyncio.wait_for(coro, limit)))
+
+    async def settle(self, wait=0.05, limit=5.0):
+        """Подождать и дождаться фоновых задач, но не дольше limit: круг без конца падает за секунды, а не вешает прогон."""
+        await asyncio.sleep(wait)
+        while any(not task.done() for task in self.tasks):
+            await asyncio.wait_for(asyncio.gather(*self.tasks), limit)
+            await asyncio.sleep(0)
+
+
+class Base(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        # Сторож вне цикла событий: зависшая проверка (круг без конца глушит и таймеры asyncio) печатает стек и роняет
+        # процесс раздела за LIMIT секунд — run.py видит сбой, а не ждёт вечно
+        faulthandler.dump_traceback_later(LIMIT, exit=True)
+        self.addCleanup(faulthandler.cancel_dump_traceback_later)
+        self.hub, self.calls, self.answers, self.times = Hub(), [], [], []
+        self.gate = None  # threading.Event: запрос ждёт, пока проверка не отпустит
+        self.inside, self.most = [0], [0]  # запросов в пути сейчас и больше всего разом
+        lock = threading.Lock()
+
+        def get(session, path, ip, agent, *, final=(), pause=True):
+            with lock:
+                self.calls.append((session, path, ip, agent))
+                self.times.append(time.monotonic())
+                self.inside[0] += 1
+                self.most[0] = max(self.most[0], self.inside[0])
+            try:
+                if self.gate is not None:
+                    self.gate.wait(5)
+                answer = self.answers.pop(0) if self.answers else N1
+                if isinstance(answer, Exception):
+                    raise answer
+                return answer
+            finally:
+                with lock:
+                    self.inside[0] -= 1
+        for item in (patch.object(counters, "_memory", OrderedDict()), patch.object(counters, "_pending", set()),
+                     patch.object(counters, "_running", set()), patch.object(counters, "_epoch", {}),
+                     patch.object(session_counters, "_refused", {}), patch.object(counters, "_timers", {}),
+                     patch.object(counters, "_reask", {}), patch.object(counters, "_due", {}),
+                     patch.object(counters, "_retrying", [False]), patch.object(counters, "_limit", asyncio.Semaphore(4)),
+                     patch.object(counters, "DELAY", 0.01), patch.object(counters, "RETRY", 0.02),
+                     patch.object(session_counters, "REASK", 0.05), patch.object(session_counters, "_failing", {}),
+                     patch.object(session_counters, "BACKOFF", 0.02), patch.object(session_counters, "BACKOFF_MAX", 0.16),
+                     patch.object(as_health, "_down_until", [0.0]), patch.object(session_me, "_paused", {}),
+                     patch.object(as_sessions, "enabled", return_value=True),
+                     patch.object(session_me, "get", side_effect=get)):
+            item.start()
+            self.addCleanup(item.stop)
+
+    def frames(self, cid=None):
+        return [frame for to, frame in self.hub.sent if cid is None or to == cid]

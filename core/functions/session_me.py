@@ -12,8 +12,12 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 - сеть, тайм-аут, обслуживание — общее окно core/classes/as_health.py;
 - invalid_client: проба одними ключами, начатая после отказа, успешна (as_health.keys_work) — токен чужой, связь
   удаляется, Gone; ключи не работают — настройка: окно и ошибка в журнал; проба не ответила — пауза; никого не закрывают;
+- окончательный для этого пути машинный код (final в get: email_unconfirmed, account_banned на /me/counters) —
+  Refused: сессию не ставят на паузу (/me у неё работает); в журнал — только код, а текст отказа (в нём бывает почта) —
+  ни в журнал, ни в цепочку исключения;
 - прочее (422, 429, 5xx, испорченный ответ) — пауза только этой сессии RETRY секунд (или Retry-After, до 10 минут):
-  память или гость, без запросов.
+  память или гость, без запросов; get(pause=False) — без паузы (запрос не /me: его сбой /me не останавливает), просто
+  Unavailable, повтор — у того, кто спрашивал.
 Другой человек в ответе — чужая связь отзывается (Gone), бан — Gone(banned). Почта — ни в журнал, ни в кадры другим.
 """
 from __future__ import annotations
@@ -45,7 +49,22 @@ class Gone(Exception):
 
 
 class Unavailable(Exception):
-    """Соцсеть не ответила (или эта сессия на паузе), а прошлого ответа нет."""
+    """Соцсеть не ответила (или эта сессия на паузе), а прошлого ответа нет. С pause=False — retry_after её отказа и
+    reason («код машинный_код», без текста): отступ — у того, кто спрашивал."""
+
+    def __init__(self, retry_after: int = 0, reason: str = ""):
+        """retry_after — Retry-After отказа, reason — его код."""
+        super().__init__(reason)
+        self.retry_after, self.reason = retry_after, reason
+
+
+class Refused(Exception):
+    """Окончательный отказ по этому пути (код из final в get): у сессии ответа нет и не будет, сессия не на паузе."""
+
+    def __init__(self, status: int):
+        """status — код HTTP отказа; текста отказа здесь нет."""
+        super().__init__(status)
+        self.status = status
 
 
 def paused(session: str) -> bool:
@@ -65,17 +84,21 @@ def _pause(session: str, retry_after: int = 0) -> NoReturn:
     raise Unavailable()
 
 
-def _failed(session: str, exc: as_api.ASApiError) -> NoReturn:
-    """Что значит отказ соцсети на обновление токена или /me этой сессии — см. выше."""
-    log.warning("Anime Social refused a session's /me or token refresh: %s %s", exc.status, exc.code)
+def _failed(session: str, exc: as_api.ASApiError, pause: bool = True) -> NoReturn:
+    """Что значит отказ соцсети на обновление токена или запрос этой сессии — см. выше; pause=False — без паузы."""
+    if pause:  # без паузы в журнал пишет тот, кто спрашивал, — первую строку серии
+        log.warning("Anime Social refused a session's /me or token refresh: %s %s", exc.status, exc.code)
+    failed = Unavailable() if pause else Unavailable(exc.retry_after, f"{exc.status} {exc.code}")
     if as_health.transport(exc):
         as_health.mark_down(exc.retry_after)
-        raise Unavailable()
+        raise failed
     if exc.code == "invalid_client" and as_health.keys_work(after=time.monotonic()) is True:  # проба после отказа
         log.warning("The session's Anime Social token belongs to another client: closing the session")
         as_tokens.delete(session)
         raise Gone()
-    _pause(session, exc.retry_after)
+    if pause:
+        _pause(session, exc.retry_after)
+    raise failed
 
 
 def _token(session: str, user_ip: str, user_agent: str, stale: str | None = None) -> str:
@@ -95,26 +118,33 @@ def _token(session: str, user_ip: str, user_agent: str, stale: str | None = None
     raise Unavailable()
 
 
-def _me(session: str, user_ip: str, user_agent: str) -> dict[str, Any]:
-    """GET /me токеном сессии; не принят (401) — один повтор с сохранённым или обновлённым токеном."""
+def get(session: str, path: str, user_ip: str, user_agent: str, *, final: tuple[str, ...] = (),
+        pause: bool = True) -> dict[str, Any]:
+    """GET path соцсети токеном сессии (/me, /me/counters): не принят (401) — один повтор с сохранённым или обновлённым
+    токеном; final — машинные коды, окончательные для этого пути (Refused); pause=False — сбой без паузы сессии."""
     token = _token(session, user_ip, user_agent)
     for attempt in (0, 1):
         try:
-            data = as_api.call("GET", "/me", token=token, user_ip=user_ip, user_agent=user_agent, timeout=as_api.FAST)
+            data = as_api.call("GET", path, token=token, user_ip=user_ip, user_agent=user_agent, timeout=as_api.FAST)
         except as_api.ASApiError as exc:
             if not attempt and exc.status == 401 and exc.code != "invalid_client":
                 token = _token(session, user_ip, user_agent, stale=token)
                 continue
-            _failed(session, exc)
+            if exc.code in final:
+                log.info("Anime Social refused %s for a session: %s %s", path, exc.status, exc.code)
+                raise Refused(exc.status) from None  # без цепочки: в тексте отказа бывает почта
+            _failed(session, exc, pause)
         if isinstance(data, dict):
             return data
         break
-    _pause(session)
+    if pause:
+        _pause(session)
+    raise Unavailable(0, "bad_response")
 
 
 def fetch(session: str, user_id: int, user_ip: str, user_agent: str) -> dict[str, Any]:
     """Человек сессии user_id из соцсети: другой id — чужая связь отзывается (Gone), бан — Gone(banned)."""
-    me = _me(session, user_ip, user_agent)
+    me = get(session, "/me", user_ip, user_agent)
     if type(me.get("id")) is not int or me["id"] != user_id:
         log.warning("Anime Social answered /me for another person on a session of %s: closing it", user_id)
         as_sessions.end_session(session, user_ip, user_agent)

@@ -15,7 +15,7 @@ import logging
 
 from core.classes import as_sessions
 from core.config.config import SITE_URL
-from core.functions import friends as friend_data, presence, privacy as privacy_rules
+from core.functions import friends as friend_data, presence, privacy as privacy_rules, social_counters
 
 log = logging.getLogger("asoplay.realtime")
 
@@ -27,8 +27,8 @@ class HubPresence:
 
     Миксин Hub (core/functions/realtime.py): своего состояния нет. Берёт у Hub:
     - атрибуты из Hub.__init__: _clock, _loop, _privacy, _titles, briefs, by_user, conns, followers,
-      friends, published, social;
-    - методы Hub: send."""
+      friends, on_screen, published, social;
+    - методы Hub: send, spawn (через social_counters.changed)."""
     async def load_friends(self, conn: Conn) -> None:
         """Друзья из соцсети — по токену сессии соцсети этого человека; без неё друзей нет."""
         ua = conn.ws.headers.get("user-agent") or ""
@@ -95,6 +95,8 @@ class HubPresence:
     async def publish(self, user_id: int) -> None:
         """Сообщить друзьям, если для них что-то изменилось: зашёл, вышел, начал или перестал смотреть."""
         mark = presence.presence.current().get(user_id)
+        back = mark is not None and user_id not in self.on_screen  # вернулся на экран после перерыва (или впервые)
+        (self.on_screen.add if mark is not None else self.on_screen.discard)(user_id)
         rules = await self._rules(user_id) if mark else privacy_rules.Privacy()
         here = mark is not None and not rules.hide_presence
         watching = None
@@ -103,7 +105,12 @@ class HubPresence:
             if title:
                 watching = {"mal_id": mark.mal_id, "title": title, "poster": poster, "path": f"/anime/{mark.mal_id}"}
         state = (here, (watching["mal_id"], watching["title"]) if watching else None)
-        if self.published.get(user_id, (False, None)) == state:
+        was = self.published.get(user_id, (False, None))
+        if back or (here and not was[0]):
+            # Колокольчик: пока соцсеть не считала человека «здесь», событий о нём не было — числа заново через DELAY,
+            # когда «здесь» она уже приняла; у кого hide_presence, повод один — возврат на экран
+            social_counters.changed(self, [user_id])
+        if was == state:
             return
         self.social.presence(user_id, here, {"title": watching["title"], "url": SITE_URL + watching["path"]} if watching else None)
         brief = self.briefs.get(user_id)

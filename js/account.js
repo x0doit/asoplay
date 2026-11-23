@@ -12,7 +12,8 @@
 
 import { calendarMonth, dayDate, groupActivity } from "./profile-activity.js?v=20261027-profile6";
 import { activeSection, applyTheme, getTheme, syncThemeLabels, themeLabel, SheetDrag } from "./navigation.js?v=20261030-live1";
-import * as realtime from "./realtime.js?v=20261122-me1";
+import * as realtime from "./realtime.js?v=20261123-bell2";
+import * as socialBell from "./social-bell.js?v=20261123-bell2";
 import * as siteState from "./site.js?v=20261105-adult1";
 
 let ctx = null;
@@ -472,6 +473,7 @@ export function renderHeader() {
       tab.setAttribute("aria-label", "Войти");
       tab.innerHTML = `<i class="fas fa-right-to-bracket" aria-hidden="true"></i>`;
     }
+    socialBell.unmount(true);
     ctx.setActive(activeSection() || null);
     return;
   }
@@ -481,6 +483,7 @@ export function renderHeader() {
   // Друзья приходят из Anime Social — без входа через соцсеть разделу неоткуда их взять
   const friends = !!authConfig.as_login;
   slot.innerHTML = `
+    ${friends ? `<div class="app-header__action app-bell" id="avSocialBell"></div>` : ""}
     <div class="app-header__action">
       <button type="button" class="app-user" id="avAccountBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="avAccountDrop" aria-label="Меню профиля">
         ${_avatarHtml(user)}
@@ -528,6 +531,9 @@ export function renderHeader() {
   }
   _upgradeAvatars(slot, user.avatar || "");
   syncThemeLabels();
+  // Колокольчик Anime Social слева от аккаунта (js/social-bell.js); без входа через соцсеть чисел взять неоткуда
+  if (friends) socialBell.mount(slot.querySelector("#avSocialBell"), socialSiteUrl());
+  else socialBell.unmount(true);
 
   const btn = document.querySelector("#avAccountBtn");
   const drop = document.querySelector("#avAccountDrop");

@@ -3639,3 +3639,42 @@ html.is-compact-frame .hero-bg {
     margin-left: 0;
   }
 }
+
+/* Колокольчик Anime Social в шапке (АП-Л4, js/social-bell.js): число — у края кнопки, меню — как у аккаунта
+   (на телефоне .app-popover и так во всю ширину под шапкой) */
+.app-header__account .app-bell {
+  margin-right: var(--space-1);
+}
+
+.app-bell__btn {
+  position: relative;
+}
+
+.app-bell__count {
+  position: absolute;
+  top: 1px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.app-bell__drop {
+  min-width: 260px;
+}
+
+.app-bell__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3);
+  color: var(--text-strong);
+  font: 600 15px/1.2 var(--font-sans);
+}
+
+.app-bell__head span {
+  color: var(--text-muted);
+  font: 400 13px/1.2 var(--font-sans);
+}

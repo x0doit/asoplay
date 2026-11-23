@@ -178,8 +178,8 @@ class SocialLink:
             await asyncio.sleep(0)  # длинная очередь не держит цикл событий: get и send могут не ждать вовсе
 
     async def _handle(self, message: Any) -> str | None:
-        """Кадр соцсети: error — конец соединения (invalid_client или closed), ready и snapshot_ok — в журнал,
-        event — людям AsoPlay. None — соединение продолжается."""
+        """Кадр соцсети: error — конец соединения (invalid_client или closed), ready — в журнал, snapshot_ok — в журнал
+        и хабу (снимок принят: догнать пропущенное), event — людям AsoPlay. None — соединение продолжается."""
         try:
             frame = json.loads(message)
         except (TypeError, ValueError):
@@ -201,16 +201,21 @@ class SocialLink:
             self._notify(frame)
         elif kind == "snapshot_ok":
             log.info("Anime Social realtime snapshot: %s accepted, %s ignored", frame.get("accepted"), frame.get("ignored"))
+            await self._deliver("snapshot_ok", {}, [])  # соцсеть снова знает, кто «здесь»: хабу — догнать пропущенное
         elif kind == "warning":
             log.debug("Anime Social realtime warning: %s for %s", frame.get("code"), frame.get("user_id"))
         elif kind == "event":
             to = [int(u) for u in frame.get("to") or [] if isinstance(u, int) and not isinstance(u, bool)]
             data = frame.get("data") if isinstance(frame.get("data"), dict) else {}
-            try:
-                await self._on_event(str(frame.get("event") or ""), data, to)
-            except Exception:  # noqa: BLE001 — одно сломанное событие не рвёт соединение
-                log.exception("Could not deliver an Anime Social realtime event")
+            await self._deliver(str(frame.get("event") or ""), data, to)
         return None
+
+    async def _deliver(self, name: str, data: dict[str, Any], to: list[int]) -> None:
+        """Событие хабу (событие соцсети или snapshot_ok); одно сломанное событие не рвёт соединение."""
+        try:
+            await self._on_event(name, data, to)
+        except Exception:  # noqa: BLE001
+            log.exception("Could not deliver an Anime Social realtime event")
 
     def _log_if_down(self) -> None:
         """ready нет дольше DOWN_ERROR_AFTER при включённом входе — ERROR в журнал, не чаще раза в минуту: залипшее

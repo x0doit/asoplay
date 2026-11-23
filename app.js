@@ -9,11 +9,11 @@
  * any attempt to do so surfaces a guest-gate.
  */
 
-import * as account from "./js/account.js?v=20261122-me1";
+import * as account from "./js/account.js?v=20261123-bell2";
 import * as dubNames from "./js/dub-names.js?v=20261110-favdub1";
 import { setupNavigation, setActiveSection, SheetDrag } from "./js/navigation.js?v=20261030-live1";
 import * as images from "./js/images.js?v=20261116-img2";
-import * as realtime from "./js/realtime.js?v=20261122-me1";
+import * as realtime from "./js/realtime.js?v=20261123-bell2";
 import { EpisodeChat } from "./js/episode-chat.js?v=20261105-replay1";
 import { bindPlayerKeys } from "./js/player-keys.js?v=20261105-keys1";
 import { ResumeButton, resumePoint } from "./js/resume.js?v=20261105-resume1";

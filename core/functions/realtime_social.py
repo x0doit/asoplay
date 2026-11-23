@@ -18,7 +18,7 @@ from typing import Any, Callable
 
 from core.classes import accounts
 from core.config import animesocial
-from core.functions import friends as friend_data, presence_batch, sessions
+from core.functions import friends as friend_data, presence_batch, sessions, social_counters
 
 log = logging.getLogger("asoplay.realtime")
 
@@ -101,7 +101,10 @@ class HubSocial:
             self.spawn(self.profile_changed(data))  # /me — своей задачей: кадры соцсети за ним не ждут
         elif name == "client_comment":
             await self.comment_event(data)  # вкладкам, подписанным на эту ветку (HubComments)
-        # notify и account_state — для значка соцсети в шапке: его у AsoPlay пока нет
+        elif name in ("notify", "account_state"):
+            social_counters.changed(self, to)  # числа колокольчика: новое уведомление, сообщение, заявка, прочитано
+        elif name == "snapshot_ok":
+            social_counters.catch_up(self)  # снимок принят: события разрыва потеряны — числа колокольчика заново
 
     async def profile_changed(self, data: dict[str, Any]) -> None:
         """profile_info: имя, адрес страницы или аватар человека изменились — его открытый профиль забыть, его самого

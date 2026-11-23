@@ -13,6 +13,7 @@
  *   av:lists           {items}                            — сервер перенёс тайтлы: правило 30 дней, досмотр по каталогу
  *   av:session-ended   {}                                 — вход закрыт: выход в другой вкладке, блокировка
  *   av:me              {user}                             — имя, адрес страницы или аватар сменились в соцсети
+ *   av:counters        {messages, notifications, friend_requests} — новое в соцсети: колокольчик в шапке
  *   av:comment         {object, comment_id, thread, moment, action, likes_count} — событие ветки, на которую подписан чат
  *   av:link            {up, failures}                     — соединение есть / его нет столько попыток подряд
  * Обрыв соединение переживает само: переподключается с растущей паузой, сразу — при возврате сети и
@@ -117,6 +118,7 @@ function _connect() {
     else if (frame.type === "friendship") _emit("av:friendship", frame);
     else if (frame.type === "lists") _emit("av:lists", frame);
     else if (frame.type === "me") _emit("av:me", frame);
+    else if (frame.type === "counters") _emit("av:counters", frame);
     else if (frame.type === "comment") _emit("av:comment", frame);
   };
   sock.onclose = (e) => {
