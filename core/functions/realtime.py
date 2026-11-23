@@ -94,6 +94,7 @@ class Hub(HubPresence, HubSocial, HubComments):
         # Что друзьям уже сообщено: (на AsoPlay, что смотрит); и кто это — пока не сообщено «вышел»
         self.published: dict[int, tuple[bool, tuple | None]] = {}
         self.on_screen: set[int] = set()  # у человека есть вкладка на экране (или в паузе GRACE) — для колокольчика
+        self.told: dict[int, tuple] = {}  # что сказано соцсети: видим ("online", смотрит) или скрыт ("hidden", None)
         self.briefs: dict[int, dict[str, Any]] = {}
         self._privacy: dict[int, tuple[float, privacy_rules.Privacy]] = {}
         self._titles: dict[int, tuple[str, str]] = {}
@@ -213,8 +214,7 @@ class Hub(HubPresence, HubSocial, HubComments):
     # ----- фон: «вышел» по истечении паузы, состояние сервера, сверка сессий -----
     async def sweep(self) -> None:
         """«Вышел» тем, у кого истекла пауза (и с экрана — для колокольчика), и состояние сервера, если поменялось."""
-        current = presence.presence.current()
-        for user_id in [uid for uid in {*self.published, *self.on_screen} if uid not in current]:
+        for user_id in self.stale_presence():  # видимые с истекшей паузой и скрытые без вкладок дольше GRACE
             await self.publish(user_id)
         await self.broadcast_status()
 

@@ -92,13 +92,15 @@ class SocialLink:
         self._down_logged = float("-inf")  # не 0: monotonic() считает от загрузки машины
 
     # ----- что сообщать соцсети -----
-    def presence(self, user_id: int, online: bool, watching: dict[str, str] | None) -> None:
-        """Изменилось, что соцсеть должна знать о человеке. Без соединения кадр не нужен: при
-        переподключении уйдёт снимок."""
+    def presence(self, user_id: int, online: bool, watching: dict[str, str] | None, hidden: bool = False) -> None:
+        """Изменилось, что соцсеть должна знать о человеке: видим (со «смотрит»), скрыт (hidden — без «смотрит»)
+        или ушёл. Без соединения кадр не нужен: при переподключении уйдёт снимок."""
         if not self.connected:
             return
         frame: dict[str, Any] = {"type": "presence", "user_id": user_id, "online": online}
-        if online:
+        if online and hidden:
+            frame["hidden"] = True
+        elif online:
             frame["watching"] = watching
         try:
             self._queue.put_nowait(frame)
@@ -200,7 +202,8 @@ class SocialLink:
         elif kind in ("events_ok", "events_error"):
             self._notify(frame)
         elif kind == "snapshot_ok":
-            log.info("Anime Social realtime snapshot: %s accepted, %s ignored", frame.get("accepted"), frame.get("ignored"))
+            log.info("Anime Social realtime snapshot: %s accepted, %s hidden, %s ignored", frame.get("accepted"),
+                     frame.get("hidden"), frame.get("ignored"))
             await self._deliver("snapshot_ok", {}, [])  # соцсеть снова знает, кто «здесь»: хабу — догнать пропущенное
         elif kind == "warning":
             log.debug("Anime Social realtime warning: %s for %s", frame.get("code"), frame.get("user_id"))

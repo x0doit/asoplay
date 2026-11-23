@@ -18,7 +18,7 @@ from typing import Any, Callable
 
 from core.classes import accounts
 from core.config import animesocial
-from core.functions import friends as friend_data, presence_batch, sessions, social_counters
+from core.functions import friends as friend_data, presence, presence_batch, sessions, social_counters
 
 log = logging.getLogger("asoplay.realtime")
 
@@ -48,8 +48,11 @@ class HubSocial:
     - методы Hub: close, send, spawn;
     - метод HubPresence: set_friends."""
     async def social_snapshot(self) -> dict[str, Any]:
-        """Снимок для соцсети при каждом подключении — то же, что запасной пакет: кто на AsoPlay, что смотрит."""
-        return await asyncio.to_thread(presence_batch.build_batch)
+        """Снимок для соцсети при каждом подключении: запасной пакет (кто на AsoPlay, что смотрит) и hidden — у кого
+        вкладки есть, но «в сети» его не показывать (фон, простой, hide_presence; clients.md 9.1). В пакете 9.4 его
+        нет."""
+        batch = await asyncio.to_thread(presence_batch.build_batch)
+        return {**batch, "hidden": sorted(presence.presence.around() - set(batch["users"]))[:10_000]}
 
     async def _to_people(self, user_ids: list[int], frame: dict[str, Any]) -> None:
         """Кадр во все вкладки этих людей."""

@@ -130,9 +130,9 @@ class HubSocialTests(unittest.TestCase):
         self.assertNotIn(1, accounts._people)  # открытый профиль спросит соцсеть заново
         accounts._people.clear()
 
-    def test_the_snapshot_is_the_batch_body(self):
+    def test_the_snapshot_is_the_batch_body_plus_the_hidden(self):
         with patch.object(presence_batch, "build_batch", return_value={"users": [1], "watching": []}):
-            self.assertEqual(asyncio.run(self.hub.social_snapshot()), {"users": [1], "watching": []})
+            self.assertEqual(asyncio.run(self.hub.social_snapshot()), {"users": [1], "watching": [], "hidden": []})
 
     def test_the_minute_batch_waits_while_the_link_is_up(self):
         with patch.object(realtime.hub.social, "connected", True):

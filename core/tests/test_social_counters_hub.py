@@ -45,7 +45,7 @@ class PresenceTriggers(unittest.TestCase):
     def setUp(self):
         self.clock = FakeClock()
         self.hub = realtime.Hub(clock=self.clock)
-        self.hub.social.presence = lambda *_: None
+        self.hub.social.presence = lambda *_, **__: None
         self.privacy, self.asked = {}, []
         patches = [
             patch.object(presence, "presence", presence.Presence(grace=30, clock=self.clock)),

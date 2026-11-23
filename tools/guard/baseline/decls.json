@@ -572,6 +572,9 @@
  "HubPresence._rules": [
   "async def(self, user_id: int) -> privacy_rules.Privacy"
  ],
+ "HubPresence._tell": [
+  "def(self, user_id: int, here: bool, watching: dict[str, Any] | None) -> None"
+ ],
  "HubPresence._title": [
   "async def(self, mal_id: int, fallback: str) -> tuple[str, str]"
  ],
@@ -592,6 +595,9 @@
  ],
  "HubPresence.set_friends": [
   "def(self, user_id: int, ids: frozenset[int]) -> None"
+ ],
+ "HubPresence.stale_presence": [
+  "def(self) -> list[int]"
  ],
  "HubSocial": [
   "class()"
@@ -911,11 +917,17 @@
  "Presence._settle_locked": [
   "def(self, user_id: int, was: Mark | None) -> None"
  ],
+ "Presence.around": [
+  "def(self) -> set[int]"
+ ],
  "Presence.close": [
   "def(self, user_id: int, tab_id: int) -> None"
  ],
  "Presence.current": [
   "def(self) -> dict[int, Mark]"
+ ],
+ "Presence.is_around": [
+  "def(self, user_id: int) -> bool"
  ],
  "Presence.tab": [
   "def(self, user_id: int, tab_id: int, visible: bool, mal_id: int=0, title: str='') -> None"
@@ -1348,7 +1360,7 @@
   "async def(self, ws) -> None"
  ],
  "SocialLink.presence": [
-  "def(self, user_id: int, online: bool, watching: dict[str, str] | None) -> None"
+  "def(self, user_id: int, online: bool, watching: dict[str, str] | None, hidden: bool=False) -> None"
  ],
  "SocialLink.run_once": [
   "async def(self, failures: int=0) -> str"
