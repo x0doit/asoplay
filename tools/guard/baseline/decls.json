@@ -127,6 +127,9 @@
  "BREAK_FOR": [
   "= 57eb3a49d9ad"
  ],
+ "BUSY": [
+  "= 18f672a09c10"
+ ],
  "Breaker": [
   "class()"
  ],
@@ -443,6 +446,9 @@
  ],
  "GAP": [
   "= 70142f66475a"
+ ],
+ "GIVE_UP": [
+  "= 77de68daecd8"
  ],
  "GRACE": [
   "= 22d200f8670d"
@@ -1011,9 +1017,6 @@
   "= df1f005bd0e9",
   "= df1f005bd0e9"
  ],
- "RETRY_AFTER": [
-  "= 15aa0c7e8fbd"
- ],
  "ROOT": [
   "= 25b03a64adba"
  ],
@@ -1410,6 +1413,9 @@
  "TEXT_MAX": [
   "= e26973e6ee8a"
  ],
+ "TICK": [
+  "= afea213dc1b7"
+ ],
  "TIMEOUT": [
   "= 4fde6b87a266",
   "= 4fde6b87a266",
@@ -1421,6 +1427,9 @@
  ],
  "TMP_AGE": [
   "= f694530210a6"
+ ],
+ "TOO_LARGE": [
+  "= 9b00a0702216"
  ],
  "TOTAL": [
   "= 1574bddb75c7"
@@ -2033,6 +2042,9 @@
  "_attach_shell": [
   "def(app, path: str) -> None"
  ],
+ "_attempt": [
+  "async def(now: datetime) -> dict[str, int] | str | None"
+ ],
  "_attempts": [
   "async def(url: str, allowed: Callable[[httpx.URL], bool], via: str, key: str) -> tuple[bytes, str]"
  ],
@@ -2352,7 +2364,7 @@
  "_loop": [
   "= 6eef6648406c",
   "async def() -> None",
-  "async def(at: tuple[int, int], sleep: Callable[[float], Any]=asyncio.sleep) -> None"
+  "async def(at: tuple[int, int], sleep: Callable[[float], Any] | None=None) -> None"
  ],
  "_mark_previous_episodes_done_if_needed": [
   "def(conn, user_id: int, mal_id: int, episode_num: int, seconds: int, duration: int, updated_at: datetime) -> None"
@@ -4159,9 +4171,12 @@
  "row_to_public": [
   "def(row: tuple) -> dict[str, Any]"
  ],
+ "run": [
+  "async def(what: str, log: logging.Logger, attempt: Callable[[datetime], Awaitable[Any]], last_slot: Callable[[datetime], datetime], seconds_to_next: Callable[[datetime], float], clock: Callable[[], datetime], sleep: Callable[[float], Awaitable[Any]] | None=None) -> None"
+ ],
  "run_once": [
-  "def(now: datetime | None=None) -> dict[str, int] | None",
-  "def(now: datetime | None=None, *, name: str=NAME, at: tuple[int, int]=DEFAULT_AT, batch: int=lists.SWEEP_BATCH, on_batch: Callable[[list[tuple[int, dict[str, Any]]]], None] | None=None) -> int | None"
+  "def(now: datetime | None=None) -> dict[str, int] | str | None",
+  "def(now: datetime | None=None, *, name: str=NAME, at: tuple[int, int]=DEFAULT_AT, batch: int=lists.SWEEP_BATCH, on_batch: Callable[[list[tuple[int, dict[str, Any]]]], None] | None=None) -> int | str | None"
  ],
  "script_json": [
   "def(data: Any, *, compact: bool=False) -> str"

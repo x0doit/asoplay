@@ -8,7 +8,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
     - раз в сутки в AV_LISTS_SWEEP_AT: время UTC «ЧЧ:ММ», по умолчанию 04:00; off — не по расписанию;
     - при старте сервера — сразу, если назначенный проход пропущен (сервер лежал) или оборвался;
     - под замком GET_LOCK — два процесса не идут одновременно; отметка в aviev_task_runs — не дважды за срок,
-      даже при перезапусках и сдвиге часов.
+      даже при перезапусках и сдвиге часов; такт, слот и потолок сбоев — core/functions/daily_slots.py.
 Каждая пачка сразу после commit уходит вкладкам человека кадром «lists» (core/functions/realtime.py).
 """
 from __future__ import annotations
@@ -24,13 +24,13 @@ from typing import Any, Callable
 from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.config import config
-from core.functions import lists, realtime
+from core.functions import daily_slots, lists, realtime
+from core.functions.daily_slots import BUSY
 
 log = logging.getLogger("asoplay.lists_sweep")
 
 NAME = "lists_sweep"
 DEFAULT_AT = (4, 0)
-RETRY_AFTER = 600  # сбой прохода (база недоступна) — повтор через 10 минут, а не через сутки
 
 _task: asyncio.Task | None = None
 _stop = threading.Event()
@@ -71,21 +71,22 @@ def announce(entries: list[tuple[int, dict[str, Any]]]) -> None:
 
 def run_once(now: datetime | None = None, *, name: str = NAME, at: tuple[int, int] = DEFAULT_AT,
              batch: int = lists.SWEEP_BATCH,
-             on_batch: Callable[[list[tuple[int, dict[str, Any]]]], None] | None = None) -> int | None:
-    """Проход, если он нужен; вернёт, сколько перенесено. None — прохода не было: он идёт в другом процессе
-    или уже прошёл после последнего назначенного времени."""
+             on_batch: Callable[[list[tuple[int, dict[str, Any]]]], None] | None = None) -> int | str | None:
+    """Проход, если он нужен; вернёт, сколько перенесено. None — за последний слот проход уже был; BUSY — он идёт в
+    другом процессе. Пропуск — строка в журнал со временем слота."""
     now = now or utc_now()
     lock = f"asoplay:{name}"
     with connect() as conn:
         cur = conn.cursor()
         cur.execute("SELECT GET_LOCK(%s, 0)", (lock,))
         if (cur.fetchone() or (0,))[0] != 1:
-            log.info("Проход %s уже идёт в другом процессе", name)
-            return None
+            log.info("Проход %s уже идёт в другом процессе (слот %s)", name, last_slot(now, at))
+            return BUSY
         try:
             cur.execute("SELECT started_at, finished_at FROM aviev_task_runs WHERE name = %s", (name,))
             row = cur.fetchone()
             if row and row[1] is not None and row[0] >= last_slot(now, at):
+                log.info("Проход %s за слот %s уже был: %s", name, last_slot(now, at), row[0])
                 return None
             started = time.monotonic()
             cur.execute("INSERT INTO aviev_task_runs (name, started_at, finished_at, processed)"
@@ -108,17 +109,12 @@ def run_once(now: datetime | None = None, *, name: str = NAME, at: tuple[int, in
                 log.warning("Could not release the lock %s", lock)
 
 
-async def _loop(at: tuple[int, int], sleep: Callable[[float], Any] = asyncio.sleep) -> None:
-    """Проход сразу (догнать пропущенный), потом — в каждое назначенное время."""
-    while True:
-        wait = None
-        try:
-            await asyncio.to_thread(run_once, at=at, on_batch=announce)
-        except Exception:  # noqa: BLE001 — сбой прохода не роняет сервер и не отменяет следующий
-            log.exception("Проход правила 30 дней не удался")
-            wait = RETRY_AFTER
-        delay = seconds_to_next(utc_now(), at)
-        await sleep(min(delay, wait) if wait else delay)
+async def _loop(at: tuple[int, int], sleep: Callable[[float], Any] | None = None) -> None:
+    """Проход сразу (догнать пропущенный), потом — в каждое назначенное время (daily_slots.run)."""
+    await daily_slots.run("The 30-day lists sweep", log,
+                          lambda now: asyncio.to_thread(run_once, now, at=at, on_batch=announce),
+                          lambda now: last_slot(now, at), lambda now: seconds_to_next(now, at),
+                          clock=utc_now, sleep=sleep)
 
 
 async def startup() -> None:

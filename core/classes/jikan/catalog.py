@@ -30,6 +30,7 @@ from core.classes.jikan import php_bridge
 
 log = logging.getLogger("asoplay.catalog")
 _VERSION = "embedded-jikan-5-v1"
+TOO_LARGE = "Catalog response too large"  # 502: страница MAL больше 10 МБ — наполнение (image_titles) берёт её за ответ
 _status: dict = {"engine": "jikan", "embedded": True, "ready": False}
 _pending: dict[str, asyncio.Task] = {}
 _network = asyncio.Semaphore(2)
@@ -105,7 +106,7 @@ async def _fetch_native(path: str, params: dict) -> dict:
         if response.status_code != 200 and not empty_page:
             raise HTTPException(503, "MyAnimeList temporarily unavailable")
         if len(response.content) > 10_000_000:
-            raise HTTPException(502, "Catalog response too large")
+            raise HTTPException(502, TOO_LARGE)
         result = await php_bridge.call({"mode": "parse", "path": path, "params": params,
                                         "html": response.text, "status": response.status_code})
         result["page_size"] = description["page_size"]

@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from core.api.sections import lists as lists_section
 from core.api.sections.lists import progress_event
-from core.functions import lists, lists_sweep, realtime, sessions
+from core.functions import daily_slots, lists, lists_sweep, realtime, sessions
 
 NOW = datetime(2026, 10, 31, 4, 30, 15, 123456)
 SECONDS = NOW.replace(microsecond=0)
@@ -185,7 +185,7 @@ class RunOnceTests(unittest.TestCase):
     def test_a_busy_lock_means_another_process_is_on_it(self):
         with self.assertLogs("asoplay.lists_sweep", "INFO"):
             result, cur, _, called = self.run_once({"GET_LOCK": [[(0,)]]})
-        self.assertIsNone(result)
+        self.assertEqual(result, lists_sweep.BUSY)  # слот не закрыт: повтор на следующем такте
         called.assert_not_called()
         self.assertEqual(len(cur.queries), 1)                       # ни отметки, ни RELEASE: замок не наш
 
@@ -200,16 +200,17 @@ class RunOnceTests(unittest.TestCase):
 
 
 class LoopTests(unittest.IsolatedAsyncioTestCase):
-    async def test_a_failed_pass_goes_to_the_log_and_is_retried_soon(self):
-        sleeps, results = [], iter([RuntimeError("db down"), 0])
+    async def test_a_failed_or_busy_pass_is_retried_on_the_next_tick_and_a_done_one_is_not(self):
+        sleeps, results, calls = [], [RuntimeError("db down"), lists_sweep.BUSY, 0], []
 
         async def sleep(seconds):
             sleeps.append(seconds)
-            if len(sleeps) == 2:
+            if len(sleeps) == 4:
                 raise asyncio.CancelledError
 
-        def run(**kw):
-            result = next(results)
+        def run(now, **kw):
+            calls.append(kw)
+            result = results.pop(0)
             if isinstance(result, Exception):
                 raise result
             return result
@@ -217,7 +218,9 @@ class LoopTests(unittest.IsolatedAsyncioTestCase):
                 patch.object(lists_sweep, "utc_now", return_value=datetime(2026, 10, 31, 10, 0)), \
                 self.assertLogs("asoplay.lists_sweep", "ERROR"), self.assertRaises(asyncio.CancelledError):
             await lists_sweep._loop((4, 0), sleep=sleep)
-        self.assertEqual(sleeps, [lists_sweep.RETRY_AFTER, 18 * 3600])
+        self.assertEqual((len(calls), results), (3, []))  # сбой и «занят» — повтор, прошёл — за этот слот больше нет
+        self.assertEqual(calls[0], {"at": (4, 0), "on_batch": lists_sweep.announce})
+        self.assertEqual(sleeps, [daily_slots.TICK] * 4)  # такт, а не сутки и не 18 часов до 04:00
 
     async def test_startup_starts_and_shutdown_stops_the_schedule(self):
         self.addCleanup(lists_sweep._stop.clear)          # остановка — на весь процесс; другим проверкам она не нужна

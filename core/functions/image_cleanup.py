@@ -12,8 +12,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 прохода не трогается: строка у настоящего файла появляется раньше него, молодой файл без строки — гонка, а не сирота.
 
 Раз в сутки: замок GET_LOCK и отметка aviev_task_runs (NAME, processed — удалено по сроку) — после перезапуска та же
-ночь не повторяется, а панель видит последнюю уборку (last). Отметки «тайтл наполнен» уборка не трогает: ночь такой
-тайтл не возвращает, показ скачает картинку сам.
+ночь не повторяется, а панель видит последнюю уборку (last). Такт, слот и потолок сбоев — core/functions/daily_slots.py.
+Отметки «тайтл наполнен» уборка не трогает: ночь такой тайтл не возвращает, показ скачает картинку сам.
 """
 from __future__ import annotations
 
@@ -31,7 +31,8 @@ from core.classes import image_store
 from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.config import config
-from core.functions import image_upkeep
+from core.functions import daily_slots, image_upkeep
+from core.functions.daily_slots import BUSY
 
 log = logging.getLogger("asoplay.images")
 
@@ -114,20 +115,22 @@ def _folder(cur: Any, folder: Path, started: float) -> int:
     return removed
 
 
-def run_once(now: datetime | None = None) -> dict[str, int] | None:
-    """Уборка, если её сегодня ещё не было; ответ — сколько удалено. None — уборка идёт в другом процессе или уже
-    прошла после последнего назначенного времени."""
+def run_once(now: datetime | None = None) -> dict[str, int] | str | None:
+    """Уборка, если за последний слот её ещё не было; ответ — сколько удалено. None — за этот слот уборка уже прошла;
+    BUSY — она идёт в другом процессе. Пропуск — строка в журнал со временем слота."""
     now = now or utc_now()
     lock = f"asoplay:{NAME}"
     with connect() as conn:
         cur = conn.cursor()
         cur.execute("SELECT GET_LOCK(%s, 0)", (lock,))
         if (cur.fetchone() or (0,))[0] != 1:
-            return None
+            log.info("Image store cleanup skipped: another process holds the lock (slot %s)", last_slot(now))
+            return BUSY
         try:
             cur.execute("SELECT started_at, finished_at FROM aviev_task_runs WHERE name = %s", (NAME,))
             row = cur.fetchone()
             if row and row[1] is not None and row[0] >= last_slot(now):
+                log.info("Image store cleanup skipped: the slot %s was already done at %s", last_slot(now), row[0])
                 return None
             expired, orphans = _expired(), _orphans()
             known = image_store.load_total()
@@ -146,15 +149,15 @@ def seconds_to_next(now: datetime) -> float:
     return (last_slot(now) + timedelta(days=1) - now).total_seconds()
 
 
+async def _attempt(now: datetime) -> dict[str, int] | str | None:
+    """Одна попытка: показы в базу, потом уборка (в потоке)."""
+    await image_upkeep.flush()
+    return await asyncio.to_thread(run_once, now)
+
+
 async def daily() -> None:
-    """Уборка сразу (догнать пропущенную), потом — каждый день в AT; перед ней — показы в базу."""
-    while True:
-        try:
-            await image_upkeep.flush()
-            await asyncio.to_thread(run_once)
-        except Exception:  # noqa: BLE001 — завтра уборка попробует снова
-            log.exception("Image store cleanup failed")
-        await asyncio.sleep(seconds_to_next(utc_now()))
+    """Уборка сразу (догнать пропущенную), потом — каждый день в AT; перед ней — показы в базу (daily_slots.run)."""
+    await daily_slots.run("Image store cleanup", log, _attempt, last_slot, seconds_to_next, clock=utc_now)
 
 
 async def startup() -> None:

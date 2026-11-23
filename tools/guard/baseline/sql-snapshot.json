@@ -133,7 +133,7 @@
  },
  {
   "case": "busy",
-  "result": null,
+  "result": "busy",
   "trace": [
    [
     "sql",

@@ -103,7 +103,8 @@ class TwoProcessesTests(unittest.TestCase):
             line = next((ln for ln in out.splitlines() if ln.startswith("@@")), None)
             self.assertIsNotNone(line, err[-2000:])
             results.append(json.loads(line[2:]))
-        self.assertEqual(sorted(results, key=lambda r: -1 if r is None else r), [None, 1])   # второй ничего не сделал
+        moved = [r for r in results if r not in (None, lists_sweep.BUSY)]
+        self.assertEqual((len(results), moved), (2, [1]))  # второй — ничего: замок занят (BUSY) или слот закрыт (None)
         self.assertEqual(self.lists(self.a.user_id), {
             101: ("dropped", "auto", NOW), 102: ("watching", "manual", OLD), 103: ("watching", "auto", OLD),
             104: ("watching", "auto", RECENT), 105: ("completed", "auto", OLD)})

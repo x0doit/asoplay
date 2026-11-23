@@ -126,7 +126,7 @@ class Cleanup(unittest.TestCase):
         self.assertIsNone(image_cleanup.run_once(NOW))
         self.last_run = (datetime(2026, 11, 16, 0, 30), datetime(2026, 11, 16, 0, 31))
         self.lock = 0
-        self.assertIsNone(image_cleanup.run_once(NOW))
+        self.assertEqual(image_cleanup.run_once(NOW), image_cleanup.BUSY)  # слот не закрыт: повтор на следующем такте
         self.assertEqual((self.removed, self.runs), ([], []))
         self.lock = 1
         self.assertIsNotNone(image_cleanup.run_once(NOW))  # вчерашняя — сегодня можно
@@ -156,7 +156,7 @@ class Daily(unittest.IsolatedAsyncioTestCase):
         async def flush():
             order.append("flush")
 
-        def run_once():
+        def run_once(now=None):
             order.append("cleanup")
 
         async def stop(seconds):

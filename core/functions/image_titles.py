@@ -100,11 +100,14 @@ async def banners(mal_ids: list[int]) -> dict[int, str]:
 
 
 async def characters(mal_id: int) -> list[str]:
-    """Картинки первых CHARACTERS персонажей тайтла, как на его странице; у тайтла их нет (404) — []. Каталог
-    не ответил — SourceDown."""
+    """Картинки первых CHARACTERS персонажей тайтла, как на его странице; у тайтла их нет (404) или их страница больше
+    предела каталога (One Piece: HTML за 10 МБ — так каждую ночь) — []. Каталог не ответил — SourceDown."""
     try:
         content, _, status = await jikan_catalog.fetch(f"anime/{mal_id}/characters", timeout=20)
     except Exception as exc:  # noqa: BLE001 — срок запроса (504) или сбой каталога
+        if getattr(exc, "detail", "") == jikan_catalog.TOO_LARGE:
+            log.info("Characters of %s are over the catalog's size limit: the title goes without them", mal_id)
+            return []
         raise SourceDown("catalog", refused=getattr(exc, "status_code", 0) in (403, 429)) from exc
     if status == 404:
         return []
