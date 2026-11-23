@@ -734,6 +734,24 @@
  "LOW": [
   "= 93b8f468097c"
  ],
+ "LinkConnection": [
+  "class()"
+ ],
+ "LinkConnection._log_if_down": [
+  "def(self) -> None"
+ ],
+ "LinkConnection._loop": [
+  "async def(self) -> None"
+ ],
+ "LinkConnection._realtime_url": [
+  "async def(self, failures: int=0) -> str"
+ ],
+ "LinkConnection._send_loop": [
+  "async def(self, ws) -> None"
+ ],
+ "LinkConnection.run_once": [
+  "async def(self, failures: int=0) -> str"
+ ],
  "ListItemIn": [
   "class(BaseModel)"
  ],
@@ -1379,7 +1397,7 @@
   "def(self, visitor: str, host: str) -> None"
  ],
  "SocialLink": [
-  "class()"
+  "class(LinkConnection)"
  ],
  "SocialLink.__init__": [
   "def(self, snapshot: Callable[[], Awaitable[dict[str, Any]]], on_event: Callable[[str, dict[str, Any], list[int]], Awaitable[None]], connect: Callable[..., Any]=websockets.connect)"
@@ -1390,26 +1408,11 @@
  "SocialLink._handle": [
   "async def(self, message: Any) -> str | None"
  ],
- "SocialLink._log_if_down": [
-  "def(self) -> None"
- ],
- "SocialLink._loop": [
-  "async def(self) -> None"
- ],
  "SocialLink._notify": [
   "def(self, frame: dict[str, Any]) -> None"
  ],
- "SocialLink._realtime_url": [
-  "async def(self, failures: int=0) -> str"
- ],
- "SocialLink._send_loop": [
-  "async def(self, ws) -> None"
- ],
  "SocialLink.presence": [
   "def(self, user_id: int, online: bool, watching: dict[str, str] | None, hidden: bool=False) -> None"
- ],
- "SocialLink.run_once": [
-  "async def(self, failures: int=0) -> str"
  ],
  "SocialLink.send": [
   "def(self, frame: dict[str, Any]) -> bool"
@@ -3892,6 +3895,7 @@
   "= b3b24f687743",
   "= b424f540bc0b",
   "= b868a9c74338",
+  "= bd836eb04249",
   "= bd836eb04249",
   "= c37b55460f21",
   "= cc6e10537509",
