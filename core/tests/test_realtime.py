@@ -1,10 +1,12 @@
 """
 Живое соединение (/ws), хаб: присутствие для друзей, приватность, пауза после ухода, статус сервера, кадр «lists»,
-выход и сверка сессий. Вкладки (кадры и лимиты) и маршрут /ws — test_realtime_tabs.py. Живую базу и соцсеть не трогают.
+выход и сверка сессий, остановка хаба. Вкладки (кадры и лимиты) и маршрут /ws — test_realtime_tabs.py. Живую базу и
+соцсеть не трогают.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
+import asyncio
 import unittest
 from unittest.mock import patch
 
@@ -136,6 +138,26 @@ class HubTests(HubCase):
         with patch.object(realtime.sessions, "is_closed", return_value=True):
             self.run_async(self.hub.check_sessions())
         self.assertEqual(naruto_ws.closed, 4001)
+
+    def test_stop_closes_the_link_cancels_the_background_and_closes_every_tab_with_1012(self):
+        _, sakura_ws = self.connect(1, "Сакура")
+        _, guest_ws = self.connect(0, "")
+        stopped = []
+
+        async def social_stop():
+            stopped.append("social")
+
+        async def scenario():
+            self.hub.social.stop = social_stop
+            loop = asyncio.get_running_loop()
+            self.hub._loop, self.hub._task, self.hub._check = loop, loop.create_future(), loop.create_future()
+            background = (self.hub._task, self.hub._check)  # проход sweep и сверка сессий
+            await self.hub.stop()
+            return background
+        task, check = self.run_async(scenario())
+        self.assertEqual((stopped, task.cancelled(), check.cancelled()), (["social"], True, True))
+        self.assertEqual((sakura_ws.closed, guest_ws.closed), (1012, 1012))  # сервер перезапускается — переподключатся сами
+        self.assertEqual((self.hub._task, self.hub._check, self.hub._loop), (None, None, None))
 
 
 if __name__ == "__main__":
