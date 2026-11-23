@@ -1,6 +1,6 @@
 """
-Запросы наружу: свежий кеш, один общий запрос, пауза после сбоев с отдачей старого кеша, сроки,
-восстановление.
+Запросы наружу: свежий кеш, один общий запрос, пауза после сбоев и после 429 (по Retry-After) с отдачей старого
+кеша, сроки, восстановление.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -8,8 +8,10 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Часть core/tests/proxy_resilience: вход (core/tests/test_proxy_resilience.py) собирает части по порядку.
 """
 import asyncio
+import email.utils
 import time
 import unittest
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
@@ -21,6 +23,7 @@ class ProxyResilienceTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         http_cache._pending_fetches.clear()
         http_cache._upstream_retry_after.clear()
+        http_cache._rate_limited.clear()
         http_cache._upstream_connect_failures.clear()
         self.client = Mock(request=AsyncMock(return_value=httpx.Response(200, json={"data": []})), aclose=AsyncMock())
         self.patches = [patch.object(http_cache, "cache_get", return_value=None),
@@ -37,6 +40,7 @@ class ProxyResilienceTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.gather(*list(http_cache._pending_fetches.values()), return_exceptions=True)
         http_cache._pending_fetches.clear()
         http_cache._upstream_retry_after.clear()
+        http_cache._rate_limited.clear()
         http_cache._upstream_connect_failures.clear()
         for p in reversed(self.patches):
             p.stop()
@@ -100,6 +104,57 @@ class ProxyResilienceTests(unittest.IsolatedAsyncioTestCase):
     async def test_current_shiki_host_keeps_bounded_catalog_timeout(self):
         await http_cache.cached_fetch("GET", "https://shikimori.io/api/animes", ttl=60, timeout=12)
         self.assertEqual(self.client.request.call_args.kwargs["timeout"].read, 10)
+
+    async def test_a_429_pauses_that_upstream_for_its_retry_after(self):
+        self.url = "https://shikimori.io/api/animes"
+        self.client.request.return_value = httpx.Response(429, headers={"retry-after": "20"})
+        with self.assertRaises(HTTPException) as error:
+            await self.fetch(params={"search": "a"})
+        self.assertEqual((error.exception.status_code, self.client.request.await_count), (503, 1))  # без повтора
+        with self.assertRaises(HTTPException):
+            await self.fetch(params={"search": "b"})  # другой запрос к нему же — на паузе, без сети
+        self.assertEqual(self.client.request.await_count, 1)
+        self.assertAlmostEqual(http_cache._rate_limited["shikimori.io"] - time.monotonic(), 20, delta=1)
+        self.mocks[1].return_value = (b"stale", "application/json", 200)
+        self.assertEqual((await self.fetch(params={"search": "c"}))[0], b"stale")  # пока пауза — устаревший кеш
+        http_cache._rate_limited["shikimori.io"] = time.monotonic() - 1
+        self.client.request.return_value = httpx.Response(200, json=[])
+        self.assertEqual((await self.fetch(params={"search": "d"}))[2], 200)  # пауза прошла
+
+    async def test_an_answer_in_flight_does_not_lift_a_429_pause(self):
+        self.url = "https://shikimori.io/api/animes"
+
+        async def answer(method, url, **kw):  # медленный 200 и быстрый 429 — одновременно: двое ищут, карточка в пути
+            if kw["params"]["search"] == "slow":
+                await asyncio.sleep(0.2)
+                return httpx.Response(200, json=[])
+            return httpx.Response(429, headers={"retry-after": "60"})
+        self.client.request.side_effect = answer
+        results = await asyncio.gather(self.fetch(params={"search": "slow"}), self.fetch(params={"search": "fast"}),
+                                       return_exceptions=True)
+        self.assertEqual((results[0][2], results[1].status_code), (200, 503))
+        with self.assertRaises(HTTPException):
+            await self.fetch(params={"search": "next"})  # пауза держится: в сеть не ушло
+        self.assertEqual(self.client.request.await_count, 2)
+
+    async def test_a_shorter_429_does_not_shorten_the_pause(self):
+        self.url = "https://shikimori.io/api/animes"
+
+        async def answer(method, url, **kw):  # два 429 в пути: первый просит 60 с, второй, позже, — 5 с
+            if kw["params"]["search"] == "late":
+                await asyncio.sleep(0.1)
+                return httpx.Response(429, headers={"retry-after": "5"})
+            return httpx.Response(429, headers={"retry-after": "60"})
+        self.client.request.side_effect = answer
+        await asyncio.gather(self.fetch(params={"search": "late"}), self.fetch(params={"search": "early"}),
+                             return_exceptions=True)
+        self.assertAlmostEqual(http_cache._rate_limited["shikimori.io"] - time.monotonic(), 60, delta=2)  # больший срок
+
+    def test_retry_after_is_seconds_or_a_date_within_an_hour(self):
+        date = email.utils.format_datetime(datetime.now(timezone.utc) + timedelta(seconds=90), usegmt=True)
+        self.assertAlmostEqual(http_cache._retry_after(date), 90, delta=2)
+        cases = {"20": 20, None: http_cache.RATE_LIMIT_WAIT, "soon": http_cache.RATE_LIMIT_WAIT, "0": 1, "86400": 3600}
+        self.assertEqual({k: http_cache._retry_after(k) for k in cases}, cases)
 
     async def test_recovery_after_cooldown(self):
         http_cache._upstream_retry_after["graphql.anilist.co"] = time.monotonic() - 1

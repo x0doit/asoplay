@@ -37,6 +37,11 @@ test('filters and pagination keep the original MAL contract', async () => {
   assert.equal(p.get('type'), 'tv');
   assert.equal(p.get('sfw'), 'true');
 });
+test('a response the server did not finish keeps its flag', async () => {
+  const data = { data: [], pagination: { has_next_page: false }, truncated: true };  // верх лет start_to, потолок страниц
+  const h = harness(() => response(data));
+  assert.deepEqual(json(await h.api.catalog({ q: 'love', start_to: '1995-12-31' })), data);
+});
 test('catalog errors never switch to an unrelated taxonomy', async () => {
   for (const status of [400, 403, 404, 429, 500, 503]) {
     const h = harness(() => response({}, status));

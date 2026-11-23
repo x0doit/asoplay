@@ -476,6 +476,15 @@ a.ed-tabs__item {
   color: var(--text-muted);
 }
 
+/* Строка над выдачей поиска по-русски: что из фильтров не учтено, показаны ли лучшие совпадения */
+#catalogNote {
+  margin: 0 0 var(--space-3);
+}
+
+#catalogMore {
+  margin: var(--space-3) 0 0;
+}
+
 .page-head__actions .ed-badge {
   margin-left: 2px;
 }

@@ -31,6 +31,9 @@ from core.classes.jikan import php_bridge
 log = logging.getLogger("asoplay.catalog")
 _VERSION = "embedded-jikan-5-v1"
 TOO_LARGE = "Catalog response too large"  # 502: страница MAL больше 10 МБ — наполнение (image_titles) берёт её за ответ
+# start_to: не больше START_TO_PAGES страниц MAL на ответ; первые START_TO_EXACT — по дате начала, дальше — end_date
+START_TO_PAGES = 5
+START_TO_EXACT = 3
 _status: dict = {"engine": "jikan", "embedded": True, "ready": False}
 _pending: dict[str, asyncio.Task] = {}
 _network = asyncio.Semaphore(2)
@@ -157,7 +160,7 @@ def _validate(path: str, params: dict) -> dict:
     до PHP и сети."""
     if not re.fullmatch(r"(?:anime(?:/[1-9]\d{0,7}(?:/(?:full|characters|recommendations|episodes))?)?|top/anime|genres/anime|random/anime|seasons/\d{4}/(?:winter|spring|summer|fall))", path):
         raise HTTPException(404, "Unknown catalog endpoint")
-    allowed = {"page", "limit", "q", "genres", "type", "filter", "status", "order_by", "sort", "min_score", "start_date", "end_date", "sfw", "_"}
+    allowed = {"page", "limit", "q", "genres", "type", "filter", "status", "order_by", "sort", "min_score", "start_date", "end_date", "start_to", "sfw", "_"}
     if params.keys() - allowed:
         raise HTTPException(400, "Unknown catalog parameter")
     p = {k: str(v) for k, v in params.items() if k != "_" and v is not None and str(v) != ""}
@@ -182,10 +185,10 @@ def _validate(path: str, params: dict) -> dict:
             raise ValueError("genres")
         if "min_score" in p and not 0 <= float(p["min_score"]) <= 10:
             raise ValueError("min_score")
-        for key in ("start_date", "end_date"):
+        for key in ("start_date", "end_date", "start_to"):
             if key in p:
                 date.fromisoformat(p[key])
-        if p.get("start_date", "") > p.get("end_date", "9999-12-31"):
+        if p.get("start_date", "") > min(p.get("end_date", "9999-12-31"), p.get("start_to", "9999-12-31")):
             raise ValueError("dates")
     except (ValueError, TypeError):
         raise HTTPException(400, "Invalid catalog filter")
@@ -235,21 +238,37 @@ async def catalog(path: str, params: dict | None = None) -> dict:
         result = _page(rows[offset:offset + limit], page, limit, len(rows) > offset + limit)
         result["pagination"]["last_visible_page"] = max(1, (len(rows) + limit - 1) // limit)
         return result
-    # MAL pages contain 50 rows (100 for episodes). Filter BEFORE slicing so adjacent
-    # AsoPlay pages neither lose nor repeat titles when SFW removes a MAL row.
-    # Titles hidden from the AnimeSocial panel (copyright) leave title lists the same way;
-    # episode rows also carry mal_id (the episode number), so they are not filtered.
-    native_params = {k: v for k, v in p.items() if k != "sfw"}
-    titles = path in ("anime", "top/anime")
-    offset, rows, native_page = (page - 1) * limit, [], 1
+    # MAL pages contain 50 rows (100 for episodes). Filter BEFORE slicing — SFW, titles hidden in the AnimeSocial panel
+    # (episode rows carry the episode number as mal_id, so they stay) and start_to («год выхода ≤ до» по дате начала;
+    # в MAL не уходит: его end_date — конец показа) — so adjacent AsoPlay pages neither lose nor repeat titles.
+    native_params = {k: v for k, v in p.items() if k not in ("sfw", "start_to")}
+    titles, need = path in ("anime", "top/anime"), page * limit
+
+    def keep(x: dict) -> bool:
+        """Строка остаётся: без 18+ при sfw, не скрыта из панели, начало не позже start_to."""
+        return ((p.get("sfw") != "true" or _safe(x)) and not (titles and _hidden(x.get("mal_id")))
+                and (x.get("start_date") or "9999")[:10] <= p.get("start_to", "9999"))
+    rows, more = await _scan(path, native_params, keep, need, START_TO_EXACT if "start_to" in p else 0)
+    if "start_to" in p and more and len(rows) <= need:  # точный проход упёрся: добор с end_date, без повторов
+        bound = min(p["start_to"], p.get("end_date", "9999-12-31"))
+        extra, more = await _scan(path, {**native_params, "end_date": bound}, keep, need - len(rows),
+                                  START_TO_PAGES - START_TO_EXACT, {x.get("mal_id") for x in rows})
+        rows += extra  # добор не видит начавшиеся до верха и кончившиеся позже (или идущие) — «не всё» всегда
+        return {**_page(rows[need - limit:need], page, limit, len(rows) > need), "truncated": True}
+    return _page(rows[need - limit:need], page, limit, len(rows) > need or more)
+
+
+async def _scan(path: str, params: dict, keep: Callable[[dict], bool], need: int, pages: int = 0,
+                known: set | frozenset = frozenset()) -> tuple[list, bool]:
+    """Строки MAL по страницам с первой, прошедшие keep и не из known, — пока их не больше need, страницы не кончились
+    и (pages > 0) не прочитано pages страниц. Второе — у MAL есть ещё."""
+    rows, number = [], 1
     while True:
-        result = await _native(path, dict(native_params, page=native_page))
-        rows.extend(x for x in result["data"] if (p.get("sfw") != "true" or _safe(x))
-                    and not (titles and _hidden(x.get("mal_id"))))
-        more = result["has_next_page"]
-        if len(rows) > offset + limit or not more:
-            return _page(rows[offset:offset + limit], page, limit, len(rows) > offset + limit or more)
-        native_page += 1
+        result = await _native(path, dict(params, page=number))
+        rows.extend(x for x in result["data"] if keep(x) and x.get("mal_id") not in known)
+        if len(rows) > need or not result["has_next_page"] or number == pages:
+            return rows, result["has_next_page"]
+        number += 1
 
 
 async def fetch(path: str, params: dict | None = None, *, timeout: float = 25) -> tuple[bytes, str, int]:

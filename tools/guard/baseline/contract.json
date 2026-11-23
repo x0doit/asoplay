@@ -5619,6 +5619,108 @@
        "title": "Page",
        "type": "integer"
       }
+     },
+     {
+      "in": "query",
+      "name": "type",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 20,
+       "title": "Type",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 20,
+       "title": "Status",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "from_year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 2100,
+         "minimum": 1900,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From Year"
+      }
+     },
+     {
+      "in": "query",
+      "name": "to_year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 2100,
+         "minimum": 1900,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To Year"
+      }
+     },
+     {
+      "in": "query",
+      "name": "genres",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 200,
+       "pattern": "^(?:[1-9][0-9]{0,3}(?:,[1-9][0-9]{0,3})*)?$",
+       "title": "Genres",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "genres_all",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Genres All",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "order_by",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 20,
+       "title": "Order By",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 4,
+       "title": "Sort",
+       "type": "string"
+      }
      }
     ],
     "responses": {

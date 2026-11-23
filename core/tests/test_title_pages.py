@@ -1,17 +1,20 @@
 """
 Страницы тайтлов: кеш пишет только сервер из своего каталога. Маршрута, через который браузер записывал страницу,
-нет; русское название — с Shikimori; устаревшая страница отдаётся из кеша и обновляется в фоне — один раз на тайтл
-и не больше REFRESH_PER_MINUTE в минуту; каталог недоступен — запись остаётся прежней, попытка — при следующем
-заходе. Без сети и без базы.
+нет; русское название — с Shikimori: не ответил (сбой, пауза после 429, на паузе отдан устаревший ответ) — прежнее
+название, а без него — пусто на RU_RETRY; 404 — названия нет, на неделю; срок записи — тот, что передан (store_title
+на поддельной базе); устаревшая страница отдаётся из кеша и обновляется в фоне — один раз на тайтл и не больше
+REFRESH_PER_MINUTE в минуту; каталог недоступен — запись остаётся прежней, попытка — при следующем заходе. Без сети
+и без базы.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import asyncio
+import contextlib
 import json
 import unittest
 from datetime import datetime, timedelta
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse
@@ -62,8 +65,9 @@ class FromTheCatalogOnly(Fresh):
             self.assertTrue(url.endswith("/api/animes/1535"))
             return json.dumps({"russian": "Тетрадь смерти"}).encode(), "application/json", 200
         with patch.object(jikan_catalog, "fetch", jikan), patch.object(http_cache, "cached_fetch", shiki), \
+                patch.object(http_cache, "cache_get", return_value=(b"", "application/json", 200)), \
                 patch.object(title_cache, "store_title", side_effect=lambda p, **_: stored.append(p) or {"slug": "x"}):
-            await title_cache.fetch_and_store(1535)
+            await title_cache.fetch_and_store(1535)  # cache_get: ответ свежий, не отданный на паузе
         (payload,) = stored
         self.assertEqual((payload["title_ru"], payload["title_en"], payload["episodes_total"]),
                          ("Тетрадь смерти", "Death Note", 37))
@@ -78,16 +82,48 @@ class FromTheCatalogOnly(Fresh):
         async def shiki(*_, **__):
             raise OSError("shikimori is down")
         with patch.object(jikan_catalog, "fetch", jikan), patch.object(http_cache, "cached_fetch", shiki), \
+                patch.object(title_cache, "load_cached", return_value=None), \
                 patch.object(title_cache, "store_title", side_effect=lambda p, **_: stored.append(p) or {"slug": "x"}):
             await title_cache.fetch_and_store(1535)
         self.assertEqual((stored[0]["title_ru"], stored[0]["title_en"]), ("", "Death Note"))
 
-    def test_storing_no_longer_touches_the_refresh_queue(self):
+    async def test_a_shikimori_pause_keeps_the_old_russian_title_or_retries_soon(self):
+        stored = []
+
+        async def jikan(path, timeout=10):
+            return json.dumps(JIKAN).encode(), "application/json", 200
+
+        def answer(status=None, russian="", fresh=True):
+            """Ответ кеша запросов: status=None — пауза без устаревшего кеша (сразу 503); fresh=False — на паузе отдан
+            устаревший ответ (свежей записи в кеше нет)."""
+            card = (json.dumps({"russian": russian}).encode(), "application/json", status)
+            fetch = AsyncMock(side_effect=HTTPException(503, "paused")) if status is None else AsyncMock(return_value=card)
+            return [patch.object(http_cache, "cached_fetch", fetch),
+                    patch.object(http_cache, "cache_get", return_value=card if fresh else None)]
+        week, soon = title_cache.TTL_FRESH, title_cache.RU_RETRY
+        cases = [(answer(), None, ("", soon)),  # новый тайтл на паузе — пусто, но ненадолго
+                 (answer(200, "Тетрадь смерти"), None, ("Тетрадь смерти", week)),  # пауза прошла
+                 (answer(), "Тетрадь смерти", ("Тетрадь смерти", week)),  # снова пауза — прежнее название остаётся
+                 (answer(200, "", fresh=False), "Новое шоу", ("Новое шоу", week)),  # устаревшая карточка без названия
+                 (answer(200, "", fresh=False), None, ("", soon)),
+                 (answer(200, ""), None, ("", week)),  # свежий ответ: у Shikimori названия правда нет
+                 (answer(404), None, ("", week))]  # тайтла у Shikimori нет — это не сбой
+        store = patch.object(title_cache, "store_title",
+                             side_effect=lambda p, **kw: stored.append((p["title_ru"], kw["fresh_for"])) or {"slug": "x"})
+        with patch.object(jikan_catalog, "fetch", jikan), store:
+            for patches, before, _ in cases:
+                with contextlib.ExitStack() as stack:
+                    for p in patches + [patch.object(title_cache, "load_cached", return_value=before and {"title_ru": before})]:
+                        stack.enter_context(p)
+                    await title_cache.fetch_and_store(1535)
+        self.assertEqual(stored, [expected for *_, expected in cases])
+
+    def test_storing_keeps_the_period_it_is_given_and_skips_the_refresh_queue(self):
         sql = []
 
         class Cursor:
             def execute(self, query, params=()):
-                sql.append(" ".join(query.split()))
+                sql.append((" ".join(query.split()), params))
 
             def fetchone(self):
                 return None
@@ -106,7 +142,10 @@ class FromTheCatalogOnly(Fresh):
                 pass
         with patch.object(title_cache, "connect", return_value=Conn()):
             title_cache.store_title({"mal_id": 1535, "title_en": "Death Note"})
-        self.assertFalse(any("aviev_title_refresh_queue" in q for q in sql), sql)
+            title_cache.store_title({"mal_id": 1535, "title_en": "Death Note"}, fresh_for=title_cache.RU_RETRY)
+        self.assertFalse(any("aviev_title_refresh_queue" in q for q, _ in sql), sql)
+        fresh_until = [p[-1] for q, p in sql if q.startswith("INSERT INTO aviev_title_pages")]  # последний параметр записи
+        self.assertEqual(fresh_until, [NOW + title_cache.TTL_FRESH, NOW + title_cache.RU_RETRY])
 
 
 class StalePages(Fresh):

@@ -316,7 +316,8 @@ async function loadCatalogData(path, select = response => response.data) {
 
 function catalogPage(response) {
   if (!Array.isArray(response.data)) throw new Error("Invalid catalog response");
-  return { data: response.data, pagination: response.pagination || {} };
+  // truncated — сервер дальше не листал (верх лет start_to режет наш каталог): «уточните запрос»
+  return { data: response.data, pagination: response.pagination || {}, ...(response.truncated === true ? { truncated: true } : {}) };
 }
 function renderCatalogFailure(container, error, russianSearch = false) {
   if (!container.isConnected) return;
@@ -397,10 +398,11 @@ const api = {
     if (!list.length) return {};
     try { return await fetchJson(`${BACKEND}/shiki/batch?ids=${list.join(",")}`, { timeout: 6000 }); } catch { return {}; }
   },
-  shikiSearch: async (q, lim = 24, page = 1) => {
+  // Поиск по-русски с фильтрами каталога: фильтрует и сортирует сервер (core/functions/catalog_ru.py)
+  shikiSearch: async (q, lim = 24, page = 1, filters = {}) => {
     return fetchJson(
-      `${BACKEND}/shiki/search?q=${encodeURIComponent(q)}&limit=${lim}&page=${page}`,
-      { timeout: 8000 }
+      `${BACKEND}/shiki/search?${new URLSearchParams({ q, limit: String(lim), page: String(page), ...filters })}`,
+      { timeout: 15000 }
     );
   },
   anilistByMal: async id => {
@@ -808,11 +810,11 @@ async function viewHome() {
   }));
 }
 
-let _genresCache = null;
-async function getGenres() {
-  if (_genresCache) return _genresCache;
-  try { _genresCache = await api.genres(); } catch { _genresCache = []; }
-  return _genresCache;
+// Список жанров — один запрос на всех: пока он в пути, второй вызов ждёт его же; сбой — пустой список, как было
+let _genresPromise = null;
+function getGenres() {
+  if (!_genresPromise) _genresPromise = api.genres().catch(() => []);
+  return _genresPromise;
 }
 
 const CATALOG_TITLES = {
@@ -859,6 +861,9 @@ function _shikiToJikan(a) {
   };
 }
 
+// «Любой из» жанров — не больше стольких, как ANY_MAX у Shikimori (core/functions/catalog_ru.py)
+const ANY_GENRES_MAX = 3;
+
 function _catalogDefaults(kind) {
   if (kind === "top") return { order_by: "score", sort: "desc", min_score: "7" };
   if (kind === "season") {
@@ -880,7 +885,7 @@ async function viewCatalog(kind, queryStr) {
   const status = p.get("status") || "";
   const fromYear = p.get("from_year") || "";
   const toYear = p.get("to_year") || "";
-  const genres = (p.get("genres") || "").split(",").filter(Boolean);
+  const genres = [...new Set((p.get("genres") || "").split(",").filter(Boolean))];  // повтор места не занимает, как на сервере
   const genresAll = p.get("genres_all") === "1";
   const order = p.get("order_by") || "";
   const sort = p.get("sort") || "";
@@ -955,7 +960,9 @@ async function viewCatalog(kind, queryStr) {
       </section>
       <section class="ed-panel catalog-results" aria-label="Результаты">
         <div class="ed-panel__body">
+          <p class="cf-note" id="catalogNote" hidden></p>
           <div class="ed-grid av-grid catalog-grid" id="g"></div>
+          <p class="cf-note" id="catalogMore" hidden></p>
           <nav class="pager" id="pager" aria-label="Страницы каталога"></nav>
         </div>
       </section>
@@ -1022,10 +1029,12 @@ async function viewCatalog(kind, queryStr) {
 
   const g = $("#g");
   const pager = $("#pager");
+  // Строки над и под сеткой — этого вида: ответ, пришедший после ухода со страницы, в новую их не пишет
+  const [note, more] = [$("#catalogNote"), $("#catalogMore")];
   const russianSearch = isSearch && q && hasCyrillic(q);
   renderSkeletons(g, 24);
   try {
-    let data, pagination;
+    let data, pagination, truncated = false, ignored = [], used = [];
     const seasonSimple = kind === "season" && !genres.length && !fromYear && !toYear && !q && !status && !order && !sort;
     // Поиск на русском — MAL/Jikan не индексирует русские названия, поэтому при
     // кириллическом запросе мы идём через Shikimori и нормализуем его ответ
@@ -1036,16 +1045,14 @@ async function viewCatalog(kind, queryStr) {
       if (type) p.filter = type;
       ({ data, pagination } = await api.seasonNow(p));
     } else if (russianSearch) {
-      const raw = await api.shikiSearch(q, 24, page);
-      const list = Array.isArray(raw) ? raw : (raw?.data || []);
-      data = list.map(_shikiToJikan).filter(Boolean);
-      // Shikimori не отдаёт pagination.last_visible_page. Чтобы у пользователя
-      // был пэйджер, эвристика: если на странице полный 24-row блок, считаем,
-      // что может быть ещё одна. Jikan-совместимая форма.
-      pagination = raw?.pagination || {
-        last_visible_page: list.length >= 24 ? page + 1 : page,
-        has_next_page: list.length >= 24,
-      };
+      // Фильтры и сортировку применяет сервер; страницы — его (pagination в форме Jikan)
+      const filters = Object.entries({ type, status, from_year: fromYear, to_year: toYear, genres: genres.join(","),
+        genres_all: genresAll ? "1" : "", order_by: order, sort }).filter(([, v]) => v);
+      const raw = await api.shikiSearch(q, 24, page, Object.fromEntries(filters));
+      data = (raw?.data || []).map(_shikiToJikan).filter(Boolean);
+      pagination = raw?.pagination || { last_visible_page: page, has_next_page: false };
+      [used, ignored] = [raw?.used_genres || [], raw?.ignored_genres || []];
+      truncated = raw?.truncated === true;
     } else {
       const defaults = _catalogDefaults(kind);
       const baseParams = { ...defaults, page: String(page) };
@@ -1054,16 +1061,21 @@ async function viewCatalog(kind, queryStr) {
       else if (typeFixed) baseParams.type = defaults.type;
       if (status) baseParams.status = status;
       if (fromYear) baseParams.start_date = `${fromYear}-01-01`;
-      if (toYear) baseParams.end_date = `${toYear}-12-31`;
+      // С текстом верх лет — по дате начала (start_to режет наш каталог); без текста — end_date MAL (конец показа)
+      if (toYear) baseParams[q ? "start_to" : "end_date"] = `${toYear}-12-31`;
       if (order) baseParams.order_by = order;
       if (sort) baseParams.sort = sort;
 
       if (genres.length <= 1 || genresAll) {
         const params = { ...baseParams };
         if (genres.length) params.genres = genres.join(",");
-        ({ data, pagination } = await api.catalog(params));
+        ({ data, pagination, truncated } = await api.catalog(params));
       } else {
-        const results = await Promise.all(genres.map(gid => api.catalog({ ...baseParams, genres: gid })));
+        // «Любой из» — запрос на жанр, не больше ANY_GENRES_MAX: MAL — раз в секунду на весь сервер, а с текстом и верхом
+        // лет каждый запрос листает до START_TO_PAGES страниц (core/classes/jikan/catalog.py)
+        [used, ignored] = [genres.slice(0, ANY_GENRES_MAX), genres.slice(ANY_GENRES_MAX)];
+        const results = await Promise.all(used.map(gid => api.catalog({ ...baseParams, genres: gid })));
+        truncated = results.some(r => r.truncated);
         const seen = new Set();
         const merged = [];
         let maxPage = 0;
@@ -1081,8 +1093,20 @@ async function viewCatalog(kind, queryStr) {
       }
     }
     if (!g.isConnected) return;
+    const line = (el, text) => Object.assign(el, { textContent: text, hidden: !text });  // и показывает, и прячет
     renderGrid(g, data, 24, kind);
     renderPager(pager, kind, queryStr || "", page, pagination);
+    // Под сеткой — по отрисованным карточкам: пустая сетка (и та, где renderGrid отбросил PV, CM, клипы) сама говорит
+    // «ничего не найдено», «лучшие совпадения» к ней не к месту
+    line(more, truncated && g.querySelector(".av-card") ? "Показаны лучшие совпадения — уточните запрос" : "");
+    if (!ignored.length) return;
+    // Под фильтром — когда придут имена жанров, сетка их не ждёт. «Любой из» с несколькими жанрами называет и взятые —
+    // выдача по ним; «все выбранные» — только не учтённые
+    const names = new Map((await getGenres()).map(x => [String(x.mal_id), trGenre(x.name)]));
+    if (!g.isConnected) return;
+    const named = list => list.map(id => names.get(String(id)) || String(id)).join(", ");
+    const anyOf = genres.length > 1 && !genresAll && used.length;
+    line(note, anyOf ? `Учтены: ${named(used)}. Не учтены: ${named(ignored)}` : `Не учтены: ${named(ignored)}`);
   } catch (e) { renderCatalogFailure(g, e, russianSearch); }
 }
 

@@ -32,6 +32,9 @@
  "ANSWER_WAIT": [
   "= 57eb3a49d9ad"
  ],
+ "ANY_MAX": [
+  "= 77de68daecd8"
+ ],
  "ASApiError": [
   "class(Exception)"
  ],
@@ -464,6 +467,9 @@
  "GAP": [
   "= 70142f66475a"
  ],
+ "GENRES": [
+  "= 688a71cc7626"
+ ],
  "GIVE_UP": [
   "= 77de68daecd8"
  ],
@@ -696,12 +702,16 @@
  "KIND_GROUPS": [
   "= 21767560556a"
  ],
+ "LAST_PAGE": [
+  "= e1822db470e6"
+ ],
  "LEGACY_VPN_FILES": [
   "= f049b50232d3"
  ],
  "LIMIT": [
   "= 5b137062d2b0",
-  "= b1d5781111d8"
+  "= b1d5781111d8",
+  "= e1822db470e6"
  ],
  "LIST_KINDS": [
   "= e8f4b9b6b0df"
@@ -855,7 +865,11 @@
   "= 1b390cd54a0c"
  ],
  "PAGE": [
+  "= 4d134bc07221",
   "= e1822db470e6"
+ ],
+ "PAGES": [
+  "= da4b9237bacc"
  ],
  "PARALLEL": [
   "= 1b6453892473"
@@ -889,6 +903,9 @@
  ],
  "POLL": [
   "= 9351b61c4edb"
+ ],
+ "PREFIXES": [
+  "= abdc54bf1596"
  ],
  "PRIVACY_FIELDS": [
   "= f82e57e295e0"
@@ -1034,6 +1051,9 @@
  "QUERIES": [
   "= 02c17e5664c7"
  ],
+ "RATE_LIMIT_WAIT": [
+  "= 57eb3a49d9ad"
+ ],
  "REASK": [
   "= 957e22e4f240"
  ],
@@ -1058,6 +1078,9 @@
  ],
  "ROWS_MAX": [
   "= f8237d8959e0"
+ ],
+ "RU_RETRY": [
+  "= 38dc19da4ffb"
  ],
  "RatingIn": [
   "class(BaseModel)"
@@ -1145,6 +1168,12 @@
  "SEND_TIMEOUT": [
   "= ac3478d69a3c"
  ],
+ "SERVICE_ROOTS": [
+  "= 6b1bb4154d02"
+ ],
+ "SERVICE_WORDS": [
+  "= 8e36e2132788"
+ ],
  "SESSION_CHECK_EVERY": [
   "= e26973e6ee8a"
  ],
@@ -1179,11 +1208,22 @@
  "SOURCE_NAMES": [
   "= fe3cc1ce4934"
  ],
+ "STALE_MAX_AGE": [
+  "= e26973e6ee8a"
+ ],
  "STARTED_AT": [
   "= f553d16f1e93"
  ],
+ "START_TO_EXACT": [
+  "= 77de68daecd8"
+ ],
+ "START_TO_PAGES": [
+  "= ac3478d69a3c"
+ ],
  "STATUSES": [
   "= 0c8df4bb6485",
+  "= 8a034f3bdb46",
+  "= 9b8eb52e273f",
   "= bbc6f0539231",
   "= e9c606e5f6b8"
  ],
@@ -1492,7 +1532,8 @@
  ],
  "TYPES": [
   "= 6020ec603c55",
-  "= 8907f5b8c8c0"
+  "= 8907f5b8c8c0",
+  "= cbf0d90b8055"
  ],
  "Tab": [
   "class()"
@@ -1530,6 +1571,9 @@
  ],
  "UNAVAILABLE": [
   "= 5e788bec4caf"
+ ],
+ "URL": [
+  "= f0c8db9c5926"
  ],
  "URL_STALE_AFTER": [
   "= 77de68daecd8"
@@ -1767,6 +1811,9 @@
  ],
  "_JS_DIR": [
   "= c43aeeb3b05d"
+ ],
+ "_KEYS": [
+  "= 0b2928c2579a"
  ],
  "_KIND_HOSTS": [
   "= 970142ede466"
@@ -2285,6 +2332,9 @@
  "_hidden_kinds": [
   "def(privacy: dict[str, bool], is_owner: bool) -> frozenset[str]"
  ],
+ "_hits": [
+  "async def(q: str, base: dict[str, Any], genre_sets: list[str | None], pages: int=PAGES) -> tuple[list[dict[str, Any]], bool] | None"
+ ],
  "_hls_quality_sources": [
   "def(master_url: str, playlist: str) -> list[dict[str, str]]"
  ],
@@ -2306,6 +2356,9 @@
  "_in": [
   "def(ids: list[int]) -> str",
   "def(values: list[Any]) -> str"
+ ],
+ "_in_years": [
+  "def(item: dict[str, Any], from_year: int | None, to_year: int | None) -> bool"
  ],
  "_int_or_none": [
   "def(value: Any) -> int | None",
@@ -2466,6 +2519,9 @@
  "_note": [
   "def(key: str, route: str, status: int | None, ok: bool) -> None"
  ],
+ "_number": [
+  "def(value: Any) -> float"
+ ],
  "_one_pass": [
   "async def(url: str, allowed: Callable[[httpx.URL], bool], via: str, key: str) -> tuple[bytes, str]"
  ],
@@ -2513,7 +2569,8 @@
  ],
  "_paused": [
   "= bf21a9e8fbc5",
-  "= bf21a9e8fbc5"
+  "= bf21a9e8fbc5",
+  "def(host: str) -> bool"
  ],
  "_pending": [
   "= 9aadf8ef192d",
@@ -2555,6 +2612,9 @@
  "_poll": [
   "async def() -> None"
  ],
+ "_popular": [
+  "async def(items: list[dict[str, Any]]) -> list[dict[str, Any]]"
+ ],
  "_poster": [
   "def(url: str | None) -> str | None"
  ],
@@ -2594,6 +2654,9 @@
  ],
  "_rank": [
   "def(item: dict[str, Any]) -> tuple"
+ ],
+ "_rate_limited": [
+  "= bf21a9e8fbc5"
  ],
  "_raw": [
   "async def(response: httpx.Response)"
@@ -2641,6 +2704,9 @@
  "_register_url": [
   "def() -> str"
  ],
+ "_relevant": [
+  "def(items: list[dict[str, Any]], q: str) -> tuple[list[dict[str, Any]], bool]"
+ ],
  "_remember": [
   "def(cache: OrderedDict, key: Any, value: Any, now: float) -> None"
  ],
@@ -2682,7 +2748,8 @@
   "async def(hub: Any) -> None"
  ],
  "_retry_after": [
-  "= 38f6d7875e31"
+  "= 38f6d7875e31",
+  "def(value: str | None) -> float"
  ],
  "_retrying": [
   "= b250fbe5e3f9"
@@ -2727,7 +2794,7 @@
   "= 9aadf8ef192d"
  ],
  "_russian_title": [
-  "async def(mal_id: int) -> str"
+  "async def(mal_id: int) -> str | None"
  ],
  "_safe": [
   "def(item: dict) -> bool"
@@ -2737,6 +2804,9 @@
  ],
  "_save_title": [
   "def(mal_id: int, changes: dict[str, Any], admin: int, name: str) -> tuple[dict[str, Any], bool]"
+ ],
+ "_scan": [
+  "async def(path: str, params: dict, keep: Callable[[dict], bool], need: int, pages: int=0, known: set | frozenset=frozenset()) -> tuple[list, bool]"
  ],
  "_sealed": [
   "def(session: str, tokens: dict[str, Any]) -> tuple[bytes, int, bytes, int]"
@@ -2757,6 +2827,9 @@
  ],
  "_settings_view": [
   "def() -> dict[str, Any]"
+ ],
+ "_shiki": [
+  "async def(params: dict[str, Any]) -> list[dict[str, Any]] | None"
  ],
  "_shown": [
   "= 9aadf8ef192d"
@@ -2985,6 +3058,9 @@
  "_without_query": [
   "def(text: str) -> str"
  ],
+ "_words": [
+  "def(text: str) -> list[str]"
+ ],
  "_worker": [
   "async def() -> None"
  ],
@@ -2996,9 +3072,6 @@
  ],
  "_xray_proc": [
   "= 6eef6648406c"
- ],
- "_yummy_search": [
-  "async def(q: str, limit: int, page: int)"
  ],
  "absolute": [
   "def(path: str) -> str"
@@ -3451,6 +3524,7 @@
   "async def(videos: list[dict[str, Any]]) -> list[dict[str, Any]]"
  ],
  "find": [
+  "async def(q: str) -> tuple[list[dict[str, Any]], bool]",
   "def(key: str) -> Stored | None"
  ],
  "flows": [
@@ -4303,7 +4377,8 @@
   "def(text: str, context: str) -> bytes"
  ],
  "search": [
-  "@router.get('/src/search') async def(q: str=Query(..., min_length=1), source: str='anilibria', year: int | None=None, mal_id: int | None=None)"
+  "@router.get('/src/search') async def(q: str=Query(..., min_length=1), source: str='anilibria', year: int | None=None, mal_id: int | None=None)",
+  "async def(q: str, page: int=1, size: int=PAGE, *, kind: str='', status: str='', from_year: int | None=None, to_year: int | None=None, genres: list[int] | tuple[int, ...]=(), genres_all: bool=False, order: str='', sort: str='') -> dict[str, Any]"
  ],
  "search_titles": [
   "async def(q: str, limit: int=10) -> list[dict]"
@@ -4346,7 +4421,7 @@
   "@router.get('/shiki/batch') async def(ids: str=Query(..., description='comma-separated MAL ids'))"
  ],
  "shiki_search": [
-  "@router.get('/shiki/search') async def(q: str=Query(..., min_length=1), limit: int=Query(default=24, ge=1, le=50), page: int=Query(default=1, ge=1, le=50))"
+  "@router.get('/shiki/search') async def(q: str=Query(..., min_length=1), limit: int=Query(default=24, ge=1, le=50), page: int=Query(default=1, ge=1, le=50), kind: str=Query(default='', alias='type', max_length=20), status: str=Query(default='', max_length=20), from_year: int | None=Query(default=None, ge=1900, le=2100), to_year: int | None=Query(default=None, ge=1900, le=2100), genres: str=Query(default='', max_length=200, pattern='^(?:[1-9][0-9]{0,3}(?:,[1-9][0-9]{0,3})*)?$'), genres_all: bool=False, order_by: str=Query(default='', max_length=20), sort: str=Query(default='', max_length=4))"
  ],
  "should_block": [
   "def(url: str) -> tuple[bool, str | None]"
@@ -4479,7 +4554,7 @@
   "def() -> None"
  ],
  "store_title": [
-  "def(payload: dict[str, Any], *, sweep: bool=True) -> dict[str, Any]"
+  "def(payload: dict[str, Any], *, sweep: bool=True, fresh_for: timedelta=TTL_FRESH) -> dict[str, Any]"
  ],
  "summary": [
   "@router.get('/summary') def(_admin: int=Depends(admin_user)) -> dict[str, Any]"

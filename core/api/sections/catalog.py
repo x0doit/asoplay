@@ -1,12 +1,12 @@
 """
-Маршруты каталога и прокси: Shikimori (карточка, пачка, поиск с запасным поиском old.yummyani), встроенный Jikan
-и AniList. Присланный текст сервер не переводит: прокси перевода здесь нет.
+Маршруты каталога и прокси: Shikimori (карточка, пачка, поиск по-русски — core/functions/catalog_ru.py, с запасным
+поиском old.yummyani), встроенный Jikan и AniList. Присланный текст сервер не переводит: прокси перевода здесь нет.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Ответы апстримов идут через кеш на диске (core/classes/http_cache.py, cached_fetch — через модуль). Тайтлы, скрытые
-в панели Anime Social по жалобе правообладателя, не находятся и поиском (site_settings). Картинки /proxy/img —
+в панели Anime Social по жалобе правообладателя, не находятся и поиском (catalog_ru). Картинки /proxy/img —
 в core/api/sections/images.py.
 """
 from __future__ import annotations
@@ -19,20 +19,24 @@ from fastapi.responses import Response
 from core.classes import http_cache
 from core.classes.http_cache import SHIKI_HEADERS, SHIKI_ORIGIN
 from core.classes.jikan import catalog as jikan_catalog
-from core.functions import site_settings
+from core.functions import catalog_ru
 
 router = APIRouter()
+STALE_MAX_AGE = 300  # карточку, отданную устаревшей, браузер держит столько секунд
 
 @router.get("/shiki/anime/{mal_id}")
 async def shiki_anime(mal_id: int):
-    """Карточка тайтла с Shikimori по id MAL, кеш на сутки; ошибка апстрима — с его кодом."""
+    """Карточка тайтла с Shikimori по id MAL, кеш на сутки; ошибка апстрима — с его кодом. Отдана устаревшая (сбой,
+    пауза после 429) — браузер держит её STALE_MAX_AGE, а не сутки."""
     url = f"{SHIKI_ORIGIN}/api/animes/{mal_id}"
     content, ct, status = await http_cache.cached_fetch(
         "GET", url, ttl=86400, timeout=10, headers=SHIKI_HEADERS
     )
     if status != 200:
         raise HTTPException(status, "shiki upstream")
-    return Response(content=content, media_type=ct, headers={"Cache-Control": "public, max-age=86400"})
+    fresh = http_cache.cache_get(http_cache.cache_key("GET", url), 86400) is not None
+    return Response(content=content, media_type=ct,
+                    headers={"Cache-Control": f"public, max-age={86400 if fresh else STALE_MAX_AGE}"})
 
 
 @router.get("/shiki/batch")
@@ -75,67 +79,23 @@ async def shiki_search(
     q: str = Query(..., min_length=1),
     limit: int = Query(default=24, ge=1, le=50),
     page: int = Query(default=1, ge=1, le=50),
+    kind: str = Query(default="", alias="type", max_length=20),
+    status: str = Query(default="", max_length=20),
+    from_year: int | None = Query(default=None, ge=1900, le=2100),
+    to_year: int | None = Query(default=None, ge=1900, le=2100),
+    genres: str = Query(default="", max_length=200, pattern=r"^(?:[1-9][0-9]{0,3}(?:,[1-9][0-9]{0,3})*)?$"),
+    genres_all: bool = False,
+    order_by: str = Query(default="", max_length=20),
+    sort: str = Query(default="", max_length=4),
 ):
-    """Прокси к Shikimori /api/animes с поддержкой постраничной выборки.
-    Русскоязычные запросы фронтенд гонит сюда (Jikan на MAL их не находит)."""
-    try:
-        content, ct, status = await http_cache.cached_fetch(
-            "GET", f"{SHIKI_ORIGIN}/api/animes",
-            params={"search": q, "limit": limit, "page": page},
-            ttl=3600, timeout=3.5, headers=SHIKI_HEADERS,
-        )
-    except HTTPException:
-        status = 503
-    if status != 200:
-        return await _yummy_search(q, limit, page)
-    if site_settings.state.flags.hidden:
-        # Скрытые из панели Anime Social тайтлы (жалоба правообладателя) не находятся и поиском
-        try:
-            items = json.loads(content.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            items = None
-        if isinstance(items, list):
-            content = json.dumps(site_settings.visible(items, "id"), ensure_ascii=False).encode("utf-8")
-    return Response(content=content, media_type=ct)
-
-
-async def _yummy_search(q: str, limit: int, page: int):
-    """Preserve the existing Shikimori-shaped search contract and MAL identity."""
-    content, _, status = await http_cache.cached_fetch(
-        "GET", "https://old.yummyani.me/api/search",
-        params={"q": q, "limit": limit, "offset": (page - 1) * limit},
-        ttl=3600, timeout=3.5, headers={"User-Agent": "Mozilla/5.0"},
-    )
-    try:
-        items = json.loads(content).get("response")
-    except (ValueError, AttributeError) as exc:
-        raise HTTPException(502, "search reserve invalid response") from exc
-    if status != 200 or not isinstance(items, list):
-        raise HTTPException(502, "search providers unavailable")
-    result = []
-    for item in items:
-        mal_id = (item.get("remote_ids") or {}).get("myanimelist_id")
-        if not str(mal_id or "").isdigit() or int(mal_id) <= 0 or site_settings.hidden(int(mal_id)):
-            continue
-        poster = item.get("poster") or {}
-        image = poster.get("big") or poster.get("medium") or ""
-        if image.startswith("//"):
-            image = "https:" + image
-        status_alias = (item.get("anime_status") or {}).get("alias")
-        result.append({
-            "id": int(mal_id), "russian": item.get("title") or "",
-            "name": next(iter(item.get("other_titles") or []), item.get("title") or ""),
-            "image": {"original": image}, "kind": (item.get("type") or {}).get("alias") or "",
-            "status": {"released": "released", "ongoing": "ongoing", "announced": "anons"}.get(status_alias, ""),
-            "score": (item.get("rating") or {}).get("myanimelist_rating"),
-            "aired_on": str(item["year"]) if item.get("year") else None,
-            "episodes": (item.get("episodes") or {}).get("count"),
-            "duration": round(item["duration"] / 60) if item.get("duration") else None,
-        })
-    return {"data": result, "pagination": {
-        "has_next_page": len(items) >= limit,
-        "last_visible_page": page + 1 if len(items) >= limit else page,
-    }}
+    """Поиск по-русски с фильтрами и сортировкой каталога (core/functions/catalog_ru.py): кириллицу Jikan на MAL не
+    находит, её фронтенд гонит сюда. Жанры — id через запятую, только цифры ASCII (иначе 422), не больше 20 (иначе 400,
+    как в ветке латиницы)."""
+    ids = [int(g) for g in genres.split(",")] if genres else []
+    if len(ids) > 20:
+        raise HTTPException(400, "Invalid catalog filter")
+    return await catalog_ru.search(q, page, limit, kind=kind, status=status, from_year=from_year, to_year=to_year,
+                                   genres=ids, genres_all=genres_all, order=order_by, sort=sort)
 
 
 @router.get("/proxy/jikan/{path:path}")

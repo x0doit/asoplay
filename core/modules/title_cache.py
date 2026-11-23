@@ -8,9 +8,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 (seo.py) — адреса. Кеш заполняет только сервер, из своего каталога: тайтла нет — fetch_and_store берёт его из Jikan
 (русское название — с Shikimori), запись устарела (fresh_until, TTL_FRESH) — страница отдаётся из кеша, а
 refresh_later обновляет её в фоне: одна загрузка на тайтл, не больше REFRESH_PER_MINUTE в минуту. Каталог
-недоступен — запись остаётся прежней, попытка — при следующем заходе. Данные от браузера сюда не попадают: их
-читают поисковики и превью ссылок. Адрес страницы — /anime/{mal_id}-{slug}/: slug латиницей из названия; занят
-другим тайтлом — с суффиксом mal_id, не получился — mal-{mal_id}.
+недоступен — запись остаётся прежней, попытка — при следующем заходе; Shikimori не ответил — прежнее русское
+название, а без него запись живёт RU_RETRY, не неделю. Данные от браузера сюда не попадают: их читают поисковики и
+превью ссылок. Адрес — /anime/{mal_id}-{slug}/: slug латиницей из названия, занят — с суффиксом mal_id, нет — mal-{id}.
 """
 from __future__ import annotations
 
@@ -36,6 +36,7 @@ from core.functions import title_completion
 log = logging.getLogger("asoplay.title_cache")
 
 TTL_FRESH = timedelta(days=7)
+RU_RETRY = timedelta(minutes=15)  # Shikimori не ответил, а русского названия ещё нет — повтор через столько
 REFRESH_PER_MINUTE = 30
 
 
@@ -51,8 +52,7 @@ def _slugify(text: str) -> str:
     norm = unicodedata.normalize("NFKD", text)
     ascii_only = norm.encode("ascii", "ignore").decode("ascii").lower().strip()
     slug = _NON_ALNUM.sub("-", ascii_only).strip("-")
-    # Очень короткие («ii», «3», «2007») или цифровые slug'и выглядят
-    # бессмысленно в URL — лучше вернуть пусто и собрать fallback `mal-{id}`.
+    # Очень короткие («ii», «3», «2007») или цифровые — бессмысленны в URL: пусто, а дальше fallback `mal-{id}`
     if len(slug) < 3 or slug.isdigit():
         return ""
     return slug[:80]
@@ -71,19 +71,14 @@ def canonical_url(mal_id: int, slug: str) -> str:
 # ---------- cache read/write ----------
 def _row_to_dict(row: tuple) -> dict[str, Any]:
     """Строка aviev_title_pages → словарь: genres_json — в список genres, score — в float."""
-    keys = [
-        "mal_id", "slug", "title_ru", "title_en", "title_jp",
-        "synopsis", "poster_url", "banner_url", "year", "kind",
-        "airing_status", "episodes_total", "score", "genres_json",
-        "studios", "cached_at", "fresh_until", "publish_state",
-    ]
+    keys = ["mal_id", "slug", "title_ru", "title_en", "title_jp", "synopsis", "poster_url", "banner_url", "year",
+            "kind", "airing_status", "episodes_total", "score", "genres_json", "studios", "cached_at", "fresh_until",
+            "publish_state"]
     data: dict[str, Any] = dict(zip(keys, row))
-    genres = []
-    if data.get("genres_json"):
-        try:
-            genres = json.loads(data["genres_json"])
-        except (TypeError, json.JSONDecodeError):
-            genres = []
+    try:
+        genres = json.loads(data["genres_json"]) if data.get("genres_json") else []
+    except (TypeError, json.JSONDecodeError):
+        genres = []
     data["genres"] = genres if isinstance(genres, list) else []
     if data.get("score") is not None:
         data["score"] = float(data["score"])
@@ -113,18 +108,17 @@ def stale(info: dict[str, Any]) -> bool:
     return info.get("fresh_until") is None or info["fresh_until"] <= utc_now()
 
 
-def store_title(payload: dict[str, Any], *, sweep: bool = True) -> dict[str, Any]:
+def store_title(payload: dict[str, Any], *, sweep: bool = True, fresh_for: timedelta = TTL_FRESH) -> dict[str, Any]:
     """Записать тайтл из каталога в кеш — новый или поверх прежнего. Запись узнала, что тайтл вышел целиком, —
     досмотр и списки тем, кто уже досмотрел его последнюю серию (title_completion.title_finished; sweep=False — без
-    этого, для подсчёта досылки). Возвращает mal_id, slug, cached_at и fresh_until."""
+    этого, для подсчёта досылки); fresh_for — срок записи. Возвращает mal_id, slug, cached_at и fresh_until."""
     now = utc_now()
-    fresh_until = now + TTL_FRESH
+    fresh_until = now + fresh_for
     mal_id = int(payload["mal_id"])
     # slug — из латинского названия: кириллицу ASCII-срез всё равно вырезал бы (/anime/1-cowboy-bebop/)
     slug = _slugify(payload.get("title_en") or payload.get("title_ru") or payload.get("title_jp") or "")
     if not slug or slug == "anime":
         slug = f"mal-{mal_id}"
-    # slug uniqueness — if taken by a different mal_id, suffix the mal_id
     finished = sweep and str(payload.get("airing_status") or "").strip() == title_completion.FINISHED
     found = None
     with connect() as conn:
@@ -194,16 +188,18 @@ def store_title(payload: dict[str, Any], *, sweep: bool = True) -> dict[str, Any
 
 
 # ---------- заполнение из каталога ----------
-async def _russian_title(mal_id: int) -> str:
-    """Русское название с Shikimori — тем же кешированным запросом, что /shiki/anime/{id}; сбой — пусто."""
+async def _russian_title(mal_id: int) -> str | None:
+    """Русское название с Shikimori — тем же кешированным запросом, что /shiki/anime/{id}; у Shikimori его нет (404 или
+    пусто) — "", Shikimori не ответил (сбой, пауза после 429 — тогда кеш отдал устаревший ответ) — None."""
+    url = f"{SHIKI_ORIGIN}/api/animes/{mal_id}"
     try:
-        content, _, status = await http_cache.cached_fetch(
-            "GET", f"{SHIKI_ORIGIN}/api/animes/{mal_id}", ttl=86400, timeout=10, headers=SHIKI_HEADERS)
-        if status == 200:
-            return str(json.loads(content).get("russian") or "").strip()
+        content, _, status = await http_cache.cached_fetch("GET", url, ttl=86400, timeout=10, headers=SHIKI_HEADERS)
+        fresh = status == 200 and http_cache.cache_get(http_cache.cache_key("GET", url), 86400) is not None
+        if status == 404 or fresh:
+            return str(json.loads(content).get("russian") or "").strip() if fresh else ""
     except Exception as exc:  # noqa: BLE001 — без русского названия страница остаётся с названием из каталога
         log.info("No Russian title for %s from Shikimori: %s", mal_id, type(exc).__name__)
-    return ""
+    return None
 
 
 async def fetch_and_store(mal_id: int, *, sweep: bool = True) -> dict[str, Any] | None:
@@ -217,11 +213,15 @@ async def fetch_and_store(mal_id: int, *, sweep: bool = True) -> dict[str, Any] 
     data = json.loads(content).get("data")
     if not isinstance(data, dict) or data.get("mal_id") != mal_id:
         raise HTTPException(502, "Invalid title catalog response")
+    title_ru, fresh_for = await _russian_title(mal_id), TTL_FRESH
+    if title_ru is None:  # Shikimori не ответил: прежнее название, а нет его — пусто, но повтор через RU_RETRY
+        title_ru = ((await asyncio.to_thread(load_cached, mal_id)) or {}).get("title_ru") or ""
+        fresh_for = TTL_FRESH if title_ru else RU_RETRY
     images = data.get("images") or {}
     jpg = images.get("jpg") or {}
     payload: dict[str, Any] = {
         "mal_id": mal_id,
-        "title_ru": await _russian_title(mal_id),
+        "title_ru": title_ru,
         "title_en": data.get("title_english") or data.get("title") or "",
         "title_jp": data.get("title_japanese") or "",
         "synopsis": (data.get("synopsis") or "").strip(),
@@ -235,7 +235,7 @@ async def fetch_and_store(mal_id: int, *, sweep: bool = True) -> dict[str, Any] 
         "genres": [g.get("name") for g in (data.get("genres") or []) if g.get("name")],
         "studios": ", ".join(s.get("name") for s in (data.get("studios") or []) if s.get("name")),
     }
-    return store_title(payload, sweep=sweep)
+    return store_title(payload, sweep=sweep, fresh_for=fresh_for)
 
 
 _loop: asyncio.AbstractEventLoop | None = None  # цикл событий сервера — для refresh_soon из потоков

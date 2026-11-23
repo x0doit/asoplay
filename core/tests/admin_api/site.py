@@ -61,7 +61,7 @@ class SiteEffectTests(unittest.TestCase):
                 "application/json", 200
         with patch.object(http_cache, "cached_fetch", side_effect=fetch):
             found = TestClient(main.app).get("/shiki/search", params={"q": "тетрадь"}).json()
-        self.assertEqual([x["id"] for x in found], [1])
+        self.assertEqual([x["id"] for x in found["data"]], [1])
 
     def test_the_page_state_says_everything_the_tabs_need(self):
         until = int(time.time()) + 60

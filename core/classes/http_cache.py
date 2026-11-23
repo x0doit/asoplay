@@ -5,15 +5,18 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Ключ — sha1 от метода, адреса, параметров и тела; запись — тело и .meta (время, тип, код) в core/config/cache.
-Апстримы каталога (AniList, API Shikimori, поиск old.yummyani) после двух сбоев соединения отдыхают 10 секунд,
-и пока есть устаревший кеш, отдаётся он. Сами запросы идут через core/classes/http.py (request, через модуль).
+Апстримы каталога (AniList, API Shikimori, поиск old.yummyani) после двух сбоев соединения отдыхают 10 секунд, после
+429 — сколько просит Retry-After (без него — RATE_LIMIT_WAIT), и пока есть устаревший кеш, отдаётся он. Сами запросы
+идут через core/classes/http.py (request, через модуль).
 """
 from __future__ import annotations
 
 import asyncio
+import email.utils
 import json
 import logging
 import time
+from datetime import datetime, timezone
 from hashlib import sha1
 from pathlib import Path
 from typing import Any
@@ -33,8 +36,10 @@ SHIKI_ORIGIN = "https://shikimori.io"
 SHIKI_HOST = urlparse(SHIKI_ORIGIN).hostname
 SHIKI_HEADERS = {"User-Agent": "AsoPlay/1.1 (+https://asoplay.example.com)"}
 _RETRY_STATUS_CODES = {429, 500, 502, 503, 504}
+RATE_LIMIT_WAIT = 30.0  # 429 без Retry-After — пауза апстрима каталога, секунд
 _pending_fetches: dict[str, asyncio.Task] = {}
-_upstream_retry_after: dict[str, float] = {}
+_upstream_retry_after: dict[str, float] = {}  # пауза после сбоев соединения: снимает любой ответ апстрима
+_rate_limited: dict[str, float] = {}  # пауза после 429: держится свой срок, ответы, бывшие в пути, её не снимают
 _upstream_connect_failures: dict[str, int] = {}
 
 
@@ -136,7 +141,7 @@ async def cached_fetch(
         host == "old.yummyani.me" and parsed.path == "/api/search"
     )
     stale = _cache_get_any(key)
-    if catalog_api and _upstream_retry_after.get(host, 0) > time.monotonic():
+    if catalog_api and _paused(host):
         if stale:
             return stale
         raise HTTPException(503, "catalog upstream temporarily unavailable")
@@ -167,10 +172,29 @@ async def cached_fetch(
     return await asyncio.shield(pending)
 
 
+def _paused(host: str) -> bool:
+    """Апстрим каталога на паузе: после сбоев соединения или после 429."""
+    now = time.monotonic()
+    return _upstream_retry_after.get(host, 0) > now or _rate_limited.get(host, 0) > now
+
+
+def _retry_after(value: str | None) -> float:
+    """Пауза по Retry-After — секунды или дата HTTP, от 1 секунды до часа; нет или не читается — RATE_LIMIT_WAIT."""
+    try:
+        wait = float(value)
+    except (TypeError, ValueError):
+        try:
+            wait = (email.utils.parsedate_to_datetime(value) - datetime.now(timezone.utc)).total_seconds()
+        except (TypeError, ValueError):
+            wait = RATE_LIMIT_WAIT
+    return min(3600.0, max(1.0, wait))
+
+
 async def _fetch_uncached(method, url, *, params, json_body, timeout, headers, key, stale,
                           catalog_api=False):
     """Запрос к апстриму с повторами в пределах бюджета времени; 200 — в кеш (у AniList — без ошибок GraphQL).
-    Два сбоя соединения с апстримом каталога — пауза 10 секунд; попытки кончились — 502, время вышло — 504."""
+    Два сбоя соединения с апстримом каталога — пауза 10 секунд, его 429 — пауза по Retry-After и 503 сразу; попытки
+    кончились — 502, время вышло — 504."""
     attempts = 1 if stale else (2 if catalog_api else 4)
     # Bound upstream I/O independently from the embedded catalog worker queue.
     remaining = min(timeout, 10.0) if catalog_api else timeout * attempts
@@ -179,7 +203,7 @@ async def _fetch_uncached(method, url, *, params, json_body, timeout, headers, k
     host = urlparse(url).hostname or ""
     last_exc: Exception | None = None
     for attempt in range(attempts):
-        if catalog_api and _upstream_retry_after.get(host, 0) > time.monotonic():
+        if catalog_api and _paused(host):
             raise HTTPException(503, "catalog upstream connection unavailable")
         budget = min(timeout, remaining)
         started = time.monotonic()
@@ -212,6 +236,11 @@ async def _fetch_uncached(method, url, *, params, json_body, timeout, headers, k
         # An HTTP response proves connectivity, even if this particular query failed.
         _upstream_connect_failures.pop(host, None)
         _upstream_retry_after.pop(host, None)
+        if catalog_api and resp.status_code == 429:  # просит подождать: пауза всех его запросов, без повтора
+            wait = _retry_after(resp.headers.get("retry-after"))
+            _rate_limited[host] = max(_rate_limited.get(host, 0.0), time.monotonic() + wait)
+            log.warning("catalog upstream %s answered 429; its requests wait %.0f s", host, wait)
+            raise HTTPException(503, "catalog upstream rate limited")
         ct = resp.headers.get("content-type", "application/octet-stream")
         if resp.status_code == 200:
             graphql_errors = False
@@ -242,4 +271,5 @@ async def shutdown() -> None:
     await asyncio.gather(*pending, return_exceptions=True)
     _pending_fetches.clear()
     _upstream_retry_after.clear()
+    _rate_limited.clear()
     _upstream_connect_failures.clear()
