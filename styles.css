@@ -2307,6 +2307,42 @@ a.ed-tabs__item {
   color: var(--text-muted);
 }
 
+/* ── Удалил аккаунт сам (СС-44.6): профиль и пометка у друзей ──────────── */
+/* Как у Anime Social: profile/deleted.tpl и friends/item.tpl (её .banned-profile и 05-account-delete.css) */
+.deleted-profile {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.deleted-profile .ed-empty { padding: 40px 28px 34px; }
+
+.deleted-profile__ava {
+  width: 96px;
+  height: 96px;
+  margin-bottom: var(--space-4);
+  filter: grayscale(1);
+  opacity: .7;
+}
+
+.deleted-profile__ava .ed-ava__initials { font-size: 36px; }
+
+.deleted-profile__name {
+  margin-bottom: var(--space-2);
+  font-size: 20px;
+}
+
+.deleted-profile__note i { margin-right: 6px; color: var(--text-faint); }
+
+.deleted-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.deleted-mark i { color: var(--text-faint); }
+
 /* ── Профиль ──────────────────────────────────────────────────────────── */
 .profile-hero {
   display: flex;

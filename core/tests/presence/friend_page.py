@@ -56,6 +56,13 @@ class FriendPageTests(unittest.TestCase):
         self.assertEqual(data["total"], 2)
         self.assertEqual(self.client.get("/account/friends/requests", params={"type": "all"}).status_code, 400)
 
+    def test_a_request_from_a_deleted_account_stays_marked_and_suggestions_drop_it(self):
+        self.social.pending["incoming"] = [person(40, deleted=True)]
+        item, = self.client.get("/account/friends/requests", params={"type": "incoming"}).json()["items"]
+        self.assertEqual((item["id"], item["deleted"]), (40, True))  # страница: «Профиль удалён», лишь «Отклонить»
+        self.social.suggestions = [person(50, mutual=1), person(51, deleted=True)]
+        self.assertEqual([i["id"] for i in self.client.get("/account/friends/suggestions").json()["items"]], [50])
+
     def test_suggestions_tell_how_many_friends_are_shared(self):
         self.social.suggestions = [person(50, mutual=3), person(51, mutual=0, location="Токио, Япония")]
         items = self.client.get("/account/friends/suggestions").json()["items"]
@@ -137,6 +144,9 @@ class WriteTests(unittest.TestCase):
         self.error = as_api.ASApiError(403, "privacy", "Пишут только друзья")
         resp = self.write(20, "Привет")
         self.assertEqual((resp.status_code, resp.json()["detail"]), (403, "privacy"))
+        self.error = as_api.ASApiError(403, "peer_deleted", "Профиль удалён пользователем — написать нельзя")
+        resp = self.write(20, "Привет")
+        self.assertEqual((resp.status_code, resp.json()["detail"]), (403, "peer_deleted"))
         self.error = as_api.ASApiError(429, "rate_limited", retry_after=30)
         resp = self.write(20, "Привет")
         self.assertEqual((resp.status_code, resp.headers.get("retry-after")), (429, "30"))

@@ -9,11 +9,11 @@
  * any attempt to do so surfaces a guest-gate.
  */
 
-import * as account from "./js/account.js?v=20261123-bell2";
+import * as account from "./js/account.js?v=20261124-gone1";
 import * as dubNames from "./js/dub-names.js?v=20261110-favdub1";
 import { setupNavigation, setActiveSection, SheetDrag } from "./js/navigation.js?v=20261030-live1";
 import * as images from "./js/images.js?v=20261116-img2";
-import * as realtime from "./js/realtime.js?v=20261123-bell2";
+import * as realtime from "./js/realtime.js?v=20261124-gone1";
 import { EpisodeChat } from "./js/episode-chat.js?v=20261105-replay1";
 import { bindPlayerKeys } from "./js/player-keys.js?v=20261105-keys1";
 import { ResumeButton, resumePoint } from "./js/resume.js?v=20261105-resume1";
@@ -2546,6 +2546,16 @@ class Player {
     this._resume?.setCan(kind === "frame" || kind === "kodik");
   }
 
+  // Вход закрыт, а видео играет (rerender в boot): своё прежнего входа — список и избранное (state уже гостя), оценка,
+  // прогресс серий, «Продолжить с» — убрать сразу, не дожидаясь перестройки страницы
+  clearPersonal() {
+    window.dispatchEvent(new CustomEvent("av:list-updated", { detail: { mal_id: this.malId } }));
+    renderRatingStars(this.malId);
+    this._epProgress = new Map();
+    for (const row of $$("#avEpisodesList .ep-row")) this._updateEpisodeRowProgress(Number(row.dataset.num));
+    this._resume?.set(null, null);
+  }
+
   // «Продолжить с m:ss» (js/resume.js) — у вошедшего, в серии, которую открыли как «где остановился»
   _offerResume(idx) {
     const num = Number(this.episodes[idx]?.num);
@@ -3761,6 +3771,18 @@ bind();
     state,
     backendUrl: BACKEND,
     nav,
+    // Вход закрыт (выход в другой вкладке, бан, удаление аккаунта): страница заново — уже как у гостя. Играющее видео
+    // не прерываем, но своё прежнего входа на странице тайтла убираем сразу, а страницу перестраиваем, когда плеер
+    // встанет (автопереход на следующую серию идёт без роутера — ждать перехода нельзя)
+    rerender: () => {
+      const p = state.current;
+      if (!(p instanceof Player) || p.destroyed || Date.now() - (p._lastPlaybackAt || 0) > 90_000) { router(); return; }
+      p.clearPersonal();
+      const wait = setInterval(() => {
+        if (state.current !== p || p.destroyed) { clearInterval(wait); return; }  // ушли со страницы — роутер уже был
+        if (Date.now() - (p._lastPlaybackAt || 0) > 90_000) { clearInterval(wait); router(); }
+      }, 15_000);
+    },
     outlet: $("#outlet"),
     setActive: setActiveNav,
     errorPage,

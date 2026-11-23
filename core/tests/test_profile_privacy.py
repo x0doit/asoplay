@@ -1,7 +1,8 @@
 """
 Открытый профиль: при «Скрыть мои списки» действия со списками не видны постороннему ни в ленте, ни в графике
-активности; страница, заблокированная или удалённая в соцсети, — 404; ответы соцсети помнятся TTL секунд, «нет» —
-тоже, а сброс (бан, переименование) отправляет следующий вопрос в соцсеть. Без базы и без соцсети: ответы подменены.
+активности; страница, заблокированная или удалённая в соцсети, — 404; удалённая самим человеком — только он сам и
+«Профиль удалён пользователем», списки и активность — 403; ответы соцсети помнятся TTL секунд, «нет» — тоже, а сброс
+(бан, переименование) отправляет следующий вопрос в соцсеть. Без базы и без соцсети: ответы подменены.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -86,6 +87,28 @@ class ClosedPageTests(unittest.TestCase):
                     profile.profile_lists("profile7", status="watching", viewer=None)
                 self.assertEqual(caught.exception.status_code, 404)
                 self.assertEqual(profile_pages.profile_page("profile7").status_code, 404)
+
+    def test_a_page_its_owner_deleted_shows_only_the_person_and_hides_lists_and_activity(self):
+        routes = (lambda: profile.profile_lists("profile7", status="watching", viewer={"id": 8}),
+                  lambda: profile.profile_activity("profile7", days=30, viewer=None),
+                  lambda: profile.profile_activity_recent("profile7", offset=0, limit=10, group="all", date=None,
+                                                          viewer={"id": 8}))
+        with self.answer(None, deleted=True), patch.object(profile, "read_privacy", side_effect=AssertionError("db")):
+            guest = profile.profile_summary("profile7", days=30, viewer=None)
+            friend = profile.profile_summary("profile7", days=30, viewer={"id": 8})
+            for route in routes:
+                with self.assertRaises(HTTPException) as caught:
+                    route()
+                self.assertEqual((caught.exception.status_code, caught.exception.detail), (403, "user_deleted"))
+            page = profile_pages.profile_page("profile7")
+        self.assertEqual((set(guest), guest["deleted"], guest["user"]["name"]), ({"user", "deleted"}, True, "Наруто"))
+        self.assertIsNone(guest["user"]["avatar"])  # фото — только вошедшим, как у соцсети
+        self.assertTrue(friend["user"]["avatar"])
+        body = page.body.decode("utf-8")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("<p>Профиль удалён пользователем</p>", body)
+        self.assertIn("noindex, follow", body)
+        self.assertNotIn("ProfilePage", body)
 
     def test_an_open_page_and_a_missing_one_are_asked_once_while_the_answer_is_fresh(self):
         with self.answer(None) as call:

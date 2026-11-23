@@ -135,6 +135,9 @@ def as_callback(request: Request, code: str = "", state: str = "", error: str = 
     if user.get("banned"):
         as_sessions.logout_quietly(str(tokens["access_token"]), user_ip, user_agent)
         return fail("banned")
+    if user.get("deleted"):  # сам удалил аккаунт (СС-44.6): вход в AsoPlay закрыт, восстановить — в соцсети
+        as_sessions.logout_quietly(str(tokens["access_token"]), user_ip, user_agent)
+        return fail("deleted")
     if signed_in:
         if int(signed_in["id"]) != uid:
             # В соцсети открыт другой аккаунт: молча менять того, кто вошёл в AsoPlay, нельзя

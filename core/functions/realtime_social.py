@@ -5,8 +5,9 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Соцсеть присылает события людям AsoPlay (core/classes/as_realtime.py): друг зашёл в соцсеть или вышел, изменилась
-дружба, страницу заблокировали, человек сменил имя, адрес страницы или аватар (profile_info: его вкладкам — кадр me
-с ним самим, почта — только им). Состояние сервера (status — то, что раньше вкладки спрашивали у /health раз в 30
+дружба, страницу заблокировали или человек сам удалил аккаунт (вход закрыт; удалил — его друзьям кадр
+friend_deleted), сменил имя, адрес страницы или аватар (profile_info: его вкладкам — кадр me с ним самим, почта —
+только им). Состояние сервера (status — то, что раньше вкладки спрашивали у /health раз в 30
 секунд) приходит при подключении и при изменении; его даёт status_provider — связывает core.py. HubSocial — миксин
 Hub (core/functions/realtime.py): своего состояния нет.
 """
@@ -87,19 +88,11 @@ class HubSocial:
                     ids.discard(other)
                 self.set_friends(viewer, frozenset(ids))
                 await self._to_people([viewer], {"type": "friendship", "user_id": other, "status": status})
-        elif name == "account_banned":
+        elif name in ("account_banned", "account_deleted"):
             uid = data.get("user_id")
             if not isinstance(uid, int):
                 return
-            accounts.forget(uid)  # открытого профиля у него больше нет — без ожидания памяти ответа
-            try:
-                await asyncio.to_thread(sessions.revoke_user_sessions, uid)
-            except Exception:  # noqa: BLE001 — вкладки закроем всё равно; сессии закроет сверка
-                log.exception("Could not revoke the sessions of a banned account")
-            for conn_id in list(self.by_user.get(uid, ())):
-                conn = self.conns.get(conn_id)
-                if conn:
-                    await self.close(conn, 4001)
+            await self.account_closed(uid, deleted=name == "account_deleted")
         elif name == "profile_info":
             self.spawn(self.profile_changed(data))  # /me — своей задачей: кадры соцсети за ним не ждут
         elif name == "client_comment":
@@ -108,6 +101,32 @@ class HubSocial:
             social_counters.changed(self, to)  # числа колокольчика: новое уведомление, сообщение, заявка, прочитано
         elif name == "snapshot_ok":
             social_counters.catch_up(self)  # снимок принят: события разрыва потеряны — числа колокольчика заново
+
+    async def account_closed(self, uid: int, *, deleted: bool) -> None:
+        """Страницу заблокировали или человек сам удалил аккаунт (clients.md, 9.2): его профиль забыть, все его сессии
+        закрыть, вкладки — 4001; удалил сам — с причиной account_deleted (вкладка напишет «Аккаунт удалён»; её ставим
+        до первого ожидания — закрытие сверкой сессий уйдёт с ней же), а его друзьям в открытых вкладках — кадр
+        friend_deleted: пометка «Профиль удалён» сразу. Бан — без причины, как всегда."""
+        ending = "account_deleted" if deleted else ""
+
+        def mark() -> list[Any]:
+            """Его открытые вкладки; удалил сам — каждой причина закрытия (если её ещё нет)."""
+            conns = [self.conns[c] for c in self.by_user.get(uid, ()) if c in self.conns]
+            for conn in conns:
+                conn.ending = ending or conn.ending
+            return conns
+
+        mark()
+        accounts.forget(uid)  # открытого профиля у него больше нет — без ожидания памяти ответа
+        try:
+            await asyncio.to_thread(sessions.revoke_user_sessions, uid)
+        except Exception:  # noqa: BLE001 — вкладки закроем всё равно; сессии закроет сверка
+            log.exception("Could not revoke the sessions of a %s account", "deleted" if deleted else "banned")
+        for conn in mark():  # и вкладки, открытые за время закрытия сессий
+            await self.close(conn, 4001)
+        if deleted:
+            viewers = [viewer for viewer, ids in self.friends.items() if uid in ids and viewer != uid]
+            await self._to_people(viewers, {"type": "friend_deleted", "user_id": uid})
 
     async def profile_changed(self, data: dict[str, Any]) -> None:
         """profile_info: имя, адрес страницы или аватар человека изменились — его открытый профиль забыть, его самого

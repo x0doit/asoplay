@@ -18,7 +18,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 - прочее (422, 429, 5xx, испорченный ответ) — пауза только этой сессии RETRY секунд (или Retry-After, до 10 минут):
   память или гость, без запросов; get(pause=False) — без паузы (запрос не /me: его сбой /me не останавливает), просто
   Unavailable, повтор — у того, кто спрашивал.
-Другой человек в ответе — чужая связь отзывается (Gone), бан — Gone(banned). Почта — ни в журнал, ни в кадры другим.
+Другой человек в ответе — чужая связь отзывается (Gone), бан — Gone(banned), сам удалил аккаунт — Gone(deleted).
+Почта — ни в журнал, ни в кадры другим.
 """
 from __future__ import annotations
 
@@ -40,12 +41,14 @@ _locked_logged = [float("-inf")]
 
 
 class Gone(Exception):
-    """Сессии больше нет; banned — страницу человека заблокировали: закрыть все его сессии."""
+    """Сессии больше нет; banned — страницу человека заблокировали, deleted — он сам удалил аккаунт: закрыть все его
+    сессии."""
 
-    def __init__(self, banned: bool = False):
-        """banned — страница заблокирована, а не только эта сессия."""
-        super().__init__("banned" if banned else "gone")
+    def __init__(self, banned: bool = False, deleted: bool = False):
+        """banned — страница заблокирована, deleted — аккаунт удалён самим человеком, а не только эта сессия."""
+        super().__init__("banned" if banned else "deleted" if deleted else "gone")
         self.banned = banned
+        self.deleted = deleted
 
 
 class Unavailable(Exception):
@@ -143,7 +146,8 @@ def get(session: str, path: str, user_ip: str, user_agent: str, *, final: tuple[
 
 
 def fetch(session: str, user_id: int, user_ip: str, user_agent: str) -> dict[str, Any]:
-    """Человек сессии user_id из соцсети: другой id — чужая связь отзывается (Gone), бан — Gone(banned)."""
+    """Человек сессии user_id из соцсети: другой id — чужая связь отзывается (Gone), бан — Gone(banned), удалил
+    аккаунт сам (СС-44.6: /me ему открыт, вход в AsoPlay — нет) — Gone(deleted)."""
     me = get(session, "/me", user_ip, user_agent)
     if type(me.get("id")) is not int or me["id"] != user_id:
         log.warning("Anime Social answered /me for another person on a session of %s: closing it", user_id)
@@ -151,4 +155,6 @@ def fetch(session: str, user_id: int, user_ip: str, user_agent: str) -> dict[str
         raise Gone()
     if me.get("banned"):
         raise Gone(banned=True)
+    if me.get("deleted"):
+        raise Gone(deleted=True)
     return accounts.person(me, email=True)

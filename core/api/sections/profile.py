@@ -8,8 +8,10 @@ Handle — alias человека в соцсети (например, edward), 
 (core/classes/accounts.py). Приватность решает сервер:
 скрыл человек списки (hide_lists) или активность (hide_activity) — посторонний их не получает вовсе, никакого
 скрытия в CSS; владелец видит всё. Скрытые списки прячут и действия со списками в ленте и графике активности.
-Страница человека в соцсети заблокирована или удалена — профиля нет (404); соцсеть не ответила, а прошлого ответа
-нет, — 503. Страница /@handle для поисковиков — core/modules/profile_pages.py.
+Страница человека в соцсети заблокирована или удалена — профиля нет (404); человек сам удалил аккаунт (12 месяцев
+его можно восстановить) — сводка только с ним самим и deleted, а списки и активность — 403 user_deleted, как стена в
+соцсети; соцсеть не ответила, а прошлого ответа нет, — 503. Страница /@handle для поисковиков —
+core/modules/profile_pages.py.
 """
 from __future__ import annotations
 
@@ -28,15 +30,17 @@ from core.functions.sessions import current_user_optional
 router = APIRouter()
 
 
-def _target(handle: str) -> dict[str, Any]:
+def _target(handle: str, *, deleted_ok: bool = False) -> dict[str, Any]:
     """Человек открытого профиля; такого нет или его страница в соцсети заблокирована или удалена — 404, соцсеть
-    не ответила — 503."""
+    не ответила — 503. Сам удалил аккаунт — 403 user_deleted, а сводке (deleted_ok) — он сам: заглушка профиля."""
     try:
         target = resolve_handle(handle)
     except accounts.Unavailable:
         raise HTTPException(503, "social_unavailable") from None
     if not target or target.get("deactivated"):
         raise HTTPException(404, "profile not found")
+    if target.get("deleted") and not deleted_ok:
+        raise HTTPException(403, "user_deleted")
     return target
 
 
@@ -52,8 +56,13 @@ def profile_summary(
     viewer: dict[str, Any] | None = Depends(current_user_optional),
 ) -> dict[str, Any]:
     """Сводка профиля: человек, его приватность (только hide_lists и hide_activity), счётчики списков и график
-    активности за days дней — то, что он не скрыл; владельцу — всё."""
-    target = _target(handle)
+    активности за days дней — то, что он не скрыл; владельцу — всё. Сам удалил аккаунт — только он и deleted: true."""
+    target = _target(handle, deleted_ok=True)
+    if target.get("deleted"):
+        # «Профиль удалён пользователем», как у соцсети: имя и аватар (фото — вошедшим, гостю — буква), больше ничего
+        shown = {k: target[k] for k in ("id", "handle", "profile_path", "name")}
+        avatar = {k: target[k] if viewer else None for k in ("avatar", "avatar_small")}
+        return {"user": {**shown, **avatar}, "deleted": True}
     is_owner = bool(viewer and int(viewer["id"]) == int(target["id"]))
     privacy = read_privacy(target["id"])
     out: dict[str, Any] = {

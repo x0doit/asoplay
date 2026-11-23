@@ -10,7 +10,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 до WAIT. force (profile_info) — дождаться запроса в пути (он мог уйти до изменения) и спросить самому: ответ — только
 свежий, без памяти. Общий сбой (core/classes/as_health.py) и пауза сессии (session_me.paused) — память или
 Unavailable, без запроса. Читать можно, пока заданы ключи клиента и AV_TOKEN_KEY: флаг входа и панель не мешают.
-Исходы применяет core/functions/sessions.py: человек с почтой; Gone — сессии больше нет (banned — бан); Unavailable.
+Исходы применяет core/functions/sessions.py: человек с почтой; Gone — сессии больше нет (banned — бан, deleted — сам
+удалил аккаунт); Unavailable.
 """
 from __future__ import annotations
 
@@ -105,9 +106,9 @@ def expire_user(user_id: int) -> list[str]:
 
 # ---------- один запрос на сессию ----------
 def _follow(flight: _Flight) -> dict[str, Any]:
-    """Ответ чужого запроса /me той же сессии: его человек, Gone (бан — с ним) или Unavailable."""
+    """Ответ чужого запроса /me той же сессии: его человек, Gone (бан и удаление — с ним) или Unavailable."""
     if not flight.done.wait(WAIT) or flight.found is None:
-        raise Gone(flight.error.banned) if isinstance(flight.error, Gone) else Unavailable()
+        raise Gone(flight.error.banned, flight.error.deleted) if isinstance(flight.error, Gone) else Unavailable()
     return flight.found
 
 

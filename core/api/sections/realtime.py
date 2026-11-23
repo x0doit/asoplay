@@ -12,9 +12,14 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
                     {"type": "presence", "user": {...}, "on_asoplay": true, "watching": {...} | null}
                     {"type": "social_presence", "user_id": 17, "online_where": "site", "last_seen": …}  друг в соцсети
                     {"type": "friendship", "user_id": 17, "status": "friends"}   изменилась дружба
+                    {"type": "friend_deleted", "user_id": 17}           друг сам удалил аккаунт: «Профиль удалён»
                     {"type": "me", "user": {...}}                       имя, адрес страницы или аватар — в соцсети
                     {"type": "counters", "messages": 2, "notifications": 5, "friend_requests": 1}   колокольчик;
                     {"type": "counters"} — чисел нет (как до первого кадра)
+
+Вход закрыт (выход, бан, удаление аккаунта, сверка сессий) — сервер закрывает соединение кодом 4001; человек сам
+удалил аккаунт — с причиной account_deleted: вкладка пишет «Аккаунт удалён». Вкладка, пропустившая 4001, узнаёт
+конец входа по hello с user_id null.
 
 Подключаться можно только со страниц самого AsoPlay (заголовок Origin): иначе чужой сайт по cookie человека
 слушал бы, кто из его друзей где. Обрыв соединения и «вышел» сервер замечает по ping-кадрам WebSocket (uvicorn,
@@ -61,7 +66,11 @@ async def ws_endpoint(ws: WebSocket) -> None:
     ip = rate_limit.client_ip(ws)
     session = ws.cookies.get(sessions.COOKIE_NAME) or ""
     agent = ws.headers.get("user-agent") or ""
-    user = await asyncio.to_thread(realtime.session_user, session, ip, agent) if session else None
+    try:
+        user = await asyncio.to_thread(realtime.session_user, session, ip, agent) if session else None
+    except realtime.SessionUnknown:
+        await ws.close(code=1013)  # сессию сейчас не проверить: не гость — вкладка подключится позже, вход её цел
+        return
     if not realtime.hub.has_room(user, ip):
         await ws.close(code=1013)
         return

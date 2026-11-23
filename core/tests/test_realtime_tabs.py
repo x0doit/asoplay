@@ -17,6 +17,8 @@ from core.api.sections import realtime as realtime_ws
 from core.functions import presence, privacy as privacy_rules, realtime, realtime_social, realtime_tabs, sessions
 from core.tests.realtime_harness import FakeClock, HubCase, user
 
+SESSION_USER = realtime.session_user  # настоящая: проверки маршрута /ws подменяют её в setUp
+
 
 class TabsTests(HubCase):
     def test_bad_frames_are_ignored(self):
@@ -98,6 +100,25 @@ class EndpointTests(unittest.TestCase):
             self.assertEqual(self.store.current()[1].mal_id, 52991)
         self.assertEqual(self.hub.conns, {})
         self.assertIn(1, self.store.current())                           # ещё GRACE секунд после закрытия
+
+    def test_a_session_that_cannot_be_checked_now_is_refused_not_let_in_as_a_guest(self):
+        self.client.cookies.set(sessions.COOKIE_NAME, "t" * 64)
+        with patch.object(realtime, "session_user", side_effect=realtime.SessionUnknown()), \
+                self.assertRaises(WebSocketDisconnect) as caught, \
+                self.client.websocket_connect("/ws", headers={"origin": "http://testserver"}) as ws:
+            ws.receive_json()  # гостевого hello нет: его вкладка вошедшего сочла бы концом входа
+        self.assertEqual(caught.exception.code, 1013)  # повтор позже — вход цел
+        self.assertEqual((self.hub.conns, self.store.current()), ({}, {}))
+
+    def test_unknown_is_not_a_guest_and_a_closed_session_is(self):
+        with patch.object(sessions, "touch_session", side_effect=sessions.session_people.Unavailable()), \
+                self.assertRaises(realtime.SessionUnknown):
+            SESSION_USER("t" * 64)
+        with patch.object(sessions, "touch_session", side_effect=RuntimeError("table is gone")), \
+                self.assertRaises(realtime.SessionUnknown):
+            SESSION_USER("t" * 64)
+        with patch.object(sessions, "touch_session", return_value=None):
+            self.assertIsNone(SESSION_USER("t" * 64))  # закрыта или истекла — гость
 
     def test_a_full_house_is_refused(self):
         self.client.cookies.set(sessions.COOKIE_NAME, "t" * 64)

@@ -28,15 +28,24 @@ from core.functions.realtime_tabs import Conn, HubTabs
 SEND_TIMEOUT = 5
 
 
+class SessionUnknown(Exception):
+    """Сессию сейчас не проверить: база недоступна или соцсеть не ответила, а памяти нет. Это не «гость»: гостевой hello
+    вкладка вошедшего считает концом входа (js/account.js), поэтому такую вкладку не подключают вовсе — повтор позже."""
+
+
 def session_user(session: str, ip: str = "", user_agent: str = "") -> dict[str, Any] | None:
-    """Человек по сессии AsoPlay или None: сессии нет, она закрыта или база недоступна — тогда гость. ip и user_agent —
-    живые адрес и браузер вкладки (соцсети — для её лимитов)."""
+    """Человек по сессии AsoPlay или None: сессии нет, она закрыта или истекла — тогда гость. Проверить сейчас нельзя
+    (sessions.session_state: «не знаем», или любой другой сбой) — SessionUnknown. ip и user_agent — живые адрес и
+    браузер вкладки (соцсети — для её лимитов)."""
     if not session:
         return None
     try:
-        return sessions.touch_session(session, ip, user_agent)
-    except Exception:  # noqa: BLE001 — база недоступна: подключаем как гостя
-        return None
+        user, unsure = sessions.session_state(session, ip, user_agent)
+    except Exception as exc:  # noqa: BLE001 — сбой проверки: не «гость», а «не знаем»
+        raise SessionUnknown() from exc
+    if unsure:
+        raise SessionUnknown()
+    return user
 
 
 class Hub(HubTabs, HubBackground, HubPresence, HubSocial, HubComments):
@@ -84,21 +93,31 @@ class Hub(HubTabs, HubBackground, HubPresence, HubSocial, HubComments):
             await self.close(conn, 1011)
 
     async def close(self, conn: Conn, code: int) -> None:
-        """Закрыть соединение с кодом; ошибка закрытия не важна."""
+        """Закрыть соединение с кодом; 4001 (вход закрыт) — с причиной вкладки (Conn.ending), если она известна: без
+        причины закрытие то же, что всегда. Ошибка закрытия не важна."""
+        reason = conn.ending if code == 4001 else ""
         try:
-            await conn.ws.close(code=code)
+            if reason:
+                await conn.ws.close(code=code, reason=reason)
+            else:
+                await conn.ws.close(code=code)
         except Exception:  # noqa: BLE001
             pass
 
-    async def drop_session(self, session: str) -> None:
-        """Выход из AsoPlay: вкладки этой сессии переподключаются гостями."""
-        for conn in [c for c in self.conns.values() if c.session and c.session == session]:
+    async def drop_session(self, session: str, reason: str = "") -> None:
+        """Вход закрыт (выход, бан, удаление аккаунта): вкладки этой сессии переподключаются гостями. Причина
+        (account_deleted) ставится всем вкладкам до первого закрытия: закрой ту же вкладку кто-то ещё (сверка
+        сессий) — она уйдёт с ней же."""
+        doomed = [c for c in self.conns.values() if c.session and c.session == session]
+        for conn in doomed:
+            conn.ending = reason or conn.ending
+        for conn in doomed:
             await self.close(conn, 4001)
 
-    def drop_session_from_thread(self, session: str) -> None:
+    def drop_session_from_thread(self, session: str, reason: str = "") -> None:
         """drop_session из обычного обработчика (поток)."""
         if self._loop is not None:
-            asyncio.run_coroutine_threadsafe(self.drop_session(session), self._loop)
+            asyncio.run_coroutine_threadsafe(self.drop_session(session, reason), self._loop)
 
 
 hub = Hub()
@@ -131,6 +150,6 @@ def lists_changed(user_id: int, items: list[dict[str, Any]]) -> None:
     hub.lists_changed_from_thread(user_id, items)
 
 
-def drop_session(session: str) -> None:
-    """Из обычного обработчика (поток): выход из AsoPlay."""
-    hub.drop_session_from_thread(session)
+def drop_session(session: str, reason: str = "") -> None:
+    """Из обычного обработчика (поток): вход закрыт — выход из AsoPlay или ответ соцсети (reason — см. Hub.close)."""
+    hub.drop_session_from_thread(session, reason)

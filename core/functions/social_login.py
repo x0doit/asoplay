@@ -117,8 +117,9 @@ def password_login(email: str, password: str, request: Request) -> tuple[str, di
     """Форма почты AsoPlay. Пароль проверяет соцсеть (POST /auth/login с ключами клиента), и у человека
     появляется сессия AsoPlay в соцсети, как после входа кнопкой: «онлайн на AsoPlay», уведомления о
     сериях и события просмотра работают и для него. Возвращает (сессия, пользователь как в /auth/me);
-    None — неверная почта или пароль. Блокировку называет только тому, кто знает пароль (403), лимиты
-    соцсети — 429 с её Retry-After, соцсеть не отвечает — 503."""
+    None — неверная почта или пароль. Блокировку и удаление аккаунта (403; удалён — code account_deleted и
+    restore_until) называет только тому, кто знает пароль, лимиты соцсети — 429 с её Retry-After, соцсеть не
+    отвечает — 503."""
     user_ip, user_agent = rate_limit.client_ip(request), request.headers.get("user-agent") or ""
     try:
         result = as_api.password_login(email, password, user_ip, user_agent)
@@ -140,6 +141,12 @@ def password_login(email: str, password: str, request: Request) -> tuple[str, di
     if user.get("banned"):
         as_sessions.logout_quietly(str(tokens["access_token"]), user_ip, user_agent)
         raise HTTPException(403, "account is blocked")
+    if user.get("deleted"):
+        # Сам удалил аккаунт (СС-44.6): соцсеть впускает его, чтобы восстановить, — AsoPlay нет; до какого срока
+        # можно восстановить — форме для текста
+        as_sessions.logout_quietly(str(tokens["access_token"]), user_ip, user_agent)
+        until = user.get("restore_until")
+        raise HTTPException(403, {"code": "account_deleted", "restore_until": until if type(until) is int else None})
     session = open_session(uid, tokens, user, request, user_ip, user_agent)
     profile = session_user(session) if session else None
     if not profile:

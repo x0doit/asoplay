@@ -6,7 +6,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Таблиц соцсети AsoPlay не читает (АП-Л5.3). Открытый профиль — с ключами клиента, без токена человека (clients.md,
 раздел 10): /@profile{id} — сразу id, /@alias — GET /resolve?alias= (сообщество — «не найдено»), дальше
-GET /users/{id}: имя, alias, аватар и deactivated (banned, deleted — профиля нет). Ответы и «не найдено» помнятся
+GET /users/{id}: имя, alias, аватар, deactivated (banned, deleted — профиля нет) и deleted (сам удалил аккаунт:
+12 месяцев профиль на месте, с пометкой «Профиль удалён пользователем»). Ответы и «не найдено» помнятся
 TTL секунд, не больше CACHE_MAX; соцсеть не ответила — прошлый ответ, а без него Unavailable (профиль — 503).
 Ждём её недолго (as_api.FAST). Общий сбой (сеть, тайм-аут, обслуживание) открывает окно core/classes/as_health.py —
 в нём никого не спрашивают; отказ по одному адресу (5xx, лимит, испорченный ответ) — пауза только ему, RETRY секунд:
@@ -136,11 +137,12 @@ def _user_id(data: Any) -> int | None:
 
 
 def _public(data: Any) -> dict[str, Any] | None:
-    """Ответ /users/{id} → человек открытого профиля и deactivated; испорченный ответ — None."""
+    """Ответ /users/{id} → человек открытого профиля, deactivated и deleted; испорченный ответ — None."""
     if not isinstance(data, dict) or type(data.get("id")) is not int or data["id"] < 1:
         return None
     out = person(data)
     out["deactivated"] = data["deactivated"] if isinstance(data.get("deactivated"), str) else None
+    out["deleted"] = data.get("deleted") is True
     return out
 
 
@@ -164,7 +166,7 @@ def resolve_handle(handle: str) -> dict[str, Any] | None:
 
 
 def forget(user_id: int) -> None:
-    """Страница человека изменилась (имя, alias, аватар, бан): следующий вопрос о нём — снова в соцсеть."""
+    """Страница человека изменилась (имя, alias, аватар, бан, удаление): следующий вопрос о нём — снова в соцсеть."""
     with _lock:
         _people.pop(user_id, None)
         for alias in [a for a, (uid, _) in _ids.items() if uid == user_id]:

@@ -12,7 +12,7 @@
 
 import { calendarMonth, dayDate, groupActivity } from "./profile-activity.js?v=20261027-profile6";
 import { activeSection, applyTheme, getTheme, syncThemeLabels, themeLabel, SheetDrag } from "./navigation.js?v=20261030-live1";
-import * as realtime from "./realtime.js?v=20261123-bell2";
+import * as realtime from "./realtime.js?v=20261124-gone1";
 import * as socialBell from "./social-bell.js?v=20261123-bell2";
 import * as siteState from "./site.js?v=20261105-adult1";
 
@@ -60,8 +60,44 @@ function _socialLogin() {
 
 export function getSocialConfig() { return authConfig.social; }
 
-// Вход закрыли в другой вкладке или страницу заблокировали в соцсети: шапка и разделы — как у гостя
-document.addEventListener("av:session-ended", () => { if (ctx?.state.user) refresh(); });
+// Вход закрыли: выход в другой вкладке, блокировка или человек сам удалил аккаунт (4001), а вкладка, пропустившая 4001
+// (телефон в фоне, связь рвалась), узнаёт это по гостевому hello. Шапка и текущая страница — как у гостя: своё прежнего
+// входа убрано сразу, страница перестроена (app.js rerender: играющее видео — после его остановки); удалил аккаунт —
+// ещё и окно «Аккаунт удалён». Свой выход (logout) сюда не идёт: его 4001 приходит, пока ждём ответ /auth/logout
+let _signingOut = false;
+let _ending = false;  // конец уже обрабатывается: за 4001 сразу приходит гостевой hello
+
+async function _sessionEnded(reason) {
+  if (!ctx?.state.user || _signingOut || _ending) return;
+  _ending = true;
+  try {
+    await refresh();
+    if (ctx.state.user) return;  // вход жив: закрыли не эту сессию
+    _asHintPromise = null;  // «Продолжить как» — заново: прежний ответ соцсети о входе устарел
+    _dropTitleFriends();
+    ctx.rerender?.();
+    if (reason === "account_deleted") _openAccountGone();
+  } finally {
+    _ending = false;
+  }
+}
+
+document.addEventListener("av:session-ended", (e) => _sessionEnded(e.detail?.reason || ""));
+document.addEventListener("av:hello", (e) => { if (e.detail?.user_id === null) _sessionEnded(""); });
+
+// Окно после account_deleted: восстановить аккаунт можно только в соцсети (POST /me/restore клиенту закрыт) — дальше
+// человек просто войдёт снова. Срока в событии нет, поэтому без даты
+function _openAccountGone() {
+  const site = esc(socialSiteName());
+  _openDialog("gone-overlay", `
+    <button type="button" class="ed-iconbtn av-dialog__close gate-close" aria-label="Закрыть" title="Закрыть" data-dialog-close><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    <h2 class="ed-dialog__title" id="avGoneTitle">Аккаунт удалён</h2>
+    <p class="ed-dialog__text">Его можно восстановить в ${site} в течение 12 месяцев — списки и история на AsoPlay вернутся.</p>
+    <div class="ed-dialog__actions">
+      <a class="ed-btn ed-btn--secondary" href="${esc(socialSiteUrl())}" target="_blank" rel="noopener">Восстановить в ${site}</a>
+      <button type="button" class="ed-btn ed-btn--primary" data-dialog-close autofocus>Понятно</button>
+    </div>`, { label: "avGoneTitle" });
+}
 
 // Имя, адрес страницы или аватар сменились в соцсети (кадр me): шапка и «Настройки → Аккаунт» — сразу
 document.addEventListener("av:me", (e) => {
@@ -170,27 +206,36 @@ function _rememberGuestDub(malId, key) {
 const PRIVACY_DEFAULTS = { hide_lists: false, hide_activity: false, hide_presence: false, show_watching: false };
 
 export async function refresh() {
-  try {
-    const r = await _fetchJson("/auth/me", { credentials: "include" });
-    ctx.state.user = r && r.authenticated ? r.user : null;
-  } catch (_) {
-    ctx.state.user = null;
-  }
+  let r = null;
+  try { r = await _fetchJson("/auth/me", { credentials: "include" }); } catch (_) { r = null; }
+  // Вход сейчас не проверить (сервер не ответил; база или соцсеть недоступны — unavailable): это не выход — вошедшая
+  // вкладка остаётся как была, со своим
+  if (ctx.state.user && (!r || r.unavailable)) return ctx.state.user;
+  ctx.state.user = r && r.authenticated ? r.user : null;
   if (ctx.state.user) {
     await _hydratePersonal();
     // If this browser still has old guest data in localStorage, offer a
     // one-shot import on the next tick.
     setTimeout(() => { maybeOfferLocalImport(); }, 600);
   } else {
-    ctx.state.favorites = {};
-    ctx.state.watch = {};
-    ctx.state.ratings = {};
-    ctx.state.dubPrefs = _loadGuestDubs();
-    ctx.state.autoNext = true;
-    ctx.state.favoriteDub = "";
+    _resetPersonal();
   }
   renderHeader();
   return ctx.state.user;
+}
+
+// Гость: своего прежнего входа нет ни в чём — списки и избранное (кнопки страницы тайтла читают их без проверки входа),
+// история, оценки, озвучки, настройки, приватность
+function _resetPersonal() {
+  ctx.state.lists = {};
+  ctx.state.favorites = {};
+  ctx.state.watch = {};
+  ctx.state.ratings = {};
+  ctx.state.dubPrefs = _loadGuestDubs();
+  ctx.state.autoNext = true;
+  ctx.state.autoAddLists = true;
+  ctx.state.favoriteDub = "";
+  ctx.state.privacy = { ...PRIVACY_DEFAULTS };
 }
 
 async function _hydratePersonal() {
@@ -277,10 +322,20 @@ export async function login(identity, password) {
   return r.user;
 }
 
+// Сам удалил аккаунт (403 account_deleted со сроком restore_until): до какого числа его можно восстановить в соцсети
+function _deletedLoginMessage(body) {
+  const until = Number((String(body).match(/"restore_until":(\d+)/) || [])[1]) || 0;
+  const style = { day: "numeric", month: "long", year: "numeric" };
+  const date = until ? new Date(until * 1000).toLocaleDateString("ru-RU", style).replace(/\s*г\.$/, "") : "";
+  const when = date ? `До ${date} его` : "Его";
+  return `Аккаунт удалён. ${when} можно восстановить в ${socialSiteName()} — потом войдите снова.`;
+}
+
 function _loginErrorMessage(exc) {
   // С соцсетью вход только по почте — как на её сайте
   if (exc?.status === 401 || exc?.status === 422) return authConfig.as_login ? "Неправильная почта или пароль." : "Неправильный логин или пароль.";
   if (exc?.status === 403 && /password_login_disabled/.test(exc.message)) return "Вход по почте сейчас выключен.";
+  if (exc?.status === 403 && /"code":"account_deleted"/.test(exc.message)) return _deletedLoginMessage(exc.message);
   if (exc?.status === 403) return "Аккаунт заблокирован.";
   // Вход через соцсеть выключен на сервере — пароль AsoPlay сам не проверяет
   if (exc?.status === 503 && /login_unavailable/.test(exc.message)) return "Вход временно недоступен.";
@@ -390,17 +445,21 @@ function _showImportPrompt(blob, total, flagKey) {
 }
 
 export async function logout() {
-  try { await _fetchJson("/auth/logout", { method: "POST" }); } catch (_) {}
-  // Живое соединение было от имени человека — переподключаемся гостем
-  realtime.restart();
-  _clearProgressQueues();
-  ctx.state.user = null;
-  ctx.state.favorites = {};
-  ctx.state.watch = {};
-  ctx.state.ratings = {};
-  ctx.state.dubPrefs = _loadGuestDubs();
-  ctx.state.favoriteDub = "";
-  renderHeader();
+  // Сервер закрывает сокет этой вкладки (4001) ещё до ответа: это свой выход, не «вход закрыли» (_sessionEnded)
+  _signingOut = true;
+  try {
+    try { await _fetchJson("/auth/logout", { method: "POST" }); } catch (_) {}
+    // Живое соединение было от имени человека — переподключаемся гостем
+    realtime.restart();
+    _clearProgressQueues();
+    ctx.state.user = null;
+    _resetPersonal();
+    _asHintPromise = null;
+    _dropTitleFriends();
+    renderHeader();
+  } finally {
+    _signingOut = false;
+  }
 }
 
 export function registerUrl() {
@@ -1012,7 +1071,8 @@ function _asHint() {
       .then(r => (r.ok ? r.json() : null))
       .then(j => {
         if (!j?.ok || !j.data) return null;
-        return j.data.logged_in && j.data.user?.id ? j.data.user : false;
+        // Сам удалил аккаунт — подсказки нет: она привела бы на экран соцсети «Аккаунт удалён»
+        return j.data.logged_in && j.data.user?.id && !j.data.user.deleted ? j.data.user : false;
       })
       .catch(() => null)
       .finally(() => clearTimeout(timer));
@@ -1079,6 +1139,8 @@ const AS_LOGIN_ERRORS = {
   denied: site => `Вход отменён на странице ${site}.`,
   expired: site => `Время на вход истекло. Нажмите «Войти через ${site}» ещё раз.`,
   banned: site => `Аккаунт заблокирован в ${site}.`,
+  // Сам удалил аккаунт: восстановить — в соцсети, потом войти снова (срока в адресе нет)
+  deleted: site => `Аккаунт удалён в ${site}. Его можно восстановить там — потом войдите снова.`,
   error: site => `Не удалось войти через ${site}. Попробуйте ещё раз или войдите по логину и паролю.`,
   // Вошедший в AsoPlay связывал аккаунт, а в соцсети открыт чужой
   other: site => `В ${site} сейчас открыт другой аккаунт. Войдите там под своим и повторите.`,
@@ -1977,6 +2039,7 @@ const WRITE_REFUSALS = {
   blocked: "Страница этого человека заблокирована.",
   banned: "Страница этого человека заблокирована.",
   peer_banned: "Страница этого человека заблокирована.",
+  peer_deleted: "Профиль удалён — написать нельзя.",
   not_found: "Такой страницы больше нет.",
 };
 
@@ -2020,7 +2083,7 @@ function _friendOrder(a, b) {
 // Друг зашёл в соцсеть или вышел оттуда (событие соцсети через соединение сервер–сервер)
 function _applySocialPresence(items, ev) {
   const f = items.find(x => x.id === ev?.user_id);
-  if (!f) return false;
+  if (!f || f.deleted) return false;
   f.social = ev.online_where === "site" || ev.online_where === "mobile" ? ev.online_where : null;
   if (Number.isInteger(ev.last_seen)) f.last_seen = ev.last_seen;
   items.sort(_friendOrder);
@@ -2030,7 +2093,7 @@ function _applySocialPresence(items, ev) {
 // Событие о друге → его строка. Ушёл с AsoPlay — «был в сети только что»
 function _applyFriendPresence(items, ev) {
   const f = items.find(x => x.id === ev?.user?.id);
-  if (!f) return false;
+  if (!f || f.deleted) return false;
   const was = f.on_asoplay;
   f.on_asoplay = !!ev.on_asoplay;
   f.watching = f.on_asoplay ? (ev.watching || null) : null;
@@ -2065,19 +2128,22 @@ function _friendMeta(f) {
   return "не в сети";
 }
 
+// Сам удалил аккаунт — как у соцсети (friends/item.tpl): пометка вместо «в сети», без точки и «Написать»
+const DELETED_MARK = `<span class="deleted-mark"><i class="fas fa-user-slash" aria-hidden="true"></i>Профиль удалён</span>`;
+
 function _friendItem(f) {
   const site = socialSiteName();
   const verify = f.verified ? `<i class="fas fa-circle-check ed-user__verify" title="Подтверждённая страница" aria-label="Подтверждённая страница"></i>` : "";
   const elite = f.elite ? `<i class="fas fa-gem ed-user__elite" title="Элита" aria-label="Элита"></i>` : "";
   return `
     <div class="ed-user friends__item" data-user-id="${f.id}">
-      <a class="ed-ava ed-ava--lg friends__ava" href="${esc(f.profile_path)}" tabindex="-1" aria-hidden="true">${_avaInner(f)}${_presenceDot(f)}</a>
+      <a class="ed-ava ed-ava--lg friends__ava" href="${esc(f.profile_path)}" tabindex="-1" aria-hidden="true">${_avaInner(f)}${f.deleted ? "" : _presenceDot(f)}</a>
       <div class="ed-user__info">
         <a class="ed-user__name" href="${esc(f.profile_path)}"><span class="ed-user__text">${esc(f.name)}</span>${verify}${elite}</a>
-        <div class="ed-user__meta${_presenceKind(f) === "client" ? " is-client" : ""}">${_friendMeta(f)}</div>
+        <div class="ed-user__meta${!f.deleted && _presenceKind(f) === "client" ? " is-client" : ""}">${f.deleted ? DELETED_MARK : _friendMeta(f)}</div>
       </div>
       <div class="friends__actions">
-        <button type="button" class="ed-btn ed-btn--secondary ed-btn--sm" data-friend-write="${f.id}" aria-label="Написать ${esc(f.name)}"><i class="fas fa-comment" aria-hidden="true"></i><span class="friends__label">Написать</span></button>
+        ${f.deleted ? "" : `<button type="button" class="ed-btn ed-btn--secondary ed-btn--sm" data-friend-write="${f.id}" aria-label="Написать ${esc(f.name)}"><i class="fas fa-comment" aria-hidden="true"></i><span class="friends__label">Написать</span></button>`}
         <div class="friends__menu-wrap">
           <button type="button" class="ed-iconbtn" data-friend-menu aria-label="Действия" aria-haspopup="menu" aria-expanded="false"><i class="fas fa-ellipsis-h" aria-hidden="true"></i></button>
           <div class="ed-menu friends__menu" role="menu" hidden>
@@ -2184,12 +2250,13 @@ function _friendActionError(exc) {
   return FRIEND_REFUSALS[code] || `${site} не ответил. Попробуйте ещё раз.`;
 }
 
-// Строка заявки: входящая — «Принять» и «Отклонить», исходящая — «Отменить заявку»
+// Строка заявки: входящая — «Принять» и «Отклонить», исходящая — «Отменить заявку». Сам удалил аккаунт — пометка
+// «Профиль удалён», а во входящей только «Отклонить»: в друзья его нельзя
 function _requestItem(u, kind) {
   const verify = u.verified ? `<i class="fas fa-circle-check ed-user__verify" title="Подтверждённая страница" aria-label="Подтверждённая страница"></i>` : "";
-  const meta = u.location || (kind === "incoming" ? "хочет добавить вас в друзья" : "заявка отправлена");
+  const meta = u.deleted ? DELETED_MARK : esc(u.location || (kind === "incoming" ? "хочет добавить вас в друзья" : "заявка отправлена"));
   const actions = kind === "incoming"
-    ? `<button type="button" class="ed-btn ed-btn--primary ed-btn--sm" data-friend-accept="${u.id}">Принять</button>
+    ? `${u.deleted ? "" : `<button type="button" class="ed-btn ed-btn--primary ed-btn--sm" data-friend-accept="${u.id}">Принять</button>`}
        <button type="button" class="ed-btn ed-btn--ghost ed-btn--sm" data-friend-decline="${u.id}">Отклонить</button>`
     : `<button type="button" class="ed-btn ed-btn--ghost ed-btn--sm" data-friend-cancel="${u.id}">Отменить заявку</button>`;
   return `
@@ -2197,7 +2264,7 @@ function _requestItem(u, kind) {
       <a class="ed-ava ed-ava--lg friends__ava" href="${esc(u.profile_path)}" tabindex="-1" aria-hidden="true">${_avaInner(u)}</a>
       <div class="ed-user__info">
         <a class="ed-user__name" href="${esc(u.profile_path)}"><span class="ed-user__text">${esc(u.name)}</span>${verify}</a>
-        <div class="ed-user__meta">${esc(meta)}</div>
+        <div class="ed-user__meta">${meta}</div>
       </div>
       <div class="friends__actions">${actions}</div>
     </div>`;
@@ -2501,7 +2568,8 @@ export async function viewMyFriends() {
   const onSocialPresence = (e) => {
     if (data && _applySocialPresence(data.items, e.detail)) paint();
   };
-  // Заявка, новый друг, отмена или удаление — где бы это ни случилось, список и заявки перечитываем
+  // Заявка, новый друг, отмена или удаление, друг сам удалил аккаунт — где бы это ни случилось, список и заявки
+  // перечитываем
   const onFriendship = () => {
     if (!linked) return;
     suggestions = null;
@@ -2515,6 +2583,7 @@ export async function viewMyFriends() {
   document.addEventListener("av:presence", onPresence);
   document.addEventListener("av:social-presence", onSocialPresence);
   document.addEventListener("av:friendship", onFriendship);
+  document.addEventListener("av:friend-deleted", onFriendship);
   document.addEventListener("visibilitychange", onVisible);
   document.addEventListener("pointerdown", onOutside);
   document.addEventListener("keydown", onKey);
@@ -2525,6 +2594,7 @@ export async function viewMyFriends() {
       document.removeEventListener("av:presence", onPresence);
       document.removeEventListener("av:social-presence", onSocialPresence);
       document.removeEventListener("av:friendship", onFriendship);
+      document.removeEventListener("av:friend-deleted", onFriendship);
       document.removeEventListener("visibilitychange", onVisible);
       document.removeEventListener("pointerdown", onOutside);
       document.removeEventListener("keydown", onKey);
@@ -2544,7 +2614,16 @@ function _titleFriendOrder(a, b) {
 }
 
 document.addEventListener("av:presence", (e) => _titleFriends?.presence(e.detail));
+document.addEventListener("av:friend-deleted", (e) => _titleFriends?.deleted(e.detail?.user_id));
 document.addEventListener("visibilitychange", () => _titleFriends?.visible());
+
+// Вход закрыт: блок «Друзья» страницы тайтла (имена и статусы друзей) — не для гостя; убрать сразу, а не ждать
+// перестройки страницы (её откладывает играющее видео)
+function _dropTitleFriends() {
+  _titleFriends = null;
+  const box = document.querySelector("#avTitleFriends");
+  if (box) { box.hidden = true; box.innerHTML = ""; }
+}
 
 // alive() — страница тайтла ещё открыта
 export async function renderTitleFriends(malId, alive) {
@@ -2571,7 +2650,7 @@ export async function renderTitleFriends(malId, alive) {
   const load = async () => {
     let data;
     try { data = await _fetchJson(`/account/friends/title/${malId}`); } catch (_) { return; }
-    if (!alive() || !box.isConnected) return;
+    if (_titleFriends !== view || !alive() || !box.isConnected) return;  // вход закрыт или страница другая
     items = data?.items || [];
     total = data?.total || items.length;
     loadedAt = Date.now();
@@ -2605,6 +2684,16 @@ export async function renderTitleFriends(malId, alive) {
       if (!alive() || !box.isConnected) { _titleFriends = null; return; }
       if (document.visibilityState === "visible" && Date.now() - loadedAt > FRIENDS_STALE) load();
     },
+    // Друг сам удалил аккаунт — его списков больше не видно: из блока он уходит
+    deleted(uid) {
+      if (_titleFriends !== view) return;
+      if (!alive() || !box.isConnected) { _titleFriends = null; return; }
+      const i = items.findIndex(f => f.id === uid);
+      if (i < 0) return;
+      items.splice(i, 1);
+      total = Math.max(0, total - 1);
+      paint();
+    },
   };
   _titleFriends = view;
   await load();
@@ -2616,7 +2705,36 @@ function _profileStats(counts) {
   return [`${inLists} в списках`, `${counts.completed || 0} просмотрено`, `${counts.favorite || 0} в избранном`].join(", ");
 }
 
+// Человек сам удалил аккаунт — как profile/deleted.tpl соцсети: имя, аватар (фото сервер отдаёт только вошедшим, гостю
+// — буква) и «Профиль удалён пользователем»; списков и активности нет
+function _profileDeleted(user) {
+  _profileShown = null;
+  ctx.outlet.innerHTML = `
+    <div class="page-stack profile-page">
+      <section class="ed-panel deleted-profile" aria-labelledby="avProfileName">
+        <div class="ed-empty">
+          ${_avatarHtml(user, "deleted-profile__ava")}
+          <h1 class="ed-empty__title deleted-profile__name" id="avProfileName">${esc(user.name || user.handle)}</h1>
+          <div class="ed-empty__text deleted-profile__note"><i class="fas fa-user-slash" aria-hidden="true"></i>Профиль удалён пользователем</div>
+          <div class="ed-empty__action"><a href="/" class="ed-btn ed-btn--secondary">На главную</a></div>
+        </div>
+      </section>
+    </div>`;
+  _upgradeAvatars(ctx.outlet, user.avatar || "");
+}
+
+// Открытый сейчас профиль ({id, handle, lists}): его хозяин сам удалил аккаунт (кадр friend_deleted друзьям) — профиль
+// перерисовывается заглушкой, списки и активность уходят сразу, а не при следующем переходе
+let _profileShown = null;
+document.addEventListener("av:friend-deleted", (e) => {
+  const shown = _profileShown;
+  if (shown && shown.id === e.detail?.user_id && document.querySelector(".profile-page")) {
+    viewProfile(shown.handle, { lists: shown.lists });
+  }
+});
+
 export async function viewProfile(handle, { lists = false } = {}) {
+  _profileShown = null;
   ctx.setActive(null);
   let data;
   try {
@@ -2639,7 +2757,12 @@ export async function viewProfile(handle, { lists = false } = {}) {
     });
     return;
   }
+  if (data.deleted) {
+    _profileDeleted(data.user);
+    return;
+  }
   const { user, is_owner, privacy, counts, activity } = data;
+  _profileShown = { id: user.id, handle, lists };
   const listsHidden = privacy.hide_lists && !is_owner;
   const activityHidden = privacy.hide_activity && !is_owner;
   ctx.setActive(is_owner ? "profile" : null);

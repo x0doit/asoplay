@@ -21,6 +21,7 @@ from typing import Any, Callable, Iterable
 
 from fastapi import Cookie, Depends, HTTPException, Request, Response
 
+from core.classes import as_sessions
 from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.config import config
@@ -29,8 +30,8 @@ from core.functions import rate_limit, session_people
 log = logging.getLogger("asoplay.as_login")
 
 COOKIE_NAME = "aviev_session"
-# Закрыть вкладки сессии (realtime.drop_session) — связывает core.py
-on_closed: Callable[[str], None] | None = None
+# Закрыть вкладки сессии (realtime.drop_session: сессия и причина — account_deleted или "") — связывает core.py
+on_closed: Callable[[str, str], None] | None = None
 
 
 # ---------- session storage ----------
@@ -74,9 +75,10 @@ def _owner(token: str) -> tuple[int, str, str] | None:
 
 def touch_session(token: str, user_ip: str = "", user_agent: str = "", *, force: bool = False) -> dict[str, Any] | None:
     """Человек по токену сессии или None: сессии нет, она закрыта или истекла, или соцсеть сказала, что её больше нет
-    (тогда она закрывается здесь же, бан — все сессии человека). Соцсеть не ответила, а прошлого ответа нет, —
-    session_people.Unavailable. Без адреса и браузера (фон: сверка, profile_info, /ws) соцсети идут те, что были при
-    входе: её лимиты считают человека, а не сервер AsoPlay. force — только свежий ответ соцсети (profile_info)."""
+    (тогда она закрывается здесь же, бан и удаление аккаунта — все сессии человека). Соцсеть не ответила, а прошлого
+    ответа нет, — session_people.Unavailable. Без адреса и браузера (фон: сверка, profile_info, /ws) соцсети идут те,
+    что были при входе: её лимиты считают человека, а не сервер AsoPlay. force — только свежий ответ соцсети
+    (profile_info)."""
     if not token or len(token) != 64:
         return None
     owner = _owner(token)
@@ -86,13 +88,15 @@ def touch_session(token: str, user_ip: str = "", user_agent: str = "", *, force:
     try:
         return session_people.get(token, user_id, user_ip or row_ip, user_agent or row_agent, force=force)
     except session_people.Gone as gone:
-        log.info("Anime Social says the session of %s is over%s: closing it", user_id, " (banned)" if gone.banned else "")
-        closed = revoke_user_sessions(user_id) if gone.banned else [token]
-        if not gone.banned:
+        everywhere = gone.banned or gone.deleted  # бан и удаление аккаунта — все сессии человека, иначе только эта
+        log.info("Anime Social says the session of %s is over%s: closing it", user_id,
+                 " (banned)" if gone.banned else " (account deleted)" if gone.deleted else "")
+        closed = revoke_user_sessions(user_id, log_out=gone.deleted) if everywhere else [token]
+        if not everywhere:
             revoke_session(token)
         for session in closed:
             if on_closed is not None:
-                on_closed(session)
+                on_closed(session, "account_deleted" if gone.deleted else "")
         return None
 
 
@@ -142,10 +146,19 @@ def revoke_session(token: str) -> None:
         conn.commit()
 
 
-def revoke_user_sessions(user_id: int) -> list[str]:
-    """Страницу заблокировали в Anime Social: все сессии человека в AsoPlay и их связи с соцсетью — закрыть. Ответ —
-    закрытые сессии."""
+def revoke_user_sessions(user_id: int, *, log_out: bool = False) -> list[str]:
+    """Страницу заблокировали в Anime Social или человек сам удалил аккаунт: все сессии человека в AsoPlay и их связи
+    с соцсетью — закрыть. log_out — сначала выйти из каждой его сессии и в соцсети (POST /auth/logout, clients.md §4):
+    удалённый, вошедший формой почты, держит там живые сессии — после восстановления они остались бы без хозяина; при
+    событии account_deleted соцсеть снимает их сама. Ответ — закрытые сессии."""
     session_people.forget_user(user_id)
+    if log_out:
+        with connect() as conn:
+            cur = conn.cursor()
+            cur.execute("SELECT `token` FROM `aviev_sessions` WHERE `user_id` = %s AND `revoked` = 0", (user_id,))
+            live = [str(row[0]) for row in cur.fetchall()]
+        for session in live:
+            as_sessions.end_session(session)  # сбой соцсети или базы закрытие не держит
     with connect() as conn:
         cur = conn.cursor()
         cur.execute("SELECT `token` FROM `aviev_sessions` WHERE `user_id` = %s AND `revoked` = 0", (user_id,))
@@ -163,12 +176,19 @@ def current_user_optional(
 ) -> dict[str, Any] | None:
     """Человек по cookie сессии или None: cookie нет, сессия закрыта, база недоступна или соцсеть не ответила, а
     прошлого ответа нет (тогда этот запрос — как от гостя, сессия остаётся)."""
+    return session_state(token, rate_limit.client_ip(request), request.headers.get("user-agent") or "")[0]
+
+
+def session_state(token: str | None, user_ip: str = "", user_agent: str = "") -> tuple[dict[str, Any] | None, bool]:
+    """Человек по токену сессии и «не знаем»: (человек, False) — вошёл; (None, False) — cookie нет, сессия закрыта или
+    истекла; (None, True) — проверить сейчас нельзя: база недоступна или соцсеть не ответила, а памяти нет. Сессия при
+    этом остаётся: это не «гость», и вкладка не должна считать это выходом (/auth/me — unavailable, /ws — 1013)."""
     if not token:
-        return None
+        return None, False
     try:
-        return touch_session(token, rate_limit.client_ip(request), request.headers.get("user-agent") or "")
+        return touch_session(token, user_ip, user_agent), False
     except (HTTPException, session_people.Unavailable):
-        return None
+        return None, True
 
 
 def current_user_required(

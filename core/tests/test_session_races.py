@@ -90,6 +90,34 @@ class Races(unittest.TestCase):
                 tab.join(5)
         self.assertEqual((self.calls, answers), (["/me"], ["Новое1 Харуно"] * 3))  # один запрос на всех
 
+    def test_tabs_waiting_for_the_me_in_flight_hear_that_the_account_was_deleted(self):
+        started, release = threading.Event(), threading.Event()
+        outcomes = []
+
+        def deleted(method, path, **kw):
+            self.calls.append(path)
+            started.set()
+            release.wait(5)
+            return dict(ME, deleted=True, restore_until=1827000000)
+
+        def tab():
+            try:
+                session_people.get("n", 7)
+            except session_people.Gone as gone:
+                outcomes.append((gone.banned, gone.deleted))
+        with patch.object(as_sessions, "access_token", return_value="t1"), \
+                patch.object(as_api, "call", side_effect=deleted):
+            tabs = [threading.Thread(target=tab) for _ in range(3)]
+            tabs[0].start()
+            started.wait(5)
+            for t in tabs[1:]:
+                t.start()
+            time.sleep(0.1)
+            release.set()
+            for t in tabs:
+                t.join(5)
+        self.assertEqual((self.calls, outcomes), (["/me"], [(False, True)] * 3))  # ждавшие узнают то же, что спросивший
+
     def test_profile_info_waits_for_the_me_in_flight_and_asks_again(self):
         started, release, slow = self.slow_me()
         answers = []

@@ -40,6 +40,7 @@ class Conn:
     title: str = ""
     comment_objects: frozenset[str] = frozenset()
     frames: list[float] = field(default_factory=list)
+    ending: str = ""  # почему вход закрыт (account_deleted) — уходит причиной в кадре закрытия 4001
 
     def allow_frame(self, now: float) -> bool:
         """Не больше FRAME_LIMIT кадров за FRAME_WINDOW секунд; лишний кадр — False."""

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Cookie, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from core.classes import as_api, as_sessions
@@ -45,8 +45,9 @@ _login_by_identity = rate_limit.SlidingWindow(8, LOGIN_WINDOW)
 
 @router.post("/login")
 def auth_login(payload: LoginIn, request: Request, response: Response) -> dict[str, Any]:
-    """Вход по почте и паролю через соцсеть: лимиты попыток, пароль проверяет соцсеть, бан — только тому, кто знает
-    пароль; удачный вход ставит cookie сессии. Вход через соцсеть выключен — 503, пароль не читаем."""
+    """Вход по почте и паролю через соцсеть: лимиты попыток, пароль проверяет соцсеть, бан и удаление аккаунта —
+    только тому, кто знает пароль; удачный вход ставит cookie сессии. Вход через соцсеть выключен — 503, пароль не
+    читаем."""
     if not site_settings.feature("password_login"):
         # Вход по почте выключили в панели Anime Social
         raise HTTPException(403, "password_login_disabled")
@@ -94,9 +95,11 @@ def auth_logout(
 
 
 @router.get("/me")
-def auth_me(user: dict[str, Any] | None = Depends(sessions.current_user_optional)) -> dict[str, Any]:
-    """Кто вошёл: {authenticated, user}."""
-    return {"authenticated": bool(user), "user": user}
+def auth_me(request: Request, token: str | None = Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]:
+    """Кто вошёл: {authenticated, user}. Сессию сейчас не проверить (база недоступна или соцсеть не ответила, а памяти
+    нет) — ещё unavailable: true: это не выход, вошедшая вкладка остаётся как была."""
+    user, unsure = sessions.session_state(token, rate_limit.client_ip(request), request.headers.get("user-agent") or "")
+    return {"authenticated": bool(user), "user": user, **({"unavailable": True} if unsure else {})}
 
 
 @router.get("/register")

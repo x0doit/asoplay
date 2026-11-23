@@ -1196,7 +1196,9 @@ is open and on screen, and for 30 seconds after, so a reload does not flash «le
 the site get the event at once. The server reports presence to the social network over a standing
 server-to-server link (`core/classes/as_realtime.py`): a snapshot on connect, then every change; back come
 its people's events: a friend came to the social network or left, a friendship changed, a page was
-banned. While the link is down, the `POST /clients/presence` batch every minute takes over. Friends see
+banned, or the person deleted the account. A ban or a deletion closes all the person's sessions and tabs
+(close code 4001); a deletion adds the reason `account_deleted`, so the tab shows «Аккаунт удалён», and
+friends' open tabs get `friend_deleted`. While the link is down, the `POST /clients/presence` batch every minute takes over. Friends see
 «онлайн на AsoPlay» and «смотрит «…»» on the social network. The social network accepts the mark for people who have
 an AsoPlay session on it, and the «watching» link only on the client's site address from the social
 network panel. `/my/friends` takes friends from the social network (`GET /users/{id}/friends/ids` and

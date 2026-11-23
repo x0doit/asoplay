@@ -185,10 +185,13 @@ async function settle(page, ms = 800) {
 }
 
 // Живое соединение /ws на подмене: hello со статусом сервера, ответ на ping; кадры вкладки копятся в frames,
-// открытые соединения — в sockets (через них сценарий шлёт свои кадры)
+// открытые соединения — в sockets (через них сценарий шлёт свои кадры); user — кем hello назовёт следующее подключение
+// (null — гостем: вход закрыт, а вкладка 4001 не слышала); refuse — код, которым сервер отказывает в подключении
+// (1013: сессию сейчас не проверить — повтор позже)
 async function liveSocket(page, userId) {
-  const live = { sockets: [], frames: [] };
+  const live = { sockets: [], frames: [], user: userId, refuse: null };
   await page.routeWebSocket(/\/ws$/, ws => {
+    if (live.refuse) { ws.close({ code: live.refuse }); return; }
     live.sockets.push(ws);
     ws.onMessage(m => {
       const frame = JSON.parse(String(m));
@@ -196,7 +199,7 @@ async function liveSocket(page, userId) {
       if (frame.type === "ping") ws.send(JSON.stringify({ type: "pong" }));
     });
     ws.onClose(() => { live.sockets = live.sockets.filter(x => x !== ws); });
-    ws.send(JSON.stringify({ type: "hello", user_id: userId, status: STATUS }));
+    ws.send(JSON.stringify({ type: "hello", user_id: live.user, status: STATUS }));
   });
   return live;
 }

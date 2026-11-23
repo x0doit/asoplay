@@ -14,13 +14,20 @@ import unittest
 from collections import OrderedDict
 from unittest.mock import patch
 
+from fastapi import HTTPException
+from starlette.requests import Request
+
+from core.api.sections import auth as auth_routes
 from core.classes import accounts, as_api, as_health, as_sessions, as_tokens
 from core.functions import realtime, realtime_social, session_me, session_people, sessions
+from core.tests.as_events.lib import FakeConn
 from core.tests.test_as_realtime import FakeWS
 
 ME = {"id": 7, "first_name": "Сакура", "last_name": "Харуно", "alias": "sakura", "email": "sakura@example.com",
       "avatar": {"small": "https://as.test/50_a.jpg", "medium": "https://as.test/100_a.jpg"}, "banned": False}
 
+
+REVOKE = sessions.revoke_user_sessions  # настоящая: проверки сессий подменяют её в setUp
 
 class Base(unittest.TestCase):
     """Соцсеть подменена: /me отвечает из answers по очереди, токены — t1, после обновления t2; связь цела."""
@@ -90,6 +97,10 @@ class Person(Base):
         with self.assertRaises(session_people.Gone) as gone:
             session_people.get("s", 7)
         self.assertTrue(gone.exception.banned)
+        self.answers = [dict(ME, deleted=True, restore_until=1827000000)]  # /me удалённому открыт, AsoPlay — нет
+        with self.assertRaises(session_people.Gone) as gone:
+            session_people.get("s", 7)
+        self.assertEqual((gone.exception.banned, gone.exception.deleted), (False, True))
 
     def test_an_outage_keeps_the_last_person_and_without_one_the_request_is_a_guest_s(self):
         self.answers = [as_api.ASApiError(503, "unavailable")]
@@ -113,9 +124,10 @@ class Person(Base):
 class Sessions(Base):
     def setUp(self):
         super().setUp()
-        self.closed, self.revoked = [], []
+        self.closed, self.revoked, self.reasons = [], [], []
         for item in (patch.object(sessions, "_owner", return_value=(7, "203.0.113.7", "Firefox")),
-                     patch.object(sessions, "on_closed", self.closed.append),
+                     patch.object(sessions, "on_closed",
+                                  lambda s, reason: (self.closed.append(s), self.reasons.append(reason))),
                      patch.object(sessions, "revoke_session", self.revoked.append),
                      patch.object(sessions, "revoke_user_sessions", return_value=["s" * 64, "b" * 64])):
             item.start()
@@ -129,6 +141,42 @@ class Sessions(Base):
                 self.assertLogs("asoplay.as_login"):
             self.assertIsNone(sessions.touch_session("s" * 64))
         self.assertEqual(self.closed, ["s" * 64, "s" * 64, "b" * 64])
+        self.assertEqual(self.reasons, [""] * 3)
+
+    def test_a_deleted_account_closes_every_session_and_its_tabs_say_why(self):
+        with patch.object(session_people, "get", side_effect=session_people.Gone(deleted=True)), \
+                self.assertLogs("asoplay.as_login"):
+            self.assertIsNone(sessions.touch_session("s" * 64))
+        self.assertEqual((self.revoked, self.closed), ([], ["s" * 64, "b" * 64]))
+        self.assertEqual(self.reasons, ["account_deleted"] * 2)
+        sessions.revoke_user_sessions.assert_called_once_with(7, log_out=True)  # и выход из его сессий в соцсети
+
+    def test_a_deleted_account_leaves_the_social_network_before_its_rows_go(self):
+        conn = FakeConn(lambda sql, params: ([("s" * 64,), ("b" * 64,)], 2) if sql.startswith("SELECT") else ([], 1))
+        logged_out = []  # (сессия, сколько запросов к базе было до выхода)
+        with patch.object(sessions, "connect", return_value=conn), \
+                patch.object(as_sessions, "end_session", side_effect=lambda s: logged_out.append((s, len(conn.sql)))):
+            self.assertEqual(REVOKE(7, log_out=True), ["s" * 64, "b" * 64])
+        self.assertEqual(logged_out, [("s" * 64, 1), ("b" * 64, 1)])  # выход — после выбора, до UPDATE и DELETE
+        self.assertEqual([sql.split()[0] for sql, _ in conn.sql], ["SELECT", "SELECT", "UPDATE", "DELETE"])
+        with patch.object(sessions, "connect", return_value=FakeConn()), \
+                patch.object(as_sessions, "end_session") as end:
+            REVOKE(7)  # бан и событие account_deleted: соцсеть снимает свои сессии сама — без выхода
+        end.assert_not_called()
+
+    def test_unknown_is_told_apart_from_a_guest_in_auth_me(self):
+        request = Request({"type": "http", "method": "GET", "path": "/auth/me", "headers": [],
+                           "client": ("203.0.113.7", 1)})
+        cases = [(session_people.Unavailable(), (None, True)), (HTTPException(503, "db"), (None, True)),
+                 (None, (None, False)), (ME, (ME, False))]
+        for outcome, expected in cases:
+            mode = {"side_effect": outcome} if isinstance(outcome, Exception) else {"return_value": outcome}
+            with patch.object(sessions, "touch_session", **mode):
+                self.assertEqual(sessions.session_state("s" * 64), expected, outcome)
+                me = auth_routes.auth_me(request, "s" * 64)
+            self.assertEqual(me.get("unavailable", False), expected[1], me)  # «не знаем» — не выход
+            self.assertEqual(me["authenticated"], expected[0] is not None)
+        self.assertEqual(sessions.session_state(None), (None, False))  # cookie нет — гость
 
     def test_an_outage_never_closes_tabs(self):
         with patch.object(session_people, "get", side_effect=session_people.Unavailable()):

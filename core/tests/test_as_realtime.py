@@ -29,13 +29,15 @@ class FakeWS:
     def __init__(self):
         self.sent = []
         self.closed = None
+        self.reason = None
         self.headers = {"user-agent": "Firefox"}
 
     async def send_json(self, data):
         self.sent.append(data)
 
-    async def close(self, code=1000):
-        self.closed = code
+    async def close(self, code=1000, reason=None):
+        if self.closed is None:  # как у настоящего сокета: до вкладки доходит первое закрытие
+            self.closed, self.reason = code, reason
 
 
 class SocialLinkTests(unittest.TestCase):
@@ -120,13 +122,56 @@ class HubSocialTests(unittest.TestCase):
     def test_a_ban_closes_every_tab_and_session_of_that_person(self):
         _, ws_a = self.connect(1)
         _, ws_b = self.connect(1)
-        _, other = self.connect(2)
+        _, other = self.connect(2, friends={1})
         accounts._people[1] = ({"id": 1, "deactivated": None}, time.monotonic())  # «страница открыта» — из памяти
         asyncio.run(self.hub.on_social_event("account_banned", {"user_id": 1}, []))
         self.assertEqual(self.revoked, [1])
         self.assertEqual((ws_a.closed, ws_b.closed, other.closed), (4001, 4001, None))
+        self.assertEqual((ws_a.reason, ws_b.reason), (None, None))  # бан — без причины, как всегда
+        self.assertEqual([f for f in other.sent if f["type"] == "friend_deleted"], [])  # и друзьям кадра нет
         self.assertNotIn(1, accounts._people)  # открытый профиль спросит соцсеть заново
         accounts._people.clear()
+
+    def test_a_deleted_account_closes_its_tabs_saying_why_and_its_friends_hear_it(self):
+        _, ws_a = self.connect(1)
+        _, ws_b = self.connect(1)
+        _, naruto_ws = self.connect(2, friends={1})
+        _, hinata_ws = self.connect(3, friends={4})
+        accounts._people[1] = ({"id": 1, "deactivated": None}, time.monotonic())
+        asyncio.run(self.hub.on_social_event("account_deleted", {"user_id": 1}, [1]))
+        self.assertEqual(self.revoked, [1])
+        self.assertEqual([(ws.closed, ws.reason) for ws in (ws_a, ws_b)], [(4001, "account_deleted")] * 2)
+        self.assertEqual((naruto_ws.closed, hinata_ws.closed), (None, None))
+        told = [[f for f in ws.sent if f["type"] == "friend_deleted"] for ws in (naruto_ws, hinata_ws)]
+        self.assertEqual(told, [[{"type": "friend_deleted", "user_id": 1}], []])  # только его друзьям
+        self.assertNotIn(1, accounts._people)
+        accounts._people.clear()
+
+    def test_the_reason_is_set_before_the_revoke_and_late_tabs_close_too(self):
+        late = []
+
+        def revoke(uid):  # пока закрываются сессии: сверка закрывает ту же вкладку без своей причины, открылась новая
+            self.revoked.append(uid)
+            asyncio.run_coroutine_threadsafe(self.hub.drop_session("s1"), self.hub._loop).result(5)
+            late.append(self.connect(1)[1])
+
+        async def scenario():
+            self.hub._loop = asyncio.get_running_loop()
+            with patch.object(sessions, "revoke_user_sessions", side_effect=revoke):
+                await self.hub.on_social_event("account_deleted", {"user_id": 1}, [1])
+        _, ws = self.connect(1)
+        asyncio.run(scenario())
+        self.assertEqual((ws.closed, ws.reason), (4001, "account_deleted"))  # первое закрытие — уже с причиной
+        self.assertEqual([(w.closed, w.reason) for w in late], [(4001, "account_deleted")])
+
+    def test_the_reason_stays_with_the_tab_whoever_closes_it_next(self):
+        _, ws = self.connect(1)
+        asyncio.run(self.hub.drop_session("s1", "account_deleted"))
+        asyncio.run(self.hub.drop_session("s1"))  # сверка сессий закрывает ту же вкладку ещё раз — без причины
+        self.assertEqual((ws.closed, ws.reason), (4001, "account_deleted"))
+        _, plain = self.connect(2)
+        asyncio.run(self.hub.drop_session("s2"))  # выход в другой вкладке — без причины
+        self.assertEqual((plain.closed, plain.reason), (4001, None))
 
     def test_the_snapshot_is_the_batch_body_plus_the_hidden(self):
         with patch.object(presence_batch, "build_batch", return_value={"users": [1], "watching": []}):

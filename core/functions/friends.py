@@ -93,7 +93,8 @@ def people(ids: list[int], token: str, user_ip: str, user_agent: str) -> list[di
 
 
 def person(user: dict[str, Any]) -> dict[str, Any]:
-    """Человек соцсети для ответа: имя, аватар, пол, путь профиля на AsoPlay и ссылка в соцсеть."""
+    """Человек соцсети для ответа: имя, аватар, пол, путь профиля на AsoPlay, ссылка в соцсеть и deleted — сам удалил
+    аккаунт (у друзей остаётся с пометкой «Профиль удалён», без «в сети» и «Написать»)."""
     uid = int(user["id"])
     alias = str(user.get("alias") or "")
     avatar = user.get("avatar") if isinstance(user.get("avatar"), dict) else {}
@@ -107,6 +108,7 @@ def person(user: dict[str, Any]) -> dict[str, Any]:
         "social_url": animesocial.profile_url(uid),
         "verified": bool(user.get("verified")),
         "elite": bool(user.get("elite")),
+        "deleted": user.get("deleted") is True,
     }
 
 
@@ -135,9 +137,10 @@ def social_session(request: Request, session: str | None) -> tuple[str | None, s
     return token, user_ip, user_agent
 
 
-# Отказы соцсети, которые человеку объясняются словами (detail — код соцсети)
-_REFUSALS = {"privacy", "friends", "blacklist", "blacklisted", "blocked", "banned", "peer_banned", "self", "not_found",
-             "already_friends", "already_sent", "incoming_request", "validation_failed"}
+# Отказы соцсети, которые человеку объясняются словами (detail — код соцсети); peer_deleted — собеседник сам удалил
+# аккаунт: написать нельзя
+_REFUSALS = {"privacy", "friends", "blacklist", "blacklisted", "blocked", "banned", "peer_banned", "peer_deleted",
+             "self", "not_found", "already_friends", "already_sent", "incoming_request", "validation_failed"}
 
 
 def social_call(request: Request, session: str | None, method: str, path: str,

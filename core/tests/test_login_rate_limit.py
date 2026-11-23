@@ -125,6 +125,7 @@ class SocialPasswordLoginTests(Login):
     def setUp(self):
         super().setUp()
         self.banned = False
+        self.extra = {}  # что ещё о человеке скажет соцсеть: deleted, restore_until
         self.social_calls = []
         self.answer = self.social_network
         self.inserted, self.logged_out, self.revoked, self.ended = [], [], [], []
@@ -149,7 +150,7 @@ class SocialPasswordLoginTests(Login):
         if (email, password) != ("sakura@example.test", "right-password"):
             raise as_api.ASApiError(400, "invalid_credentials", "Неверная почта или пароль")
         return {"tokens": {"access_token": "asa_x", "refresh_token": "asr_x", "expires_in": 3600},
-                "user": {"id": 7, "banned": self.banned}}
+                "user": {"id": 7, "banned": self.banned, **self.extra}}
 
     def test_the_social_network_checks_the_password_and_the_session_is_linked(self):
         status, body, response = self.attempt("sakura@example.test", "right-password")
@@ -198,6 +199,16 @@ class SocialPasswordLoginTests(Login):
         self.banned = True
         self.assertEqual(self.attempt("sakura@example.test", "wrong")[0], 401)
         self.assertEqual(self.attempt("sakura@example.test", "right-password")[0], 403)
+        self.assertEqual((self.logged_out, self.inserted), (["asa_x"], []))
+
+    def test_a_deleted_account_hears_it_only_with_the_right_password_with_its_restore_date(self):
+        self.extra = {"deleted": True, "restore_until": 1827000000}  # соцсеть впускает удалённого — AsoPlay нет
+        self.assertEqual(self.attempt("sakura@example.test", "wrong")[0], 401)
+        with self.assertRaises(HTTPException) as caught:
+            auth_routes.auth_login(auth_routes.LoginIn(login="sakura@example.test", password="right-password"),
+                                   make_request("127.0.0.1", {"X-Real-IP": "198.51.100.9"}), Response())
+        self.assertEqual((caught.exception.status_code, caught.exception.detail),
+                         (403, {"code": "account_deleted", "restore_until": 1827000000}))
         self.assertEqual((self.logged_out, self.inserted), (["asa_x"], []))
 
     def test_an_outage_or_rejected_keys_mean_the_network_is_unavailable(self):

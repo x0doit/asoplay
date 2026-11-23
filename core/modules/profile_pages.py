@@ -13,7 +13,8 @@ Handle — alias человека в соцсети (например, edward), 
 - если hide_activity → блок активности тоже не попадает.
 Никакого CSS-скрытия: данные просто не отдаются. Индексируется только «живой» профиль: открыт хотя бы один блок
 и у человека есть имя. Соцсеть не ответила, а прошлого ответа нет, — оболочка с 503 и noindex: минутный сбой не должен
-выкидывать профиль из поиска, как 404.
+выкидывать профиль из поиска, как 404. Человек сам удалил аккаунт — как у соцсети: noindex и «Профиль удалён
+пользователем», без списков, активности и разметки профиля.
 """
 from __future__ import annotations
 
@@ -54,7 +55,8 @@ def _render_shell(head_extra: str, noscript: str, *,
 def profile_page(handle: str):
     """Страница профиля: canonical, Open Graph, JSON-LD ProfilePage и noscript со счётчиками списков, если они
     открыты. Неизвестный handle или страница в соцсети заблокирована или удалена — оболочка SPA с 404, соцсеть не
-    ответила — с 503. /lists — та же страница (canonical — /@handle): фронтенд прокручивает её к спискам."""
+    ответила — с 503, человек сам удалил аккаунт — с noindex и «Профиль удалён пользователем». /lists — та же
+    страница (canonical — /@handle): фронтенд прокручивает её к спискам."""
     try:
         target = resolve_handle(handle)
     except accounts.Unavailable:
@@ -71,6 +73,11 @@ def profile_page(handle: str):
         )
         missing.status_code = 404
         return missing
+    if target.get("deleted"):
+        name = target["name"] or target["handle"]
+        noscript = f"<noscript><h1>{html.escape(name)}</h1><p>Профиль удалён пользователем</p></noscript>"
+        return _render_shell("", noscript, title=f"{name} — {SITE_NAME}", description="Профиль удалён пользователем.",
+                             robots="noindex, follow")
 
     privacy = read_privacy(target["id"])
     show_lists = not privacy["hide_lists"]

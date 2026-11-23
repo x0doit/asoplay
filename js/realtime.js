@@ -7,11 +7,14 @@
  * таймеру. Вкладка сообщает, на экране ли она и что играет в плеере, — только когда это меняется;
  * сервер присылает состояние (источники, VPN) и события друзей. Страница слушает их на document:
  *   av:status          {ok, sources, vpn, site}           — при подключении и при изменении (site — решения панели)
+ *   av:hello           {user_id}                          — подключились: кем сервер считает вкладку (null — гостем)
  *   av:presence        {user, on_asoplay, watching}       — друг зашёл на AsoPlay, вышел, начал или перестал смотреть
  *   av:social-presence {user_id, online_where, last_seen} — друг зашёл в Anime Social или вышел оттуда
  *   av:friendship      {user_id, status}                  — дружба изменилась (заявка, принята, удалена)
+ *   av:friend-deleted  {user_id}                          — друг сам удалил аккаунт: «Профиль удалён»
  *   av:lists           {items}                            — сервер перенёс тайтлы: правило 30 дней, досмотр по каталогу
- *   av:session-ended   {}                                 — вход закрыт: выход в другой вкладке, блокировка
+ *   av:session-ended   {reason}                           — вход закрыт: выход в другой вкладке, блокировка или
+ *                                                           (reason: account_deleted) человек сам удалил аккаунт
  *   av:me              {user}                             — имя, адрес страницы или аватар сменились в соцсети
  *   av:counters        {messages, notifications, friend_requests} — новое в соцсети: колокольчик в шапке
  *   av:comment         {object, comment_id, thread, moment, action, likes_count} — событие ветки, на которую подписан чат
@@ -112,10 +115,15 @@ function _connect() {
     let frame;
     try { frame = JSON.parse(e.data); } catch (_) { return; }
     if (frame.type === "pong") { clearTimeout(pongTimer); return; }
-    if (frame.type === "hello" || frame.type === "status") { if (frame.status) _emit("av:status", frame.status); return; }
+    if (frame.type === "hello" || frame.type === "status") {
+      if (frame.status) _emit("av:status", frame.status);
+      if (frame.type === "hello") _emit("av:hello", { user_id: frame.user_id ?? null });
+      return;
+    }
     if (frame.type === "presence") _emit("av:presence", frame);
     else if (frame.type === "social_presence") _emit("av:social-presence", frame);
     else if (frame.type === "friendship") _emit("av:friendship", frame);
+    else if (frame.type === "friend_deleted") _emit("av:friend-deleted", frame);
     else if (frame.type === "lists") _emit("av:lists", frame);
     else if (frame.type === "me") _emit("av:me", frame);
     else if (frame.type === "counters") _emit("av:counters", frame);
@@ -126,9 +134,9 @@ function _connect() {
     ws = null;
     clearInterval(pingTimer);
     clearTimeout(pongTimer);
-    // 4001 — вход закрыт (выход в другой вкладке, блокировка): страница узнаёт об этом, а соединение
-    // сразу открывается заново — уже гостем
-    if (e.code === 4001) { _emit("av:session-ended", {}); _schedule(0); return; }
+    // 4001 — вход закрыт (выход в другой вкладке, блокировка, удаление аккаунта — reason account_deleted):
+    // страница узнаёт об этом, а соединение сразу открывается заново — уже гостем
+    if (e.code === 4001) { _emit("av:session-ended", { reason: e.reason || "" }); _schedule(0); return; }
     _scheduleRetry();
   };
 }

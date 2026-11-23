@@ -271,6 +271,9 @@
  "Conn.comment_objects": [
   "frozenset[str] = c814e69f6eb7"
  ],
+ "Conn.ending": [
+  "str = b6ee60926c0a"
+ ],
  "Conn.frames": [
   "list[float] = b1e8f0f90a08"
  ],
@@ -486,7 +489,7 @@
   "class(Exception)"
  ],
  "Gone.__init__": [
-  "def(self, banned: bool=False)"
+  "def(self, banned: bool=False, deleted: bool=False)"
  ],
  "HistoryIn": [
   "class(BaseModel)"
@@ -522,10 +525,10 @@
   "async def(self, conn: Conn, code: int) -> None"
  ],
  "Hub.drop_session": [
-  "async def(self, session: str) -> None"
+  "async def(self, session: str, reason: str='') -> None"
  ],
  "Hub.drop_session_from_thread": [
-  "def(self, session: str) -> None"
+  "def(self, session: str, reason: str='') -> None"
  ],
  "Hub.send": [
   "async def(self, conn: Conn, data: dict[str, Any]) -> None"
@@ -601,6 +604,9 @@
  ],
  "HubSocial._to_people": [
   "async def(self, user_ids: list[int], frame: dict[str, Any]) -> None"
+ ],
+ "HubSocial.account_closed": [
+  "async def(self, uid: int, *, deleted: bool) -> None"
  ],
  "HubSocial.broadcast_status": [
   "async def(self) -> None"
@@ -1305,6 +1311,9 @@
  "Sender.wake_from_thread": [
   "def(self) -> None"
  ],
+ "SessionUnknown": [
+  "class(Exception)"
+ ],
  "Settings": [
   "class()"
  ],
@@ -1900,7 +1909,7 @@
   "= e6c3dd630428"
  ],
  "_REFUSALS": [
-  "= aa55e45a267b",
+  "= e5951c2c8451",
   "= ee2a67f6cef3"
  ],
  "_REPORT_COLUMNS": [
@@ -2908,7 +2917,7 @@
   "def(user_id: int | None, after: tuple[int, int] | None) -> str"
  ],
  "_target": [
-  "def(handle: str) -> dict[str, Any]"
+  "def(handle: str, *, deleted_ok: bool=False) -> dict[str, Any]"
  ],
  "_task": [
   "= 6eef6648406c",
@@ -3208,7 +3217,7 @@
   "@router.post('/logout') def(request: Request, response: Response, token: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
  ],
  "auth_me": [
-  "@router.get('/me') def(user: dict[str, Any] | None=Depends(sessions.current_user_optional)) -> dict[str, Any]"
+  "@router.get('/me') def(request: Request, token: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
  ],
  "auth_register_redirect": [
   "@router.get('/register') def() -> Response"
@@ -3433,7 +3442,7 @@
   "def(rows: list[Row]) -> int"
  ],
  "drop_session": [
-  "def(session: str) -> None"
+  "def(session: str, reason: str='') -> None"
  ],
  "dub_names_list": [
   "@router.get('/src/dub-names') async def() -> JSONResponse"
@@ -4318,7 +4327,7 @@
   "def(token: str) -> None"
  ],
  "revoke_user_sessions": [
-  "def(user_id: int) -> list[str]"
+  "def(user_id: int, *, log_out: bool=False) -> list[str]"
  ],
  "robots": [
   "@router.get('/robots.txt', response_class=PlainTextResponse) def() -> PlainTextResponse"
@@ -4399,6 +4408,9 @@
  ],
  "send_message": [
   "@router.post('/messages/{peer_id}') def(peer_id: int, payload: MessageIn, request: Request, user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
+ ],
+ "session_state": [
+  "def(token: str | None, user_ip: str='', user_agent: str='') -> tuple[dict[str, Any] | None, bool]"
  ],
  "session_user": [
   "def(session: str) -> dict[str, Any] | None",

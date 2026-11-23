@@ -119,6 +119,14 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(self.logged_out, ["asa_access"])
         self.assertEqual(self.inserted, [])
 
+    def test_a_deleted_account_gets_no_session_and_its_social_session_ends(self):
+        deleted = {"id": 17, "deleted": True, "restore_until": 1827000000}
+        self.exchange = lambda *_: {"tokens": dict(TOKENS), "user": deleted}
+        _, query = self.start()
+        state = query["state"][0]
+        self.assertEqual(self.callback(state, state, code="a" * 64).headers["location"], "/login?as=deleted")
+        self.assertEqual((self.logged_out, self.inserted), (["asa_access"], []))
+
     def test_a_storage_failure_opens_no_session_and_ends_the_social_one(self):
         revoked = []
         with patch.object(as_tokens, "insert", side_effect=RuntimeError("table aviev_as_sessions is missing")), \
