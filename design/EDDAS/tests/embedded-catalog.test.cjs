@@ -13,7 +13,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
-const source = readFileSync(join(__dirname, '..', '..', '..', 'app.js'), 'utf8');
+const source = readFileSync(join(__dirname, '..', 'js', 'app.js'), 'utf8');
 const apiSource = source.slice(source.indexOf('async function fetchJson'), source.indexOf('// ---------- cards + grid'));
 const json = value => JSON.parse(JSON.stringify(value));
 const response = (value, status = 200) => ({ ok: status < 400, status,

@@ -93,7 +93,7 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 Фронтенд собран на EDDAS — дизайн-системе социальной сети AnimeSocial, чтобы оба
 сервиса выглядели как одно семейство. Функциональность от этого не меняется.
 
-- **Файлы системы** лежат в `assets/eddas/`:
+- **Файлы системы** лежат в `design/EDDAS/`:
   - `css/tokens.css` — токены светлой и тёмной темы и подключение шрифтов;
   - `css/eddas.css` — компоненты `ed-*` (кнопки, поля, вкладки, чипы, меню, окна,
     пустые состояния);
@@ -105,7 +105,7 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 - `tokens.css` и `eddas.css` скопированы из дизайн-системы AnimeSocial без
   изменений. `app.css` содержит только нужную AsoPlay часть каркаса соцсети.
   Файлы обновляются из того же источника; Font Awesome — только из npm.
-- **`styles.css`** описывает только экраны AsoPlay: постеры, карусель, каталог,
+- **`css/styles.css`** описывает только экраны AsoPlay: постеры, карусель, каталог,
   страницу тайтла, плеер, серии, вход, списки, настройки и профиль. В стилях только
   токены `var(--…)`, без своих цветов, градиентов, свечений и стекла.
 - **Ширина**: колонка контента до 1440px (в соцсети 1200), чтобы плеер рядом с меню и списком серий
@@ -164,21 +164,27 @@ AsoPlayer — это не отдельная библиотека, а прикл
 
 ```text
 .
-├── index.html                  каркас EDDAS (шапка, меню, нижняя панель) и SSR placeholders
-├── app.js                      публичный router, каталог, тайтл, player
-├── styles.css                  экраны AsoPlay на токенах EDDAS
-├── assets/                     статические media assets
-│   ├── eddas/                  дизайн-система EDDAS: токены, компоненты, каркас, шрифты, значки
-│   └── player/
-│       └── kodik-skin.css      AsoPlayer/Kodik visual skin
-├── js/
-│   ├── account.js              auth UI, личные разделы, store, профили
-│   ├── images.js               картинки чужих хостов: через /proxy/img, при ошибке — повтор напрямую
-│   ├── navigation.js           каркас: лист «Ещё», поиск в шапке, тема, активный раздел
-│   ├── profile-activity.js     группировка дневника и календарь активности
-│   ├── realtime.js             живое соединение вкладки с сервером (WebSocket /ws)
-│   ├── site.js                 решения панели AnimeSocial: плашка, скрытые и 18+ тайтлы, вход
-│   └── trailer.js              окно трейлера
+├── design/EDDAS/               тема EDDAS; наружу — только /design/EDDAS/{js,css,fonts,img}/… и наборы CSS
+│   ├── index.html              оболочка SPA: каркас EDDAS (шапка, меню, нижняя панель), SSR placeholders и
+│   │                           подстановки темы ({asset:…}, {modules:…}, {file:…}); файлом не отдаётся
+│   ├── assets.json             манифест темы: набор CSS site по порядку каскада и вход JS
+│   ├── manifest.webmanifest    манифест приложения, адрес /manifest.webmanifest
+│   ├── js/
+│   │   ├── app.js              вход: публичный router, каталог, тайтл, player
+│   │   ├── account.js          auth UI, личные разделы, store, профили
+│   │   ├── images.js           картинки чужих хостов: через /proxy/img, при ошибке — повтор напрямую
+│   │   ├── navigation.js       каркас: лист «Ещё», поиск в шапке, тема, активный раздел
+│   │   ├── profile-activity.js группировка дневника и календарь активности
+│   │   ├── realtime.js         живое соединение вкладки с сервером (WebSocket /ws)
+│   │   ├── site.js             решения панели AnimeSocial: плашка, скрытые и 18+ тайтлы, вход
+│   │   └── trailer.js          окно трейлера
+│   ├── css/                    tokens, eddas, app, fontawesome — дизайн-система EDDAS; styles.css — экраны
+│   │                           AsoPlay; chat/ — чат серии
+│   ├── fonts/                  Onest, Unbounded, Font Awesome
+│   ├── img/                    logo.png; icons/ — значки сайта (копии вне git)
+│   ├── player/                 тексты кадров плеера: страница кадра, мост, ошибка, щит, скин Kodik; их читает
+│   │                           core/modules/player, наружу они не отдаются
+│   └── tests/                  проверки фронтенда (Node): читают модули из design/EDDAS/js
 ├── core/                       бэкенд, пакет Python: запуск python -m core
 │   ├── __main__.py             запуск uvicorn (адрес и порт — AV_BIND_HOST, AV_BIND_PORT), журнал без людей
 │   ├── core.py                 сборка FastAPI: CORS, жизненный цикл, связи слоёв, роутеры
@@ -235,6 +241,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       realtime_comments.py — события веток комментариев подписанным вкладкам
 │   │   ├── site_settings.py    что решила панель: пометки тайтлов, плашка, функции, источники, хосты картинок,
 │   │   │                       выключенные виды плееров
+│   │   ├── theme.py            тема EDDAS: версии файлов по содержимому, наборы CSS, importmap, оболочка
 │   │   ├── image_hosts.py      хосты /proxy/img: каталога и из панели, правило имени, проверка адреса
 │   │   ├── image_upkeep.py     хранилище картинок: показы одной вставкой, удаление, сверх 20 ГиБ, кадр панели
 │   │   ├── image_cleanup.py    суточная уборка, всегда: 90 дней без показов, файлы без строки, брошенные .tmp
@@ -311,9 +318,6 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │       ├── 2026-10-31_task_runs.sql              отметки фоновых задач (правило 30 дней)
 │       ├── 2026-11-02_as_events.sql              очередь событий просмотра для соцсети
 │       └── 2026-11-02_title_pages_server.sql     кеш страниц тайтлов — только с сервера
-├── design/EDDAS/player/        тексты кадров плеера: страница кадра, мост, ошибка, щит, скин Kodik; их читает
-│                               core/modules/player, наружу они не отдаются
-├── design/EDDAS/tests/         проверки фронтенда (Node); до шага 6 читают app.js и js/ из корня
 ├── tools/
 │   ├── guard/                  сторожа рефакторинга: длины, импорты, docblock, контракт, ответы, стили (all.py)
 │   └── qa/                     браузерный QA экранов: eddas-qa.cjs и сценарии в scenarios/
@@ -556,7 +560,7 @@ nginx перед AsoPlay; заголовкам прокси сервер вер�
 связывает с ней свою сессию; если в соцсети открыт другой аккаунт, вход отклоняется, а не
 подменяет человека.
 
-Живое соединение (`core/functions/realtime.py`, `js/realtime.js`). Каждая вкладка держит WebSocket `/ws`
+Живое соединение (`core/functions/realtime.py`, `design/EDDAS/js/realtime.js`). Каждая вкладка держит WebSocket `/ws`
 со страниц самого AsoPlay (Origin проверяется): сообщает, на экране ли она и что играет в плеере, —
 только когда это меняется; сервер присылает состояние (источники, VPN — раньше вкладки спрашивали
 `/health` раз в 30 секунд) и события друзей. Обрыв замечают ping-кадры WebSocket, вкладка
@@ -763,7 +767,7 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
 The frontend is built on EDDAS, the design system of the AnimeSocial social
 network, so both services look like one family. The functionality is unchanged.
 
-- **System files** live in `assets/eddas/`:
+- **System files** live in `design/EDDAS/`:
   - `css/tokens.css` holds the light and dark theme tokens and the font faces;
   - `css/eddas.css` holds the `ed-*` components (buttons, fields, tabs, chips,
     menus, dialogs, empty states);
@@ -776,7 +780,7 @@ network, so both services look like one family. The functionality is unchanged.
 - `tokens.css` and `eddas.css` are unmodified copies from the AnimeSocial design
   system. `app.css` keeps only the part of the AnimeSocial shell that AsoPlay
   needs. Update them from the same source; update Font Awesome only from npm.
-- **`styles.css`** covers only AsoPlay screens: posters, carousel, catalog, title
+- **`css/styles.css`** covers only AsoPlay screens: posters, carousel, catalog, title
   page, player, episodes, sign-in, lists, settings and profile. It uses `var(--…)`
   tokens only, with no own colors, gradients, glows or glass.
 - **Width:** the content column is up to 1440px (AnimeSocial uses 1200), so the
@@ -837,21 +841,27 @@ Key capabilities:
 
 ```text
 .
-├── index.html                  EDDAS shell (header, menu, tab bar) and SSR placeholders
-├── app.js                      public router, catalog, title page, player
-├── styles.css                  AsoPlay screens on EDDAS tokens
-├── assets/                     static media assets
-│   ├── eddas/                  EDDAS design system: tokens, components, shell, fonts, icons
-│   └── player/
-│       └── kodik-skin.css      AsoPlayer/Kodik visual skin
-├── js/
-│   ├── account.js              auth UI, personal sections, store, profiles
-│   ├── images.js               images from other hosts: through /proxy/img, retried directly on an error
-│   ├── navigation.js           shell: "Ещё" sheet, header search, theme, active section
-│   ├── profile-activity.js     diary grouping and activity calendar
-│   ├── realtime.js             the tab's live connection to the server (WebSocket /ws)
-│   ├── site.js                 AnimeSocial panel decisions: notice, hidden and 18+ titles, sign-in
-│   └── trailer.js              trailer dialog
+├── design/EDDAS/               the EDDAS theme; only /design/EDDAS/{js,css,fonts,img}/… and CSS bundles are served
+│   ├── index.html              SPA shell: the EDDAS frame (header, menu, tab bar), SSR placeholders and theme
+│   │                           substitutions ({asset:…}, {modules:…}, {file:…}); not served as a file
+│   ├── assets.json             theme manifest: the site CSS bundle in cascade order and the JS entry
+│   ├── manifest.webmanifest    app manifest, served at /manifest.webmanifest
+│   ├── js/
+│   │   ├── app.js              entry: public router, catalog, title page, player
+│   │   ├── account.js          auth UI, personal sections, store, profiles
+│   │   ├── images.js           images from other hosts: through /proxy/img, retried directly on an error
+│   │   ├── navigation.js       shell: "Ещё" sheet, header search, theme, active section
+│   │   ├── profile-activity.js diary grouping and activity calendar
+│   │   ├── realtime.js         the tab's live connection to the server (WebSocket /ws)
+│   │   ├── site.js             AnimeSocial panel decisions: notice, hidden and 18+ titles, sign-in
+│   │   └── trailer.js          trailer dialog
+│   ├── css/                    tokens, eddas, app, fontawesome — the EDDAS design system; styles.css — AsoPlay
+│   │                           screens; chat/ — the episode chat
+│   ├── fonts/                  Onest, Unbounded, Font Awesome
+│   ├── img/                    logo.png; icons/ — site icons (copies outside git)
+│   ├── player/                 player frame texts: the frame page, the bridge, the error page, the shield, the
+│   │                           Kodik skin; core/modules/player reads them, they are not served directly
+│   └── tests/                  frontend checks (Node): they read the modules from design/EDDAS/js
 ├── core/                       backend, a Python package: started with python -m core
 │   ├── __main__.py             uvicorn start (address and port: AV_BIND_HOST, AV_BIND_PORT), a log without people
 │   ├── core.py                 FastAPI wiring: CORS, lifecycle, layer links, routers
@@ -908,6 +918,7 @@ Key capabilities:
 │   │   │                       realtime_comments.py — comment thread events to subscribed tabs
 │   │   ├── site_settings.py    what the panel decided: title flags, notice, features, sources, image hosts,
 │   │   │                       player kinds switched off
+│   │   ├── theme.py            the EDDAS theme: content versions of files, CSS bundles, importmap, the shell
 │   │   ├── image_hosts.py      /proxy/img hosts: the catalog's and the panel's, the name rule, the address check
 │   │   ├── image_upkeep.py     the image store: shows in one insert, removal, over 20 GiB, the panel frame
 │   │   ├── image_cleanup.py    the daily cleanup, always: 90 days unseen, files without a row, stale .tmp
@@ -984,9 +995,6 @@ Key capabilities:
 │       ├── 2026-10-31_task_runs.sql              background task marks (the 30-day rule)
 │       ├── 2026-11-02_as_events.sql              the queue of watch events for AnimeSocial
 │       └── 2026-11-02_title_pages_server.sql     the title page cache — from the server only
-├── design/EDDAS/player/        player frame texts: the frame page, the bridge, the error page, the shield, the
-│                               Kodik skin; core/modules/player reads them, they are not served directly
-├── design/EDDAS/tests/         frontend checks (Node); until step 6 they read app.js and js/ from the root
 ├── tools/
 │   ├── guard/                  refactoring guards: lengths, imports, docblocks, contract, responses, styles (all.py)
 │   └── qa/                     browser QA of the screens: eddas-qa.cjs and the scenarios in scenarios/
@@ -1236,7 +1244,7 @@ social network's table and accepts a login or an email. Someone signed in by ema
 their session to the social network through the same AnimeSocial sign-in; if another account is open
 on the social network, the sign-in is refused instead of switching the person.
 
-The live connection (`core/functions/realtime.py`, `js/realtime.js`). Every tab holds a WebSocket `/ws`
+The live connection (`core/functions/realtime.py`, `design/EDDAS/js/realtime.js`). Every tab holds a WebSocket `/ws`
 opened from AsoPlay's own pages (the Origin is checked): it says whether it is on screen and what the
 player is playing, only when that changes; the server sends its status (sources, VPN — tabs used to
 ask `/health` every 30 seconds) and friends' events. WebSocket ping frames notice a dead link, and the

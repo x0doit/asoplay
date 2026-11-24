@@ -29,8 +29,9 @@ from core.classes import access_log
 
 ROOT = Path(__file__).resolve().parents[2]
 PERSON = {"handle": "qa-hidden-person", "peer_id": "999999901", "user_id": "999999901"}
-NOT_PERSON = {"comment_id": "7", "episode_num": "3", "genre_id": "1", "host": "example.test", "mal_id": "52991",
-              "name": "action", "path": "a/b.js", "report_id": "5", "rest": "a/b", "scheme": "https",
+NOT_PERSON = {"comment_id": "7", "episode_num": "3", "file": "site.0123456789ab.css", "genre_id": "1",
+              "host": "example.test", "mal_id": "52991", "name": "action", "path": "a/b.js", "report_id": "5",
+              "rest": "a/b", "scheme": "https",
               "stub": "52991-frieren", "tail": "lists"}
 QUERY = "?q=qa-hidden-person&ids=999999901"
 PARAM = re.compile(r"\{(\w+)(?::\w+)?\}")

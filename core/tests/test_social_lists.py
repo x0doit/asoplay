@@ -143,7 +143,7 @@ class ListsPageTests(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn(f'<link rel="canonical" href="{SITE_URL}/@sakura_chan">', page.text)  # одна страница — один адрес
         self.assertEqual(missing.status_code, 404)
-        app_js = (main.env.ROOT / "app.js").read_text(encoding="utf-8")
+        app_js = (main.env.ROOT / "design" / "EDDAS" / "js" / "app.js").read_text(encoding="utf-8")
         self.assertIn("m = path.match(/^\\/@([a-zA-Z0-9_.-]+)(\\/lists)?\\/?$/);", app_js)
         self.assertIn("account.viewProfile(m[1], { lists: !!m[2] })", app_js)
 

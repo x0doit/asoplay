@@ -12,7 +12,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
 
-const source = readFileSync(join(__dirname, '..', '..', '..', 'js', 'trailer.js'), 'utf8');
+const source = readFileSync(join(__dirname, '..', 'js', 'trailer.js'), 'utf8');
 const modulePromise = import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 test('accepts a valid YouTube trailer ID, including hyphens and underscores', async () => {

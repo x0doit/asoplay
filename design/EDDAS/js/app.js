@@ -9,16 +9,16 @@
  * any attempt to do so surfaces a guest-gate.
  */
 
-import * as account from "./js/account.js?v=20261124-gone1";
-import * as dubNames from "./js/dub-names.js?v=20261110-favdub1";
-import { setupNavigation, setActiveSection, SheetDrag } from "./js/navigation.js?v=20261030-live1";
-import * as images from "./js/images.js?v=20261116-img2";
-import * as realtime from "./js/realtime.js?v=20261124-gone1";
-import { EpisodeChat } from "./js/episode-chat.js?v=20261105-replay1";
-import { bindPlayerKeys } from "./js/player-keys.js?v=20261105-keys1";
-import { ResumeButton, resumePoint } from "./js/resume.js?v=20261105-resume1";
-import * as site from "./js/site.js?v=20261105-adult1";
-import { getTrailerId, bindTrailer } from "./js/trailer.js?v=20261029-eddas2";
+import * as account from "./account.js";
+import * as dubNames from "./dub-names.js";
+import { setupNavigation, setActiveSection, SheetDrag } from "./navigation.js";
+import * as images from "./images.js";
+import * as realtime from "./realtime.js";
+import { EpisodeChat } from "./episode-chat.js";
+import { bindPlayerKeys } from "./player-keys.js";
+import { ResumeButton, resumePoint } from "./resume.js";
+import * as site from "./site.js";
+import { getTrailerId, bindTrailer } from "./trailer.js";
 
 // Mark iframe embeds early enough for compact app-like layout rules.
 (() => {

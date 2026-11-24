@@ -18,9 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LIMIT = 300
 TARGET = 200
-# Где лежит код приложения — и до рефакторинга, и после; сторожа и QA — тоже код
-ROOTS = ("core", "server", "design/EDDAS", "js", "assets", "app.js", "styles.css", "index.html",
-         "tools/guard", "tools/qa")
+# Где лежит код приложения (фронтенд с шага 6 — в design/EDDAS); сторожа и QA — тоже код
+ROOTS = ("core", "server", "design/EDDAS", "tools/guard", "tools/qa")
 TEXT = {".py", ".js", ".mjs", ".cjs", ".css", ".html", ".php", ".json"}
 # Не код приложения или не наш: сторонние библиотеки, сгенерированное, снимки сторожей, общие файлы EDDAS
 SKIP_PARTS = {"vendor", "__pycache__", "node_modules", "fonts", "cache", "baseline"}

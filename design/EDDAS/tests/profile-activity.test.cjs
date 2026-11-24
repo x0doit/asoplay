@@ -13,7 +13,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
 
-const source = readFileSync(join(__dirname, '../../../js/profile-activity.js'), 'utf8');
+const source = readFileSync(join(__dirname, '../js/profile-activity.js'), 'utf8');
 const helpers = import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 const dayRange = (start, count) => Array.from({ length: count }, (_, n) => {
   const d = new Date(`${start}T12:00:00Z`);
@@ -110,7 +110,7 @@ test('grouping across pagination boundaries neither duplicates nor loses actions
 });
 
 test('feed opens the complete diary before painting without resetting filters or pages', () => {
-  const account = readFileSync(join(__dirname, '../../../js/account.js'), 'utf8');
+  const account = readFileSync(join(__dirname, '../js/account.js'), 'utf8');
   const setter = account.slice(account.indexOf('function _setActivityView('), account.indexOf('// Главная точка входа.'));
   for (const storageAvailable of [true, false]) {
     const calls = [];
@@ -139,7 +139,7 @@ test('feed opens the complete diary before painting without resetting filters or
 });
 
 function periodHarness(fetch) {
-  const account = readFileSync(join(__dirname, '../../../js/account.js'), 'utf8');
+  const account = readFileSync(join(__dirname, '../js/account.js'), 'utf8');
   const code = account.slice(account.indexOf('function _setActivityView('), account.indexOf('// Главная точка входа.'));
   const activity = days => ({ period_days: days, days: [] });
   const status = { textContent: '' };

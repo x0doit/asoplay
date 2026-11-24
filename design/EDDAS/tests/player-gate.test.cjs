@@ -13,7 +13,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
-const source = readFileSync(join(__dirname, '..', '..', '..', 'app.js'), 'utf8');
+const source = readFileSync(join(__dirname, '..', 'js', 'app.js'), 'utf8');
 const playerSource = source.slice(source.indexOf('class Player {'), source.indexOf('// ---------- router ----------'));
 
 function harness(anime, nodes = {}, site = {}) {

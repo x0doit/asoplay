@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-const source = readFileSync(join(__dirname, '../../../app.js'), 'utf8');
+const source = readFileSync(join(__dirname, '../js/app.js'), 'utf8');
 
 test('the player iframe allows fullscreen and the rest to its opaque document, not only to the src origin', () => {
   const allow = source.match(/node\.allow = "([^"]+)"/)?.[1];

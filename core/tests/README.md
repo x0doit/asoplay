@@ -84,8 +84,8 @@ python -B tools/guard/all.py --full              # всё: ядро, фронт�
 Ни один раздел не ходит в сеть, и, кроме `*_db`, ни один не трогает живую базу: соединение с базой, соцсеть и чужие
 сайты подменены.
 
-Проверкам фронтенда (`design/EDDAS/tests/*.test.cjs`) тоже ничего не нужно, кроме Node 20 и новее. До шага 6
-рефакторинга фронтенд лежит в корне проекта (`app.js`, `js/`), и проверки читают его оттуда.
+Проверкам фронтенда (`design/EDDAS/tests/*.test.cjs`) тоже ничего не нужно, кроме Node 20 и новее. Модули
+фронтенда лежат в `design/EDDAS/js`, и проверки читают их оттуда.
 
 ## Проверки с базой (`test_*_db.py`)
 
@@ -109,6 +109,7 @@ AV_TESTS_DB=1 python -B core/tests/run.py lists_sweep_db as_events_db progress_d
 | `lines`, `imports`, `docblocks`, `contract`, `decls`, `player`, `sql_snapshot`, `erasure_tables` | ничего; их базы лежат в git (`tools/guard/baseline/`) |
 | `attrs` (`tools/guard/alias_attrs.py`) | ничего, базы нет: каждое «псевдоним.имя» модуля `core.*` и каждое `from core.x import имя` в `core/` (без `core/tests`) и `tools/` — среди имён этого модуля, по AST, без импорта |
 | `dead_patches` | ничего, базы нет: каждая подмена в `core/tests` (`patch.object`, `patch.multiple`, `patch("core.…")`, запись `псевдоним.имя = …`) — по имени, которое через этот модуль читает код приложения в момент вызова; полуживые и «не уверен» — списком, не красным |
+| `theme` (`tools/guard/theme_versions.py`) | ничего, базы нет: в `design/EDDAS/js` ни одного ручного `?v=` в импортах и `import()`, спецификаторы — только относительные и строкой, каждый импорт ведёт в файл, который есть в importmap темы; в оболочке и манифесте приложения — ни `?v=`, ни адресов `/design/EDDAS/` мимо подстановок |
 | `responses` | запущенный сервер, база данных (временный аккаунт), `AV_ADMIN_SECRET` в `.env`; база ответов — через `--save` |
 | `styles` | запущенный сервер, Chrome, playwright-core; база — через `--save` |
 | `firstload` | запущенный сервер (или `--site`), Chrome, playwright-core; база — через `--save` |

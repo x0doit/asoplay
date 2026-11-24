@@ -6,7 +6,7 @@
 // встречались в плеере (dub-names.js, GET /src/dub-names), сверху — те, что человек выбирал на тайтлах. Имена —
 // чужой текст: на страницу только через textContent. Сохраняет account.js (PUT /account/settings, favorite_dub).
 
-import { loadNames, normDubName } from "./dub-names.js?v=20261110-favdub1";
+import { loadNames, normDubName } from "./dub-names.js";
 
 const SHOWN = 200;  // столько озвучек рисуется сразу; остальные находит поиск
 

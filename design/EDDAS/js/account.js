@@ -10,11 +10,11 @@
  * only a guest's per-title dub choice is kept in this browser.
  */
 
-import { calendarMonth, dayDate, groupActivity } from "./profile-activity.js?v=20261027-profile6";
-import { activeSection, applyTheme, getTheme, syncThemeLabels, themeLabel, SheetDrag } from "./navigation.js?v=20261030-live1";
-import * as realtime from "./realtime.js?v=20261124-gone1";
-import * as socialBell from "./social-bell.js?v=20261123-bell2";
-import * as siteState from "./site.js?v=20261105-adult1";
+import { calendarMonth, dayDate, groupActivity } from "./profile-activity.js";
+import { activeSection, applyTheme, getTheme, syncThemeLabels, themeLabel, SheetDrag } from "./navigation.js";
+import * as realtime from "./realtime.js";
+import * as socialBell from "./social-bell.js";
+import * as siteState from "./site.js";
 
 let ctx = null;
 let authConfig = {
@@ -1895,8 +1895,10 @@ export async function viewMySettings(tab) {
   const privacy = { ...PRIVACY_DEFAULTS, ...(ctx.state.privacy || {}) };
   const autoLists = ctx.state.autoAddLists !== false;
   const activeTab = tab === "privacy" ? "privacy" : "general";
-  // «Любимая озвучка» — свой модуль, его грузит только эта вкладка; не загрузился — страница без этой строки
-  const favDub = activeTab === "general" ? await import("./fav-dub-settings.js?v=20261110-favdub1").catch(() => null) : null;
+  // «Любимая озвучка» — свой модуль, его грузит только эта вкладка. Не загрузился (сайт обновился, а вкладка открыта
+  // до выпуска) — страница без этой строки и просьба перезагрузить; сами не перезагружаем: человек может смотреть серию
+  const favDub = activeTab === "general"
+    ? await import("./fav-dub-settings.js").catch(() => { siteState.askReload(); return null; }) : null;
   if (!location.pathname.startsWith("/my/settings")) return;  // пока грузился модуль, ушли на другую страницу
   const tabLink = (key, href, label) => `<a class="ed-tabs__item${activeTab === key ? " is-active" : ""}" href="${href}"${activeTab === key ? ' aria-current="page"' : ""}>${label}</a>`;
   const theme = getTheme();

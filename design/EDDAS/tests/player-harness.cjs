@@ -9,13 +9,13 @@
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
-const source = readFileSync(join(__dirname, '..', '..', '..', 'app.js'), 'utf8');
+const source = readFileSync(join(__dirname, '..', 'js', 'app.js'), 'utf8');
 const playerSource = source.slice(source.indexOf('// ---------- player ----------'), source.indexOf('// ---------- router ----------'));
 let lastContext = null;
 
 /** Модуль страницы без своих import (js/*.js) — объектом его export, как `import * as` в app.js. */
 function browserModule(rel) {
-  const code = readFileSync(join(__dirname, '..', '..', '..', rel), 'utf8');
+  const code = readFileSync(join(__dirname, '..', rel), 'utf8');
   const names = [...code.matchAll(/^export (?:async )?(?:function|const|let|class) (\w+)/gm)].map(m => m[1]);
   const context = vm.createContext({});
   vm.runInContext(`${code.replace(/^export /gm, '')}\nglobalThis.__module = { ${names.join(', ')} };`, context);

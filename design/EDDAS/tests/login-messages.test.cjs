@@ -14,7 +14,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
 
-const source = readFileSync(join(__dirname, '../../../js/account.js'), 'utf8');
+const source = readFileSync(join(__dirname, '../js/account.js'), 'utf8');
 // \r?\n: на Windows с core.autocrlf файл выгружается с CRLF
 const body = source.match(/function _loginErrorMessage\(exc\) \{[\s\S]*?\r?\n\}\r?\n/)[0];
 const context = {

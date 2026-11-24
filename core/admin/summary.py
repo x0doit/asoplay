@@ -10,10 +10,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 from __future__ import annotations
 
-import re
 import time
 from datetime import timedelta
-from functools import lru_cache
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -23,8 +21,7 @@ from core.admin.auth import admin_user, ok
 from core.classes import image_proxy
 from core.classes.clock import utc_now
 from core.classes.db import connect
-from core.config import env
-from core.functions import site_settings, source_health
+from core.functions import site_settings, source_health, theme
 
 router = APIRouter()
 
@@ -34,15 +31,10 @@ STARTED_AT = time.time()
 loaded_sources: Any = lambda: []
 
 
-@lru_cache(maxsize=1)
 def _version() -> str:
-    """Версия сборки — та же, что в адресах файлов сайта (index.html, app.js?v=…)."""
-    try:
-        text = (env.ROOT / "index.html").read_text(encoding="utf-8")
-    except OSError:
-        return "unknown"
-    found = re.search(r"app\.js\?v=([\w.-]+)", text)
-    return found.group(1) if found else "unknown"
+    """Версия фронтенда: меняется, когда меняется любой файл темы (core/functions/theme.py — sha256 версий всех её
+    файлов, 12 знаков)."""
+    return theme.build_version()
 
 
 def _summary() -> dict[str, Any]:

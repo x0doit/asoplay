@@ -68,6 +68,27 @@ function noticeDismissed(n) {
   try { return localStorage.getItem(NOTICE_KEY) === noticeKey(n); } catch { return false; }
 }
 
+/**
+ * Сайт обновился, а вкладка открыта до выпуска: ленивый модуль не загрузился. Просим перезагрузить страницу — в той
+ * же плашке, что и объявление; сами не перезагружаем: человек может смотреть серию.
+ */
+export function askReload() {
+  const box = document.getElementById("avNotice");
+  // Без сети import() падает и без всякого выпуска — тогда «обновился» не пишем
+  if (!box || navigator.onLine === false) return;
+  clearTimeout(noticeTimer);
+  box.innerHTML = `
+    <div class="ed-note site-notice__note" role="status">
+      <i class="fas fa-rotate" aria-hidden="true"></i>
+      <div class="site-notice__text">AsoPlay обновился — перезагрузите страницу</div>
+      <button type="button" class="ed-btn ed-btn--primary ed-btn--sm" data-reload>Перезагрузить</button>
+      <button type="button" class="ed-iconbtn site-notice__close" aria-label="Скрыть" title="Скрыть"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    </div>`;
+  box.querySelector("[data-reload]").addEventListener("click", () => location.reload());
+  box.querySelector(".site-notice__close").addEventListener("click", () => { box.hidden = true; });
+  box.hidden = false;
+}
+
 export function renderNotice() {
   const box = document.getElementById("avNotice");
   if (!box) return;

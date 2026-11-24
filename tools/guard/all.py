@@ -35,6 +35,7 @@ QUICK = [
     ("erasure_tables", [PY, "-B", "tools/guard/erasure_tables.py"]),
     ("attrs", [PY, "-B", "tools/guard/alias_attrs.py"]),
     ("dead_patches", [PY, "-B", "tools/guard/dead_patches.py"]),
+    ("theme", [PY, "-B", "tools/guard/theme_versions.py"]),
 ]
 
 

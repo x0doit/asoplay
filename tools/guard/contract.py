@@ -77,7 +77,7 @@ def _walk(routes, out, prefix: str = ""):
         elif name == "Mount":
             out["static"].append(prefix + route.path)
         elif name in ("APIRoute", "Route") and re.search(r"\.(?:js|css)$", route.path):
-            out["static"].append(prefix + route.path)  # файлы темы (/app.js, /styles.css) — переезжают по плану
+            out["static"].append(prefix + route.path)  # отдельные файлы: /player/asoplay-shield.js, /player/kodik-skin.css
         elif name == "APIRoute" and not route.include_in_schema:
             out["hidden"].append(f"{','.join(sorted(route.methods))} {prefix + route.path}")
         elif name == "Route":

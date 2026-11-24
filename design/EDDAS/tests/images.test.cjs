@@ -13,7 +13,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
 
-const source = readFileSync(join(__dirname, '..', '..', '..', 'js', 'images.js'), 'utf8');
+const source = readFileSync(join(__dirname, '..', 'js', 'images.js'), 'utf8');
 let copies = 0;
 // Свой экземпляр модуля на проверку: у модуля своё состояние (правила)
 const fresh = () => import(`data:text/javascript;base64,${Buffer.from(`${source}\n// ${++copies}`).toString('base64')}`);

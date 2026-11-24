@@ -1,0 +1,16 @@
+{
+  "css": {
+    "site": [
+      "css/tokens.css",
+      "css/eddas.css",
+      "css/app.css",
+      "css/fontawesome.css",
+      "css/styles.css",
+      {"file": "css/chat/01-comments.css", "optional": true},
+      "css/chat/02-chat.css"
+    ]
+  },
+  "js": {
+    "app": "js/app.js"
+  }
+}

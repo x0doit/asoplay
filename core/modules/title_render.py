@@ -1,5 +1,5 @@
 """
-HTML страниц тайтлов: оболочка SPA (index.html) с мета-тегами, превью Open Graph и JSON-LD.
+HTML страниц тайтлов: оболочка SPA (design/EDDAS/index.html) с мета-тегами, превью Open Graph и JSON-LD.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -20,15 +20,12 @@ from urllib.parse import quote
 
 from fastapi.responses import HTMLResponse
 
-from core.config import env
 from core.config.config import AUTHOR_NAME, AUTHOR_URL, SITE_NAME, SITE_URL
+from core.functions import theme
 from core.modules import title_cache
-
-_INDEX_HTML = env.ROOT / "index.html"
 
 
 # ---------- HTML rendering ----------
-_CACHE_SHELL: tuple[str, float] | None = None
 # JSON внутри <script> (JSON-LD, предзагрузка): < > & и U+2028/U+2029 — экранами \uXXXX, тег изнутри не закрыть
 _SCRIPT_SAFE = {ord("<"): "\\u003c", ord(">"): "\\u003e", ord("&"): "\\u0026", 0x2028: "\\u2028", 0x2029: "\\u2029"}
 
@@ -40,17 +37,9 @@ def script_json(data: Any, *, compact: bool = False) -> str:
 
 
 def read_shell() -> str:
-    """Текст index.html — оболочки SPA; в памяти он держится 2 секунды, чтобы не читать диск на каждый запрос."""
-    global _CACHE_SHELL
-    # In dev, index.html changes often; cache for 2 s to avoid repeated disk reads but stay fresh.
-    import time as _t
-
-    now = _t.time()
-    if _CACHE_SHELL and now - _CACHE_SHELL[1] < 2:
-        return _CACHE_SHELL[0]
-    text = _INDEX_HTML.read_text(encoding="utf-8")
-    _CACHE_SHELL = (text, now)
-    return text
+    """Оболочка SPA — design/EDDAS/index.html с подставленными наборами и версиями (core/functions/theme.py: тема
+    сверяется с диском не чаще раза в 2 секунды)."""
+    return theme.shell()
 
 
 def override_head(shell: str, *, title: str | None = None,

@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-const source = readFileSync(join(__dirname, '../../../js/resume.js'), 'utf8');
+const source = readFileSync(join(__dirname, '../js/resume.js'), 'utf8');
 const resume = import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 test('the offered second is where the viewer stopped, past 30 s, in an episode not watched to the end', async () => {

@@ -392,6 +392,9 @@
  "FRESH": [
   "= afea213dc1b7"
  ],
+ "FRESH_FOR": [
+  "= 70142f66475a"
+ ],
  "FRIENDS_TTL": [
   "= 775bc5c30e27"
  ],
@@ -668,6 +671,9 @@
  ],
  "IMG_STORE_DIR": [
   "= 496c7f281c87"
+ ],
+ "IMMUTABLE": [
+  "= cdef7c7f1f33"
  ],
  "ImportBlob": [
   "class(BaseModel)"
@@ -1114,6 +1120,9 @@
  "REPORT_EVERY": [
   "= e6c3dd630428"
  ],
+ "RESOURCES": [
+  "= b27b89c91ddf"
+ ],
  "RETRY": [
   "= 57eb3a49d9ad",
   "= 57eb3a49d9ad",
@@ -1534,6 +1543,9 @@
  "TEXT_MAX": [
   "= e26973e6ee8a"
  ],
+ "THEME": [
+  "= a2aa5af3ba8e"
+ ],
  "TICK": [
   "= afea213dc1b7"
  ],
@@ -1616,6 +1628,7 @@
   "= 0eb89651196e"
  ],
  "URL": [
+  "= 1de4a764f1a2",
   "= f0c8db9c5926"
  ],
  "URL_STALE_AFTER": [
@@ -1630,6 +1643,9 @@
  ],
  "Unavailable.__init__": [
   "def(self, retry_after: int=0, reason: str='')"
+ ],
+ "UnknownBundle": [
+  "class(KeyError)"
  ],
  "VIA": [
   "= c082f5493569"
@@ -1710,9 +1726,6 @@
  "_ALIAS": [
   "= c3d8b8221b6a"
  ],
- "_ASSET_DIRS": [
-  "= eed1256b6334"
- ],
  "_AUTHOR": [
   "= d2d1632ffbee"
  ],
@@ -1746,9 +1759,6 @@
  "_CACHE": [
   "= bf21a9e8fbc5"
  ],
- "_CACHE_SHELL": [
-  "= 6eef6648406c"
- ],
  "_CATALOG": [
   "= 447a6b447985"
  ],
@@ -1761,6 +1771,9 @@
  ],
  "_COOKIE_SECURE_DEFAULT": [
   "= 309580b974d5"
+ ],
+ "_CSS_URL": [
+  "= b1e02c496e0b"
  ],
  "_DEADLINE": [
   "= 57eb3a49d9ad"
@@ -1779,6 +1792,9 @@
  ],
  "_DURATION_PART": [
   "= 20c50f069e92"
+ ],
+ "_DYNAMIC": [
+  "= c21e207699b4"
  ],
  "_ERROR_PAGE": [
   "= a395a90020d4"
@@ -1849,9 +1865,6 @@
  "_IMG_MISSES": [
   "= dc09fc5da1a2"
  ],
- "_INDEX_HTML": [
-  "= 2f469a7f829a"
- ],
  "_INTEGRITY_ATTR_RE": [
   "= 12d336816565"
  ],
@@ -1911,6 +1924,9 @@
  ],
  "_PASSTHROUGH_REQUEST_HEADERS": [
   "= a3d98a40aa17"
+ ],
+ "_PLACEHOLDER": [
+  "= a5e3780d657c"
  ],
  "_PLAYER": [
   "= 2a60e0240262"
@@ -1982,6 +1998,15 @@
  "_ResourceTagParser.handle_starttag": [
   "def(self, tag, attrs)"
  ],
+ "_Resources": [
+  "class(StaticFiles)"
+ ],
+ "_Resources.__init__": [
+  "def(self, folder: str)"
+ ],
+ "_Resources.file_response": [
+  "def(self, full_path, stat_result, scope, status_code: int=200) -> Response"
+ ],
  "_SCRIPT_SAFE": [
   "= ba311c6c08f8"
  ],
@@ -2013,6 +2038,9 @@
  "_STATES": [
   "= bf21a9e8fbc5"
  ],
+ "_STATIC": [
+  "= 3b154007696e"
+ ],
  "_STATUS_ORDER": [
   "= c709ed3ff8b9"
  ],
@@ -2039,12 +2067,6 @@
  ],
  "_State.load": [
   "def(self) -> None"
- ],
- "_StaticAssets": [
-  "class(StaticFiles)"
- ],
- "_StaticAssets.get_response": [
-  "async def(self, path, scope)"
  ],
  "_TAG": [
   "= f660e361d279"
@@ -2075,6 +2097,9 @@
  ],
  "_TUNNEL_ERRORS": [
   "= 523a0914a231"
+ ],
+ "_TYPES": [
+  "= ac0d89cc2a3e"
  ],
  "_TYPE_MODIFIERS": [
   "= 888677e45d35"
@@ -2139,6 +2164,9 @@
  "__all__": [
   "= 642f2e190378"
  ],
+ "_absolute_urls": [
+  "def(css: str, base: str) -> str"
+ ],
  "_activity_title": [
   "def(value: str | None) -> str"
  ],
@@ -2163,6 +2191,9 @@
  ],
  "_answer": [
   "def(after: float | None) -> bool | None"
+ ],
+ "_app_manifest": [
+  "def() -> Response"
  ],
  "_as_guest": [
   "def(request: Request, path: str, key: str) -> Any"
@@ -2198,6 +2229,16 @@
  ],
  "_bridge_script": [
   "def(base: str) -> str"
+ ],
+ "_build_bundle": [
+  "def(name: str) -> tuple[str, str]"
+ ],
+ "_built": [
+  "def(gen: dict[str, Any], store: dict, key: tuple[str, str], build: Callable[[], Any]) -> Any"
+ ],
+ "_bundle": [
+  "def(file: str) -> Response",
+  "def(gen: dict[str, Any], name: str) -> tuple[str, str]"
  ],
  "_cache_file": [
   "def(url: str)"
@@ -2289,6 +2330,9 @@
  "_evicting": [
   "= c6d6acc28078"
  ],
+ "_expand": [
+  "def(gen: dict[str, Any], found: re.Match) -> str"
+ ],
  "_expired": [
   "def() -> int"
  ],
@@ -2321,9 +2365,6 @@
  ],
  "_fetch_uncached": [
   "async def(method, url, *, params, json_body, timeout, headers, key, stale, catalog_api=False)"
- ],
- "_file_route": [
-  "def(app: FastAPI, route: str, path: Path, media: str | None=None) -> None"
  ],
  "_fill": [
   "def(template: str, **values: str) -> str"
@@ -2361,6 +2402,9 @@
  "_friend_lock": [
   "= c6d6acc28078"
  ],
+ "_generation": [
+  "def() -> dict[str, Any]"
+ ],
  "_get_client": [
   "async def() -> httpx.AsyncClient"
  ],
@@ -2375,6 +2419,9 @@
  ],
  "_guest_lock": [
   "= c6d6acc28078"
+ ],
+ "_hashes": [
+  "= bf21a9e8fbc5"
  ],
  "_headers_for_upstream": [
   "def(request: Request, url: str, base: str | None, referer: str | None=None) -> dict[str, str]"
@@ -2473,6 +2520,9 @@
  "_last": [
   "= bf21a9e8fbc5"
  ],
+ "_last_good": [
+  "= bf21a9e8fbc5"
+ ],
  "_last_points": [
   "= bf21a9e8fbc5"
  ],
@@ -2547,6 +2597,9 @@
  "_match_first": [
   "def(patterns: tuple[str, ...], text: str) -> str"
  ],
+ "_media_type": [
+  "def(path: str) -> str"
+ ],
  "_memory": [
   "= a902315319ba",
   "= a902315319ba"
@@ -2574,6 +2627,9 @@
  ],
  "_night": [
   "async def() -> None"
+ ],
+ "_not_modified": [
+  "def(scope, current: str) -> bool"
  ],
  "_note": [
   "def(key: str, route: str, status: int | None, ok: bool) -> None"
@@ -2740,7 +2796,8 @@
  ],
  "_refresh": [
   "async def(hub: Any, user_id: int) -> None",
-  "async def(mal_id: int) -> None"
+  "async def(mal_id: int) -> None",
+  "def() -> dict[str, Any]"
  ],
  "_refresh_locks": [
   "= 01ddb94bf2fb"
@@ -2909,6 +2966,9 @@
  "_sibnet_frame": [
   "async def(request: Request, iframe_url: str) -> Response"
  ],
+ "_signature": [
+  "def() -> tuple | None"
+ ],
  "_site_origin": [
   "def(request: Request) -> str"
  ],
@@ -2944,6 +3004,7 @@
  ],
  "_state": [
   "= 449c145c4768",
+  "= 613c1349664b",
   "def(source: str) -> SourceState"
  ],
  "_stats": [
@@ -3069,7 +3130,7 @@
   "async def(request: Request, exc: RequestValidationError)"
  ],
  "_version": [
-  "@lru_cache(maxsize=1) def() -> str"
+  "def() -> str"
  ],
  "_visible": [
   "= 08fd15ac4243"
@@ -3149,6 +3210,9 @@
  ],
  "absolute": [
   "def(path: str) -> str"
+ ],
+ "absolute_urls": [
+  "def(css: str, base: str, root: Path, file_url: Callable[[str], str]) -> str"
  ],
  "access_token": [
   "def(session: str, user_ip: str='', user_agent: str='', *, stale: str | None=None, strict: bool=False) -> str | None"
@@ -3333,6 +3397,12 @@
  "build_config": [
   "def() -> dict | None"
  ],
+ "build_version": [
+  "def() -> str"
+ ],
+ "bundle_body": [
+  "def(name: str, items: list, root: Path, rewrite: Callable[[str, str], str]) -> str"
+ ],
  "by_id": [
   "def(user_id: int) -> dict[str, Any] | None"
  ],
@@ -3460,6 +3530,9 @@
  "create_session": [
   "def(user_id: int, request: Request) -> str"
  ],
+ "css_bundle": [
+  "def(name: str) -> tuple[str, str]"
+ ],
  "current_user_optional": [
   "def(request: Request, token: str | None=Cookie(default=None, alias=COOKIE_NAME)) -> dict[str, Any] | None"
  ],
@@ -3486,6 +3559,9 @@
  ],
  "destinations_pinned": [
   "def() -> bool"
+ ],
+ "digest": [
+  "def(data: bytes) -> str"
  ],
  "done": [
   "def(mal_id: int) -> None"
@@ -3551,6 +3627,9 @@
  "exchange_code": [
   "def(code: str, verifier: str, user_ip: str='', user_agent: str='') -> dict[str, Any]"
  ],
+ "expanded": [
+  "def(rel: str) -> str"
+ ],
  "expire_user": [
   "def(user_id: int) -> list[str]"
  ],
@@ -3592,6 +3671,9 @@
  ],
  "file_of": [
   "def(key: str, content_type: str) -> Path"
+ ],
+ "file_url": [
+  "def(rel: str) -> str"
  ],
  "filter_by_year": [
   "def(results: list[dict], year: int | None) -> list[dict]"
@@ -3778,6 +3860,9 @@
  ],
  "import_marks": [
   "@router.get('/import-marks') def(user: dict[str, Any]=Depends(current_user_required)) -> dict[str, str]"
+ ],
+ "imports": [
+  "def(root: Path, rel: str) -> tuple[list[str], list[str]]"
  ],
  "in_window": [
   "def(now: datetime) -> bool"
@@ -3988,6 +4073,8 @@
   "= eae50792383d",
   "= eae50792383d",
   "= eae50792383d",
+  "= ecdfbc73927e",
+  "= ecdfbc73927e",
   "= ee32d4684644",
   "= ee32d4684644",
   "= ee32d4684644",
@@ -4017,6 +4104,9 @@
  "mal_id_exists": [
   "async def(mal_id: int) -> bool"
  ],
+ "manifest": [
+  "def() -> dict[str, Any]"
+ ],
  "manual_sweep": [
   "@router.post('/sweep') def(user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
  ],
@@ -4040,6 +4130,9 @@
  ],
  "missing": [
   "def(after: int, limit: int=BATCH) -> list[tuple[int, str]]"
+ ],
+ "module_graph": [
+  "def(root: Path, entry: str) -> tuple[list[str], list[str]]"
  ],
  "mount": [
   "def(app: FastAPI) -> None"
@@ -4531,6 +4624,9 @@
   "@router.put('/settings') def(body: SettingsIn, admin: int=Depends(admin_user)) -> dict[str, Any]",
   "@router.put('/settings') def(payload: SettingsIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
  ],
+ "shell": [
+  "def() -> str"
+ ],
  "shiki_anime": [
   "@router.get('/shiki/anime/{mal_id}') async def(mal_id: int)"
  ],
@@ -4693,6 +4789,9 @@
  "tag": [
   "def(key: str, mal_id: int, kind: str) -> None"
  ],
+ "tags": [
+  "def(root: Path, url: str, entry: str, file_url: Callable[[str], str]) -> str"
+ ],
  "take": [
   "async def() -> Job",
   "def(limit: int=BATCH) -> list[Row]"
@@ -4771,6 +4870,9 @@
  ],
  "utc_now": [
   "def() -> datetime"
+ ],
+ "version": [
+  "def(rel: str) -> str"
  ],
  "video_reports.announce": [
   "= d33639187637"
