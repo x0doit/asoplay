@@ -95,7 +95,7 @@ class ThemeRoutes(unittest.TestCase):
         self.assertIn(f'<script src="{theme.file_url("js/app.js")}" type="module">', shell)
 
     def test_a_right_version_is_cached_for_a_year_and_any_other_is_not(self):
-        url = theme.file_url("js/site.js")
+        url = theme.file_url("js/shared/site.js")
         plain = url.split("?")[0]
         for address, cache in ((url, IMMUTABLE), (plain, "no-cache"), (plain + "?v=0", "no-cache")):
             with self.subTest(address=address):
@@ -123,10 +123,10 @@ class ThemeRoutes(unittest.TestCase):
     def test_a_raw_path_out_of_a_theme_folder_is_refused(self):
         for path in ("/design/EDDAS/js/../index.html", "/design/EDDAS/css/../tests/resume.test.cjs",
                      "/design/EDDAS/js/..\\index.html", "/design/EDDAS/js/../../../core/config/db.php",
-                     "/design/EDDAS/js/site.js\x00.png"):
+                     "/design/EDDAS/js/shared/site.js\x00.png"):
             with self.subTest(path=path):
                 self.assertEqual(raw_status(path), 404)
-        self.assertEqual(raw_status("/design/EDDAS/js/site.js"), 200)  # тот же вызов на свой файл — 200
+        self.assertEqual(raw_status("/design/EDDAS/js/shared/site.js"), 200)  # тот же вызов на свой файл — 200
 
 
 if __name__ == "__main__":

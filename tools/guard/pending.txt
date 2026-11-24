@@ -4,17 +4,6 @@
 # Фронтенд: делится на шагах 7 и 8
 design/EDDAS/js/app.js
 design/EDDAS/js/account.js
-design/EDDAS/js/navigation.js
-
-# Фронтенд: переехал в design/EDDAS на шаге 6 как есть; docblock у функций — на шаге 7
-design/EDDAS/js/dub-names.js
-design/EDDAS/js/fav-dub-settings.js
-design/EDDAS/js/images.js
-design/EDDAS/js/profile-activity.js
-design/EDDAS/js/realtime.js
-design/EDDAS/js/resume.js
-design/EDDAS/js/site.js
-design/EDDAS/js/social-bell.js
-design/EDDAS/js/trailer.js
+design/EDDAS/js/shared/navigation.js
 
 # После части K: решить, поднимать ли cookie и current_user_* из core/functions/sessions.py в core/auth.py

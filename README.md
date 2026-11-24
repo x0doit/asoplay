@@ -177,12 +177,17 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── js/
 │   │   ├── app.js              вход: публичный router, каталог, тайтл, player
 │   │   ├── account.js          auth UI, личные разделы, store, профили
-│   │   ├── images.js           картинки чужих хостов: через /proxy/img, при ошибке — повтор напрямую
-│   │   ├── navigation.js       каркас: лист «Ещё», поиск в шапке, тема, активный раздел
-│   │   ├── profile-activity.js группировка дневника и календарь активности
-│   │   ├── realtime.js         живое соединение вкладки с сервером (WebSocket /ws)
-│   │   ├── site.js             решения панели AnimeSocial: плашка, скрытые и 18+ тайтлы, вход
-│   │   └── trailer.js          окно трейлера
+│   │   ├── app/trailer.js      окно трейлера на странице тайтла
+│   │   ├── player/             keys.js — клавиши ← → и пробел для нашего кадра; resume.js — «Продолжить с m:ss»
+│   │   ├── account/            fav-dub-settings.js — выбор любимой озвучки; profile-activity.js — группировка
+│   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке
+│   │   ├── chat/               чат серии: episode-chat.js и его части (data, view, actions, strips, panel, dom, logic)
+│   │   └── shared/             общее для app.js и account.js:
+│   │       ├── dub-names.js    имена озвучек: сравнение, любимая среди озвучек серии, список для настроек
+│   │       ├── images.js       картинки чужих хостов: через /proxy/img, при ошибке — повтор напрямую
+│   │       ├── navigation.js   каркас: лист «Ещё», поиск в шапке, тема, активный раздел
+│   │       ├── realtime.js     живое соединение вкладки с сервером (WebSocket /ws)
+│   │       └── site.js         решения панели AnimeSocial: плашка, скрытые и 18+ тайтлы, вход
 │   ├── css/                    tokens, eddas, app, fontawesome — дизайн-система EDDAS; папки разделов
 │   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) —
 │   │                           экраны AsoPlay по порядку каскада; chat/ — чат серии
@@ -566,8 +571,8 @@ nginx перед AsoPlay; заголовкам прокси сервер вер�
 связывает с ней свою сессию; если в соцсети открыт другой аккаунт, вход отклоняется, а не
 подменяет человека.
 
-Живое соединение (`core/functions/realtime.py`, `design/EDDAS/js/realtime.js`). Каждая вкладка держит WebSocket `/ws`
-со страниц самого AsoPlay (Origin проверяется): сообщает, на экране ли она и что играет в плеере, —
+Живое соединение (`core/functions/realtime.py`, `design/EDDAS/js/shared/realtime.js`). Каждая вкладка держит WebSocket
+`/ws` со страниц самого AsoPlay (Origin проверяется): сообщает, на экране ли она и что играет в плеере, —
 только когда это меняется; сервер присылает состояние (источники, VPN — раньше вкладки спрашивали
 `/health` раз в 30 секунд) и события друзей. Обрыв замечают ping-кадры WebSocket, вкладка
 переподключается сама.
@@ -786,9 +791,15 @@ network, so both services look like one family. The functionality is unchanged.
 - `tokens.css` and `eddas.css` are unmodified copies from the AnimeSocial design
   system. `app.css` keeps only the part of the AnimeSocial shell that AsoPlay
   needs. Update them from the same source; update Font Awesome only from npm.
-- **`css/styles.css`** covers only AsoPlay screens: posters, carousel, catalog, title
-  page, player, episodes, sign-in, lists, settings and profile. It uses `var(--…)`
-  tokens only, with no own colors, gradients, glows or glass.
+- **AsoPlay screens** live in section folders `css/<section>/NN-topic.css`: `base`
+  (shell, posters, empty states), `catalog`, `title` (header, player, episodes,
+  details), `overlay` (dialogs, trailer), `auth`, `account` (lists, settings,
+  friends, profile), `diary`, `embed` (inside another site's frame), `devices`
+  (tablet, phone, landscape phone, touch and hover) and `social` (notice, «Не
+  работает», report, bell). The `site` set in `assets.json` lists the files in
+  order — that order is the cascade; a new file without a line there does not load
+  (the `theme_versions` guard). They use `var(--…)` tokens only, with no own colors,
+  gradients, glows or glass.
 - **Width:** the content column is up to 1440px (AnimeSocial uses 1200), so the
   player stays large next to the side menu and the episode list. Episodes sit beside
   the player from 1312px and become a grid under it on narrower screens.
@@ -855,14 +866,21 @@ Key capabilities:
 │   ├── js/
 │   │   ├── app.js              entry: public router, catalog, title page, player
 │   │   ├── account.js          auth UI, personal sections, store, profiles
-│   │   ├── images.js           images from other hosts: through /proxy/img, retried directly on an error
-│   │   ├── navigation.js       shell: "Ещё" sheet, header search, theme, active section
-│   │   ├── profile-activity.js diary grouping and activity calendar
-│   │   ├── realtime.js         the tab's live connection to the server (WebSocket /ws)
-│   │   ├── site.js             AnimeSocial panel decisions: notice, hidden and 18+ titles, sign-in
-│   │   └── trailer.js          trailer dialog
-│   ├── css/                    tokens, eddas, app, fontawesome — the EDDAS design system; styles.css — AsoPlay
-│   │                           screens; chat/ — the episode chat
+│   │   ├── app/trailer.js      the trailer dialog on the title page
+│   │   ├── player/             keys.js — ← → and Space for our frame; resume.js — "Продолжить с m:ss"
+│   │   ├── account/            fav-dub-settings.js — the favourite dub picker; profile-activity.js — diary
+│   │   │                       grouping and activity calendar; social-bell.js — the Anime Social bell in the header
+│   │   ├── chat/               the episode chat: episode-chat.js and its parts (data, view, actions, strips, panel,
+│   │   │                       dom, logic)
+│   │   └── shared/             shared by app.js and account.js:
+│   │       ├── dub-names.js    dub names: matching, the favourite among an episode's dubs, the list for settings
+│   │       ├── images.js       images from other hosts: through /proxy/img, retried directly on an error
+│   │       ├── navigation.js   shell: "Ещё" sheet, header search, theme, active section
+│   │       ├── realtime.js     the tab's live connection to the server (WebSocket /ws)
+│   │       └── site.js         AnimeSocial panel decisions: notice, hidden and 18+ titles, sign-in
+│   ├── css/                    tokens, eddas, app, fontawesome — the EDDAS design system; section folders
+│   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) — AsoPlay
+│   │                           screens in cascade order; chat/ — the episode chat
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
 │   ├── img/                    logo.png; icons/ — site icons (copies outside git)
 │   ├── player/                 player frame texts: the frame page, the bridge, the error page, the shield, the
@@ -1250,8 +1268,8 @@ social network's table and accepts a login or an email. Someone signed in by ema
 their session to the social network through the same AnimeSocial sign-in; if another account is open
 on the social network, the sign-in is refused instead of switching the person.
 
-The live connection (`core/functions/realtime.py`, `design/EDDAS/js/realtime.js`). Every tab holds a WebSocket `/ws`
-opened from AsoPlay's own pages (the Origin is checked): it says whether it is on screen and what the
+The live connection (`core/functions/realtime.py`, `design/EDDAS/js/shared/realtime.js`). Every tab holds a WebSocket
+`/ws` opened from AsoPlay's own pages (the Origin is checked): it says whether it is on screen and what the
 player is playing, only when that changes; the server sends its status (sources, VPN — tabs used to
 ask `/health` every 30 seconds) and friends' events. WebSocket ping frames notice a dead link, and the
 tab reconnects by itself.

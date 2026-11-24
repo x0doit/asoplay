@@ -1,5 +1,5 @@
 /*
- * Трейлер на странице тайтла (js/trailer.js): какой id YouTube годится для плеера.
+ * Трейлер на странице тайтла (js/app/trailer.js): какой id YouTube годится для плеера.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -12,7 +12,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
 
-const source = readFileSync(join(__dirname, '..', 'js', 'trailer.js'), 'utf8');
+const source = readFileSync(join(__dirname, '..', 'js', 'app', 'trailer.js'), 'utf8');
 const modulePromise = import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 test('accepts a valid YouTube trailer ID, including hyphens and underscores', async () => {

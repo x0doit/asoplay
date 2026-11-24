@@ -1,4 +1,13 @@
 /*
+ * Трейлер на странице тайтла: id ролика YouTube из сведений тайтла, превью (не загрузилось — прячется) и окно
+ * с плеером youtube-nocookie поверх страницы: закрывается крестиком, Esc и кликом по фону, фокус возвращается
+ * на кнопку. Браузер без <dialog> открывает ролик на YouTube в новой вкладке.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/*
  * Play and X icons from Lucide (https://lucide.dev).
  * ISC License
  * Copyright (c) 2026 Lucide Icons and Contributors
@@ -35,11 +44,14 @@
 export const trailerPlayIcon = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>`;
 const closeIcon = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
 
+/** id ролика YouTube из trailer.youtube_id: 11 знаков из A–Z, a–z, 0–9, _ и -; иначе пусто. */
 export function getTrailerId(trailer) {
   const id = String(trailer?.youtube_id || "").trim();
   return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : "";
 }
 
+/** Кнопки [data-open-trailer] в root открывают окно трейлера videoId; getTitle() — название для заголовка окна.
+ *  Возвращает уборку: закрыть окно и снять обработчики. */
 export function bindTrailer(root, videoId, getTitle) {
   const id = getTrailerId({ youtube_id: videoId });
   if (!id) return () => {};

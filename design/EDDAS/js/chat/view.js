@@ -11,8 +11,8 @@
  * Спойлер — комментарий ниже «Сейчас» (у ответа — по минуте корневого): текст размыт, для экранных чтецов вместо
  * него «Спойлер, нажмите, чтобы показать»; нажатие открывает его одного, серия дошла до минуты — размытие снимается.
  */
-import { actButton, avatar, h, icon, profileUrl, richText, stateBox } from "./chat-dom.js";
-import { authorName, firstAfter, fmtMoment, fullDate, isSpoiler, plural } from "./chat-logic.js";
+import { actButton, avatar, h, icon, profileUrl, richText, stateBox } from "./dom.js";
+import { authorName, firstAfter, fmtMoment, fullDate, isSpoiler, plural } from "./logic.js";
 
 const REPLIES = ["ответ", "ответа", "ответов"];
 const NEAR_EDGE = 160;

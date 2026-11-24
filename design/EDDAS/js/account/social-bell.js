@@ -1,14 +1,13 @@
-// -*- coding: utf-8 -*-
 /*
- * AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://crazydev.pro/).
- * All rights reserved. See /COPYRIGHT for full terms.
- *
  * Колокольчик Anime Social в шапке (АП-Л4): новое в соцсети — сообщения, уведомления, заявки в друзья. Числа приходят
- * кадром «counters» по живому соединению (js/realtime.js → событие av:counters) и меняются без перезагрузки: сервер
- * берёт их из соцсети и шлёт только самому человеку (core/functions/social_counters.py). На кнопке — сумма: 0 — без
- * числа, больше 99 — «99+»; в меню у каждого пункта своё число, у нуля числа нет. Меню — как у аккаунта: Esc и клик
- * снаружи закрывают, Esc возвращает фокус на кнопку; пункты открывают разделы соцсети в новой вкладке. Шапку рисует
- * js/account.js: вошедшему — пустой #avSocialBell и mount, гостю — unmount(true).
+ * кадром «counters» по живому соединению (js/shared/realtime.js → событие av:counters) и меняются без перезагрузки:
+ * сервер берёт их из соцсети и шлёт только самому человеку (core/functions/social_counters.py). На кнопке — сумма:
+ * 0 — без числа, больше 99 — «99+»; в меню у каждого пункта своё число, у нуля числа нет. Меню — как у аккаунта: Esc
+ * и клик снаружи закрывают, Esc возвращает фокус на кнопку; пункты открывают разделы соцсети в новой вкладке. Шапку
+ * рисует js/account.js: вошедшему — пустой #avSocialBell и mount, гостю — unmount(true).
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
 const ITEMS = [
@@ -21,28 +20,32 @@ let counts = null;  // {messages, notifications, friend_requests}; null — пе
 let root = null;
 let cleanup = () => {};
 
+/** Текст для разметки: & < > " ' — сущностями. */
 function esc(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// Число для значка: больше 99 — «99+»
+/** Число для значка: больше 99 — «99+» */
 export function shown(n) {
   return n > 99 ? "99+" : String(n);
 }
 
+/** Число из кадра: целое больше нуля, иначе 0. */
 function count(value) {
   return Number.isInteger(value) && value > 0 ? value : 0;
 }
 
+/** Сумма новых по всем пунктам; кадра ещё не было — 0. */
 export function total(state = counts) {
   return state ? ITEMS.reduce((sum, [key]) => sum + count(state[key]), 0) : 0;
 }
 
-// Подпись кнопки для экранного диктора: «1 новое», «21 новое», но «2 новых», «11 новых», «0 новых»
+/** Подпись кнопки для экранного диктора: «1 новое», «21 новое», но «2 новых», «11 новых», «0 новых» */
 export function label(sum) {
   return `Anime Social: ${sum} ${sum % 10 === 1 && sum % 100 !== 11 ? "новое" : "новых"}`;
 }
 
+/** Числа на кнопке и в меню заново; колокольчика в шапке нет — ничего. */
 function paint() {
   if (!root) return;
   const sum = total();
@@ -58,6 +61,7 @@ function paint() {
   }
 }
 
+/** Разметка кнопки и меню; site — адрес соцсети без косой черты в конце. */
 function markup(site) {
   const items = ITEMS.map(([key, text, icon, path]) => `
     <a class="ed-menu__item" role="menuitem" href="${esc(site + path)}" target="_blank" rel="noopener">
@@ -74,7 +78,7 @@ function markup(site) {
     </div>`;
 }
 
-// Колокольчик в слот шапки; site — адрес сайта соцсети без косой черты в конце
+/** Колокольчик в слот шапки; site — адрес сайта соцсети без косой черты в конце */
 export function mount(slot, site) {
   unmount();
   if (!slot) return;
@@ -105,7 +109,7 @@ export function mount(slot, site) {
   paint();
 }
 
-// Убрать колокольчик; forget — вышел из аккаунта: числа прежнего человека больше не показывать
+/** Убрать колокольчик; forget — вышел из аккаунта: числа прежнего человека больше не показывать */
 export function unmount(forget = false) {
   cleanup();
   cleanup = () => {};

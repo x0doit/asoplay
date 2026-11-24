@@ -1,15 +1,19 @@
-// AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://crazydev.pro/).
-// All rights reserved. See /COPYRIGHT for full terms.
-//
-// «Любимая озвучка» в настройках («Общие» → «Просмотр»): строка с выбранной озвучкой и выбор с поиском. Выбор —
-// диалог EDDAS из account.js: на широком экране по центру, на телефоне нижняя шторка. В списке — все озвучки, что
-// встречались в плеере (dub-names.js, GET /src/dub-names), сверху — те, что человек выбирал на тайтлах. Имена —
-// чужой текст: на страницу только через textContent. Сохраняет account.js (PUT /account/settings, favorite_dub).
+/*
+ * «Любимая озвучка» в настройках («Общие» → «Просмотр»): строка с выбранной озвучкой и выбор с поиском. Выбор —
+ * диалог EDDAS из js/account.js: на широком экране по центру, на телефоне нижняя шторка. В списке — все озвучки,
+ * что встречались в плеере (js/shared/dub-names.js, GET /src/dub-names), сверху — те, что человек выбирал на
+ * тайтлах. Имена — чужой текст: на страницу только через textContent. Сохраняет js/account.js
+ * (PUT /account/settings, favorite_dub).
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
 
-import { loadNames, normDubName } from "./dub-names.js";
+import { loadNames, normDubName } from "../shared/dub-names.js";
 
 const SHOWN = 200;  // столько озвучек рисуется сразу; остальные находит поиск
 
+/** Разметка строки «Любимая озвучка» для вкладки настроек; оживляет её bindFavDub. */
 export function favDubRow() {
   return `
     <div class="settings-option fav-dub">
@@ -23,8 +27,8 @@ export function favDubRow() {
     </div>`;
 }
 
-// deps: get() — любимая сейчас ("" — нет); set(name) — сохранить, сбой — исключение и прежнее значение; chosen() —
-// ключи озвучек, выбранных на тайтлах; fetchJson и openDialog — из account.js.
+/** deps: get() — любимая сейчас ("" — нет); set(name) — сохранить, сбой — исключение и прежнее значение; chosen() —
+ *  ключи озвучек, выбранных на тайтлах; fetchJson и openDialog — из account.js. */
 export function bindFavDub(root, deps) {
   if (!root) return;
   const value = root.querySelector("#avFavDubValue");
@@ -49,6 +53,8 @@ export function bindFavDub(root, deps) {
   reset.addEventListener("click", () => save(""));
 }
 
+/** Окно выбора с поиском: список грузится при открытии, сбой — «Повторить»; выбор закрывает окно и сохраняет
+ *  (save). */
 function openPicker(deps, save) {
   const dialog = deps.openDialog("fav-dub-overlay", `
     <button type="button" class="ed-iconbtn av-dialog__close" aria-label="Закрыть" title="Закрыть" data-dialog-close><i class="fas fa-xmark" aria-hidden="true"></i></button>
@@ -76,7 +82,7 @@ function openPicker(deps, save) {
   load();
 }
 
-// Что показать в списке для запроса: без запроса — «Вы выбирали» и «Все озвучки», с запросом — найденные.
+/** Что показать в списке для запроса: без запроса — «Вы выбирали» и «Все озвучки», с запросом — найденные. */
 function content(entries, query, deps, choose) {
   const current = normDubName(deps.get());
   const q = query.trim().toLowerCase();
@@ -105,6 +111,7 @@ function content(entries, query, deps, choose) {
   return out;
 }
 
+/** Группа пунктов с заголовком title (пустой — без заголовка): текущая озвучка отмечена, клик — choose(name). */
 function group(title, items, current, choose) {
   const box = document.createElement("div");
   box.className = "fav-dub__group";
@@ -139,7 +146,7 @@ function group(title, items, current, choose) {
   return box;
 }
 
-// Пустое состояние списка: загрузка, ничего не нашлось, ошибка с повтором.
+/** Пустое состояние списка: загрузка, ничего не нашлось, ошибка с повтором. */
 function stateBox(title, text = "", action = null) {
   const box = document.createElement("div");
   box.className = "ed-empty fav-dub__empty";

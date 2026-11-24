@@ -6,19 +6,19 @@
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  * Плеер (app.js) сообщает время видео (time), умеет ли он перематывать (setSeek) и смену серии (setEpisode). Данные —
- * js/chat-data.js, список — js/chat-view.js, действия — js/chat-actions.js, полоски — js/chat-strips.js, разметка
- * значка и панели — js/chat-panel.js. Открытие, закрытие и новая высота колонки объявляются событием av:chat на
+ * js/chat/data.js, список — js/chat/view.js, действия — js/chat/actions.js, полоски — js/chat/strips.js, разметка
+ * значка и панели — js/chat/panel.js. Открытие, закрытие и новая высота колонки объявляются событием av:chat на
  * document: по нему кнопка «Наверх» (app.js) не ложится поверх чата.
  * Раскладка: от 1024 px чат стоит в колонке справа от плеера (на 1024–1311 колонка встаёт туда только с чатом),
  * уже — лист снизу под видео, без затемнения; страница под ним не прокручивается, поле держится над клавиатурой.
  * Число у значка живёт по живому соединению; после обрыва связи открытое окно перечитывается. Переключатель
  * «Спойлеры» в голове панели (выключен — ещё не просмотренное размыто) запоминается в браузере зрителя.
  */
-import { ChatActions } from "./chat-actions.js";
-import { ChatStore } from "./chat-data.js";
-import { buildChat, spoilersShown } from "./chat-panel.js";
-import { ChatStrips } from "./chat-strips.js";
-import { ChatView } from "./chat-view.js";
+import { ChatActions } from "./actions.js";
+import { ChatStore } from "./data.js";
+import { buildChat, spoilersShown } from "./panel.js";
+import { ChatStrips } from "./strips.js";
+import { ChatView } from "./view.js";
 
 const SHEET = "(max-width: 1023.98px)";
 const LOOKAHEAD = 120;
@@ -186,7 +186,8 @@ export class EpisodeChat {
   }
 
   /** Связь пропала и вернулась: события за обрыв потеряны — окно и число перечитываются. Подписку повторяет сам
-   * js/realtime.js; перечитывание — вразброс в пределах 3 с: после перезапуска сервера переподключаются все разом. */
+   * js/shared/realtime.js; перечитывание — вразброс в пределах 3 с: после перезапуска сервера переподключаются
+   * все разом. */
   _link(detail) {
     if (!detail?.up) { this._wasDown = true; return; }
     if (!this._wasDown || !this.store) return;

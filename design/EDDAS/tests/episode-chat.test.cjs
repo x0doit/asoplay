@@ -1,5 +1,5 @@
 /*
- * Чат серии, чистая логика (js/chat-logic.js): минута серии, обрезка полоски, слова и даты, порядок и окна списка,
+ * Чат серии, чистая логика (js/chat/logic.js): минута серии, обрезка полоски, слова и даты, порядок и окна списка,
  * расписание полосок по правилу владельца — дорожки, норма на минуту по «Нравится», не больше новых за 10 с,
  * ожидание дорожки до 3 с, перемотка без залпа, пауза замораживает.
  *
@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-const source = readFileSync(join(__dirname, '../js/chat-logic.js'), 'utf8');
+const source = readFileSync(join(__dirname, '../js/chat/logic.js'), 'utf8');
 const logic = import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 const root = (id, moment, likes = 0, date = id) => ({ id, moment, likes_count: likes, date, text: `#${id}` });
 // Прогнать время видео от a до b шагом step; вернуть id, которые хоть раз были на экране

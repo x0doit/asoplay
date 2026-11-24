@@ -1,6 +1,6 @@
 /*
- * Картинки чужих хостов (js/images.js): какой адрес идёт в src — через /proxy/img или напрямую, и запасной путь —
- * один повтор напрямую, когда картинка через прокси не загрузилась.
+ * Картинки чужих хостов (js/shared/images.js): какой адрес идёт в src — через /proxy/img или напрямую, и запасной путь
+ * — один повтор напрямую, когда картинка через прокси не загрузилась.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -13,7 +13,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
 
-const source = readFileSync(join(__dirname, '..', 'js', 'images.js'), 'utf8');
+const source = readFileSync(join(__dirname, '..', 'js', 'shared', 'images.js'), 'utf8');
 let copies = 0;
 // Свой экземпляр модуля на проверку: у модуля своё состояние (правила)
 const fresh = () => import(`data:text/javascript;base64,${Buffer.from(`${source}\n// ${++copies}`).toString('base64')}`);

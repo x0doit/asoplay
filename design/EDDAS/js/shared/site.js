@@ -1,10 +1,12 @@
-// AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://crazydev.pro/).
-// All rights reserved. See /COPYRIGHT for full terms.
-//
-// Решения из раздела «AsoPlay» панели Anime Social для всего сайта (server/site_settings.py): плашка-объявление,
-// тайтлы, скрытые по жалобе правообладателя, тайтлы 18+, закреплённые в карусели главной, способы входа и
-// порядок источников видео. Приходят вместе с состоянием сервера — при загрузке (/health) и по живому
-// соединению (av:status), — так что правка из панели видна сразу. Изменение — событие av:site {changed}.
+/*
+ * Решения из раздела «AsoPlay» панели Anime Social для всего сайта (core/functions/site_settings.py):
+ * плашка-объявление, тайтлы, скрытые по жалобе правообладателя, тайтлы 18+, закреплённые в карусели главной,
+ * способы входа и порядок источников видео. Приходят вместе с состоянием сервера — при загрузке (/health) и по
+ * живому соединению (av:status), — так что правка из панели видна сразу. Изменение — событие av:site {changed}.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
 
 const state = {
   notice: null,
@@ -21,6 +23,8 @@ let noticeTimer = null;
 const ids = list => (Array.isArray(list) ? list.filter(Number.isInteger) : []);
 const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
 
+/** Принять решения панели из состояния сервера: чего нет в кадре, остаётся прежним; что изменилось — плашка
+ *  перерисовывается и приходит событие av:site {changed}. */
 export function apply(site) {
   if (!site || typeof site !== "object") return;
   const changed = new Set();
@@ -57,6 +61,7 @@ export const pinned = () => state.pinned.filter(id => !state.hidden.has(id) && !
 export const login = () => ({ ...state.login });
 export const sourceOrder = () => [...state.sources];
 
+/** list без скрытых тайтлов (по полю key); скрытых нет — тот же list. */
 export function visible(list, key = "mal_id") {
   return state.hidden.size ? (list || []).filter(x => !state.hidden.has(Number(x?.[key]))) : list;
 }
@@ -64,6 +69,7 @@ export function visible(list, key = "mal_id") {
 // ---------- плашка ----------
 const noticeKey = n => `${n.text}|${n.until || ""}`;
 
+/** Человек скрыл именно это объявление (тот же текст и срок) — в этом браузере. */
 function noticeDismissed(n) {
   try { return localStorage.getItem(NOTICE_KEY) === noticeKey(n); } catch { return false; }
 }
@@ -89,6 +95,7 @@ export function askReload() {
   box.hidden = false;
 }
 
+/** Плашка над страницей: объявления нет, срок вышел или его скрыли — плашки нет; объявление со сроком уйдёт само. */
 export function renderNotice() {
   const box = document.getElementById("avNotice");
   if (!box) return;

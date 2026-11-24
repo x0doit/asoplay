@@ -1,5 +1,5 @@
 /*
- * Активность в профиле (js/profile-activity.js): календарь, группировка ленты, периоды вкладок.
+ * Активность в профиле (js/account/profile-activity.js): календарь, группировка ленты, периоды вкладок.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -13,7 +13,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
 
-const source = readFileSync(join(__dirname, '../js/profile-activity.js'), 'utf8');
+const source = readFileSync(join(__dirname, '../js/account/profile-activity.js'), 'utf8');
 const helpers = import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 const dayRange = (start, count) => Array.from({ length: count }, (_, n) => {
   const d = new Date(`${start}T12:00:00Z`);

@@ -22,7 +22,8 @@ const SITE = process.env.SITE || "http://127.0.0.1:8787";
 const DIR = path.join(__dirname, "baseline", "styles");
 const SAVE = process.argv.includes("--save");
 const NOW = Date.parse("2026-10-30T12:00:00Z");
-const API = /\/(proxy|shiki|src|health|auth|account|profile|random|reports|title-pages|sources)(\/|\?|$)|graphql\.anilist\.co/;
+// Ответы API — из HAR; файлы темы (/design/EDDAS/…, там есть js/account/) — всегда с сервера
+const API = /^(?!https?:\/\/[^/]+\/design\/EDDAS\/).*\/(proxy|shiki|src|health|auth|account|profile|random|reports|title-pages|sources)(\/|\?|$)|graphql\.anilist\.co/;
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
 const STILL = "*,*::before,*::after{transition-duration:0s!important;transition-delay:0s!important;"
   + "animation-duration:0s!important;animation-delay:0s!important;caret-color:transparent!important}";

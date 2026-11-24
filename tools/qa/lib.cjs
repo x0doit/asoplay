@@ -45,7 +45,8 @@ function accountMocks(state) {
     const json = (route, body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     await page.route(/\/auth\/me(\?|$)/, r => json(r, { authenticated: true, user: USER }));
     await page.route(/\/auth\/logout/, r => { state.loggedOut = true; return json(r, { ok: true }); });
-    await page.route(/\/account\//, (route) => {
+    // Файлы темы (/design/EDDAS/…, там есть js/account/) — не API: их отдаёт сервер, а не эта подмена
+    await page.route(/^(?!https?:\/\/[^/]+\/design\/EDDAS\/).*\/account\//, (route) => {
       const url = new URL(route.request().url());
       const method = route.request().method();
       const p = url.pathname;

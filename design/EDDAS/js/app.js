@@ -10,15 +10,15 @@
  */
 
 import * as account from "./account.js";
-import * as dubNames from "./dub-names.js";
-import { setupNavigation, setActiveSection, SheetDrag } from "./navigation.js";
-import * as images from "./images.js";
-import * as realtime from "./realtime.js";
-import { EpisodeChat } from "./episode-chat.js";
-import { bindPlayerKeys } from "./player-keys.js";
-import { ResumeButton, resumePoint } from "./resume.js";
-import * as site from "./site.js";
-import { getTrailerId, bindTrailer } from "./trailer.js";
+import * as dubNames from "./shared/dub-names.js";
+import { setupNavigation, setActiveSection, SheetDrag } from "./shared/navigation.js";
+import * as images from "./shared/images.js";
+import * as realtime from "./shared/realtime.js";
+import { EpisodeChat } from "./chat/episode-chat.js";
+import { bindPlayerKeys } from "./player/keys.js";
+import { ResumeButton, resumePoint } from "./player/resume.js";
+import * as site from "./shared/site.js";
+import { getTrailerId, bindTrailer } from "./app/trailer.js";
 
 // Mark iframe embeds early enough for compact app-like layout rules.
 (() => {
@@ -53,7 +53,7 @@ const ANILIST_DIRECT = "https://graphql.anilist.co";
 const SHIKI_ORIGIN = "https://shikimori.io";
 const JIKAN = () => `${BACKEND}/proxy/jikan`;
 const ANILIST = () => state.useProxy ? `${BACKEND}/proxy/anilist` : ANILIST_DIRECT;
-// Картинки чужих хостов: напрямую или через /proxy/img — по правилам js/images.js
+// Картинки чужих хостов: напрямую или через /proxy/img — по правилам js/shared/images.js
 const imgUrl = (u) => images.url(u);
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -491,7 +491,7 @@ async function enrichWithShiki(container, list, limit) {
     // Доливаем обложку, если её не было или она битая (пустой src / крестик
     // на сломанном домене). Shikimori image шлёт поле вида
     //   { original: "/system/animes/original/XXXX.jpg", preview: "...", "x96": "..." }
-    // Превращаем в абсолютный URL; через /proxy/img — по правилам js/images.js.
+    // Превращаем в абсолютный URL; через /proxy/img — по правилам js/shared/images.js.
     const img = $(".av-card-img img", c);
     if (img) {
       const shikiImg = entry.image;
@@ -2517,7 +2517,7 @@ class Player {
     return false;
   }
 
-  // Чат серии (js/episode-chat.js): значок у «Эпизод N», комментарии этой серии, полоски поверх видео
+  // Чат серии (js/chat/episode-chat.js): значок у «Эпизод N», комментарии этой серии, полоски поверх видео
   _chatEpisode(num) {
     if (this.destroyed || !num) return;
     if (!this._chat) {
@@ -2556,7 +2556,7 @@ class Player {
     this._resume?.set(null, null);
   }
 
-  // «Продолжить с m:ss» (js/resume.js) — у вошедшего, в серии, которую открыли как «где остановился»
+  // «Продолжить с m:ss» (js/player/resume.js) — у вошедшего, в серии, которую открыли как «где остановился»
   _offerResume(idx) {
     const num = Number(this.episodes[idx]?.num);
     this._resume ??= new ResumeButton(at => this._resumePlay(at));
@@ -2812,7 +2812,7 @@ class Player {
       }
     };
     window.addEventListener("message", this._onMessage);
-    // ← → и пробел с фокусом на странице — нашему кадру (js/player-keys.js); Kodik и другие плееры их не получают
+    // ← → и пробел с фокусом на странице — нашему кадру (js/player/keys.js); Kodik и другие плееры их не получают
     this._unbindKeys = bindPlayerKeys(() => (this._frameKeys && this._seekKind === "frame" && this._iframeEl?.contentWindow) || null);
   }
   _maybeAutoNext(kind) {
@@ -3701,7 +3701,7 @@ function applyBackendStatus({ ok, sources, site: panel }) {
   state.backendAvailable = ok;
   state.useProxy = ok;
   state.backendSources = sources || [];
-  // Картинки хостов каталога и панели — через /proxy/img, при ошибке — повтор напрямую (js/images.js)
+  // Картинки хостов каталога и панели — через /proxy/img, при ошибке — повтор напрямую (js/shared/images.js)
   images.configure({ backend: BACKEND, available: ok, imgHosts: panel?.img_hosts });
   // Плашка, скрытые и 18+ тайтлы, способы входа и порядок источников — из панели Anime Social
   site.apply(panel);

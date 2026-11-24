@@ -40,6 +40,7 @@ const span = (cls, text) => Object.assign(document.createElement("span"), { clas
 
 /** Кнопка в шапке плеера (#avEpInfo); act(seconds) — перемотать и пустить. */
 export class ResumeButton {
+  /** act(seconds) — перемотать и пустить (это делает плеер, app.js). */
   constructor(act) {
     this.act = act;
     this.offer = null;  // { ep, at }
@@ -78,6 +79,7 @@ export class ResumeButton {
     this.prev = { t, at: now };
   }
 
+  /** Кнопка в шапке плеера: есть предложение и плеер умеет перематывать — показать со временем, иначе убрать. */
   render() {
     const head = document.getElementById("avEpInfo");
     let button = head?.querySelector(".sp-resume");
@@ -104,6 +106,7 @@ export class ResumeButton {
     button.replaceChildren(icon, span("sp-resume__full", `Продолжить с ${time}`), span("sp-resume__short", time));
   }
 
+  /** Плеер ушёл: предложение и кнопка уходят. */
   destroy() {
     this.offer = null;
     this.render();

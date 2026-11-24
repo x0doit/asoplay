@@ -10,11 +10,11 @@
  * only a guest's per-title dub choice is kept in this browser.
  */
 
-import { calendarMonth, dayDate, groupActivity } from "./profile-activity.js";
-import { activeSection, applyTheme, getTheme, syncThemeLabels, themeLabel, SheetDrag } from "./navigation.js";
-import * as realtime from "./realtime.js";
-import * as socialBell from "./social-bell.js";
-import * as siteState from "./site.js";
+import { calendarMonth, dayDate, groupActivity } from "./account/profile-activity.js";
+import { activeSection, applyTheme, getTheme, syncThemeLabels, themeLabel, SheetDrag } from "./shared/navigation.js";
+import * as realtime from "./shared/realtime.js";
+import * as socialBell from "./account/social-bell.js";
+import * as siteState from "./shared/site.js";
 
 let ctx = null;
 let authConfig = {
@@ -590,7 +590,8 @@ export function renderHeader() {
   }
   _upgradeAvatars(slot, user.avatar || "");
   syncThemeLabels();
-  // Колокольчик Anime Social слева от аккаунта (js/social-bell.js); без входа через соцсеть чисел взять неоткуда
+  // Колокольчик Anime Social слева от аккаунта (js/account/social-bell.js); без входа через соцсеть чисел взять
+  // неоткуда
   if (friends) socialBell.mount(slot.querySelector("#avSocialBell"), socialSiteUrl());
   else socialBell.unmount(true);
 
@@ -1898,7 +1899,7 @@ export async function viewMySettings(tab) {
   // «Любимая озвучка» — свой модуль, его грузит только эта вкладка. Не загрузился (сайт обновился, а вкладка открыта
   // до выпуска) — страница без этой строки и просьба перезагрузить; сами не перезагружаем: человек может смотреть серию
   const favDub = activeTab === "general"
-    ? await import("./fav-dub-settings.js").catch(() => { siteState.askReload(); return null; }) : null;
+    ? await import("./account/fav-dub-settings.js").catch(() => { siteState.askReload(); return null; }) : null;
   if (!location.pathname.startsWith("/my/settings")) return;  // пока грузился модуль, ушли на другую страницу
   const tabLink = (key, href, label) => `<a class="ed-tabs__item${activeTab === key ? " is-active" : ""}" href="${href}"${activeTab === key ? ' aria-current="page"' : ""}>${label}</a>`;
   const theme = getTheme();
@@ -2017,7 +2018,7 @@ export async function viewMySettings(tab) {
 // Как страница «Друзья» в Anime Social (design/EDDAS/friends): вкладки и поиск в карточке, у друга — «Написать»
 // и меню «⋯», сбоку — что друзья смотрят сейчас. Список и присутствие в соцсети приходят из Anime Social по её
 // сессии (server/presence.py), кто на AsoPlay и что смотрит — с этого сервера. Дальше строки меняются по событиям
-// живого соединения (av:presence, js/realtime.js); статусы в соцсети обновляются, когда вкладка снова на экране.
+// живого соединения (av:presence, js/shared/realtime.js); статусы в соцсети обновляются, когда вкладка снова на экране.
 const FRIENDS_STALE = 60_000;
 const TITLE_FRIENDS_MAX = 30;
 const TITLE_FRIEND_STATUS = {
@@ -3564,5 +3565,5 @@ function esc(s) {
   ));
 }
 
-// Для чата серии (js/episode-chat.js): «5 минут назад» словами соцсети и окно EDDAS
+// Для чата серии (js/chat/episode-chat.js): «5 минут назад» словами соцсети и окно EDDAS
 export { _ago as ago, _openDialog as openDialog };

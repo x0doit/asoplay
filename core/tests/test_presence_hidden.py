@@ -94,7 +94,8 @@ class Hidden(unittest.TestCase):
     def test_idle_turns_hidden_and_activity_brings_back_without_going_offline(self):
         tab, _ = self.tab()
         self.frame(tab, type="visible", value=True)
-        self.frame(tab, type="visible", value=False)  # простой: вкладка сказала «не здесь» (js/realtime.js, IDLE_AFTER)
+        # простой: вкладка сказала «не здесь» (js/shared/realtime.js, IDLE_AFTER)
+        self.frame(tab, type="visible", value=False)
         self.later()
         self.frame(tab, type="visible", value=True)  # действие — снова здесь
         self.assertEqual(self.told(), [{"online": True, "watching": None}, {"online": True, "hidden": True},

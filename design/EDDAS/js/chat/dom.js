@@ -5,7 +5,7 @@
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
-import { authorName } from "./chat-logic.js";
+import { authorName } from "./logic.js";
 
 const MENTION = /(^|[\s(>])@([A-Za-z0-9_]{3,20})\b/g;
 const STATES = {

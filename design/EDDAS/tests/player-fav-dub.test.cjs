@@ -1,5 +1,6 @@
 /*
- * Любимая озвучка в плеере app.js и js/dub-names.js: место в порядке выбора, совпадение имени, свой плеер первым.
+ * Любимая озвучка в плеере app.js и js/shared/dub-names.js: место в порядке выбора, совпадение имени, свой плеер
+ * первым.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -11,7 +12,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { browserModule, harness } = require('./player-harness.cjs');
 
-const names = browserModule('js/dub-names.js');
+const names = browserModule('js/shared/dub-names.js');
 const dub = label => ({ label, iframeUrl: 'https://site.yummyani.me/iframecvh.html?id=1' });
 const with_ = (saved, favorite, extra = {}) => ({ prefs: { getDub: () => saved, getFavoriteDub: () => favorite }, ...extra });
 

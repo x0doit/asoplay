@@ -34,15 +34,16 @@ function harness(api = {}, globals = {}) {
       return nodes.get(selector);
     },
     $$: () => [],
-    // Чат серии (js/episode-chat.js) создаётся при показе серии — в песочнице он пустой
+    // Чат серии (js/chat/episode-chat.js) создаётся при показе серии — в песочнице он пустой
     EpisodeChat: class { setSeek() {} setEpisode() {} show() {} time() {} destroy() {} },
-    // Клавиши плеера (js/player-keys.js) слушают страницу — в песочнице слушать нечего
+    // Клавиши плеера (js/player/keys.js) слушают страницу — в песочнице слушать нечего
     bindPlayerKeys: () => () => {},
-    // «Продолжить с» (js/resume.js) рисует кнопку в шапке — в песочнице её нет
+    // «Продолжить с» (js/player/resume.js) рисует кнопку в шапке — в песочнице её нет
     ResumeButton: class { set() {} setCan() {} episode() {} time() {} destroy() {} },
     resumePoint: () => null,
-    // Имена озвучек (js/dub-names.js) — настоящий модуль; выбора на тайтле и любимой нет, пока проверка не задаст
-    dubNames: browserModule('js/dub-names.js'),
+    // Имена озвучек (js/shared/dub-names.js) — настоящий модуль; выбора на тайтле и любимой нет, пока проверка не
+    // задаст
+    dubNames: browserModule('js/shared/dub-names.js'),
     prefs: { getDub: () => null, getFavoriteDub: () => '' },
     account: {}, realtime: {}, SheetDrag: {}, BACKEND: '',
     document: { addEventListener() {}, removeEventListener() {} },

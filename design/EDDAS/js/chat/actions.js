@@ -10,9 +10,9 @@
  * комментарий публикуется корневым и так остаётся в чате на той же минуте. Гостю: «Ответить» нет, вместо поля —
  * «Войдите, чтобы написать», у сердца — «Войдите, чтобы отметить».
  */
-import { request } from "./chat-data.js";
-import { actButton, h, icon } from "./chat-dom.js";
-import { authorName, fmtMoment, isRoot } from "./chat-logic.js";
+import { request } from "./data.js";
+import { actButton, h, icon } from "./dom.js";
+import { authorName, fmtMoment, isRoot } from "./logic.js";
 
 const REFUSALS = {
   as_link_required: "Войдите заново через соцсеть, чтобы писать в чат.",

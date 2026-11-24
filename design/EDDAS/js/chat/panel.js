@@ -9,7 +9,7 @@
  * Переключатель «Спойлеры» включён — комментарии к ещё не просмотренной части серии видны без размытия; выбор
  * запоминается в этом браузере (localStorage, удобство зрителя), без него — размыты.
  */
-import { actButton, h, icon } from "./chat-dom.js";
+import { actButton, h, icon } from "./dom.js";
 
 const SPOILERS_KEY = "av_chat_spoilers";
 
