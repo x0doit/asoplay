@@ -286,7 +286,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   └── sources/oldyummy.py native old.yummyani source adapter
 │   ├── config/
 │   │   ├── env.py              корень проекта и загрузка .env при старте
-│   │   ├── config.py           все настройки и переменные окружения в одном месте
+│   │   ├── config.py           все настройки и переменные окружения в одном месте (через него и разделы)
+│   │   ├── sections/           окружение по областям: social.py (связь с соцсетью), vpn.py, adblock.py
 │   │   ├── animesocial.py      AnimeSocial URL/media configuration
 │   │   ├── animesocial.json    public URL/media mapping для AnimeSocial
 │   │   ├── db.php              формат DB-конфига AnimeSocial
@@ -456,7 +457,8 @@ GET /health
 ## Конфигурация
 
 Backend читает runtime settings из `.env`, `core/config/db.php` и
-`core/config/animesocial.json`; все переменные собраны в `core/config/config.py`.
+`core/config/animesocial.json`; все переменные собраны в `core/config/config.py` (связь с соцсетью, VPN-мост и
+блокировка рекламы — в `core/config/sections/`, их берут через него же).
 
 Основные группы переменных:
 
@@ -952,7 +954,8 @@ Key capabilities:
 │   │   └── sources/oldyummy.py native old.yummyani source adapter
 │   ├── config/
 │   │   ├── env.py              project root and loading .env at start-up
-│   │   ├── config.py           every setting and environment variable in one place
+│   │   ├── config.py           every setting and environment variable in one place (the sections through it)
+│   │   ├── sections/           environment by area: social.py (the social network link), vpn.py, adblock.py
 │   │   ├── animesocial.py      AnimeSocial URL/media configuration
 │   │   ├── animesocial.json    AnimeSocial public URL/media mapping
 │   │   ├── db.php              AnimeSocial DB config format
@@ -1124,7 +1127,8 @@ Expected response:
 ## Configuration
 
 The backend reads runtime settings from `.env`, `core/config/db.php` and
-`core/config/animesocial.json`; every variable is declared in `core/config/config.py`.
+`core/config/animesocial.json`; every variable is declared in `core/config/config.py` (the social network link, the
+VPN bridge and ad blocking live in `core/config/sections/` and are read through it).
 
 Important environment groups:
 

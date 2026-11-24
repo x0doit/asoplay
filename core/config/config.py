@@ -6,8 +6,10 @@
 Секреты живут только в .env (шаблон — .env.example), подгружает его env.load() при старте приложения. Что читается
 один раз при старте, здесь — константы: они считаются при первом импорте модуля, а в приложении это всегда после
 env.load(). Что читается при каждом обращении, здесь — функции: значение берётся в момент вызова, как и до переноса
-сюда (проверки подменяют такие переменные на ходу). Выражения перенесены дословно: какие значения считаются «да»
-и что берётся по умолчанию, у каждой переменной своё, и выравнивать это нельзя — изменилось бы поведение.
+сюда (проверки подменяют такие переменные на ходу). Выражения перенесены дословно: какие значения считаются «да» и
+что берётся по умолчанию, у каждой переменной своё, и выравнивать это нельзя — изменилось бы поведение. Чтение
+окружения по областям — Anime Social, VPN-мост, блокировка рекламы — в core/config/sections/ (как sections у
+соцсети): их имена импортируются сюда и берутся через config.
 """
 from __future__ import annotations
 
@@ -18,6 +20,18 @@ from pathlib import Path
 from typing import Any
 
 from core.config.env import ROOT
+from core.config.sections.adblock import (  # noqa: F401 — имена раздела берут через config
+    adblock_allow_hosts, adblock_cache_ttl, adblock_enabled, adblock_filter_urls, adblock_regex_limit,
+    adblock_snippet_limit,
+)
+from core.config.sections.social import (  # noqa: F401 — имена раздела берут через config
+    admin_secret, animesocial_site_url, as_api_url, as_ca, as_client_keys, as_login_flag, as_origins,
+    as_redirect_uri, token_key,
+)
+from core.config.sections.vpn import (  # noqa: F401 — имена раздела берут через config
+    ss_address, ss_method, ss_password, ss_port, vpn_config_file, vpn_enabled, vpn_scope, vpn_url,
+    vpn_watchdog_interval,
+)
 
 # ---------- файлы ----------
 CONFIG_DIR = ROOT / "core" / "config"
@@ -118,52 +132,6 @@ def register_url_override() -> str:
     return os.environ.get("AV_REGISTER_URL", "").strip()
 
 
-# ---------- Anime Social: API, вход, realtime ----------
-def animesocial_site_url() -> str | None:
-    """AV_ANIMESOCIAL_SITE_URL — сайт соцсети поверх animesocial.json."""
-    return os.environ.get("AV_ANIMESOCIAL_SITE_URL")
-
-
-def as_api_url() -> str:
-    """AV_AS_API_URL — адрес API v2, если он не «сайт соцсети + /api/v2»."""
-    return os.environ.get("AV_AS_API_URL", "").strip().rstrip("/")
-
-
-def as_client_keys() -> tuple[str, str]:
-    """Ключи клиента AsoPlay в соцсети: AV_AS_CLIENT_ID и AV_AS_CLIENT_SECRET."""
-    return (os.environ.get("AV_AS_CLIENT_ID", "").strip(), os.environ.get("AV_AS_CLIENT_SECRET", "").strip())
-
-
-def as_ca() -> str:
-    """AV_AS_CA — сертификат соцсети (путь к файлу или «system»); пусто — certifi."""
-    return os.environ.get("AV_AS_CA", "").strip()
-
-
-def as_login_flag() -> bool:
-    """AV_AS_LOGIN — включён ли вход через Anime Social."""
-    return os.environ.get("AV_AS_LOGIN", "0").strip().lower() in ("1", "true", "yes", "on")
-
-
-def as_redirect_uri() -> str:
-    """AV_AS_REDIRECT_URI — адрес возврата после входа, если его нельзя вывести из запроса."""
-    return os.environ.get("AV_AS_REDIRECT_URI", "").strip()
-
-
-def as_origins() -> list[str]:
-    """AV_AS_ORIGINS — ещё адреса сайта соцсети через запятую (кроме того, что в animesocial.json)."""
-    return [o for o in os.environ.get("AV_AS_ORIGINS", "").split(",") if o.strip()]
-
-
-def token_key() -> str:
-    """AV_TOKEN_KEY — ключ шифрования токенов соцсети в базе (base64, 32 байта)."""
-    return os.environ.get("AV_TOKEN_KEY", "").strip()
-
-
-def admin_secret() -> bytes:
-    """AV_ADMIN_SECRET — общий секрет с панелью Anime Social для подписи админ-API."""
-    return os.environ.get("AV_ADMIN_SECRET", "").strip().encode("utf-8")
-
-
 # ---------- списки ----------
 def lists_sweep_at() -> str:
     """AV_LISTS_SWEEP_AT — когда идёт правило 30 дней: UTC «ЧЧ:ММ» (по умолчанию 04:00), off — не по расписанию."""
@@ -181,61 +149,7 @@ def ospanel_dir() -> Path:
     return Path(os.getenv("OSPanel", "C:/OSPanel"))
 
 
-# ---------- VPN-мост (xray) ----------
-def vpn_enabled() -> bool:
-    """AV_VPN_ENABLED=0 выключает мост; по умолчанию он включён."""
-    return os.environ.get("AV_VPN_ENABLED", "1").strip().lower() not in {"0", "false", "no", "off"}
-
-
-def vpn_url() -> str:
-    """AV_VPN_URL — ссылка VLESS (Reality) для моста."""
-    return os.environ.get("AV_VPN_URL", "").strip()
-
-
-def vpn_scope() -> str:
-    """AV_VPN_SCOPE — кому мост: all — запасной путь для всех запросов наверх и источников видео (по умолчанию),
-    images — только картинкам хостов, которым панель велела идти через мост (via vpn); остальное ходит напрямую."""
-    scope = os.environ.get("AV_VPN_SCOPE", "all").strip().lower()
-    return scope if scope in {"all", "images"} else "all"
-
-
-def ss_address() -> str:
-    """SS_ADDRESS — сервер запасного Shadowsocks."""
-    return os.environ.get("SS_ADDRESS", "").strip()
-
-
-def ss_password() -> str:
-    """SS_PASSWORD — пароль запасного Shadowsocks."""
-    return os.environ.get("SS_PASSWORD", "").strip()
-
-
-def ss_port() -> str | None:
-    """SS_PORT — порт запасного Shadowsocks, строкой: число из неё делает мост."""
-    return os.environ.get("SS_PORT")
-
-
-def ss_method() -> str:
-    """SS_METHOD — шифр запасного Shadowsocks."""
-    return os.environ.get("SS_METHOD", "chacha20-ietf-poly1305")
-
-
-def vpn_config_file() -> str:
-    """AV_VPN_CONFIG — путь к полному конфигу xray вместо шаблона."""
-    return os.environ.get("AV_VPN_CONFIG", "").strip()
-
-
-def vpn_watchdog_interval() -> float:
-    """AV_VPN_WATCHDOG_INTERVAL — как часто сторож проверяет порт моста, секунды (не меньше 0,25)."""
-    return max(0.25, float(os.environ.get("AV_VPN_WATCHDOG_INTERVAL", "0.5")))
-
-
-# ---------- блокировка рекламы ----------
-def _csv(name: str) -> tuple[str, ...]:
-    """Список через запятую из переменной окружения."""
-    raw = os.environ.get(name, "")
-    return tuple(x.strip() for x in raw.split(",") if x.strip())
-
-
+# ---------- картинки ----------
 def img_dir() -> Path:
     """AV_IMG_DIR — папка хранилища картинок /proxy/img (на проде — вне папки сайта); без неё — IMG_STORE_DIR."""
     return Path(os.environ.get("AV_IMG_DIR") or IMG_STORE_DIR)
@@ -249,39 +163,6 @@ def img_accel() -> bool:
 def img_fill() -> bool:
     """AV_IMG_FILL=1 — картинки тайтлов скачиваются в хранилище заранее (на проде); без неё — только при показе."""
     return os.environ.get("AV_IMG_FILL", "").strip().lower() in {"1", "true", "yes", "on"}
-
-
-def adblock_enabled() -> bool:
-    """AV_ADBLOCK_ENABLED=0 выключает фильтр; без переменной он включён."""
-    raw = os.environ.get("AV_ADBLOCK_ENABLED")
-    if raw is None:
-        return True
-    return raw.strip().lower() not in {"0", "false", "no", "off"}
-
-
-def adblock_filter_urls() -> tuple[str, ...]:
-    """AV_ADBLOCK_FILTER_URLS — свои списки фильтров вместо встроенных."""
-    return _csv("AV_ADBLOCK_FILTER_URLS")
-
-
-def adblock_allow_hosts() -> tuple[str, ...]:
-    """AV_ADBLOCK_ALLOW_HOSTS — хосты, которые фильтр не трогает."""
-    return _csv("AV_ADBLOCK_ALLOW_HOSTS")
-
-
-def adblock_cache_ttl() -> int:
-    """AV_ADBLOCK_CACHE_TTL — сколько секунд списки фильтров живут в кеше (не меньше часа)."""
-    return max(3600, int(os.environ.get("AV_ADBLOCK_CACHE_TTL", "86400")))
-
-
-def adblock_regex_limit() -> int:
-    """AV_ADBLOCK_REGEX_LIMIT — сколько правил-регулярок держать."""
-    return int(os.environ.get("AV_ADBLOCK_REGEX_LIMIT", "25000"))
-
-
-def adblock_snippet_limit() -> int:
-    """AV_ADBLOCK_SNIPPET_LIMIT — сколько правил-фрагментов держать."""
-    return int(os.environ.get("AV_ADBLOCK_SNIPPET_LIMIT", "25000"))
 
 
 # ---------- журнал ----------
