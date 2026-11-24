@@ -241,6 +241,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── video_reports.py    жалобы «Не работает»: причины, статусы, очистка текста — для раздела и панели
 │   │   ├── lists.py            list/status/favorite domain и auto-rules; счётчики и записи публичного профиля
 │   │   ├── lists_sweep.py      правило 30 дней по расписанию: раз в сутки, замок, догон после простоя
+│   │   ├── erasures.py         стирание тех, кого соцсеть удалила насовсем: проход по её списку; erasure_rules.py —
+│   │   │                       что стирать, erasure_schedule.py — когда (поводы соцсети и раз в сутки)
 │   │   ├── progress.py         позиции в сериях, «досмотрено», пороги «Смотрю»
 │   │   ├── watch_history.py    история «Смотрю» и авто-статус после «не смотрел»
 │   │   ├── privacy.py          флаги приватности и их чтение
@@ -374,6 +376,7 @@ mysql -u root AnimeSocial < core/migrations/2026-11-02_title_pages_server.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-05_progress_last_seconds.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-10_dub_names.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-16_image_store.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-24_erasures.sql
 ```
 
 Запустить приложение:
@@ -558,6 +561,22 @@ nginx перед AsoPlay; заголовкам прокси сервер вер�
 `aviev_privacy` две настройки: `hide_presence` никому не показывает, что человек здесь,
 `show_watching` (по умолчанию выключено) показывает друзьям, что он смотрит; скрытые списки в блок не
 попадают.
+
+Стирание (`core/functions/erasures.py`). Через двенадцать месяцев после того, как человек удалил аккаунт, AnimeSocial
+стирает его насовсем и отдаёт в списке `GET /clients/erasures`. Тогда AsoPlay стирает, что хранит о нём: списки,
+оценки, историю, прогресс, избранное, озвучки, настройки, приватность, активность, отметки импорта, очередь событий
+и сессии. Жалобы остаются без автора (`user_id` NULL; панель показывает «—» и получает `admin_changed` о жалобах).
+Журнал модераторов и их подписи не трогаются. Решения — в `core/functions/erasure_rules.py`.
+- Человек стирается, только когда `GET /users/{id}` отвечает 404. Соцсеть его ещё отдаёт, не отвечает или запись
+  испорчена — проход встаёт, курсор не двигается.
+- На человека — одна транзакция вместе с курсором в `aviev_cursors`. Сбой базы откатывает этого человека и
+  останавливает проход. Курсор только растёт, повтор безвреден.
+- Проходы по курсору — при каждом подключении к realtime соцсети и по её сигналу `account_erased`
+  (`core/functions/erasure_schedule.py`), по одному. Раз в сутки в 04:30 UTC полный проход заново идёт по всему
+  списку и курсор не трогает. В журнале — числа и id записей стирания, не люди.
+- Открытые вкладки стёртого закрываются после commit; через несколько секунд те же строки стираются ещё раз.
+- `tools/guard/erasure_tables.py` падает, если у таблицы `aviev_*` или столбца человека в миграциях нет решения
+  (стереть, оставить без автора, не трогать) или их два.
 
 События просмотра (`core/functions/as_events.py`) засчитывают задания компендиума и достижения соцсети: серия,
 впервые досмотренная в плеере, досмотр тайтла и оценка. Досмотр — первый досмотр последней серии по каталогу
@@ -880,6 +899,8 @@ Key capabilities:
 │   │   ├── video_reports.py    «Не работает» reports: kinds, statuses, text cleanup — for the section and the panel
 │   │   ├── lists.py            list/status/favorite domain and auto-rules; counts and entries for the public profile
 │   │   ├── lists_sweep.py      the 30-day rule on a schedule: once a day, a lock, catching up after downtime
+│   │   ├── erasures.py         erasing people AS erased for good: the pass over its list; erasure_rules.py — what
+│   │   │                       to erase, erasure_schedule.py — when (the social network's occasions and daily)
 │   │   ├── progress.py         episode positions, «watched», «Watching» thresholds
 │   │   ├── watch_history.py    the «Watching» history and auto status after «not watched»
 │   │   ├── privacy.py          privacy flags and reading them
@@ -1014,6 +1035,7 @@ mysql -u root AnimeSocial < core/migrations/2026-11-02_title_pages_server.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-05_progress_last_seconds.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-10_dub_names.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-16_image_store.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-24_erasures.sql
 ```
 
 Start the application:
@@ -1206,6 +1228,22 @@ network panel. `/my/friends` takes friends from the social network (`GET /users/
 server; the «Друзья» block on a title page adds whose lists have the title. `aviev_privacy` holds two
 settings: `hide_presence` shows nobody that the person is here, `show_watching` (off by default) shows
 friends what they watch; hidden lists stay out of the block.
+
+Erasure (`core/functions/erasures.py`). Twelve months after someone deletes their account, AnimeSocial erases it for
+good and lists it at `GET /clients/erasures`. AsoPlay then erases what it keeps about the person: lists, ratings,
+history, progress, favourites, dubs, settings, privacy, activity, import marks, queued events and sessions. Reports
+stay, without an author (`user_id` NULL; the panel shows «—» and gets `admin_changed` for reports). The moderators'
+log and signatures are untouched. The decisions are in `core/functions/erasure_rules.py`.
+- A person is erased only after `GET /users/{id}` answers 404. If the social network still returns the person, or
+  does not answer, or a record is broken, the pass stops and the cursor stays.
+- Each person is one transaction, together with the cursor in `aviev_cursors`. A database failure rolls that person
+  back and stops the pass. The cursor only grows, so a repeat is harmless.
+- Passes by the cursor run on every connection to the social network's realtime and on its `account_erased` signal
+  (`core/functions/erasure_schedule.py`), one at a time. Daily at 04:30 UTC a full pass goes over the whole list
+  again and leaves the cursor alone. The log holds numbers and erasure record ids, not people.
+- Open tabs of an erased person close after the commit; the same rows are erased once more a few seconds later.
+- `tools/guard/erasure_tables.py` fails when an `aviev_*` table or a person column in the migrations has no
+  decision (erase, keep without an author, or leave alone), or has two.
 
 Watch events (`core/functions/as_events.py`) count toward AnimeSocial's compendium tasks and achievements: an
 episode the player finishes for the first time, a finished title, and a rating. A title counts as finished when

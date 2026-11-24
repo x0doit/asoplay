@@ -14,7 +14,8 @@ from unittest.mock import patch
 
 from core.classes import accounts, as_realtime
 from core.config.config import SITE_URL
-from core.functions import presence, presence_batch, privacy as privacy_rules, realtime, realtime_social, sessions
+from core.functions import (erasure_schedule, presence, presence_batch, privacy as privacy_rules, realtime,
+                            realtime_social, sessions, social_counters)
 
 
 class FakeClock:
@@ -172,6 +173,19 @@ class HubSocialTests(unittest.TestCase):
         _, plain = self.connect(2)
         asyncio.run(self.hub.drop_session("s2"))  # выход в другой вкладке — без причины
         self.assertEqual((plain.closed, plain.reason), (4001, None))
+
+    def test_a_new_link_and_the_erasure_signal_start_an_erasure_pass(self):
+        order = []
+
+        def broken_catch_up(hub):
+            order.append("counters")
+            raise RuntimeError("counters are broken")
+        with (patch.object(erasure_schedule, "soon", lambda: order.append("erasures")),
+              patch.object(social_counters, "catch_up", broken_catch_up)):
+            with self.assertRaises(RuntimeError):
+                asyncio.run(self.hub.on_social_event("snapshot_ok", {}, []))  # каждое подключение к соцсети
+            asyncio.run(self.hub.on_social_event("account_erased", {}, []))  # сигнал без to и без данных
+        self.assertEqual(order, ["erasures", "counters", "erasures"])  # повод — первым: сбой догона его не съест
 
     def test_the_snapshot_is_the_batch_body_plus_the_hidden(self):
         with patch.object(presence_batch, "build_batch", return_value={"users": [1], "watching": []}):

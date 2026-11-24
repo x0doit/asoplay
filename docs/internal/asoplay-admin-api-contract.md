@@ -47,7 +47,9 @@ $sig = hash_hmac('sha256', $ts."\n".$method."\n".$pathWithQuery."\n".$adminId."\
 - `PATCH /reports/{id}` {status: open | fixed | rejected, note — до 1000 символов, можно пустую} → жалоба.
 - Причины (kind, а подпись — kind_title в каждой жалобе): no_video «Видео не запускается», wrong_episode «Не та серия»,
   no_sound «Нет звука или он не совпадает с видео», bad_quality «Плохое качество», wrong_dub «Не та озвучка»,
-  other «Другое». Публично — `GET /reports/kinds`. user_id жалобы всегда есть: жалуются только вошедшие.
+  other «Другое». Публично — `GET /reports/kinds`. user_id — автор (жалуются только вошедшие); null — автора соцсеть
+  стёрла насовсем (clients.md §18, §16): жалоба остаётся, панель показывает «—». После такого стирания AsoPlay шлёт
+  по соединению сервер–сервер кадр admin_changed {tab: "reports"} — панель перечитает раздел.
 - `GET /titles?q=&cursor=` → без q: тайтлы, которых касались модераторы, свежие первыми (курсор — смещение);
   с q: по названию (кеш AsoPlay и MyAnimeList), по номеру MAL или по ссылке на страницу AsoPlay. Элемент:
   {mal_id, title, hidden, pinned, adult, note, updated_by, updated_at, + url}.

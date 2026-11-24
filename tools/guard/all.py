@@ -3,7 +3,8 @@
 
 Автор: Чепела Даниил Максимович.
 
-Быстрые: длины файлов, импорты, docblock, контракт, объявления Python, прокси плеера, SQL фоновых проходов.
+Быстрые: длины файлов, импорты, docblock, контракт, объявления Python, прокси плеера, SQL фоновых проходов,
+решения стирания (у каждой таблицы aviev_* и столбца человека в миграциях — одно).
 С --full ещё проверки ядра
 (core/tests, каждый раздел — в своём процессе) и фронтенда (design/EDDAS/tests), ответы живого сервера, снимок
 вычисленных стилей и браузерный QA (tools/qa): им нужен запущенный локальный сервер, Chrome и playwright-core
@@ -29,6 +30,7 @@ QUICK = [
     ("decls", [PY, "-B", "tools/guard/decls.py"]),
     ("player", [PY, "-B", "tools/guard/player_snapshot.py"]),
     ("sql_snapshot", [PY, "-B", "tools/guard/sql_snapshot.py"]),
+    ("erasure_tables", [PY, "-B", "tools/guard/erasure_tables.py"]),
 ]
 
 

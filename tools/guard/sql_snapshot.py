@@ -16,6 +16,11 @@ sql_trace.py сравнивает запись обработчиков со с�
     busy    замок у другого процесса;
     done    после назначенного времени проход уже был;
     person  ручной прогон одного человека (POST /account/lists/sweep).
+
+Сценарии стирания (core/functions/erasures.py; соцсеть подменена: записи не по порядку, на /users/{id} — 404):
+    erasures       проход по курсору: замок, курсор, страница, на человека — проверка, стирание, курсор и commit;
+    erasures-full  суточный полный проход: с нуля, курсор не трогает;
+    erasures-busy  замок у другого процесса.
 """
 from __future__ import annotations
 
@@ -72,6 +77,9 @@ class Conn:
     def commit(self):
         trace.append(["commit"])
 
+    def rollback(self):
+        trace.append(["rollback"])
+
     def __enter__(self):
         return self
 
@@ -104,7 +112,25 @@ trace.clear()
 person = Conn(Cursor({"FROM aviev_user_lists l": [rows((5, 1), (5, 2)), []]}, [1, 1]))
 result = lists.sweep_dropped_after_30_days(person, NOW, user_id=5, batch=2, on_batch=frames)
 out.append({"case": "person", "result": result, "trace": list(trace)})
-if lists_sweep.connect is REAL_CONNECT:
+from core.classes import as_api
+from core.functions import erasures
+
+
+def social(method, path, **_):
+    trace.append(["as", method, path])
+    if path.startswith("/users/"):
+        raise as_api.ASApiError(404, "not_found")
+    return {"items": [{"id": r, "user_id": 999999900 + r, "erased": 1827000000} for r in (42, 41)]}
+
+
+as_api.call, erasures.utc_now = social, lambda: FINISHED
+for case, full, lock in (("erasures", False, 1), ("erasures-full", True, 1), ("erasures-busy", False, 0)):
+    trace.clear()
+    conn = Conn(Cursor({"GET_LOCK": [[(lock,)]], "FROM `aviev_cursors`": [[(40,)]]}, []))
+    erasures.connect = lambda conn=conn: conn
+    result = erasures.run_pass(full=full)
+    out.append({"case": case, "result": result, "trace": list(trace)})
+if lists_sweep.connect is REAL_CONNECT or erasures.connect is REAL_CONNECT:
     raise SystemExit("соединение не подменено")
 print("@@" + json.dumps(out, ensure_ascii=False))
 '''

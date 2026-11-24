@@ -42,6 +42,7 @@
   "def(self, status: int, code: str, message: str='', retry_after: int=0)"
  ],
  "AT": [
+  "= cb6fce23851d",
   "= ff25b9ec38d6"
  ],
  "ATTEMPT_TIMEOUT": [
@@ -342,6 +343,9 @@
  ],
  "ENV_FILE": [
   "= de597316493b"
+ ],
+ "ERASE": [
+  "= a6067d5411c9"
  ],
  "EXPIRE": [
   "= 15b4c9e8fccf"
@@ -832,6 +836,7 @@
   "str = cb400581ac9f"
  ],
  "NAME": [
+  "= 31fab459dabf",
   "= a73094449e34",
   "= c6e6cd80a786"
  ],
@@ -896,7 +901,8 @@
  ],
  "PAGE": [
   "= 4d134bc07221",
-  "= e1822db470e6"
+  "= e1822db470e6",
+  "= f83a383c0fa8"
  ],
  "PAGES": [
   "= da4b9237bacc"
@@ -1093,6 +1099,9 @@
  "REFUSALS": [
   "= 77de68daecd8"
  ],
+ "REPEAT": [
+  "= 743da23f34ee"
+ ],
  "REPORT_EVERY": [
   "= e6c3dd630428"
  ],
@@ -1100,6 +1109,7 @@
   "= 57eb3a49d9ad",
   "= 57eb3a49d9ad",
   "= 66fdd0b61068",
+  "= df1f005bd0e9",
   "= df1f005bd0e9",
   "= df1f005bd0e9"
  ],
@@ -1590,6 +1600,9 @@
  "UNAVAILABLE": [
   "= 5e788bec4caf"
  ],
+ "UNTOUCHED": [
+  "= 0eb89651196e"
+ ],
  "URL": [
   "= f0c8db9c5926"
  ],
@@ -1651,6 +1664,9 @@
  ],
  "WINDOW_HOURS": [
   "= 4d134bc07221"
+ ],
+ "WITHOUT_AUTHOR": [
+  "= ac85b3617e5a"
  ],
  "Wait": [
   "class(Exception)"
@@ -1814,6 +1830,9 @@
  ],
  "_HOST_HEADER_RE": [
   "= 92c76e04b7a3"
+ ],
+ "_Halt": [
+  "class(Exception)"
  ],
  "_IMG_HEADERS": [
   "= ef3990a9a405"
@@ -2124,6 +2143,7 @@
   "def(cursor: str) -> int"
  ],
  "_again": [
+  "= 65ca2c3f8054",
   "def(job: Job, wait: Wait) -> None"
  ],
  "_allowed": [
@@ -2242,11 +2262,17 @@
  "_down_until": [
   "= 3454bbbafed6"
  ],
+ "_drain": [
+  "def() -> None"
+ ],
  "_due": [
   "= bf21a9e8fbc5"
  ],
  "_epoch": [
   "= bf21a9e8fbc5"
+ ],
+ "_erase": [
+  "def(conn: Any, record: int, user_id: int, full: bool) -> dict[str, int]"
  ],
  "_evict_soon": [
   "def() -> None"
@@ -2328,6 +2354,9 @@
  ],
  "_get_client": [
   "async def() -> httpx.AsyncClient"
+ ],
+ "_gone": [
+  "def(record: int, user_id: int) -> None"
  ],
  "_grow": [
   "def(delta: int) -> None"
@@ -2459,6 +2488,9 @@
  "_lists_url": [
   "def(user_id: int) -> str"
  ],
+ "_live_left": [
+  "def(user_id: int, tokens: list[str]) -> None"
+ ],
  "_load_raw": [
   "def() -> dict[str, Any]"
  ],
@@ -2476,6 +2508,9 @@
  ],
  "_locked_logged": [
   "= 72caf7c39aee"
+ ],
+ "_log_pass": [
+  "def(at: dict[str, Any], full: bool) -> None"
  ],
  "_log_refusal": [
   "= 2490ebf6e2b0"
@@ -2691,6 +2726,9 @@
  "_record": [
   "def(key: str, url: str, content_type: str, size: int, mal_id: int | None, kind: str) -> int | None"
  ],
+ "_records": [
+  "def(items: list[Any], after: int) -> tuple[list[tuple[int, int]], str | None]"
+ ],
  "_redact_url": [
   "def(url: str) -> str"
  ],
@@ -2730,6 +2768,9 @@
  ],
  "_render_shell": [
   "def(head_extra: str, noscript: str, *, title: str | None=None, description: str | None=None, robots: str | None=None) -> HTMLResponse"
+ ],
+ "_repeat": [
+  "def(user_id: int) -> None"
  ],
  "_report": [
   "def(row: tuple) -> dict[str, Any]"
@@ -2809,7 +2850,8 @@
   "@lru_cache(maxsize=1) def() -> tuple[frozenset[str], frozenset[str], frozenset[str]]"
  ],
  "_running": [
-  "= 9aadf8ef192d"
+  "= 9aadf8ef192d",
+  "= c6d6acc28078"
  ],
  "_russian_title": [
   "async def(mal_id: int) -> str | None"
@@ -2888,6 +2930,9 @@
  "_start_retry": [
   "def(hub: Any) -> None"
  ],
+ "_started": [
+  "= 65ca2c3f8054"
+ ],
  "_startup": [
   "@app.on_event('startup') async def() -> None"
  ],
@@ -2902,6 +2947,7 @@
   "= d33d861d6786"
  ],
  "_stop": [
+  "= 65ca2c3f8054",
   "= 65ca2c3f8054"
  ],
  "_strip_ad_payload": [
@@ -2924,6 +2970,7 @@
   "= 6eef6648406c"
  ],
  "_tasks": [
+  "= 97d170e1550e",
   "= 97d170e1550e",
   "= 97d170e1550e",
   "= 97d170e1550e",
@@ -3052,6 +3099,9 @@
  "_wakers": [
   "= 97d170e1550e"
  ],
+ "_walk": [
+  "def(conn: Any, full: bool, at: dict[str, Any]) -> None"
+ ],
  "_warned": [
   "= 9aadf8ef192d"
  ],
@@ -3158,6 +3208,9 @@
   "def(*, force: bool=False) -> None",
   "def(entries: list[tuple[int, dict[str, Any]]]) -> None",
   "def(events: int, moved: list[tuple[int, dict[str, Any]]]) -> None"
+ ],
+ "announce_reports": [
+  "= 6eef6648406c"
  ],
  "answered": [
   "def(user_id: int) -> None"
@@ -3481,6 +3534,12 @@
  "episodes": [
   "@router.get('/src/episodes') async def(key: str, source: str='anilibria')"
  ],
+ "erase_person": [
+  "def(cur: Any, user_id: int, now: datetime) -> tuple[dict[str, int], list[str]]"
+ ],
+ "erasures.announce_reports": [
+  "= d33639187637"
+ ],
  "error_response": [
   "def(_request: Request, exc: AdminError) -> JSONResponse"
  ],
@@ -3795,6 +3854,7 @@
  ],
  "last_slot": [
   "def(now: datetime) -> datetime",
+  "def(now: datetime) -> datetime",
   "def(now: datetime, at: tuple[int, int]) -> datetime"
  ],
  "launch": [
@@ -3883,6 +3943,8 @@
   "= 6cddf65a201a",
   "= 6cddf65a201a",
   "= 760f162a90c0",
+  "= 7ae8987f1cdf",
+  "= 7ae8987f1cdf",
   "= 8d79196ccde5",
   "= 96797f0c7e5f",
   "= 9a6a5b08b0f5",
@@ -4385,9 +4447,15 @@
  "run": [
   "async def(what: str, log: logging.Logger, attempt: Callable[[datetime], Awaitable[Any]], last_slot: Callable[[datetime], datetime], seconds_to_next: Callable[[datetime], float], clock: Callable[[], datetime], sleep: Callable[[float], Awaitable[Any]] | None=None) -> None"
  ],
+ "run_daily": [
+  "def(now: datetime | None=None) -> dict[str, Any] | str | None"
+ ],
  "run_once": [
   "def(now: datetime | None=None) -> dict[str, int] | str | None",
   "def(now: datetime | None=None, *, name: str=NAME, at: tuple[int, int]=DEFAULT_AT, batch: int=lists.SWEEP_BATCH, on_batch: Callable[[list[tuple[int, dict[str, Any]]]], None] | None=None) -> int | str | None"
+ ],
+ "run_pass": [
+  "def(full: bool=False) -> dict[str, Any] | str"
  ],
  "script_json": [
   "def(data: Any, *, compact: bool=False) -> str"
@@ -4403,6 +4471,7 @@
   "async def(q: str, limit: int=10) -> list[dict]"
  ],
  "seconds_to_next": [
+  "def(now: datetime) -> float",
   "def(now: datetime) -> float",
   "def(now: datetime, at: tuple[int, int]) -> float"
  ],
@@ -4468,6 +4537,7 @@
   "async def() -> None",
   "async def() -> None",
   "async def() -> None",
+  "async def() -> None",
   "def() -> None"
  ],
  "sign": [
@@ -4502,6 +4572,9 @@
  ],
  "social_session": [
   "def(request: Request, session: str | None) -> tuple[str | None, str, str]"
+ ],
+ "soon": [
+  "def() -> None"
  ],
  "source_call": [
   "async def(source: str, op: str, run, timeout: float)"
@@ -4543,6 +4616,7 @@
   "def() -> None"
  ],
  "startup": [
+  "async def() -> None",
   "async def() -> None",
   "async def() -> None",
   "async def() -> None",

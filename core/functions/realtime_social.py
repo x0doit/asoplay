@@ -8,8 +8,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 дружба, страницу заблокировали или человек сам удалил аккаунт (вход закрыт; удалил — его друзьям кадр
 friend_deleted), сменил имя, адрес страницы или аватар (profile_info: его вкладкам — кадр me с ним самим, почта —
 только им). Состояние сервера (status — то, что раньше вкладки спрашивали у /health раз в 30
-секунд) приходит при подключении и при изменении; его даёт status_provider — связывает core.py. HubSocial — миксин
-Hub (core/functions/realtime.py): своего состояния нет.
+секунд) приходит при подключении и при изменении; его даёт status_provider — связывает core.py. Сигнал
+account_erased и каждое подключение к соцсети (snapshot_ok) — повод для прохода стирания
+(core/functions/erasure_schedule.py). HubSocial — миксин Hub (core/functions/realtime.py): своего состояния нет.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from typing import Any, Callable
 
 from core.classes import accounts
 from core.config import animesocial
-from core.functions import friends as friend_data, presence, presence_batch, sessions, social_counters
+from core.functions import erasure_schedule, friends as friend_data, presence, presence_batch, sessions, social_counters
 
 log = logging.getLogger("asoplay.realtime")
 
@@ -100,7 +101,10 @@ class HubSocial:
         elif name in ("notify", "account_state"):
             social_counters.changed(self, to)  # числа колокольчика: новое уведомление, сообщение, заявка, прочитано
         elif name == "snapshot_ok":
+            erasure_schedule.soon()  # первым — сбой ниже не съест повод: стёртые за время разрыва (§18)
             social_counters.catch_up(self)  # снимок принят: события разрыва потеряны — числа колокольчика заново
+        elif name == "account_erased":
+            erasure_schedule.soon()  # соцсеть стёрла кого-то насовсем: забрать список сразу (сигнал без to и данных)
 
     async def account_closed(self, uid: int, *, deleted: bool) -> None:
         """Страницу заблокировали или человек сам удалил аккаунт (clients.md, 9.2): его профиль забыть, все его сессии

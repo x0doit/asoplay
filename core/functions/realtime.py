@@ -18,7 +18,7 @@ import time
 from typing import Any, Callable
 
 from core.classes import as_realtime
-from core.functions import friends as friend_data, presence_batch, privacy as privacy_rules, sessions
+from core.functions import erasures, friends as friend_data, presence_batch, privacy as privacy_rules, sessions
 from core.functions.realtime_background import HubBackground
 from core.functions.realtime_comments import HubComments
 from core.functions.realtime_presence import HubPresence
@@ -123,6 +123,9 @@ class Hub(HubTabs, HubBackground, HubPresence, HubSocial, HubComments):
 hub = Hub()
 friend_data.friend_listeners.append(hub.friends_from_thread)
 presence_batch.batch_needed = lambda: not hub.social.connected
+# Стирание (§18) оставило жалобы без автора — панели кадр соцсети admin_changed (§16)
+erasures.announce_reports = lambda: hub.later_from_thread(0, hub.social.send,
+                                                          {"type": "admin_changed", "tab": "reports"})
 
 
 async def startup() -> None:

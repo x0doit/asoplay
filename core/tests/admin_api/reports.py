@@ -41,6 +41,11 @@ class PanelReportTests(PanelCase):
         self.assertEqual(self.cursor.sql("SELECT id, mal_id")[-1][1], ("open", 40, admin_auth.PAGE + 1))
         self.assertEqual(self.panel.call("GET", "/api/admin/reports?status=all").status_code, 422)
 
+    def test_a_report_whose_author_was_erased_has_no_author(self):
+        erased = REPORT_ROW[:9] + (None,) + REPORT_ROW[10:]  # автор стёрт насовсем — жалоба осталась без автора
+        self.assertIsNone(admin_reports._report(erased)["user_id"])
+        self.assertEqual(admin_reports._report(REPORT_ROW)["user_id"], REPORT_ROW[9])
+
     def test_a_decision_is_saved_with_the_audit(self):
         resp = self.panel.call("PATCH", "/api/admin/reports/5", {"status": "fixed", "note": "Поменяли\nисточник"})
         self.assertEqual(resp.status_code, 200)
