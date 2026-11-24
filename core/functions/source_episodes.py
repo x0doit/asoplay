@@ -15,11 +15,12 @@ anicli-api 0.8.6 (yummy_anime.Anime.a_get_episodes) делает int() от но
 from __future__ import annotations
 
 import logging
-from typing import Any
-
-from anicli_api.source.yummy_anime import Episode
+from typing import TYPE_CHECKING, Any
 
 from core.functions import source_health
+
+if TYPE_CHECKING:  # только для подсказок типов: anicli-api грузится при первом вызове, а не при импорте приложения
+    from anicli_api.source.yummy_anime import Episode
 
 log = logging.getLogger("asoplay.sources")
 
@@ -41,6 +42,7 @@ async def yummy_anime(anime: Any) -> list[Episode]:
     """Серии тайтла yummy_anime (anime — результат a_get_anime) из сырого списка его видео. Клиент библиотеки прячет
     сбой в ответ: код 0 (запрос не прошёл или пришёл не JSON), 5xx и 429 — SourceDown, сбой источника; другой код
     (404 и т. п.) — SourceRefused, быстрый отказ. Раздел отвечает 502 в обоих случаях."""
+    from anicli_api.source.yummy_anime import Episode  # noqa: F811 — см. TYPE_CHECKING выше
     anime_id = anime.data["anime_id"]
     resp = await anime.async_api.get_anime_videos(id=anime_id)
     if not resp.success:

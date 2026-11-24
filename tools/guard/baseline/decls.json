@@ -20,6 +20,9 @@
  "ALLOWED_ORIGINS": [
   "= 90b6dc87bf8d"
  ],
+ "ANICLI": [
+  "= 6575c8cf68a0"
+ ],
  "ANILIST": [
   "= 89f8a418f503"
  ],
@@ -856,8 +859,6 @@
   "= 9f9af029585b"
  ],
  "NATIVE_SOURCES": [
-  "= 88945ee3c648",
-  "= 91e8488f217e",
   "= bf21a9e8fbc5"
  ],
  "NETWORK_ERRORS": [
@@ -2547,8 +2548,14 @@
  "_live_left": [
   "def(user_id: int, tokens: list[str]) -> None"
  ],
+ "_load_lock": [
+  "= c6d6acc28078"
+ ],
  "_load_raw": [
   "def() -> dict[str, Any]"
+ ],
+ "_loaded": [
+  "= 97cdbdc7feff"
  ],
  "_lock": [
   "= c6d6acc28078",
@@ -4748,7 +4755,8 @@
   "async def() -> None",
   "async def() -> None",
   "async def() -> None",
-  "async def(link: Any) -> None"
+  "async def(link: Any) -> None",
+  "def() -> None"
  ],
  "state": [
   "= 09c0d3d8663d",

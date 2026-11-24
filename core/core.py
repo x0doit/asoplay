@@ -97,7 +97,7 @@ async def _player_proxy_null_origin_cors(request: Request, call_next):
 # ---------- lifecycle ----------
 @app.on_event("startup")
 async def _startup() -> None:
-    """Запуск: мост VPN и его сторож, решения панели, каталог, реклама, плеер, пакет присутствия,
+    """Запуск: мост VPN и его сторож, источники видео, решения панели, каталог, реклама, плеер, пакет присутствия,
     realtime и отправка событий просмотра по его связи с соцсетью, правило 30 дней, хранилище картинок."""
     # Start xray here, not at import time — tests and tooling can now import
     # the server module without spawning processes.
@@ -106,6 +106,8 @@ async def _startup() -> None:
     else:
         log.info("VPN bridge not active — falling back to direct outbound")
     vpn_bridge.start_watchdog()
+    # Реестр источников — здесь, а не при импорте: импорт приложения не тянет anicli-api (около 2,6 с и 17 модулей)
+    await asyncio.to_thread(sources.startup)
     admin_summary.STARTED_AT = time.time()
     await asyncio.to_thread(site_settings.state.load)
     await jikan_catalog.startup()
