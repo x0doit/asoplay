@@ -1,0 +1,148 @@
+/*
+ * Телефон (до 767px), часть 3 из 3: окна листом у нижнего края, перенос записей, вход, профиль и дневник;
+ * самые узкие экраны (до 359px).
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+@media (max-width: 767px) {
+  /* Окна — листом у нижнего края */
+  .av-dialog {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .av-dialog__panel {
+    max-width: none;
+    max-height: 90vh;
+    padding: var(--space-2) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    animation: app-sheet-in var(--duration-base) var(--ease-out);
+  }
+
+  .av-dialog__grip {
+    display: block;
+  }
+
+  .av-dialog__close {
+    display: none;
+  }
+
+  .av-dialog .ed-dialog__title {
+    padding-right: 0;
+  }
+
+  .av-dialog .ed-dialog__actions {
+    flex-direction: column-reverse;
+  }
+
+  .av-dialog .ed-dialog__actions .ed-btn {
+    width: 100%;
+  }
+
+  .import-bar {
+    bottom: calc(var(--space-12) + var(--space-3) + env(safe-area-inset-bottom));
+  }
+
+  .as-hint {
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: calc(var(--space-12) + var(--space-3) + env(safe-area-inset-bottom));
+    width: auto;
+  }
+
+  .import-bar-actions {
+    width: 100%;
+  }
+
+  .import-bar-actions .ed-btn {
+    flex: 1;
+  }
+
+  .auth {
+    border-radius: var(--radius-lg);
+  }
+
+  .auth__main {
+    padding: var(--space-6) var(--space-4) var(--space-8);
+  }
+
+  .profile-hero {
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .profile-ava {
+    width: 64px;
+    height: 64px;
+    font-size: 24px;
+  }
+
+  .profile-name {
+    font-size: 19px;
+  }
+
+  .profile-privacy {
+    order: 3;
+    width: 100%;
+  }
+
+  .activity-box {
+    gap: var(--space-5);
+    padding: var(--space-4);
+  }
+
+  .profile-content[data-mode="overview"] .act-top,
+  .profile-content[data-mode="overview"] .act-diary {
+    padding: var(--space-4);
+  }
+
+  .profile-content[data-mode="overview"] .act-top {
+    gap: var(--space-5);
+  }
+
+  .act-head h2 {
+    font-size: 16px;
+  }
+
+  .act-head__tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .act-visual.is-calendar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .act-calendar {
+    flex-basis: auto;
+  }
+
+  .act-calendar-summary {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .act-calendar-summary .gh-streaks {
+    flex-basis: 100%;
+  }
+
+  .gh-grid {
+    min-width: max(520px, calc(var(--cols, 30) * 12px + 34px));
+  }
+
+  .gh-streaks {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
+
+@media (max-width: 359px) {
+  .hero-counter {
+    display: none;
+  }
+}

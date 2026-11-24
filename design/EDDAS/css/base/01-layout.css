@@ -1,0 +1,125 @@
+/*
+ * Экраны AsoPlay на дизайн-системе EDDAS (как в AnimeSocial): токены — css/tokens.css, компоненты ed-* —
+ * css/eddas.css, каркас и примитивы — css/app.css; в папках css/<раздел>/ — только то, чего в системе нет.
+ * Цвет, радиус, отступ, шрифт — только через var(--…). Части подключает набор site из assets.json — в его
+ * порядке, это и есть порядок каскада. Здесь — дополнения каркаса: колонка шире, чем в соцсети, столбец
+ * экрана, ряды, которые листаются вбок, вкладки списков с переносом на вторую строку.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Каркас: дополнения ───────────────────────────────────────────────── */
+/* Колонка шире, чем в соцсети (1200): на странице тайтла рядом со списком серий плеер должен оставаться крупным */
+:root {
+  --layout-max: 1440px;
+}
+
+.app-menu-toggle {
+  display: none;
+  margin-left: calc(var(--space-2) * -1);
+}
+
+.app-header__account {
+  display: flex;
+  align-items: center;
+}
+
+.app-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-8);
+  padding: var(--space-4) 0 var(--space-2);
+  border-top: 1px solid var(--border);
+  font: 400 13px/1.45 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.to-top {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: 1020;
+  background: var(--overlay);
+  color: var(--text-strong);
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--duration-base) var(--ease-out), visibility var(--duration-base);
+}
+
+.to-top.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+/* Столбец экрана: шапка страницы, карточки и списки через 16px */
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.page-head__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.page-head__text .page-head__title {
+  display: block;
+}
+
+.ed-panel__head h2,
+.section-head__title {
+  margin: 0;
+  font: 600 16px/1.35 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--text-strong);
+}
+
+.section-head__link {
+  flex-shrink: 0;
+  font: 500 14px/1.4 var(--font-sans);
+}
+
+/* Ряды шире своей колонки (вкладки, сезоны, график, подборки на телефоне) листаются вбок, страница не сдвигается.
+   С мышью у ряда тонкая полоса прокрутки, колесо и перетаскивание (js/navigation.js); без полосы — только
+   на сенсорных экранах, ниже */
+.tabs-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.is-strip-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.is-strip-dragging * {
+  cursor: grabbing;
+}
+
+.tabs-scroll > .ed-tabs {
+  white-space: nowrap;
+}
+
+/* Вкладки списков не уезжают за край, а переносятся на вторую строку — так было до EDDAS */
+.ed-tabs.tabs-wrap {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.tabs-wrap > .ed-tabs__item {
+  white-space: nowrap;
+}
+
+a.ed-tabs__item {
+  text-decoration: none;
+}

@@ -1,0 +1,185 @@
+/*
+ * Постеры (Tile EDDAS): картинка над значком-заглушкой, прогресс серии, кнопка действий поверх постера,
+ * заготовки плиток и подборки полными рядами; пустое состояние и ошибки.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Постеры: Tile EDDAS ──────────────────────────────────────────────── */
+.av-grid {
+  --tile-min: 128px;
+  --tile-ratio: 2 / 3;
+}
+
+.av-card .ed-tile__media > i {
+  font-size: 24px;
+}
+
+/* Картинка над значком-заглушкой: если постер не загрузился, виден значок */
+.av-card-img img {
+  position: relative;
+  z-index: 1;
+}
+
+.av-card-img img:not([src]),
+.av-card-img img[src=""] {
+  visibility: hidden;
+}
+
+.tile-score,
+.tile-flag {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - var(--space-4));
+  padding: 3px 7px;
+  border-radius: var(--radius-xs);
+  background: var(--scrim);
+  color: var(--on-brand-fill);
+  font: 500 12px/1.3 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-score {
+  top: var(--space-2);
+  left: var(--space-2);
+}
+
+.tile-score i {
+  font-size: 10px;
+}
+
+.tile-flag {
+  left: var(--space-2);
+  bottom: var(--space-2);
+}
+
+/* Прогресс серии на постере «Продолжить просмотр» */
+.tile-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  height: 4px;
+  background: var(--scrim);
+}
+
+.tile-progress i {
+  display: block;
+  height: 100%;
+  background: var(--brand-fill);
+}
+
+.tile-progress ~ .tile-flag,
+.tile-flag:has(~ .tile-progress) {
+  bottom: calc(var(--space-2) + 4px);
+}
+
+/* Карточка с кнопкой действий: кнопка поверх постера, меню под ней (без overflow: hidden у карточки) */
+.av-card-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.tile-action {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  background: var(--scrim);
+  color: var(--on-brand-fill);
+  font-size: 14px;
+}
+
+.av-card-wrap.slide-out {
+  opacity: 0;
+  transition: opacity var(--duration-fast);
+}
+
+.card-action-pop {
+  position: absolute;
+  top: calc(var(--space-2) + 36px);
+  right: var(--space-2);
+  z-index: 30;
+  min-width: 220px;
+}
+
+.card-action-title {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font: 500 13px/1.4 var(--font-sans);
+  color: var(--text-muted);
+}
+
+/* Заготовки плиток, пока грузится подборка: без анимации, просто место под постер */
+.tile-skeleton .ed-tile__media {
+  background: var(--surface-3);
+}
+
+.skeleton-line {
+  display: block;
+  height: 12px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-3);
+}
+
+.skeleton-line.is-short {
+  width: 55%;
+}
+
+.ed-grid > .ed-empty,
+.ed-grid > .ed-loading {
+  grid-column: 1 / -1;
+}
+
+/* Подборка из 12, «Похожее» из 12 и страница каталога из 24 постеров — полными рядами: 6, 4 или 2 колонки
+   по ширине карточки (а не экрана: на планшете с меню слева карточка узкая). На телефоне две, как было до EDDAS:
+   в три колонки названия обрезались на первом же слове */
+.home-section .ed-panel__body,
+.catalog-results .ed-panel__body,
+.recs-panel .ed-panel__body {
+  container-type: inline-size;
+}
+
+@container (min-width: 760px) {
+  .home-grid, .catalog-grid, .recs-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+@container (min-width: 480px) and (max-width: 759.98px) {
+  .home-grid, .catalog-grid, .recs-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@container (max-width: 479.98px) {
+  .home-grid, .catalog-grid, .recs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ── Пустое состояние и ошибки ────────────────────────────────────────── */
+.err-code {
+  margin-top: var(--space-2);
+  font: 500 12px/1.35 var(--font-sans);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.random-loader .ed-spinner {
+  width: 28px;
+  height: 28px;
+}
+
+.random-progress {
+  margin-top: var(--space-2);
+  font: 500 12px/1.35 var(--font-sans);
+  color: var(--text-faint);
+}
+
+.random-progress:empty {
+  display: none;
+}

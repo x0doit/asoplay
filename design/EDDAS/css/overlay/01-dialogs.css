@@ -1,0 +1,122 @@
+/*
+ * Слои поверх страницы: окно (Dialog EDDAS; на телефоне — лист снизу), кнопки входа столбиком, отсчёт,
+ * постер и портрет крупно.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Слои поверх страницы ─────────────────────────────────────────────── */
+/* Окно: Dialog EDDAS по центру; на телефоне — лист снизу, который смахивается пальцем */
+.av-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.av-dialog__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+}
+
+.av-dialog__panel {
+  position: relative;
+  max-height: calc(100vh - var(--space-8));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: app-pop-in var(--duration-base) var(--ease-out);
+}
+
+.av-dialog__grip {
+  display: none;
+}
+
+.av-dialog__close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}
+
+.av-dialog .ed-dialog__title {
+  padding-right: var(--space-10);
+}
+
+.av-dialog .ed-dialog__actions {
+  flex-wrap: wrap;
+}
+
+/* «Войти через Anime Social» длиннее, чем «Войти»: кнопки столбиком, главная сверху — как на телефоне */
+.av-dialog .gate-actions--stack {
+  flex-direction: column-reverse;
+}
+
+.av-dialog .gate-actions--stack .ed-btn {
+  width: 100%;
+}
+
+.gate-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font: 400 15px/1.45 var(--font-sans);
+  color: var(--text);
+}
+
+.gate-points li {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.gate-points i {
+  flex-shrink: 0;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--success);
+}
+
+.confirm-countdown {
+  font-variant-numeric: tabular-nums;
+}
+
+/* После отсчёта пустой счётчик не сдвигает подпись кнопки */
+.confirm-countdown:empty {
+  display: none;
+}
+
+/* Постер и портрет крупно */
+.lb-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1070;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12) var(--space-4);
+  background: var(--scrim);
+  cursor: zoom-out;
+}
+
+.lb-img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-modal);
+  cursor: default;
+}
+
+.lb-close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  background: var(--overlay);
+  color: var(--text-strong);
+  box-shadow: var(--shadow-float);
+}

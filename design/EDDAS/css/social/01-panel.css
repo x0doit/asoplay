@@ -1,0 +1,135 @@
+/*
+ * Части Anime Social: плашка-объявление и «Не работает» из раздела «AsoPlay» её панели, «В сети», окно
+ * жалобы, колокольчик в шапке.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Раздел «AsoPlay» панели Anime Social: плашка, «Не работает» ──────── */
+
+/* Плашка-объявление над страницей: текст из панели, крестик прячет именно это объявление */
+.site-notice {
+  margin-bottom: var(--space-4);
+}
+
+.site-notice[hidden] {
+  display: none;
+}
+
+.site-notice__note {
+  align-items: center;
+  border: 1px solid var(--border);
+}
+
+.site-notice__note > i {
+  margin-top: 0;
+  color: var(--brand);
+}
+
+.site-notice__text {
+  flex: 1 1 auto;
+  white-space: pre-line;
+}
+
+.site-notice__close {
+  flex-shrink: 0;
+  margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) calc(var(--space-2) * -1) 0;
+}
+
+/* «В сети» и в Anime Social, и на AsoPlay — точка из двух половин: зелёная и фиолетовая */
+.ed-ava__dot.is-both {
+  background: linear-gradient(135deg, var(--online) 50%, var(--online-client) 50%);
+}
+
+/* «Не работает» — справа в подвале плеера, перед автопереключением */
+.sp-report {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+/* Окно жалобы — как на сайте Anime Social (report/box.tpl, feed.css) */
+.report-box__hint {
+  margin: 0 0 var(--space-4);
+  font: 400 14px/1.5 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.report-box__reasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+
+.report-box__reason {
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.report-box__reason:has(input:checked) {
+  background: var(--selected);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .report-box__reason:hover {
+    background: var(--hover);
+  }
+}
+
+.report-box #avReportNote:empty {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .site-notice {
+    margin-bottom: var(--space-3);
+  }
+
+  .sp-report {
+    flex: 1 1 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
+}
+
+/* Колокольчик Anime Social в шапке (АП-Л4, js/social-bell.js): число — у края кнопки, меню — как у аккаунта
+   (на телефоне .app-popover и так во всю ширину под шапкой) */
+.app-header__account .app-bell {
+  margin-right: var(--space-1);
+}
+
+.app-bell__btn {
+  position: relative;
+}
+
+.app-bell__count {
+  position: absolute;
+  top: 1px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.app-bell__drop {
+  min-width: 260px;
+}
+
+.app-bell__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3);
+  color: var(--text-strong);
+  font: 600 15px/1.2 var(--font-sans);
+}
+
+.app-bell__head span {
+  color: var(--text-muted);
+  font: 400 13px/1.2 var(--font-sans);
+}

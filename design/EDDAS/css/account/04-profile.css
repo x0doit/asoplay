@@ -1,0 +1,110 @@
+/*
+ * Профиль; аккаунт, удалённый самим пользователем (СС-44.6), — его профиль и пометка у друзей.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Удалил аккаунт сам (СС-44.6): профиль и пометка у друзей ──────────── */
+/* Как у Anime Social: profile/deleted.tpl и friends/item.tpl (её .banned-profile и 05-account-delete.css) */
+.deleted-profile {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.deleted-profile .ed-empty { padding: 40px 28px 34px; }
+
+.deleted-profile__ava {
+  width: 96px;
+  height: 96px;
+  margin-bottom: var(--space-4);
+  filter: grayscale(1);
+  opacity: .7;
+}
+
+.deleted-profile__ava .ed-ava__initials { font-size: 36px; }
+
+.deleted-profile__name {
+  margin-bottom: var(--space-2);
+  font-size: 20px;
+}
+
+.deleted-profile__note i { margin-right: 6px; color: var(--text-faint); }
+
+.deleted-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.deleted-mark i { color: var(--text-faint); }
+
+/* ── Профиль ──────────────────────────────────────────────────────────── */
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-6);
+}
+
+.profile-ava {
+  width: 96px;
+  height: 96px;
+  font-size: 36px;
+}
+
+.profile-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-name {
+  font: 600 24px/1.25 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+.profile-handle {
+  margin-top: 2px;
+  font: 400 15px/1.45 var(--font-sans);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.profile-stats {
+  margin-top: var(--space-2);
+  font: 400 14px/1.45 var(--font-sans);
+  color: var(--text);
+}
+
+.profile-privacy {
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.profile-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.profile-library .ed-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.profile-list-stage {
+  min-height: 160px;
+  transition: opacity var(--duration-fast);
+}
+
+.profile-list-stage.is-switching,
+.profile-list-stage.is-loading {
+  opacity: .5;
+}
+
+.privacy-gate {
+  margin: 0;
+}

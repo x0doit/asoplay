@@ -1,0 +1,133 @@
+/*
+ * Друзья — как страница друзей Anime Social: вкладки и поиск, строки, меню «⋯», заявки, «Возможные друзья».
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Друзья ───────────────────────────────────────────────────────────── */
+/* Как страница друзей Anime Social (design/EDDAS/css/social.css): вкладки и поиск в карточке, строки
+   ed-user с «Написать» и «⋯», сбоку «Смотрят сейчас». Пустая боковая колонка (нет друзей, нет связи
+   с соцсетью) не оставляет справа пустую полосу */
+.page:not(:has(> .page__side > *)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Без overflow: hidden — иначе меню «⋯» у друга обрезается краем карточки */
+.friends {
+  overflow: visible;
+}
+
+.friends__tabs {
+  display: flex;
+  padding: 0 var(--space-4);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.friends__tabs::-webkit-scrollbar { display: none; }
+
+.friends__tabs .ed-tabs__item {
+  flex-shrink: 0;
+}
+
+.friends__count {
+  margin-left: 2px;
+  font: 500 12px/1 var(--font-sans);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-tabs__item.is-active .friends__count { color: var(--brand); }
+
+.friends__search {
+  margin: var(--space-4) var(--space-4) 0;
+}
+
+.friends__list {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2);
+}
+
+.friends__list:empty { display: none; }
+
+.friends__item {
+  gap: var(--space-4);
+}
+
+.friends__item .ed-user__info { display: flex; flex-direction: column; justify-content: center; }
+
+.friends__ava {
+  width: 56px;
+  height: 56px;
+  font-size: 20px;
+}
+
+/* Буква лежит под фото: фото не загрузилось — видна буква */
+.friends__ava img,
+.friends-suggest__ava img,
+.friend-ava img,
+.write-dialog__to .ed-ava img {
+  position: absolute;
+  inset: 0;
+}
+
+
+.friends__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.friends__menu-wrap {
+  position: relative;
+}
+
+.friends__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+}
+
+.friends__menu .ed-menu__item {
+  white-space: nowrap;
+}
+
+.friends__empty { padding-top: var(--space-12); padding-bottom: var(--space-12); }
+
+.friends__notice {
+  margin: var(--space-3) var(--space-4) 0;
+}
+
+/* Заявка на узком экране: «Принять / Отклонить» — второй строкой под именем, а не за его счёт */
+@media (max-width: 480px) {
+  .friends__item--wrap { flex-wrap: wrap; }
+  .friends__item--wrap .friends__actions { flex: 1 0 100%; padding-left: calc(48px + var(--space-3)); }
+}
+
+/* «Возможные друзья» сбоку */
+.friends-suggest .ed-user__info { min-width: 0; }
+
+.friends-suggest__ava {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+}
+
+.friends-suggest__meta {
+  overflow: hidden;
+  font: 400 13px/1.4 var(--font-sans);
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.friends-suggest__sent {
+  flex-shrink: 0;
+  font: 500 12px/1.3 var(--font-sans);
+  color: var(--text-muted);
+}

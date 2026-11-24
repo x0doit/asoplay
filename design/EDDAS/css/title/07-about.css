@@ -1,0 +1,141 @@
+/*
+ * Описание и сведения тайтла, персонажи — строки с портретом, как ed-user.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* Описание и сведения */
+.info-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.synopsis {
+  max-width: none;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.content-main-info dd .ed-status {
+  vertical-align: middle;
+}
+
+.rate-block {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.rate-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--border-strong);
+  font-size: 15px;
+  cursor: pointer;
+  transition: color var(--duration-fast);
+}
+
+.rate-star.filled {
+  color: var(--brand);
+}
+
+.rate-label {
+  margin-left: var(--space-2);
+  font: 500 13px/1.4 var(--font-sans);
+  color: var(--text-muted);
+}
+
+/* Персонажи: строки с портретом, как ed-user */
+.chars-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+
+.chars-grid > .ed-empty {
+  grid-column: 1 / -1;
+}
+
+.char {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.char-img {
+  position: relative;
+  flex-shrink: 0;
+  width: 48px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  cursor: zoom-in;
+}
+
+.char-img:disabled {
+  cursor: default;
+}
+
+.char-img > i {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.char-img img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.char-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+/* Длинное имя переносится на вторую строку, а не обрезается, как было до EDDAS */
+.char-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 600 14px/1.35 var(--font-sans);
+  color: var(--text-strong);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+.char-role,
+.char-va {
+  overflow: hidden;
+  font: 400 13px/1.4 var(--font-sans);
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.char-skeleton .char-info {
+  flex: 1;
+  gap: var(--space-2);
+}

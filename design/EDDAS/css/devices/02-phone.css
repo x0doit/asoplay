@@ -1,0 +1,126 @@
+/*
+ * Телефон (до 767px), часть 1 из 3: каркас, друзья, карточки, подборки главной лентой вбок, карусель, каталог.
+ * Одно условие @media на три файла подряд: каскад тот же, что у одного блока; порядок файлов не менять.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Телефон ──────────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .ed-panel__head {
+    padding: var(--space-4) var(--space-4) 0;
+  }
+
+  .ed-panel__body {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .ed-panel__head + .ed-panel__body {
+    padding-top: var(--space-3);
+  }
+
+  .title-friends__list {
+    padding-right: var(--space-4);
+  }
+
+  /* Друзья — как на телефоне у Anime Social: аватар 48, у «Написать» только значок */
+  .friends__tabs { padding: 0 var(--space-2); }
+  .friends__tabs .ed-tabs__item { gap: 4px; padding: 0 8px; }
+  .friends__tabs .friends__count { margin-left: 0; }
+  .friends__search { margin: var(--space-3) var(--space-3) 0; }
+  .friends__list { padding: var(--space-1); }
+  .friends__item { gap: var(--space-3); padding: var(--space-2); }
+  .friends__ava { width: 48px; height: 48px; font-size: 18px; }
+  .friends__label { display: none; }
+  .friends__actions .ed-btn--sm { padding: 0 10px; }
+
+  /* Две колонки, как было до EDDAS: в три названия обрезались */
+  .av-grid {
+    --tile-min: 140px;
+    gap: var(--space-4) var(--space-3);
+  }
+
+  .av-card .ed-tile__title {
+    font-size: 14px;
+  }
+
+  .app-footer {
+    margin-top: var(--space-6);
+  }
+
+  .to-top {
+    right: var(--space-4);
+    bottom: calc(var(--space-12) + var(--space-4) + env(safe-area-inset-bottom));
+  }
+
+  /* Подборки главной — лентой вбок: следующая плитка выглядывает наполовину */
+  .home-grid {
+    display: flex;
+    gap: var(--space-3);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+  }
+
+  .home-grid > .ed-tile {
+    flex: 0 0 calc((100cqi - 2 * var(--space-3)) / 2.5);
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  .home-grid > .ed-empty {
+    flex: 1 0 100%;
+  }
+
+  .hero-bg {
+    aspect-ratio: 2.4 / 1;
+  }
+
+  .hero-content {
+    padding: var(--space-4) var(--space-4) 0;
+  }
+
+  .hero-title {
+    font-size: 19px;
+  }
+
+  .hero-desc {
+    font-size: 14px;
+  }
+
+  .hero-footer {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  /* «2 из 8» остаётся и на телефоне, как было до EDDAS; прячется только на самых узких */
+  .hero-counter {
+    margin-right: 0;
+  }
+
+  .catalog-search .ed-btn {
+    padding: 0 14px;
+  }
+
+  /* Рядом с длинным заголовком — только значок, подпись остаётся в aria-label */
+  .continue-clear span {
+    display: none;
+  }
+
+  .continue-clear {
+    width: 40px;
+    padding: 0;
+  }
+
+  .cf-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cf-genres {
+    max-height: 162px;
+  }
+
+  .pager {
+    gap: 2px;
+  }
+}

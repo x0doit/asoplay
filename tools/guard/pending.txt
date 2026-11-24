@@ -5,7 +5,6 @@
 design/EDDAS/js/app.js
 design/EDDAS/js/account.js
 design/EDDAS/js/navigation.js
-design/EDDAS/css/styles.css
 
 # Фронтенд: переехал в design/EDDAS на шаге 6 как есть; docblock у функций — на шаге 7
 design/EDDAS/js/dub-names.js

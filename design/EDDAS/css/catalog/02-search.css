@@ -1,0 +1,97 @@
+/*
+ * Каталог: поле поиска, фильтры, жанры со своей прокруткой, строка над выдачей поиска по-русски.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Каталог ──────────────────────────────────────────────────────────── */
+/* Поле на --surface-2 видно только внутри карточки: в светлой теме --surface-2 совпадает с фоном страницы */
+.catalog-search {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-raise);
+}
+
+.catalog-search .ed-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.catalog-search .ed-btn {
+  height: 44px;
+}
+
+.cf-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.cf-year {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+/* 76 жанров не растягивают фильтр: поле со своей прокруткой, последний ряд выглядывает наполовину */
+.cf-genres {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--space-2);
+  max-height: 206px;
+  padding: var(--space-2);
+  overflow-y: auto;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+}
+
+.cf-genres .ed-loading {
+  padding: var(--space-3) 0;
+  justify-content: flex-start;
+}
+
+.cf-note {
+  font: 400 14px/1.45 var(--font-sans);
+  color: var(--text-muted);
+}
+
+/* Строка над выдачей поиска по-русски: что из фильтров не учтено, показаны ли лучшие совпадения */
+#catalogNote {
+  margin: 0 0 var(--space-3);
+}
+
+#catalogMore {
+  margin: var(--space-3) 0 0;
+}
+
+.page-head__actions .ed-badge {
+  margin-left: 2px;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-6);
+}
+
+.pager:empty {
+  display: none;
+}
+
+.pager-btn {
+  min-width: 36px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pager-dots {
+  padding: 0 var(--space-1);
+  color: var(--text-faint);
+}

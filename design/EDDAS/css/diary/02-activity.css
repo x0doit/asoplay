@@ -1,0 +1,179 @@
+/*
+ * График активности: клетки от --surface-3 до --brand-fill, пороги 0 / 1–3 / 4–6 / 7–9 / 10+.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* График активности: клетки от --surface-3 до --brand-fill, пороги 0 / 1–3 / 4–6 / 7–9 / 10+ */
+.gh-title {
+  margin-bottom: var(--space-3);
+  font: 400 14px/1.45 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.gh-title b {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.gh-scroll {
+  container-type: inline-size;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--space-1) 0 var(--space-2);
+}
+
+.gh-grid {
+  --gap: 4px;
+  --cell: clamp(9px, calc((100cqw - 36px) / var(--cols) - var(--gap)), 18px);
+  display: grid;
+  grid-template-columns: 26px max-content;
+  grid-template-rows: 16px max-content auto;
+  column-gap: 6px;
+  row-gap: 6px;
+  width: max-content;
+  padding: 2px;
+}
+
+.gh-months {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 30), var(--cell));
+  column-gap: var(--gap);
+  align-items: end;
+  font: 500 11px/1 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.gh-month {
+  white-space: nowrap;
+}
+
+.gh-weekdays {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: repeat(7, var(--cell));
+  row-gap: var(--gap);
+  font: 500 10px/1 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.gh-weekdays span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--cell);
+}
+
+.gh-cells {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 30), var(--cell));
+  grid-template-rows: repeat(7, var(--cell));
+  grid-auto-flow: column;
+  gap: var(--gap);
+}
+
+.gh-cell {
+  display: inline-block;
+  width: var(--cell, 11px);
+  height: var(--cell, 11px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--surface-3);
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+}
+
+.gh-cell.gh-pad {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.gh-cell.gh-b0 { background: var(--surface-3); }
+.gh-cell.gh-b1 { background: var(--brand-soft-hover); }
+.gh-cell.gh-b2 { background: var(--slate-400); }
+.gh-cell.gh-b3 { background: var(--slate-600); }
+.gh-cell.gh-b4 { background: var(--slate-800); }
+
+:root[data-theme="dark"] .gh-cell.gh-b2 { background: var(--slate-600); }
+:root[data-theme="dark"] .gh-cell.gh-b3 { background: var(--slate-400); }
+:root[data-theme="dark"] .gh-cell.gh-b4 { background: var(--slate-200); }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .gh-cell.gh-b2 { background: var(--slate-600); }
+  :root:not([data-theme="light"]) .gh-cell.gh-b3 { background: var(--slate-400); }
+  :root:not([data-theme="light"]) .gh-cell.gh-b4 { background: var(--slate-200); }
+}
+
+.gh-cell:focus-visible,
+.gh-cell.active {
+  outline-color: var(--focus);
+  outline-offset: 2px;
+}
+
+.gh-legend {
+  grid-column: 2;
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: var(--space-2);
+  font: 400 12px/1.35 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.gh-legend .gh-cell {
+  width: 10px;
+  height: 10px;
+  cursor: default;
+  pointer-events: none;
+}
+
+.gh-legend-txt {
+  padding: 0 4px;
+}
+
+.gh-streaks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin-top: var(--space-4);
+  font: 400 14px/1.45 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.gh-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gh-streak i {
+  color: var(--text-muted);
+}
+
+.gh-streak b {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.gh-tip {
+  position: fixed;
+  z-index: 2000;
+  max-width: calc(100vw - 16px);
+  padding: 6px 10px;
+  border-radius: var(--radius-xs);
+  background: var(--tooltip);
+  color: var(--on-tooltip);
+  font: 500 13px/1.4 var(--font-sans);
+  pointer-events: none;
+}

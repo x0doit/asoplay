@@ -1,5 +1,6 @@
 """
-Сторож темы: версии адресов даёт только тема — ни одного ручного ?v=, и каждый импорт модуля есть в importmap.
+Сторож темы: версии адресов даёт только тема — ни одного ручного ?v=, каждый импорт модуля есть в importmap, каждый
+файл CSS — в наборе assets.json.
 
 Автор: Чепела Даниил Максимович.
 
@@ -10,7 +11,9 @@
     («./», «../»): абсолютный адрес importmap не знает; import() — только строкой, без шаблона;
   - файл, куда ведёт импорт, есть, и он в графе темы (theme_build.module_graph), то есть в importmap;
   - в оболочке (design/EDDAS/index.html) и манифесте приложения — ни ?v=, ни адресов /design/EDDAS/ мимо подстановок;
-    наборы и входы подстановок есть в assets.json.
+    наборы и входы подстановок есть в assets.json;
+  - CSS: каждый файл design/EDDAS/css/** есть в наборе assets.json (иначе он не подключится), ни один — дважды в
+    одном наборе, и каждый обязательный файл набора есть на диске.
 Базы нет.
 
     python -B tools/guard/theme_versions.py
@@ -95,16 +98,37 @@ def check_templates(problems: list[str]) -> None:
                 problems.append(f"{rel}: {{{kind}:{name}}} — набора нет в assets.json")
 
 
+def check_styles(problems: list[str]) -> int:
+    """Файлы CSS темы и наборы assets.json: каждый файл — в наборе, без повторов в наборе, обязательные — на диске."""
+    listed: set[str] = set()
+    for set_name, items in theme.manifest()["css"].items():
+        seen: set[str] = set()
+        for item in items:
+            rel, optional = (item, False) if isinstance(item, str) else (item["file"], item.get("optional", False))
+            if rel in seen:
+                problems.append(f"assets.json: {rel} дважды в наборе {set_name}")
+            seen.add(rel)
+            if not optional and not (THEME / rel).is_file():
+                problems.append(f"assets.json: {rel} из набора {set_name} — файла нет")
+        listed |= seen
+    files = sorted(p.relative_to(THEME).as_posix() for p in (THEME / "css").rglob("*.css"))
+    for rel in files:
+        if rel not in listed:
+            problems.append(f"{rel} — ни в одном наборе assets.json: не подключится")
+    return len(files)
+
+
 def main() -> int:
-    """Проверить модули и шаблоны темы; выход 1 — если есть нарушения."""
+    """Проверить модули, шаблоны и CSS темы; выход 1 — если есть нарушения."""
     problems: list[str] = []
     modules, count, outside = check_modules(problems)
     check_templates(problems)
+    styles = check_styles(problems)
     for line in problems:
         print("НАРУШЕНИЕ:", line)
     hand = sum("ручная версия" in p for p in problems)
-    print(f"theme: {modules} modules, {count} imports, {outside} outside the graph, {hand} hand versions, "
-          f"{len(problems)} problems")
+    print(f"theme: {modules} modules, {count} imports, {outside} outside the graph, {styles} css files, "
+          f"{hand} hand versions, {len(problems)} problems")
     return 1 if problems else 0
 
 

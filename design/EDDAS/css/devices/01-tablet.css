@@ -1,0 +1,31 @@
+/*
+ * Планшет (до 1023px).
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Планшет ──────────────────────────────────────────────────────────── */
+@media (max-width: 1023px) {
+  .cf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .auth__hero {
+    display: none;
+  }
+
+  .auth__brand {
+    display: block;
+  }
+
+  .profile-content[data-mode="diary"] .activity-box[data-period="30"][data-view="grid"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "visual" "diary";
+  }
+}

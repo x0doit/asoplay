@@ -1,0 +1,165 @@
+/*
+ * Страница тайтла: плеер и серии (справа от плеера от 1312px, иначе под ним), сезоны и связанные тайтлы
+ * лентой, шапка плеера — «Эпизод N» и название серии.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Страница тайтла: плеер, серии, сведения ──────────────────────────── */
+/* На телефоне порядок как в DOM: плеер, серии, описание; на широком экране серии — колонка справа */
+.title-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--layout-side);
+  grid-template-areas:
+    "watch side"
+    "details side";
+  gap: var(--space-4) var(--space-6);
+  align-items: start;
+}
+
+.watch-main {
+  grid-area: watch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ep-sidebar {
+  grid-area: side;
+  min-width: 0;
+}
+
+.detail-main {
+  grid-area: details;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Серии справа от плеера — только когда колонка контента не уже 1000px (экран от 1312px), иначе плеер стал бы
+   мелким: тогда серии идут под плеером сеткой во всю ширину */
+@media (min-width: 1312px) {
+  .ep-sidebar {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-6));
+  }
+}
+
+/* Список серий под плеером не выше половины экрана: страницу можно пролистать мимо него.
+   .ep-panel поднимает специфичность над базовым .episodes-list ниже по файлу */
+@media (max-width: 1311.98px) {
+  .title-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "watch" "side" "details";
+  }
+
+  .ep-panel .episodes-list {
+    max-height: min(420px, 48vh);
+  }
+}
+
+.ep-panel .ed-panel__body {
+  container-type: inline-size;
+}
+
+/* Специфичность выше базового .episodes-list ниже по файлу, иначе он вернёт flex */
+@container (min-width: 560px) {
+  .ep-panel .episodes-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    align-content: start;
+    gap: 2px var(--space-2);
+  }
+
+  .ep-panel .episodes-list > .ed-empty,
+  .ep-panel .episodes-list > .ed-loading {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Сезоны и связанные тайтлы: ссылки в ряд с полными названиями, ряд листается вбок */
+.seasons-bar {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: var(--space-1);
+}
+
+.season-tab {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color var(--duration-fast), border-color var(--duration-fast);
+}
+
+.season-tab.is-active {
+  border-color: var(--brand-fill);
+  background: var(--brand-soft);
+}
+
+.season-lbl {
+  font: 500 12px/1.3 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.season-name {
+  font: 500 14px/1.35 var(--font-sans);
+  color: var(--text-strong);
+  white-space: nowrap;
+}
+
+/* «Смотреть» прокручивает к плееру: верх карточки не уходит под закреплённую шапку */
+.sp-player {
+  position: relative;
+  scroll-margin-top: calc(var(--header-h) + var(--space-3));
+}
+
+.sp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+}
+
+.sp-ep {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.sp-ep-num {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font: 600 14px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-ep-title {
+  overflow: hidden;
+  font: 600 16px/1.35 var(--font-sans);
+  color: var(--text-strong);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
