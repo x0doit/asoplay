@@ -1458,6 +1458,9 @@
  "SourceDown.__init__": [
   "def(self, source: str, *, refused: bool=False)"
  ],
+ "SourceEmpty": [
+  "class(Exception)"
+ ],
  "SourceIn": [
   "class(BaseModel)"
  ],

@@ -13,7 +13,7 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Query
 
-from core.functions import native_sources, site_settings, source_episodes, source_filters, sources
+from core.functions import native_sources, site_settings, source_episodes, source_filters, source_health, sources
 
 log = logging.getLogger("asoplay")  # тот же журнал, что у core.py до деления
 
@@ -119,7 +119,8 @@ async def search(
 
 @router.get("/src/episodes")
 async def episodes(key: str, source: str = "anilibria"):
-    """Серии тайтла по ключу результата поиска: номер, название и ключ серии."""
+    """Серии тайтла по ключу результата поиска: номер, название и ключ серии. Библиотека вернула None вместо тайтла —
+    502 source_gave_no_anime и одна строка WARNING."""
     sources.request_title.set(sources.title_of(key))
     if source in sources.NATIVE_SOURCES:
         return await sources.source_call(
@@ -136,6 +137,8 @@ async def episodes(key: str, source: str = "anilibria"):
         found = sources.on_route(source, search_result, route)
         get_anime = getattr(found, "a_get_anime", None) or found.get_anime
         anime = await sources.call(get_anime)
+        if anime is None:  # так у dreamcast.Search в anicli-api 0.8.6: своего a_get_anime нет, у основы — pass
+            raise source_health.SourceEmpty(f"{source}: no anime for the key")
         if source == "yummy_anime":  # библиотека роняет весь список на одной дробной серии
             return await source_episodes.yummy_anime(anime)
         get_eps = getattr(anime, "a_get_episodes", None) or anime.get_episodes
@@ -145,6 +148,9 @@ async def episodes(key: str, source: str = "anilibria"):
         episodes_list = await sources.source_call(source, "episodes", run_episodes, timeout=24.0)
     except HTTPException:
         raise
+    except source_health.SourceEmpty as exc:
+        log.warning("episodes failed: %s (title %s)", exc, sources.request_title.get())
+        raise HTTPException(502, "source_gave_no_anime") from exc
     except Exception as exc:
         log.exception("episodes failed")
         raise HTTPException(502, "episodes_failed") from exc  # подробность — в журнале

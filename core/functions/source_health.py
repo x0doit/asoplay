@@ -67,6 +67,11 @@ class SourceRefused(Exception):
     """Отказ 4xx, пришедший не исключением httpx (клиент API библиотеки)."""
 
 
+class SourceEmpty(Exception):
+    """Библиотека вернула None вместо тайтла (core/api/sections/sources/search.py). Вид сбоя — разбор по тайтлу,
+    как у прочих ошибок разбора."""
+
+
 def kind(error: object) -> str:
     """Вид сбоя: "outage" — связь или сам источник: таймаут (он приходит и текстом), ошибка httpx, ответ 5xx или 429,
     SourceDown; "refusal" — быстрый отказ: ответ 4xx, SourceRefused; "parse" — остальное, ошибка разбора ответа."""
