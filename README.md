@@ -63,7 +63,8 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   сервера с realtime соцсети — и настраивается в приватности.
 - **Раздел «AsoPlay» в панели AnimeSocial**: администраторы соцсети управляют сайтом из её `/cpanel`.
   Кнопка «Не работает» в плеере отправляет жалобу — как на сайте соцсети, вместе с серией, озвучкой
-  и источником — в очередь модераторов. Тайтл можно скрыть по жалобе правообладателя (страница
+  и источником — в очередь модераторов; открытая вкладка «Жалобы» обновляется сама. Тайтл можно
+  скрыть по жалобе правообладателя (страница
   остаётся, видео нет, для поисковиков — 451), закрепить в карусели главной («Рекомендуем»),
   пометить 18+ (метка у тайтла, в карусели главной его нет), сбросить его кеш. Ещё — плашка-объявление
   на сайте, выключатели входа по почте и через AnimeSocial, включение и порядок источников видео,
@@ -722,7 +723,8 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   and the server's link to the social network's realtime — and follows the privacy settings.
 - **The «AsoPlay» section in the AnimeSocial panel**: social network admins run the site from its
   `/cpanel`. The player's «Не работает» button files a report — like reports on the social network,
-  with the episode, dub and source — into the moderators' queue. A title can be hidden after a
+  with the episode, dub and source — into the moderators' queue; an open «Жалобы» tab refreshes by
+  itself. A title can be hidden after a
   copyright complaint (the page stays, the video goes, search engines get 451), pinned to the home
   carousel («Рекомендуем»), marked 18+ (a label on the title, kept out of the home carousel), and
   have its cache reset. There is also a site notice, switches for mail sign-in and sign-in with

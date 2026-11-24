@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from core.admin import auth as admin_auth, reports as admin_reports
 from core.api.sections import reports as report_routes  # сама проверка называется reports
-from core.functions import sessions
+from core.functions import sessions, video_reports
 
 from core.tests.admin_api.lib import ScriptCursor, FakeConn, PanelCase, REPORT_ROW
 
@@ -68,10 +68,16 @@ class PublicReportTests(unittest.TestCase):
         app.dependency_overrides[sessions.current_user_required] = lambda: {"id": 9}
         self.client = TestClient(app)
         self.cursor = ScriptCursor({"FROM aviev_title_pages": [("Тетрадь смерти", "Death Note")]})
-        for p in (patch.object(report_routes, "connect", side_effect=lambda: FakeConn(self.cursor)),
+        self.conns = []
+        for p in (patch.object(report_routes, "connect",
+                               side_effect=lambda: self.conns.append(FakeConn(self.cursor)) or self.conns[-1]),
                   patch.object(report_routes, "_limiter", report_routes.rate_limit.SlidingWindow(2, 3600))):
             p.start()
             self.addCleanup(p.stop)
+        # кадр панели (§16); в seen — записана ли жалоба к этому мигу
+        self.seen = []
+        self.announce = self.enterContext(patch.object(
+            video_reports, "announce", side_effect=lambda: self.seen.append(self.conns[-1].committed)))
 
     def report(self, **extra):
         body = {"mal_id": 1535, "episode": 3, "dub": "AniLibria\n", "source": "AniLibria", "player": "KodikPlayer.com",
@@ -88,23 +94,31 @@ class PublicReportTests(unittest.TestCase):
         self.assertEqual(self.report().json(), {"ok": True, "id": 77, "repeated": False})
         params = self.cursor.sql("INSERT INTO aviev_reports")[0][1]
         self.assertEqual(params[:9], (9, 1535, "Тетрадь смерти", 3, "AniLibria", "anilibria", "kodikplayer.com", "no_video", "Чёрный экран"))
+        self.assertEqual(self.seen, [True])  # новая жалоба — панели admin_changed {tab: "reports"}, после commit
 
     def test_bad_reasons_and_sources_are_refused(self):
         self.assertEqual(self.report(kind="spam").status_code, 422)
         self.assertEqual(self.report(source="../etc").status_code, 422)
         self.assertEqual(self.report(player="<b>").status_code, 422)
+        self.announce.assert_not_called()
 
     def test_the_same_open_report_within_a_day_is_not_repeated(self):
         self.cursor.answers = {"SELECT id FROM aviev_reports": [(41,)]}
         self.assertEqual(self.report(text="Теперь и звука нет").json(), {"ok": True, "id": 41, "repeated": True})
         self.assertEqual(self.cursor.sql("UPDATE aviev_reports")[0][1][:2], ("Теперь и звука нет", "AniLibria"))
         self.assertEqual(self.cursor.sql("INSERT"), [])
+        self.announce.assert_called_once_with()  # новый текст в панели
+        self.assertEqual(self.seen, [True])  # и после commit
+        self.announce.reset_mock()
+        self.assertTrue(self.report(text="").json()["repeated"])  # без текста ничего не меняется — и кадра нет
+        self.announce.assert_not_called()
 
     def test_too_many_reports_an_hour_are_refused(self):
         self.report()
         self.report(episode=4)
         resp = self.report(episode=5)
         self.assertEqual(resp.status_code, 429)
+        self.assertEqual(self.announce.call_count, 2)  # отказ сверх лимита кадра не шлёт
         self.assertTrue(int(resp.headers["retry-after"]) > 0)
 
     def test_guests_cannot_report(self):

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import MagicMock, call, patch
 
 from core.classes import accounts
-from core.functions import erasures, friends, realtime, session_people, sessions
+from core.functions import erasures, friends, realtime, session_people, sessions, video_reports
 from core.tests.erasures.lib import PEOPLE, RELEASE, Base, check, person, start
 
 
@@ -52,5 +52,5 @@ class Announce(unittest.TestCase):
             fn(*args)
         with (patch.object(realtime.hub, "later_from_thread", at_once),
               patch.object(realtime.hub.social, "send", lambda frame: sent.append(frame) or True)):
-            erasures.announce_reports()  # связывает core/functions/realtime.py
+            video_reports.changed()  # announce связывает core/functions/realtime.py
         self.assertEqual((later, sent), ([0], [{"type": "admin_changed", "tab": "reports"}]))

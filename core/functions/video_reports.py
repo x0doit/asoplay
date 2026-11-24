@@ -6,12 +6,14 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Жалобу шлёт плеер (core/api/sections/reports.py), очередь разбирает раздел «AsoPlay» в /cpanel Anime Social
 (core/admin/reports.py). Причины — в порядке окна жалобы. Жалуются вошедшие, как на сайте соцсети: одинаковая
-открытая жалоба того же человека за сутки не плодит новую строку, а сообщений не больше LIMIT в час.
+открытая жалоба того же человека за сутки не плодит новую строку, а сообщений не больше LIMIT в час. Жалобы
+изменились — новая, новый текст повторной, стали без автора после стирания (§18) — changed(): панели кадр соцсети
+admin_changed {tab: "reports"} (clients.md §16), она перечитает раздел.
 """
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Callable
 
 # Порядок — как в окне жалобы. Первая причина выбрана заранее.
 KINDS = {
@@ -25,6 +27,9 @@ KINDS = {
 STATUSES = ("open", "fixed", "rejected")
 TEXT_MAX = 300
 LIMIT = 10
+# Задаёт core/functions/realtime.py: кадр admin_changed {tab: "reports"} из любого потока; не связан — кадра нет.
+# Жалобы ниже realtime: связь — снаружи, а не импортом
+announce: Callable[[], None] | None = None
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
 
 
@@ -38,3 +43,9 @@ def title_name(cur: Any, mal_id: int) -> str:
     cur.execute("SELECT title_ru, title_en FROM aviev_title_pages WHERE mal_id = %s", (mal_id,))
     row = cur.fetchone()
     return clean(str(row[0] or row[1] or ""), 255) if row else ""
+
+
+def changed() -> None:
+    """Жалобы изменились — панели кадр admin_changed {tab: "reports"} (§16), если хаб связал announce."""
+    if announce is not None:
+        announce()

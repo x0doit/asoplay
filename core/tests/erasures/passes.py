@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from core.classes import as_api
-from core.functions import daily_slots, erasure_rules, erasures
+from core.functions import daily_slots, erasure_rules, erasures, video_reports
 from core.tests.erasures.lib import LOCK, PEOPLE, RELEASE, TABLES, Base, ask, check, page, person, start, stub
 
 
@@ -144,5 +144,5 @@ class Pass(Base):
         erasures.run_pass()
         self.announce.assert_not_called()
         self.reports, self.pages = 1, [page(41)]
-        with patch.object(erasures, "announce_reports", None):  # хаб не связал — кадра нет, проход не падает
+        with patch.object(video_reports, "announce", None):  # хаб не связал — кадра нет, проход не падает
             self.assertEqual(erasures.run_pass()["people"], 1)

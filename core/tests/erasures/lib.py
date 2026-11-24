@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from core.classes import as_api
 from core.config import config
-from core.functions import erasure_schedule, erasures
+from core.functions import erasure_schedule, erasures, video_reports
 from core.tests.as_events.lib import FakeConn
 
 NOW = datetime(2026, 11, 24, 5, 0)
@@ -86,7 +86,7 @@ class Base(unittest.TestCase):
         self.enterContext(patch.object(erasures, "connect", return_value=self.conn))
         self.enterContext(patch.object(erasures, "utc_now", return_value=NOW))
         self.enterContext(patch.object(as_api, "call", side_effect=self.social))
-        self.announce = self.enterContext(patch.object(erasures, "announce_reports"))
+        self.announce = self.enterContext(patch.object(video_reports, "announce"))
 
     def answer(self, sql, params):
         if sql.startswith("SELECT GET_LOCK"):

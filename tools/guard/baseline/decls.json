@@ -3214,12 +3214,10 @@
   "def() -> str | None"
  ],
  "announce": [
+  "= 6eef6648406c",
   "def(*, force: bool=False) -> None",
   "def(entries: list[tuple[int, dict[str, Any]]]) -> None",
   "def(events: int, moved: list[tuple[int, dict[str, Any]]]) -> None"
- ],
- "announce_reports": [
-  "= 6eef6648406c"
  ],
  "answered": [
   "def(user_id: int) -> None"
@@ -3380,6 +3378,7 @@
   "def(hub: Any) -> None"
  ],
  "changed": [
+  "def() -> None",
   "def(hub: Any, user_ids: list[int]) -> None",
   "def(since: datetime, limit: int=200) -> list[tuple[int, str, datetime]]",
   "def(user_id: int) -> None",
@@ -3545,9 +3544,6 @@
  ],
  "erase_person": [
   "def(cur: Any, user_id: int, now: datetime) -> tuple[dict[str, int], list[str]]"
- ],
- "erasures.announce_reports": [
-  "= d33639187637"
  ],
  "error_response": [
   "def(_request: Request, exc: AdminError) -> JSONResponse"
@@ -4766,6 +4762,9 @@
  ],
  "utc_now": [
   "def() -> datetime"
+ ],
+ "video_reports.announce": [
+  "= d33639187637"
  ],
  "videos": [
   "@router.get('/src/videos') async def(key: str, source: str='anilibria')"

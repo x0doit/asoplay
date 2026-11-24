@@ -15,7 +15,7 @@ erasures в aviev_cursors): курсор двигается в транзакц�
 по кругу не ходим), соцсеть не ответила, сбой базы (откат человека, исключение наверх), остановка сервера. Живые
 сессии у стёртого — после commit его вкладки закрываются (sessions.on_closed: 4001 без причины), память о нём
 забывается, а через REPEAT секунд те же DELETE повторяются. Жалобы без автора — панели кадр admin_changed {tab:
-"reports"} (§16; announce_reports связывает realtime.py), и при сбое базы после них. Два процесса разводит GET_LOCK.
+"reports"} (§16; video_reports.changed), и при сбое базы после них. Два процесса разводит GET_LOCK.
 В журнал — только числа и id записей стирания у соцсети, не id людей.
 """
 from __future__ import annotations
@@ -23,12 +23,12 @@ from __future__ import annotations
 import contextlib
 import logging
 import threading
-from typing import Any, Callable
+from typing import Any
 
 from core.classes import accounts, as_api
 from core.classes.clock import utc_now
 from core.classes.db import connect
-from core.functions import friends, session_people, sessions
+from core.functions import friends, session_people, sessions, video_reports
 from core.functions.daily_slots import BUSY
 from core.functions.erasure_rules import WITHOUT_AUTHOR, erase_person
 
@@ -38,9 +38,6 @@ NAME = "erasures"
 PAGE = 500     # не больше 1000: страница сверяется одним GET /users?ids=
 REPEAT = 5.0   # секунд до повтора DELETE у того, у кого были живые сессии
 _stop = threading.Event()
-# Задаёт core/functions/realtime.py: панели — кадр admin_changed {tab: "reports"} из любого потока (§16); не связан —
-# кадра нет. Стирание ниже realtime: связь — снаружи, а не импортом
-announce_reports: Callable[[], None] | None = None
 
 
 class _Halt(Exception):
@@ -163,8 +160,8 @@ def _log_pass(at: dict[str, Any], full: bool) -> None:
         log.info("Erasures%s: %s people, rows: %s; cursor %s → %s%s", " (full)" if full else "", at["people"],
                  ", ".join(f"{what} {n}" for what, n in at["rows"].items()) or "none", at["start"],
                  at["start"] if full else at["after"], "" if at["complete"] else "; stopped before the end")
-    if any(at["rows"].get(what) for what in WITHOUT_AUTHOR.values()) and announce_reports is not None:
-        announce_reports()
+    if any(at["rows"].get(what) for what in WITHOUT_AUTHOR.values()):
+        video_reports.changed()
 
 
 def run_pass(full: bool = False) -> dict[str, Any] | str:

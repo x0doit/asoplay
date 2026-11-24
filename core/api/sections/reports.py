@@ -8,7 +8,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
   POST /reports        → {mal_id, episode, dub, source, kind, text} — жалоба на то, что сейчас в плеере
 
 Жалуются вошедшие. Одинаковая открытая жалоба того же человека за сутки не плодит новую строку, а сообщений не больше
-LIMIT в час (core/functions/video_reports.py). Очередь жалоб разбирает панель Anime Social (core/admin/reports.py).
+LIMIT в час (core/functions/video_reports.py). Очередь жалоб разбирает панель Anime Social (core/admin/reports.py):
+новая жалоба и новый текст повторной — ей кадр admin_changed {tab: "reports"} (video_reports.changed).
 """
 from __future__ import annotations
 
@@ -77,6 +78,7 @@ def report_create(body: ReportIn, user: dict[str, Any] = Depends(current_user_re
                 cur.execute("UPDATE aviev_reports SET text = %s, dub = %s, updated_at = %s WHERE id = %s",
                             (text, dub, now, same[0]))
                 conn.commit()
+                video_reports.changed()  # у жалобы в панели новый текст
             return {"ok": True, "id": int(same[0]), "repeated": True}
         wait = _limiter.retry_after(str(uid))
         if wait:
@@ -91,4 +93,5 @@ def report_create(body: ReportIn, user: dict[str, Any] = Depends(current_user_re
         report_id = int(cur.lastrowid)
         conn.commit()
     _limiter.hit(str(uid))
+    video_reports.changed()  # новая жалоба — панели кадр admin_changed {tab: "reports"} (§16)
     return {"ok": True, "id": report_id, "repeated": False}
