@@ -40,12 +40,21 @@ def start(after=40, limit=500):
             ask(after, limit)]
 
 
-def person(record, cursor=True, check=True):
-    """Стирание одного человека до COMMIT; check — сперва GET /users/{id}, cursor — курсор в той же транзакции."""
+def check(*records):
+    """Сверка страницы: одним GET /users?ids= — люди этих записей, по порядку записей."""
+    return ("AS GET", ("/users?ids=" + ",".join(str(PEOPLE[r]) for r in records),))
+
+
+def stub(uid):
+    """Заглушка стёртого насовсем в ответе GET /users (§18; core/api/present/02-people-pages.php соцсети)."""
+    return {"id": uid, "first_name": "DELETED", "deactivated": "deleted", "deleted": False}
+
+
+def person(record, cursor=True):
+    """Стирание одного человека до COMMIT; cursor — курсор в той же транзакции."""
     uid = PEOPLE[record]
-    out = [("AS GET", (f"/users/{uid}",))] if check else []
-    out.append(("SELECT `token` FROM `aviev_sessions` WHERE `user_id` = %s AND `revoked` = 0 AND (`last_seen_at` IS"
-                " NULL OR `last_seen_at` >= %s)", (uid, NOW - timedelta(days=config.SESSION_TTL_DAYS))))
+    out = [("SELECT `token` FROM `aviev_sessions` WHERE `user_id` = %s AND `revoked` = 0 AND (`last_seen_at` IS"
+            " NULL OR `last_seen_at` >= %s)", (uid, NOW - timedelta(days=config.SESSION_TTL_DAYS)))]
     out += [(f"DELETE FROM `{table}` WHERE `user_id` = %s", (uid,)) for table in TABLES]
     out.append(("UPDATE `aviev_reports` SET `user_id` = NULL WHERE `user_id` = %s", (uid,)))
     if cursor:
@@ -70,7 +79,7 @@ class Conn(FakeConn):
 class Base(unittest.TestCase):
     def setUp(self):
         self.cursor, self.locked, self.fail_on, self.stop_at, self.live, self.reports = 40, 1, None, None, {}, 1
-        self.pages, self.users = [page(42, 41)], {}  # записи не по порядку; users — ответы GET /users/{id}
+        self.pages, self.users = [page(42, 41)], {}  # записи не по порядку; users — свой ответ GET /users о человеке
         self.conn = Conn(self.answer)
         erasures._stop.clear()
         self.addCleanup(erasures._stop.clear)
@@ -94,8 +103,9 @@ class Base(unittest.TestCase):
 
     def social(self, method, path, **_):
         self.conn.sql.append((f"AS {method}", (path,)))
-        if path.startswith("/users/"):
-            answer = self.users.get(int(path.rsplit("/", 1)[1]), as_api.ASApiError(404, "not_found"))
+        if path.startswith("/users?ids="):  # по умолчанию все — заглушки стёртых; None — человека в ответе нет
+            uids = [int(u) for u in path.split("=", 1)[1].split(",")]
+            answer = self.users.get("all") or {"items": [p for p in (self.users.get(u, stub(u)) for u in uids) if p]}
         else:
             answer = self.pages.pop(0) if self.pages else page()
         if isinstance(answer, Exception):

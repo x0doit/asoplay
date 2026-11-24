@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from core.classes import as_api
 from core.functions import daily_slots, erasure_rules, erasures
-from core.tests.erasures.lib import LOCK, PEOPLE, RELEASE, TABLES, Base, ask, page, person, start
+from core.tests.erasures.lib import LOCK, PEOPLE, RELEASE, TABLES, Base, ask, check, page, person, start, stub
 
 
 class Rules(unittest.TestCase):
@@ -27,7 +27,7 @@ class Rules(unittest.TestCase):
 class Pass(Base):
     def test_each_person_is_one_transaction_with_its_cursor_in_id_order(self):
         result, text = self.logged(erasures.run_pass)
-        self.assertEqual(self.conn.sql, start() + person(41) + person(42) + RELEASE)
+        self.assertEqual(self.conn.sql, start() + [check(41, 42)] + person(41) + person(42) + RELEASE)
         rows = {**dict.fromkeys(erasure_rules.ERASE.values(), 4), "жалобы без автора": 2}
         self.assertEqual(result, {"people": 2, "rows": rows, "cursor": (40, 42), "complete": True})
         self.assertIn("Erasures: 2 people, rows: списки 4, оценки 4", text)
@@ -39,7 +39,8 @@ class Pass(Base):
         with self.assertLogs(level="DEBUG") as logs, self.assertRaises(RuntimeError):
             erasures.run_pass()
         text = "\n".join(logs.output)
-        self.assertEqual(self.conn.sql, start() + person(41) + person(42)[:3] + [("ROLLBACK", ())] + RELEASE)
+        expected = start() + [check(41, 42)] + person(41) + person(42)[:2] + [("ROLLBACK", ())]
+        self.assertEqual(self.conn.sql, expected + RELEASE)
         self.assertIn("Erasure stopped at record 42: RuntimeError", text)
         self.assertIn("1 people", text)  # итог стёртых до сбоя — в журнал всё равно
         self.assertIn("cursor 40 → 41; stopped before the end", text)
@@ -47,16 +48,30 @@ class Pass(Base):
         self.assertNotIn("9999999", text)
 
     def test_the_social_network_has_the_last_word_before_anything_is_erased(self):
-        self.users = {PEOPLE[42]: {"id": PEOPLE[42]}}  # соцсеть его ещё отдаёт: стирать нельзя
-        result, text = self.logged(erasures.run_pass)
-        self.assertEqual(self.conn.sql, start() + person(41) + person(42)[:1] + RELEASE)
-        self.assertEqual((result["people"], result["cursor"], result["complete"]), (1, (40, 41), False))
-        self.assertIn("ERROR:asoplay.erasures:Erasure record 42: the social network still has the person", text)
-        self.conn.sql.clear()
-        self.pages, self.users = [page(42, 41)], {PEOPLE[41]: as_api.ASApiError(503, "unavailable")}
-        result, text = self.logged(erasures.run_pass)  # не ответила о человеке — тоже стоп, ничего не стёрто
-        self.assertEqual(self.conn.sql, start() + person(41)[:1] + RELEASE)
-        self.assertIn("did not answer about record 41 (503 unavailable)", text)
+        # Одна сверка на страницу. Стёрт — только заглушка §18; кто иначе — стоп на нём с ERROR, кто до него — стёрт
+        alive = {"id": PEOPLE[42], "deactivated": None, "deleted": False}
+        for answer, why in ((alive, "still has the person"), ({**alive, "deleted": True}, "still has the person"),
+                            ({**alive, "deactivated": "banned"}, "still has the person"),
+                            ({**stub(PEOPLE[42]), "deleted": True}, "still has the person"),
+                            (None, "did not name the person")):
+            with self.subTest(answer=answer):
+                self.conn.sql.clear()
+                self.pages, self.users = [page(42, 41)], {PEOPLE[42]: answer}
+                result, text = self.logged(erasures.run_pass)
+                self.assertEqual(self.conn.sql, start() + [check(41, 42)] + person(41) + RELEASE)
+                self.assertEqual((result["people"], result["cursor"], result["complete"]), (1, (40, 41), False))
+                self.assertIn(f"ERROR:asoplay.erasures:Erasure record 42: the social network {why}", text)
+        for answer, said in ((as_api.ASApiError(429, "rate_limited"), "did not answer about records 41–42 (429"),
+                             ({"items": [stub(PEOPLE[42]), {**alive, "id": PEOPLE[41]}]},  # не по порядку — по id
+                              "Erasure record 41: the social network still has the person"),
+                             ({"items": "x"}, "Erasure record 41: the social network did not name the person"),
+                             ("x", "Erasure record 41: the social network did not name the person")):
+            with self.subTest(answer=answer):  # о странице не ответила или ответ испорчен — со страницы никого
+                self.conn.sql.clear()
+                self.pages, self.users = [page(42, 41)], {"all": answer}
+                _, text = self.logged(erasures.run_pass)
+                self.assertEqual(self.conn.sql, start() + [check(41, 42)] + RELEASE)
+                self.assertIn(said, text)
 
     def test_the_list_not_answering_keeps_the_cursor(self):
         self.pages = [as_api.ASApiError(503, "unavailable")]
@@ -69,7 +84,7 @@ class Pass(Base):
         good = {"id": 41, "user_id": PEOPLE[41]}
         self.pages = [{"items": [{"id": 43, "user_id": PEOPLE[43]}, {"id": 42, "user_id": 0}, good]}]
         result, text = self.logged(erasures.run_pass)
-        self.assertEqual(self.conn.sql, start() + person(41) + RELEASE)  # 43 — за испорченной: не трогаем
+        self.assertEqual(self.conn.sql, start() + [check(41)] + person(41) + RELEASE)  # 43 — за испорченной: не трогаем
         self.assertEqual((result["cursor"], result["complete"]), ((40, 41), False))
         self.assertIn("ERROR:asoplay.erasures:Erasure record 42 is broken: stopped", text)
         for answer in ({"items": [good, {"user_id": PEOPLE[42]}]}, {"items": [good, {"id": 0, "user_id": 1}]},
@@ -85,12 +100,12 @@ class Pass(Base):
         with patch.object(erasures, "PAGE", 2):
             self.pages = [page(42, 41), page(43)]
             self.assertEqual(erasures.run_pass()["complete"], True)
-            expected = start(40, 2) + person(41) + person(42) + [ask(42, 2)] + person(43)
+            expected = start(40, 2) + [check(41, 42)] + person(41) + person(42) + [ask(42, 2), check(43)] + person(43)
             self.assertEqual(self.conn.sql, expected + RELEASE)
             self.conn.sql.clear()
             self.cursor, self.pages = 41, [page(41, 42)]  # одна уже стёрта, но страница полная — за ней следующая
             self.assertEqual(erasures.run_pass()["cursor"], (41, 42))
-            self.assertEqual(self.conn.sql, start(41, 2) + person(42) + [ask(42, 2)] + RELEASE)
+            self.assertEqual(self.conn.sql, start(41, 2) + [check(42)] + person(42) + [ask(42, 2)] + RELEASE)
             self.conn.sql.clear()
             self.cursor, self.pages = 42, [page(41, 42)]  # соцсеть не учла after: полная страница, а нового нет
             result, text = self.logged(erasures.run_pass)
@@ -101,7 +116,8 @@ class Pass(Base):
     def test_a_full_pass_starts_from_zero_and_leaves_the_cursor(self):
         self.pages = [page(42, 39, 41)]
         result, text = self.logged(lambda: erasures.run_pass(full=True))
-        expected = start(0) + person(39, cursor=False) + person(41, cursor=False) + person(42, cursor=False)
+        expected = start(0) + [check(39, 41, 42)] + person(39, cursor=False) + person(41, cursor=False)
+        expected += person(42, cursor=False)
         self.assertEqual(self.conn.sql, expected + RELEASE)
         self.assertEqual((result["people"], result["cursor"], result["complete"]), (3, (40, 40), True))
         self.assertIn("Erasures (full): 3 people", text)
@@ -109,7 +125,7 @@ class Pass(Base):
     def test_a_stop_ends_the_pass_between_people_and_the_list_is_not_complete(self):
         self.stop_at = 41
         result = erasures.run_pass()
-        self.assertEqual(self.conn.sql, start() + person(41) + RELEASE)
+        self.assertEqual(self.conn.sql, start() + [check(41, 42)] + person(41) + RELEASE)
         self.assertEqual((result["people"], result["cursor"], result["complete"]), (1, (40, 41), False))
         erasures._stop.clear()
         self.pages, self.stop_at = [page(42)], 42  # и на последнем человеке короткой страницы — не конец

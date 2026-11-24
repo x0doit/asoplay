@@ -567,8 +567,9 @@ nginx перед AsoPlay; заголовкам прокси сервер вер�
 оценки, историю, прогресс, избранное, озвучки, настройки, приватность, активность, отметки импорта, очередь событий
 и сессии. Жалобы остаются без автора (`user_id` NULL; панель показывает «—» и получает `admin_changed` о жалобах).
 Журнал модераторов и их подписи не трогаются. Решения — в `core/functions/erasure_rules.py`.
-- Человек стирается, только когда `GET /users/{id}` отвечает 404. Соцсеть его ещё отдаёт, не отвечает или запись
-  испорчена — проход встаёт, курсор не двигается.
+- Человек стирается, только когда соцсеть отдаёт его заглушкой стёртого (`deactivated: "deleted"`, `deleted` не
+  `true`; §18). Сверка — одна на страницу списка, `GET /users?ids=`. Соцсеть его ещё отдаёт, не назвала, не отвечает
+  или запись испорчена — проход встаёт, курсор не двигается.
 - На человека — одна транзакция вместе с курсором в `aviev_cursors`. Сбой базы откатывает этого человека и
   останавливает проход. Курсор только растёт, повтор безвреден.
 - Проходы по курсору — при каждом подключении к realtime соцсети и по её сигналу `account_erased`
@@ -1234,8 +1235,9 @@ good and lists it at `GET /clients/erasures`. AsoPlay then erases what it keeps 
 history, progress, favourites, dubs, settings, privacy, activity, import marks, queued events and sessions. Reports
 stay, without an author (`user_id` NULL; the panel shows «—» and gets `admin_changed` for reports). The moderators'
 log and signatures are untouched. The decisions are in `core/functions/erasure_rules.py`.
-- A person is erased only after `GET /users/{id}` answers 404. If the social network still returns the person, or
-  does not answer, or a record is broken, the pass stops and the cursor stays.
+- A person is erased only when the social network returns them as the erased stub (`deactivated: "deleted"`, and
+  `deleted` not `true`; §18). There is one check per page of the list, `GET /users?ids=`. If it still returns the
+  person, leaves them out, does not answer, or a record is broken, the pass stops and the cursor stays.
 - Each person is one transaction, together with the cursor in `aviev_cursors`. A database failure rolls that person
   back and stops the pass. The cursor only grows, so a repeat is harmless.
 - Passes by the cursor run on every connection to the social network's realtime and on its `account_erased` signal

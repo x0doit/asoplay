@@ -17,8 +17,8 @@ sql_trace.py сравнивает запись обработчиков со с�
     done    после назначенного времени проход уже был;
     person  ручной прогон одного человека (POST /account/lists/sweep).
 
-Сценарии стирания (core/functions/erasures.py; соцсеть подменена: записи не по порядку, на /users/{id} — 404):
-    erasures       проход по курсору: замок, курсор, страница, на человека — проверка, стирание, курсор и commit;
+Сценарии стирания (core/functions/erasures.py; соцсеть подменена: записи не по порядку, на /users?ids= — заглушки):
+    erasures       проход по курсору: замок, курсор, страница и её сверка, на человека — стирание, курсор и commit;
     erasures-full  суточный полный проход: с нуля, курсор не трогает;
     erasures-busy  замок у другого процесса.
 """
@@ -118,8 +118,8 @@ from core.functions import erasures
 
 def social(method, path, **_):
     trace.append(["as", method, path])
-    if path.startswith("/users/"):
-        raise as_api.ASApiError(404, "not_found")
+    if path.startswith("/users?ids="):  # заглушки стёртых насовсем (§18)
+        return {"items": [{"id": int(u), "deactivated": "deleted", "deleted": False} for u in path[11:].split(",")]}
     return {"items": [{"id": r, "user_id": 999999900 + r, "erased": 1827000000} for r in (42, 41)]}
 
 

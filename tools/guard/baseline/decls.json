@@ -2232,6 +2232,9 @@
  "_clients": [
   "= bf21a9e8fbc5"
  ],
+ "_confirmed": [
+  "def(good: list[tuple[int, int]]) -> list[tuple[int, int]]"
+ ],
  "_context": [
   "def(session: str, field: str) -> str"
  ],
@@ -2354,9 +2357,6 @@
  ],
  "_get_client": [
   "async def() -> httpx.AsyncClient"
- ],
- "_gone": [
-  "def(record: int, user_id: int) -> None"
  ],
  "_grow": [
   "def(delta: int) -> None"

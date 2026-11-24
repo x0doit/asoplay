@@ -1,6 +1,7 @@
 """
-Проход стирания тех, кого Anime Social удалила насовсем (clients.md §18): список GET /clients/erasures, проверка
-каждого (GET /users/{id} — 404) и стирание по решениям core/functions/erasure_rules.py. Когда — erasure_schedule.py.
+Проход стирания тех, кого Anime Social удалила насовсем (clients.md §18): список GET /clients/erasures, сверка
+страницы (GET /users?ids= — заглушка §18) и стирание по решениям core/functions/erasure_rules.py. Когда —
+erasure_schedule.py.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -10,12 +11,12 @@ erasures в aviev_cursors): курсор двигается в транзакц�
 Полный проход (after = 0, всё окно соцсети — 180 дней) курсор не трогает: повтор безвреден, а так стираются и записи
 за курсором, ушедшим вперёд, и строки запроса в пути, если повтор через REPEAT не прошёл. На человека — одна
 транзакция и один commit. Стоп без сдвига курсора: испорченная запись (ERROR с её id), человек, которого соцсеть ещё
-отдаёт (GET /users/{id} — 200: стирание необратимо, ERROR), полная страница без записей после after (ERROR: по кругу
-не ходим), соцсеть не ответила, сбой базы (откат человека, исключение наверх), остановка сервера. Живые сессии у
-стёртого — после commit его вкладки закрываются (sessions.on_closed: 4001 без причины), память о нём забывается, а
-через REPEAT секунд те же DELETE повторяются. Жалобы без автора — панели кадр admin_changed {tab: "reports"} (§16;
-announce_reports связывает realtime.py), и при сбое базы после них. Два процесса разводит GET_LOCK. В журнал — только
-числа и id записей стирания у соцсети, не id людей.
+отдаёт или не назвала (не заглушка §18: стирание необратимо, ERROR), полная страница без записей после after (ERROR:
+по кругу не ходим), соцсеть не ответила, сбой базы (откат человека, исключение наверх), остановка сервера. Живые
+сессии у стёртого — после commit его вкладки закрываются (sessions.on_closed: 4001 без причины), память о нём
+забывается, а через REPEAT секунд те же DELETE повторяются. Жалобы без автора — панели кадр admin_changed {tab:
+"reports"} (§16; announce_reports связывает realtime.py), и при сбое базы после них. Два процесса разводит GET_LOCK.
+В журнал — только числа и id записей стирания у соцсети, не id людей.
 """
 from __future__ import annotations
 
@@ -34,7 +35,7 @@ from core.functions.erasure_rules import WITHOUT_AUTHOR, erase_person
 log = logging.getLogger("asoplay.erasures")
 
 NAME = "erasures"
-PAGE = 500
+PAGE = 500     # не больше 1000: страница сверяется одним GET /users?ids=
 REPEAT = 5.0   # секунд до повтора DELETE у того, у кого были живые сессии
 _stop = threading.Event()
 # Задаёт core/functions/realtime.py: панели — кадр admin_changed {tab: "reports"} из любого потока (§16); не связан —
@@ -43,7 +44,7 @@ announce_reports: Callable[[], None] | None = None
 
 
 class _Halt(Exception):
-    """Проход встаёт без сдвига курсора: испорченная запись, человек ещё есть у соцсети, соцсеть не ответила."""
+    """Проход встаёт без сдвига курсора: соцсеть не ответила о списке или о людях страницы."""
 
 
 def _records(items: list[Any], after: int) -> tuple[list[tuple[int, int]], str | None]:
@@ -59,16 +60,27 @@ def _records(items: list[Any], after: int) -> tuple[list[tuple[int, int]], str |
     return good, None
 
 
-def _gone(record: int, user_id: int) -> None:
-    """Стирать можно, только если соцсеть больше не отдаёт человека (GET /users/{id} — 404, §18)."""
+def _confirmed(good: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Записи страницы, чьих людей соцсеть уже отдаёт заглушкой §18 (deactivated "deleted", deleted не true): по порядку
+    до первой, чьего человека она ещё отдаёт или не назвала, — дальше неё не идём (ERROR). Одна сверка на страницу:
+    GET /users?ids= (до 1000 id); не ответила — _Halt, со страницы не стёрт никто."""
+    if not good:
+        return []
     try:
-        as_api.call("GET", f"/users/{user_id}")
+        answer = as_api.call("GET", "/users?ids=" + ",".join(str(user_id) for _, user_id in good))
     except as_api.ASApiError as exc:
-        if exc.status == 404:
-            return
-        raise _Halt(f"the social network did not answer about record {record} ({exc.status} {exc.code})") from None
-    log.error("Erasure record %s: the social network still has the person — nothing erased, stopped", record)
-    raise _Halt(f"record {record} is not erased at the social network")
+        raise _Halt(f"the social network did not answer about records {good[0][0]}–{good[-1][0]} "
+                    f"({exc.status} {exc.code})") from None
+    items = answer.get("items") if isinstance(answer, dict) else None
+    items = items if isinstance(items, list) else []
+    people = {i["id"]: i for i in items if isinstance(i, dict) and type(i.get("id")) is int}
+    for n, (record, user_id) in enumerate(good):
+        person = people.get(user_id)
+        if person is None or person.get("deactivated") != "deleted" or person.get("deleted") is True:
+            log.error("Erasure record %s: the social network %s — nothing erased, stopped", record,
+                      "did not name the person" if person is None else "still has the person")
+            return good[:n]
+    return good
 
 
 def _live_left(user_id: int, tokens: list[str]) -> None:
@@ -124,15 +136,14 @@ def _walk(conn: Any, full: bool, at: dict[str, Any]) -> None:
             raise _Halt(f"the social network did not answer ({exc.status} {exc.code})") from None
         items = page.get("items") if isinstance(page, dict) else None
         good, broken = _records(items if isinstance(items, list) else [None], at["after"])
-        before = at["after"]
-        for record, user_id in good:
+        before, confirmed = at["after"], _confirmed(good)
+        for record, user_id in confirmed:
             if _stop.is_set():
                 return
-            _gone(record, user_id)
             for what, n in _erase(conn, record, user_id, full).items():
                 at["rows"][what] = at["rows"].get(what, 0) + n
             at["after"], at["people"] = record, at["people"] + 1
-        if _stop.is_set():
+        if _stop.is_set() or len(confirmed) < len(good):  # человек ещё есть у соцсети — ERROR уже в журнале
             return
         if broken is not None:
             log.error("Erasure record %s is broken: stopped", broken)

@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, call, patch
 
 from core.classes import accounts
 from core.functions import erasures, friends, realtime, session_people, sessions
-from core.tests.erasures.lib import PEOPLE, RELEASE, Base, person, start
+from core.tests.erasures.lib import PEOPLE, RELEASE, Base, check, person, start
 
 
 class LiveTabs(Base):
@@ -29,13 +29,14 @@ class LiveTabs(Base):
               patch.object(accounts, "forget", forget.card), patch.object(friends, "forget_friends", forget.friends),
               patch.object(erasures.threading, "Timer", Timer)):
             erasures.run_pass()
-        self.assertEqual(self.conn.sql, start() + person(41) + [("CLOSE", ("t" * 64, ""))] + person(42) + RELEASE)
+        expected = start() + [check(41, 42)] + person(41) + [("CLOSE", ("t" * 64, ""))] + person(42)
+        self.assertEqual(self.conn.sql, expected + RELEASE)
         uid = PEOPLE[41]
         self.assertEqual(forget.mock_calls, [call.people(uid), call.card(uid), call.friends(uid)])
         self.assertEqual(timers, [(erasures.REPEAT, erasures._repeat, (uid,))])  # только у того, у кого сессии
         self.conn.sql.clear()
         _, text = self.logged(lambda: erasures._repeat(uid))
-        self.assertEqual(self.conn.sql, person(41, cursor=False, check=False))  # курсор повтор не трогает
+        self.assertEqual(self.conn.sql, person(41, cursor=False))  # повтор не сверяет и курсор не трогает
         self.assertIn("Erasure repeat: 27 rows more", text)
         self.fail_on = uid
         _, text = self.logged(lambda: erasures._repeat(uid))  # сбой повтора — в журнал, строки доберут сутки
