@@ -275,7 +275,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── image_fetch.py      картинка одним путём: перенаправления с проверкой, только картинки без сжатия
 │   │   ├── image_store.py      хранилище картинок на диске: файл на адрес, тип по байтам, объём
 │   │   ├── image_limits.py     места выборок картинок (всего, на посетителя, на хост) и пауза хоста после сбоев
-│   │   ├── jikan/              каталог MAL: catalog.py (запросы, кеш, лимит, фильтры), php_bridge.py (запуск PHP)
+│   │   ├── jikan/              каталог MAL: catalog.py (ответы Jikan, фильтры), pages.py (страницы MAL: кеш, лимит,
+│   │   │                       очередь), params.py (проверка запроса), php_bridge.py (запуск PHP)
 │   │   ├── jikan/php/          PHP-мост, Composer manifest и lockfile
 │   │   ├── adblock/            блокировщик плеера: rules.py (разбор фильтров AdGuard), lists.py (загрузка списков), engine.py (проверка адреса)
 │   │   ├── vpn/                VPN-мост: xray.py (конфиг и процесс xray), bridge.py (жизненный цикл, сторож)
@@ -938,7 +939,8 @@ Key capabilities:
 │   │   ├── image_fetch.py      one image over one path: checked redirects, images only, no compression
 │   │   ├── image_store.py      the image store on disk: a file per address, the type from the bytes, the size
 │   │   ├── image_limits.py     image fetch places (in all, per visitor, per host) and a host's rest after failures
-│   │   ├── jikan/              MAL catalog: catalog.py (requests, cache, rate limit, filters), php_bridge.py (PHP runs)
+│   │   ├── jikan/              MAL catalog: catalog.py (Jikan answers, filters), pages.py (MAL pages: cache, rate limit,
+│   │   │                       queue), params.py (request checks), php_bridge.py (PHP runs)
 │   │   ├── jikan/php/          PHP bridge, Composer manifest and lockfile
 │   │   ├── adblock/            player ad-block: rules.py (AdGuard filter parsing), lists.py (loading the lists), engine.py (URL checks)
 │   │   ├── vpn/                VPN bridge: xray.py (xray config and process), bridge.py (lifecycle, watchdog)

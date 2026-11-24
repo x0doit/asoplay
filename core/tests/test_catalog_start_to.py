@@ -9,15 +9,20 @@ START_TO_PAGES страниц; был добор — «не всё» (он не 
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from fastapi import HTTPException
 
+from core.classes import http
 from core.classes.jikan import catalog as jikan_catalog
 
 
 class JikanBranch(unittest.IsolatedAsyncioTestCase):
     """Латиница с текстом: верх лет — start_to, его режет наш каталог (core/classes/jikan/catalog.py)."""
+
+    async def asyncSetUp(self):
+        # Без сети: подмена _native, ушедшая не в тот модуль (catalog берёт его из pages), упадёт здесь, а не пойдёт в MAL
+        self.enterContext(patch.object(http, "get_client", new=AsyncMock(side_effect=AssertionError("сеть из проверки"))))
 
     async def catalog(self, native, params):
         with patch.object(jikan_catalog, "_native", side_effect=native), patch.object(jikan_catalog, "_hidden", lambda m: False):

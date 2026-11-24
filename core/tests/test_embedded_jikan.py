@@ -15,16 +15,18 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 from fastapi import HTTPException
 from core.classes import http, http_cache
-from core.classes.jikan import catalog as j, php_bridge
+from core.classes.jikan import catalog as j, pages, php_bridge
 
 
 class CatalogTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         php_bridge._workers = asyncio.Semaphore(4)
-        j._network = asyncio.Semaphore(2)
+        pages._network = asyncio.Semaphore(2)  # очередь, пауза и задачи страниц MAL — в pages (не в catalog)
         http.MAL_LIMIT = http._RateLimiter(rps=1000)
-        j._retry_after = 0
-        j._pending.clear()
+        pages._retry_after = 0
+        pages._pending.clear()
+        # Наружу проверки не ходят: подмена, ушедшая не в тот модуль, упадёт здесь, а не пойдёт в MAL
+        self.enterContext(patch.object(http, "get_client", new=AsyncMock(side_effect=AssertionError("сеть из проверки"))))
         saved = (j._hidden, j._visible)
         self.addCleanup(lambda: j.register_title_filter(hidden=saved[0], visible=saved[1]))
         j.register_title_filter(hidden=lambda mal_id: False, visible=lambda items: items)
@@ -114,8 +116,8 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
     async def test_concurrent_callers_share_parser_and_cache_write(self):
         native = AsyncMock(return_value={"data": [1]})
         with patch.object(http_cache, "cache_get", return_value=None), patch.object(http_cache, "cache_put") as put, \
-             patch.object(j, "_fetch_native", native):
-            results = await asyncio.gather(*[j._native("anime", {}) for _ in range(8)])
+             patch.object(pages, "_fetch_native", native):
+            results = await asyncio.gather(*[pages._native("anime", {}) for _ in range(8)])
         self.assertEqual(results, [{"data": [1]}] * 8)
         native.assert_awaited_once()
         put.assert_called_once()
@@ -126,9 +128,9 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
             await gate.wait()
             return {"data": [1]}
         with patch.object(http_cache, "cache_get", return_value=None), patch.object(http_cache, "cache_put"), \
-             patch.object(j, "_fetch_native", new=AsyncMock(side_effect=native)) as fetch:
-            first = asyncio.create_task(j._native("anime", {}))
-            second = asyncio.create_task(j._native("anime", {}))
+             patch.object(pages, "_fetch_native", new=AsyncMock(side_effect=native)) as fetch:
+            first = asyncio.create_task(pages._native("anime", {}))
+            second = asyncio.create_task(pages._native("anime", {}))
             await asyncio.sleep(0.01)
             first.cancel()
             with self.assertRaises(asyncio.CancelledError):
@@ -140,8 +142,8 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
     async def test_stale_same_mal_data_survives_temporary_failure(self):
         cached = (b'{"data":[1]}', "application/json", 200)
         with patch.object(http_cache, "cache_get", side_effect=[None, cached]), patch.object(http_cache, "cache_put") as put, \
-             patch.object(j, "_fetch_native", new=AsyncMock(side_effect=HTTPException(503))):
-            self.assertEqual(await j._native("anime", {}), {"data": [1]})
+             patch.object(pages, "_fetch_native", new=AsyncMock(side_effect=HTTPException(503))):
+            self.assertEqual(await pages._native("anime", {}), {"data": [1]})
         put.assert_not_called()
 
     async def test_process_timeout_kills_and_reaps_child(self):
@@ -152,14 +154,23 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
         process.kill.assert_called_once()
         self.assertEqual(process.communicate.await_count, 2)
 
-    async def test_rate_limit_response_prevents_immediate_new_network_request(self):
+    async def rate_limited_twice(self):
+        """Два запроса подряд, MAL ответил 429: в сеть ушёл только первый."""
         client = Mock(request=AsyncMock(return_value=httpx.Response(429)))
         with patch.object(php_bridge, "call", new=AsyncMock(return_value={"url": "https://myanimelist.net/anime.php", "page_size": 50})), \
              patch.object(http, "get_client", new=AsyncMock(return_value=client)):
             for _ in range(2):
                 with self.assertRaises(HTTPException):
-                    await j._fetch_native("anime", {})
+                    await pages._fetch_native("anime", {})
         client.request.assert_awaited_once()
+
+    async def test_rate_limit_response_prevents_immediate_new_network_request(self):
+        await self.rate_limited_twice()
+
+    async def test_each_check_starts_without_the_rate_limit_pause(self):
+        # Тот же случай второй раз: пауза прошлой проверки сброшена в asyncSetUp (pages._retry_after), иначе первый
+        # запрос этой проверки не ушёл бы в сеть
+        await self.rate_limited_twice()
 
 
 if __name__ == "__main__":
