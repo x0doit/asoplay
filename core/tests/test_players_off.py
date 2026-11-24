@@ -12,6 +12,7 @@ from unittest.mock import patch
 from fastapi import HTTPException
 
 from core.functions import player_hosts, site_settings, source_filters
+from core.modules.player import fetch as player_fetch
 from core.modules.player import routes
 
 ALLOHA = "https://alloha.yani.tv/?token_movie=70e925553b741b4ba4b06cf78ee994&translation=79&season=1&episode=1"
@@ -46,7 +47,8 @@ class PlayersOff(unittest.TestCase):
 
     def test_the_frame_and_the_proxy_refuse_a_switched_off_player(self):
         self.switched_off("alloha")
-        for call in (routes.frame(None, ALLOHA), routes._fetch(None, "https://r504.vkvideo.cloud/0/x/seg1.ts", ALLOHA)):
+        for call in (routes.frame(None, ALLOHA),
+                     player_fetch._fetch(None, "https://r504.vkvideo.cloud/0/x/seg1.ts", ALLOHA)):
             with self.assertRaises(HTTPException) as caught:
                 asyncio.run(call)
             self.assertEqual((caught.exception.status_code, caught.exception.detail), (403, "player disabled"))

@@ -15,13 +15,22 @@ from starlette.requests import Request
 from core.api.sections.sources import media
 from core.functions import native_sources, source_filters
 from core.functions import sources as source_registry  # у проверки есть своя переменная sources
-from core.modules.player import routes as player_proxy
 from core.functions.player_hosts import is_disabled_player_url, iframe_preference_score, vk_video_ref
+from core.modules.player import client as player_client, fetch as player_fetch, frame as player_frame
+from core.modules.player import routes as player_proxy
 
 VK = 'https://ru.yummyani.me/iframeVK.html?id=-1_2'
 VK_BROKEN = 'https://vk.com/video_ext.php?id=1'
 CVH = 'https://ru.yummyani.me/iframeCVH.html?anime_id=123&episode=1'
 KODIK = 'https://kodikplayer.com/serial/123/abc/720p'
+
+
+def setUpModule():
+    """Растяжка: клиент плеера без подмены — AssertionError, а не выход в сеть."""
+    trip = patch.object(player_client, "_get_client",
+                        AsyncMock(side_effect=AssertionError("клиент плеера без подмены")))
+    trip.start()
+    unittest.addModuleCleanup(trip.stop)
 
 
 def request(path='/player/frame'):
@@ -159,7 +168,7 @@ class VkFrame(unittest.IsolatedAsyncioTestCase):
             return answer
 
         client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-        with patch.object(player_proxy, '_get_client', AsyncMock(return_value=client)):
+        with patch.object(player_client, '_get_client', AsyncMock(return_value=client)):
             result = await player_proxy.frame(request(), VK)
         return result.body.decode(), seen
 
@@ -193,17 +202,17 @@ class VkFrame(unittest.IsolatedAsyncioTestCase):
         self.assertIn('Видео не загрузилось', body)
 
     async def test_raw_vk_documents_never_load(self):
-        with patch.object(player_proxy, '_get_client', AsyncMock()) as client:
+        with patch.object(player_client, '_get_client', AsyncMock()) as client:
             for call in (lambda: player_proxy.frame(request(), VK_BROKEN),
-                         lambda: player_proxy._fetch(request(), VK, VK),
-                         lambda: player_proxy._fetch(request(), VK_BROKEN, VK_BROKEN)):
+                         lambda: player_fetch._fetch(request(), VK, VK),
+                         lambda: player_fetch._fetch(request(), VK_BROKEN, VK_BROKEN)):
                 with self.assertRaises(HTTPException) as caught:
                     await call()
                 self.assertEqual(caught.exception.status_code, 403)
             client.assert_not_awaited()
 
     def test_mp4_clean_frames_do_not_require_native_hls(self):
-        body = player_proxy._clean_video_frame('https://vkvd1.okcdn.ru/video.mp4', 'https://vk.com/').body.decode()
+        body = player_frame._clean_video_frame('https://vkvd1.okcdn.ru/video.mp4', 'https://vk.com/').body.decode()
         self.assertIn('if (false && !video.canPlayType', body)
 
 

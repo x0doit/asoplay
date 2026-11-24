@@ -11,7 +11,7 @@ import unittest
 
 import httpx
 
-from core.modules.player import routes as player
+from core.modules.player import fetch as player_fetch, frame as player_frame
 from core.tests.player_guard.stubs import AKSOR, SANDBOX, Upstream, request
 
 
@@ -24,9 +24,9 @@ class Sandbox(unittest.IsolatedAsyncioTestCase):
         upstream = Upstream({AKSOR: lambda: httpx.Response(200, headers={"content-type": "text/html"},
                                                            content=b"<head></head><body></body>")})
         with upstream.patched():
-            result = await player._fetch(request(), AKSOR, AKSOR, frame=True)
+            result = await player_fetch._fetch(request(), AKSOR, AKSOR, frame=True)
         self.assert_sandboxed(result.headers["content-security-policy"])
-        frame = player._clean_video_frame("https://vd1.okcdn.ru/v.mp4", "https://vk.com/", element_id="av-test")
+        frame = player_frame._clean_video_frame("https://vd1.okcdn.ru/v.mp4", "https://vk.com/", element_id="av-test")
         self.assert_sandboxed(frame.headers["content-security-policy"])
 
     async def test_answers_a_browser_opens_as_a_page_get_a_bare_sandbox(self):
@@ -42,5 +42,5 @@ class Sandbox(unittest.IsolatedAsyncioTestCase):
             headers = {"content-type": content_type} if content_type else {}
             upstream = Upstream({url: lambda: httpx.Response(status, headers=headers, content=b"#EXTM3U\n")})
             with upstream.patched():
-                result = await player._fetch(request(), url, url)
+                result = await player_fetch._fetch(request(), url, url)
             self.assertEqual(result.headers.get("content-security-policy"), csp, content_type)

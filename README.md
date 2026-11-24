@@ -216,7 +216,10 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       устаревшие обновляет в фоне; адрес страницы
 │   │   ├── seo.py              /sitemap.xml и /robots.txt
 │   │   ├── profile_pages.py    /@handle: страница профиля для поисковиков и превью ссылок (SSR)
-│   │   └── player/routes.py    same-origin player proxy, Shield, iframe bridge
+│   │   └── player/             прокси плеера /player/…, Shield, мост в кадр: routes.py (маршруты), kodik.py
+│   │                           (зеркала Kodik), fetch.py (запрос к источнику), cvh.py и hosts.py (CVH, Sibnet, VK),
+│   │                           rewrite.py, rewrite_assets.py, frame.py, client.py, headers.py, urls.py, content.py,
+│   │                           ads.py
 │   ├── functions/
 │   │   ├── social_login.py     вход через AnimeSocial: PKCE, сессия AsoPlay со связью с соцсетью, вход паролем
 │   │   ├── sessions.py         сессии AsoPlay: создать, проверить, закрыть; cookie и текущий пользователь
@@ -886,7 +889,10 @@ Key capabilities:
 │   │   │                       the catalog, stale pages refreshed in the background; the page address
 │   │   ├── seo.py              /sitemap.xml and /robots.txt
 │   │   ├── profile_pages.py    /@handle: the profile page for crawlers and link previews (SSR)
-│   │   └── player/routes.py    same-origin player proxy, Shield, iframe bridge
+│   │   └── player/             the player proxy /player/…, Shield, the frame bridge: routes.py (the routes),
+│   │                           kodik.py (Kodik mirrors), fetch.py (the upstream request), cvh.py and hosts.py (CVH,
+│   │                           Sibnet, VK), rewrite.py, rewrite_assets.py, frame.py, client.py, headers.py, urls.py,
+│   │                           content.py, ads.py
 │   ├── functions/
 │   │   ├── social_login.py     sign-in with AnimeSocial: PKCE, the AsoPlay session linked to it, password sign-in
 │   │   ├── sessions.py         AsoPlay sessions: create, check, revoke; the cookie and the current user

@@ -14,7 +14,8 @@ import httpcore
 import httpx
 from starlette.requests import Request
 
-from core.modules.player import routes as player
+from core.classes.adblock import engine as adblock
+from core.modules.player import client as player_client
 
 KODIK = "https://kodikplayer.com/serial/1/abc/720p"
 AKSOR = "https://player.aksor.tv/video/1"
@@ -69,8 +70,8 @@ class Patched:
     """Контекст с подменёнными клиентом плеера и adblock."""
 
     def __init__(self, client):
-        self.patches = (patch.object(player, "_get_client", AsyncMock(return_value=client)),
-                        patch.object(player.adblock, "should_block", return_value=(False, "")))
+        self.patches = (patch.object(player_client, "_get_client", AsyncMock(return_value=client)),
+                        patch.object(adblock, "should_block", return_value=(False, "")))
 
     def __enter__(self):
         for item in self.patches:

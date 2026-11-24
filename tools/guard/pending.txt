@@ -7,6 +7,4 @@ js/account.js
 js/navigation.js
 styles.css
 
-# Python: делится на шаге 5, docblock — там же
-core/modules/player/routes.py
 # После части K: решить, поднимать ли cookie и current_user_* из core/functions/sessions.py в core/auth.py

@@ -1,0 +1,62 @@
+"""
+Прокси плеера, часть: зеркала Kodik.
+
+Автор: Чепела Даниил Максимович.
+
+kodik_router — страницы Kodik /season/, /serial/, /episode/, /seria/, /video/, /uv/ в прежнем порядке, через прокси
+как кадр.
+"""
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException, Request
+
+from core.modules.player import fetch as player_fetch
+
+kodik_router = APIRouter()
+
+
+async def _kodik_mirror(request: Request, kind: str, rest: str):
+    """Страница Kodik /kind/rest с query — через прокси как кадр."""
+    if not rest:
+        raise HTTPException(404)
+    query = request.url.query
+    original = f"https://kodikplayer.com/{kind}/{rest}"
+    if query:
+        original += f"?{query}"
+    return await player_fetch._fetch(request, original, original, frame=True)
+
+
+@kodik_router.api_route("/season/{rest:path}", methods=["GET", "POST", "HEAD", "OPTIONS"])
+async def kodik_season(request: Request, rest: str):
+    """Зеркало Kodik: /season/…."""
+    return await _kodik_mirror(request, "season", rest)
+
+
+@kodik_router.api_route("/serial/{rest:path}", methods=["GET", "POST", "HEAD", "OPTIONS"])
+async def kodik_serial(request: Request, rest: str):
+    """Зеркало Kodik: /serial/…."""
+    return await _kodik_mirror(request, "serial", rest)
+
+
+@kodik_router.api_route("/episode/{rest:path}", methods=["GET", "POST", "HEAD", "OPTIONS"])
+async def kodik_episode(request: Request, rest: str):
+    """Зеркало Kodik: /episode/…."""
+    return await _kodik_mirror(request, "episode", rest)
+
+
+@kodik_router.api_route("/seria/{rest:path}", methods=["GET", "POST", "HEAD", "OPTIONS"])
+async def kodik_seria(request: Request, rest: str):
+    """Зеркало Kodik: /seria/…."""
+    return await _kodik_mirror(request, "seria", rest)
+
+
+@kodik_router.api_route("/video/{rest:path}", methods=["GET", "POST", "HEAD", "OPTIONS"])
+async def kodik_video(request: Request, rest: str):
+    """Зеркало Kodik: /video/…."""
+    return await _kodik_mirror(request, "video", rest)
+
+
+@kodik_router.api_route("/uv/{rest:path}", methods=["GET", "POST", "HEAD", "OPTIONS"])
+async def kodik_uv(request: Request, rest: str):
+    """Зеркало Kodik: /uv/…."""
+    return await _kodik_mirror(request, "uv", rest)

@@ -1,0 +1,163 @@
+"""
+Прокси плеера, часть: CVH.
+
+Автор: Чепела Даниил Максимович.
+
+Кадр CVH с сайта Yummy — в чистом кадре: плейлист по anime_id, запись серии и озвучки, адреса видео.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+from urllib.parse import parse_qs, quote, urlparse
+
+import httpx
+from fastapi import Request
+from fastapi.responses import Response
+
+from core.modules.player import client as player_client
+from core.modules.player.ads import _strip_cvh_ads
+from core.modules.player.frame import _clean_video_frame, _cvh_error_frame
+from core.modules.player.headers import _page_origins
+from core.modules.player.urls import _ascii_url
+
+log = logging.getLogger("asoplay.player_proxy")
+
+
+def _is_cvh_iframe_url(url: str) -> bool:
+    """Кадр CVH на сайте Yummy (…/iframeCVH.html)."""
+    try:
+        parsed = urlparse(url)
+    except Exception:
+        return False
+    return parsed.netloc.lower().endswith("yummyani.me") and parsed.path.endswith("/iframeCVH.html")
+
+
+def _pick_cvh_item(items: list[dict], episode: int, voice_code: str) -> dict | None:
+    """Запись плейлиста CVH для серии и озвучки; нет такой озвучки — первая запись серии, нет серии — первая вообще."""
+    def item_episode(item: dict) -> int:
+        """Номер серии записи; не число — 0."""
+        try:
+            return int(item.get("episode") or 0)
+        except (TypeError, ValueError):
+            return 0
+
+    def norm(value: str) -> str:
+        """Название в нижнем регистре, пробелы схлопнуты."""
+        return re.sub(r"\s+", " ", (value or "").strip().lower())
+
+    episode_items = [item for item in items if item_episode(item) == episode] or items
+    if voice_code:
+        wanted = norm(voice_code)
+        for item in episode_items:
+            if norm(str(item.get("voiceStudio") or "")) == wanted:
+                return item
+    return episode_items[0] if episode_items else None
+
+
+def _cvh_video_sources(data: dict) -> list[dict[str, str]]:
+    """Качества видео CVH от 1080p вниз, без повторов; нет MP4 — один HLS или DASH как Auto."""
+    sources = data.get("sources") if isinstance(data, dict) else {}
+    if not isinstance(sources, dict):
+        return []
+    variants = (
+        ("mpegFullHdUrl", "1080p"),
+        ("mpegHighUrl", "720p"),
+        ("mpegMediumUrl", "480p"),
+        ("mpegLowUrl", "360p"),
+        ("mpegLowestUrl", "240p"),
+        ("mpegTinyUrl", "144p"),
+    )
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for key, label in variants:
+        value = sources.get(key)
+        if not isinstance(value, str) or not value.startswith("http") or value in seen:
+            continue
+        seen.add(value)
+        out.append({"label": label, "url": value})
+    if not out:
+        for key in ("hlsUrl", "dashUrl"):
+            value = sources.get(key)
+            if isinstance(value, str) and value.startswith("http") and value not in seen:
+                out.append({"label": "Auto", "url": value})
+                break
+    return out
+
+
+async def _cvh_frame(request: Request, iframe_url: str) -> Response:
+    """CVH в чистом кадре: плейлист по anime_id, запись серии и озвучки, затем адреса видео по vkId; сбой — кадр с
+    сообщением."""
+    params = parse_qs(urlparse(iframe_url).query)
+    anime_id = (params.get("anime_id") or [""])[0].strip()
+    voice_code = (params.get("dubbing_code") or [""])[0].strip()
+    try:
+        episode = int((params.get("episode") or ["1"])[0] or 1)
+    except ValueError:
+        episode = 1
+    if not anime_id:
+        return _cvh_error_frame("Видео не найдено")
+
+    safe_iframe_url = _ascii_url(iframe_url)
+    playlist_url = f"https://plapi.cdnvideohub.com/api/v1/player/sv/playlist?pub=745&aggr=mali&id={quote(anime_id)}"
+    try:
+        playlist_resp = await player_client._send(
+            "GET",
+            playlist_url,
+            headers={
+                "Referer": safe_iframe_url,
+                "Origin": "https://ru.yummyani.me",
+                "Accept": "application/json",
+            },
+        )
+        if playlist_resp.status_code == 204:
+            return _cvh_error_frame("Видео не найдено")
+        playlist_resp.raise_for_status()
+        playlist = json.loads(_strip_cvh_ads(
+            playlist_resp.content,
+            playlist_resp.headers.get("content-type", "application/json"),
+            playlist_url,
+        ).decode("utf-8"))
+    except (httpx.HTTPError, json.JSONDecodeError, UnicodeDecodeError):
+        log.exception("cvh playlist failed")
+        return _cvh_error_frame("Видео не загрузилось")
+
+    items = playlist.get("items") if isinstance(playlist, dict) else []
+    if not isinstance(items, list):
+        items = []
+    item = _pick_cvh_item(items, episode, voice_code)
+    vk_id = str((item or {}).get("vkId") or "").strip()
+    if not vk_id:
+        return _cvh_error_frame("Видео не найдено")
+
+    video_url = f"https://plapi.cdnvideohub.com/api/v1/player/sv/video/{quote(vk_id)}"
+    try:
+        video_resp = await player_client._send(
+            "GET",
+            video_url,
+            headers={
+                "Referer": "https://player.cdnvideohub.com/",
+                "Origin": "https://player.cdnvideohub.com",
+                "Accept": "application/json",
+            },
+        )
+        video_resp.raise_for_status()
+        video_data = video_resp.json()
+    except (httpx.HTTPError, json.JSONDecodeError):
+        log.exception("cvh video source failed")
+        return _cvh_error_frame("Видео не загрузилось")
+
+    source_items = _cvh_video_sources(video_data)
+    if not source_items:
+        return _cvh_error_frame("Видео не найдено")
+
+    poster_url = video_data.get("thumbUrl") if isinstance(video_data, dict) else ""
+    return _clean_video_frame(
+        source_items[0]["url"],
+        video_url,
+        poster_url,
+        element_id="av-cvh-video",
+        sources=source_items,
+        page_origins=_page_origins(request),
+    )

@@ -8,15 +8,26 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/tests/player_guard: вход (core/tests/test_player_guard.py) собирает части по порядку.
 """
+import time
 import unittest
 from unittest.mock import AsyncMock, patch
 
 import httpx
 from fastapi import HTTPException
 
+from core.classes.adblock import engine as adblock
 from core.functions.player_hosts import proxy_url_refusal
+from core.modules.player import client as player_client
 from core.modules.player import routes as player
 from core.tests.player_guard.stubs import AKSOR, FOREIGN, INTERNAL, KODIK, Upstream, request
+
+
+def setUpModule():
+    """Растяжка: клиент плеера без подмены — AssertionError, а не выход в сеть."""
+    trip = patch.object(player_client, "_get_client",
+                        AsyncMock(side_effect=AssertionError("клиент плеера без подмены")))
+    trip.start()
+    unittest.addModuleCleanup(trip.stop)
 
 
 class HostList(unittest.TestCase):
@@ -69,8 +80,8 @@ class Entrances(unittest.IsolatedAsyncioTestCase):
 
     async def test_ads_still_get_204_before_the_list(self):
         # Скрипт рекламы отвечает пустым 204, как раньше: на 403 плееры ловят «блокировщик»
-        with patch.object(player.adblock, "should_block", return_value=(True, "ads")), \
-             patch.object(player, "_get_client", AsyncMock()) as client:
+        with patch.object(adblock, "should_block", return_value=(True, "ads")), \
+             patch.object(player_client, "_get_client", AsyncMock()) as client:
             result = await player.proxy(request(), "https://imasdk.googleapis.com/js/sdkloader/ima3.js", None)
         self.assertEqual(result.status_code, 204)
         client.assert_not_awaited()
@@ -78,9 +89,9 @@ class Entrances(unittest.IsolatedAsyncioTestCase):
 
 class RefusalLog(unittest.TestCase):
     def test_one_line_per_host_a_minute_and_a_cap_for_all_hosts(self):
-        refusals = player._RefusalLog()
+        refusals = player_client._RefusalLog()
         clock = [1000.0]
-        with patch.object(player.time, "monotonic", lambda: clock[0]), \
+        with patch.object(time, "monotonic", lambda: clock[0]), \
              self.assertLogs(player.log, "INFO") as logs:
             for _ in range(5):
                 refusals("evil.test", "host not allowed")
@@ -97,8 +108,10 @@ class RefusalLog(unittest.TestCase):
 
 class UpstreamFailure(unittest.IsolatedAsyncioTestCase):
     async def test_an_upstream_error_is_a_short_502_and_its_text_goes_to_the_log(self):
-        with patch.object(player, "_send", AsyncMock(side_effect=httpx.ConnectError("secret upstream detail"))), \
-                patch.object(player, "_log_upstream_failure", player._RefusalLog("upstream failed for")), \
+        with patch.object(player_client, "_send",
+                          AsyncMock(side_effect=httpx.ConnectError("secret upstream detail"))), \
+                patch.object(player_client, "_log_upstream_failure",
+                             player_client._RefusalLog("upstream failed for")), \
                 self.assertLogs(player.log, "INFO") as logs, self.assertRaises(HTTPException) as error:
             await player.proxy(request(), KODIK, None)
         self.assertEqual((error.exception.status_code, error.exception.detail), (502, "player_upstream_failed"))
@@ -107,8 +120,9 @@ class UpstreamFailure(unittest.IsolatedAsyncioTestCase):
 
     async def test_addresses_in_the_error_text_lose_their_query(self):
         text = "bad redirect: 'https://cdn.example/hls/seg1.ts?token=SECRET&e=1#t' and wss://x.example/a?k=SECRET"
-        with patch.object(player, "_send", AsyncMock(side_effect=httpx.RemoteProtocolError(text))), \
-                patch.object(player, "_log_upstream_failure", player._RefusalLog("upstream failed for")), \
+        with patch.object(player_client, "_send", AsyncMock(side_effect=httpx.RemoteProtocolError(text))), \
+                patch.object(player_client, "_log_upstream_failure",
+                             player_client._RefusalLog("upstream failed for")), \
                 self.assertLogs(player.log, "INFO") as logs, self.assertRaises(HTTPException):
             await player.proxy(request(), KODIK, None)
         self.assertIn("https://cdn.example/hls/seg1.ts'", logs.output[0])

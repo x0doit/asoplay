@@ -24,10 +24,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASE = Path(__file__).with_name("baseline") / "player.json"
 FUNCS = {
-    "clean_video_frame": ["core.modules.player.routes:_clean_video_frame", "core.modules.player.frame:clean_video_frame"],
-    "cvh_error_frame": ["core.modules.player.routes:_cvh_error_frame", "core.modules.player.cvh:error_frame"],
-    "bridge_script": ["core.modules.player.routes:_bridge_script", "core.modules.player.frame:bridge_script"],
-    "rewrite_body": ["core.modules.player.routes:_rewrite_body", "core.modules.player.rewrite:rewrite_body"],
+    "clean_video_frame": ["core.modules.player.routes:_clean_video_frame",
+                          "core.modules.player.frame:_clean_video_frame"],
+    "cvh_error_frame": ["core.modules.player.routes:_cvh_error_frame", "core.modules.player.frame:_cvh_error_frame"],
+    "bridge_script": ["core.modules.player.routes:_bridge_script", "core.modules.player.frame:_bridge_script"],
+    "rewrite_body": ["core.modules.player.routes:_rewrite_body", "core.modules.player.rewrite:_rewrite_body"],
 }
 HTML = (b'<!doctype html><html><head><script src="/js/player.js"></script><link rel="stylesheet" href="css/a.css">'
         b'<script>var u="https://cdn.example/v.m3u8";</script></head><body><iframe src="//other.example/e"></iframe>'
