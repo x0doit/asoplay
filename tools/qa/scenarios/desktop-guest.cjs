@@ -65,9 +65,19 @@ module.exports = {
     await shot(page, "dub-menu-desktop");
     const before = await page.textContent(".sp-dub-label");
     const items = await page.$$(".sp-dub-item");
+    const chosen = items[1] ? (await items[1].$eval(".sp-dub-name", el => el.textContent)).trim() : null;
+    const picked = Date.now();
     if (items[1]) await items[1].click();
-    await page.waitForTimeout(800);
-    await check(page, "dub choice changes the label and closes the menu", (await page.textContent(".sp-dub-label")) !== before && !(await page.isVisible("#avDubPop")));
+    // Готовность — подпись стала выбранной озвучкой и меню закрылось, не дольше 10 с, а не 800 мс (QA-FLAKY-1).
+    // Подпись, сменившаяся на что-то третье (ошибка, заглушка), готовой не считается
+    const chose = chosen !== null && await page.waitForFunction(name => {
+      const pop = document.querySelector("#avDubPop"), box = pop && pop.getBoundingClientRect();
+      const hidden = !pop || !box.width || !box.height || getComputedStyle(pop).visibility === "hidden";
+      return hidden && (document.querySelector(".sp-dub-label")?.textContent || "").trim() === name;
+    }, chosen, { timeout: 10000 }).then(() => true, () => false);
+    await check(page, "dub choice changes the label and closes the menu",
+      chose && (await page.textContent(".sp-dub-label")) !== before, `${Date.now() - picked} мс, «${chosen}»`);
+    if (!chose) await shot(page, "dub-choice-failed");
 
     const rows = await page.$$("#avEpisodesList .ep-row");
     if (rows[1]) await rows[1].click();

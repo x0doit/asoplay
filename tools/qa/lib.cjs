@@ -98,10 +98,8 @@ let shotN = 0;
 const STATUS = { ok: true, sources: [], vpn: false };  // запуск дописывает его из /health
 
 // Известные нестабильные проверки: их падение помечается задачей, чтобы его не приняли за новое, но провалом остаётся.
-// QA-FLAKY-1 (после шага 5 рефакторинга): плеер под нагрузкой ждёт по времени, а не признака готовности (CODEX)
-const KNOWN_FLAKY = new Map([
-  ["dub choice changes the label and closes the menu", "QA-FLAKY-1"],
-]);
+// Сейчас таких нет: QA-FLAKY-1 закрыта 2026-11-24 — озвучка, шапка и трейлер ждут признака готовности, а не времени
+const KNOWN_FLAKY = new Map([]);
 
 async function check(page, name, cond, detail = "") {
   const ok = !!cond;
