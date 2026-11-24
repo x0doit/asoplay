@@ -4,8 +4,8 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Реестр — скрейперы anicli-api (SOURCES) и свои клиенты (NATIVE_SOURCES, core/classes/sources); их загружает startup()
-при запуске сервера (core.py), а импорт модуля ничего не грузит. Найденное — тайтл, серия, озвучка — хранится в памяти под ключом: раздел /src/…
+Реестр — core/functions/source_registry.py: скрейперы anicli-api (SOURCES) и свои клиенты (NATIVE_SOURCES); их
+загружает startup() при запуске сервера (core.py), а снаружи его имена берут через этот модуль. Найденное — тайтл, серия, озвучка — хранится в памяти под ключом: раздел /src/…
 (core/api/sections/sources) отдаёт ключ фронтенду и по нему берёт объект на следующем шаге. Ключ помнит тайтл, для
 которого найден (request_title): по нему source_health считает ошибки разбора — один кривой тайтл источник не
 остужает. source_call зовёт источник сначала напрямую, а если он так недоступен — тем же шагом через мост VPN; сбой
@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import threading
 import time
 import uuid
 from contextvars import ContextVar
@@ -26,59 +25,13 @@ import httpx
 from fastapi import HTTPException
 
 from core.classes import http
-from core.classes.sources.animevost import Animevost
-from core.classes.sources.oldyummy import OldYummy
 from core.classes.vpn import bridge as vpn_bridge
 from core.functions import site_settings, source_health
+from core.functions.source_registry import (  # noqa: F401 — реестр; снаружи его имена берут через sources
+    ANICLI, NATIVE_SOURCES, SOURCES, all_sources, get_extractor, startup,
+)
 
 log = logging.getLogger("asoplay")  # тот же журнал, что у core.py до деления
-
-
-# ---------- source registry ----------
-SOURCES: dict[str, Any] = {}
-NATIVE_SOURCES: dict[str, Any] = {}
-
-
-def _register(name: str, import_paths: list[str]) -> None:
-    """Первый модуль из import_paths, где есть Extractor, — в реестр под именем name; ни одного — предупреждение."""
-    for path in import_paths:
-        try:
-            module = __import__(path, fromlist=["Extractor"])
-            cls = getattr(module, "Extractor", None)
-            if cls is None:
-                continue
-            SOURCES[name] = cls()
-            log.info("source loaded: %s (%s)", name, path)
-            return
-        except Exception as exc:
-            log.debug("skip %s (%s): %s", name, path, exc)
-    log.warning("source not available: %s", name)
-
-
-ANICLI = ("yummy_anime", "animego", "yummy_anime_org", "dreamcast", "anilibria", "anilibme", "sameband")
-_load_lock = threading.Lock()
-_loaded = False
-
-
-def startup() -> None:
-    """Загрузить реестр: скрейперы anicli-api и свои клиенты. Зовёт core.py при запуске сервера (в потоке), до приёма
-    соединений; повторный и одновременный вызов ничего не делает. SOURCES и NATIVE_SOURCES заполняются на месте —
-    на это опираются подмены в проверках."""
-    global _loaded
-    with _load_lock:
-        if _loaded:
-            return
-        for name in ANICLI:
-            _register(name, [f"anicli_api.source.{name}"])
-        for name, cls in (("oldyummy", OldYummy), ("animevost", Animevost)):
-            try:
-                NATIVE_SOURCES[name] = cls()
-                log.info("source loaded: %s (native)", name)
-            except Exception as exc:
-                log.warning("native %s failed to load: %s", name, exc)
-        if not SOURCES:
-            log.error("ни один источник anicli-api не загрузился. pip install anicli-api")
-        _loaded = True
 
 
 # ---------- in-memory key cache for source objects ----------
@@ -115,23 +68,11 @@ def get(key: str) -> Any:
     return obj
 
 
-def get_extractor(source: str):
-    """Скрейпер anicli-api по имени; нет такого — 400 со списком доступных."""
-    if source not in SOURCES:
-        raise HTTPException(400, f"source '{source}' недоступен. Доступные: {list(SOURCES)}")
-    return SOURCES[source]
-
-
 async def call(fn, *args, **kwargs):
     """Вызвать fn: корутину — дождаться, обычную функцию — в отдельном потоке."""
     if asyncio.iscoroutinefunction(fn):
         return await fn(*args, **kwargs)
     return await asyncio.to_thread(fn, *args, **kwargs)
-
-
-def all_sources() -> list[str]:
-    """Все загруженные источники: сначала anicli-api, затем свои."""
-    return list(SOURCES) + list(NATIVE_SOURCES)
 
 
 def _source_unavailable(source: str) -> HTTPException:

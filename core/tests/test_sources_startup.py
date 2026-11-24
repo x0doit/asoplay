@@ -1,5 +1,5 @@
 """
-Реестр источников видео грузится при запуске сервера, а не при импорте: импорт приложения не тянет anicli-api,
+Реестр источников видео (core/functions/source_registry.py) грузится при запуске сервера, а не при импорте: импорт приложения не тянет anicli-api,
 sources.startup() заполняет SOURCES и NATIVE_SOURCES на месте ровно один раз (и при двух вызовах сразу), а запуск
 core.py его зовёт.
 
@@ -17,7 +17,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from core import core as main
-from core.functions import sources
+from core.functions import source_registry, sources
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = ("import json, sys; sys.path.insert(0, sys.argv[1]); import core.core; from core.functions import sources; "
@@ -27,7 +27,7 @@ PROBE = ("import json, sys; sys.path.insert(0, sys.argv[1]); import core.core; f
 
 def fresh_registry():
     """Подмены: реестр пуст и не загружен (словари — те же объекты, очищены на время проверки)."""
-    return [patch.object(sources, "_loaded", False), patch.dict(sources.SOURCES, clear=True),
+    return [patch.object(source_registry, "_loaded", False), patch.dict(sources.SOURCES, clear=True),
             patch.dict(sources.NATIVE_SOURCES, clear=True)]
 
 
@@ -45,6 +45,11 @@ class SourcesStartup(unittest.TestCase):
         self.assertEqual(found, {"anicli": [], "sources": 0, "native": 0})
         self.assertNotIn("source loaded", proc.stdout + proc.stderr)
 
+    def test_sources_hands_out_the_registry_itself(self):
+        # Реестр живёт в source_registry, снаружи его берут через sources: те же объекты, а не копии
+        for name in ("SOURCES", "NATIVE_SOURCES", "ANICLI", "startup", "get_extractor", "all_sources"):
+            self.assertIs(getattr(sources, name), getattr(source_registry, name), name)
+
     def test_startup_fills_the_registry_in_place_once(self):
         anicli, native = sources.SOURCES, sources.NATIVE_SOURCES
         with self.assertLogs("asoplay", "INFO") as logs:
@@ -60,7 +65,7 @@ class SourcesStartup(unittest.TestCase):
         self.assertTrue(all(sources.SOURCES[name] is first[name] for name in first))
 
     def test_two_startups_at_once_register_once(self):
-        real = sources._register
+        real = source_registry._register
         calls = []
 
         def slow(name, paths):
@@ -68,7 +73,7 @@ class SourcesStartup(unittest.TestCase):
             calls.append(name)
             time.sleep(0.05)
             real(name, paths)
-        with patch.object(sources, "_register", slow):
+        with patch.object(source_registry, "_register", slow):
             threads = [threading.Thread(target=sources.startup) for _ in range(2)]
             for thread in threads:
                 thread.start()
@@ -89,7 +94,7 @@ class SourcesStartup(unittest.TestCase):
             item.start()
             self.addCleanup(item.stop)
         asyncio.run(main._startup())
-        self.assertTrue(sources._loaded)
+        self.assertTrue(source_registry._loaded)
         self.assertEqual(set(sources.SOURCES), set(sources.ANICLI))
 
 
