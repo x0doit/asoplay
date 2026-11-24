@@ -71,8 +71,8 @@ class LinkConnection:
         if self._url_pool is None:
             self._url_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="as-realtime-url")
         loop = asyncio.get_running_loop()
-        config = await loop.run_in_executor(self._url_pool, as_api.call, "GET", "/system/config")
-        url = str(((config or {}).get("realtime") or {}).get("url") or "") if isinstance(config, dict) else ""
+        system = await loop.run_in_executor(self._url_pool, as_api.call, "GET", "/system/config")
+        url = str(((system or {}).get("realtime") or {}).get("url") or "") if isinstance(system, dict) else ""
         if not url.startswith(("wss://", "ws://")):
             raise as_api.ASApiError(502, "bad_response", "no realtime.url in /system/config")
         self._url_at = time.monotonic()
