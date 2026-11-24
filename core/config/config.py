@@ -11,6 +11,7 @@ env.load(). Что читается при каждом обращении, зд
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 from pathlib import Path
@@ -281,3 +282,18 @@ def adblock_regex_limit() -> int:
 def adblock_snippet_limit() -> int:
     """AV_ADBLOCK_SNIPPET_LIMIT — сколько правил-фрагментов держать."""
     return int(os.environ.get("AV_ADBLOCK_SNIPPET_LIMIT", "25000"))
+
+
+# ---------- журнал ----------
+def log_http() -> bool:
+    """AV_LOG_HTTP=1 — строки «HTTP Request» исходящих запросов в журнале, для отладки. По умолчанию их нет: в адресах
+    запросов — id и адреса людей у соцсети, адреса посетителей и подписи в ссылках плеера."""
+    return os.environ.get("AV_LOG_HTTP", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def quiet_http_logs() -> None:
+    """Логгеры httpx и httpcore — WARNING, с AV_LOG_HTTP — INFO (log_http). Свои строки ошибок с кодом ответа
+    as_api и прокси пишут сами. Зовёт core.py сразу после env.load()."""
+    level = logging.INFO if log_http() else logging.WARNING
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(level)

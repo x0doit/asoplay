@@ -456,6 +456,8 @@ Backend читает runtime settings из `.env`, `core/config/db.php` и
 Основные группы переменных:
 
 - `AV_BIND_HOST`, `AV_BIND_PORT` — адрес FastAPI.
+- `AV_LOG_HTTP` — `1` возвращает в журнал строки «HTTP Request» исходящих запросов (httpx), только для отладки: в их
+  адресах — id людей у соцсети, адреса посетителей и подписи ссылок плеера. По умолчанию их нет.
 - `AV_SITE_URL`, `AV_SITE_NAME` — canonical SEO URLs и имя сайта.
 - `AV_ALLOWED_ORIGINS` — CORS origins для development/production.
 - `AV_DB_*` — optional DB overrides.
@@ -1117,6 +1119,8 @@ The backend reads runtime settings from `.env`, `core/config/db.php` and
 Important environment groups:
 
 - `AV_BIND_HOST`, `AV_BIND_PORT` — FastAPI bind address.
+- `AV_LOG_HTTP` — `1` brings back the «HTTP Request» lines of outgoing requests (httpx), for debugging only: their
+  addresses hold people's ids at the social network, visitors' addresses and player link signatures. Off by default.
 - `AV_SITE_URL`, `AV_SITE_NAME` — canonical SEO URLs and site name.
 - `AV_ALLOWED_ORIGINS` — CORS origins for development or production.
 - `AV_DB_*` — optional DB overrides.

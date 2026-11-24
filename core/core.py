@@ -23,6 +23,9 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 from core.config import env
 
 env.load()  # до остальных импортов: настройки в core/config/config.py читают окружение при импорте
+from core.config import config  # noqa: E402
+
+config.quiet_http_logs()  # адреса исходящих запросов — с id людей: в журнал только с AV_LOG_HTTP=1 (отладка)
 
 # VPN must not start during import — that was the old bug. We arm it from the
 # FastAPI startup event below. Importing the module is cheap and side-effect
@@ -35,7 +38,6 @@ from core.classes import http, http_cache, image_proxy
 from core.classes.adblock import engine as adblock
 from core.classes.jikan import catalog as jikan_catalog
 from core.classes.vpn import bridge as vpn_bridge
-from core.config import config
 from core.functions import (
     as_events_sender, erasure_schedule, image_cleanup, image_schedule, image_upkeep, lists_sweep, presence_batch,
     realtime, realtime_social, sessions, site_settings, sources, title_completion,

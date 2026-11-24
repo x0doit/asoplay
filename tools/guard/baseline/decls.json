@@ -3984,6 +3984,9 @@
   "= ee32d4684644",
   "= f74e8eca001d"
  ],
+ "log_http": [
+  "def() -> bool"
+ ],
  "login_url": [
   "def() -> str"
  ],
@@ -4257,6 +4260,9 @@
  ],
  "queued": [
   "def() -> int"
+ ],
+ "quiet_http_logs": [
+  "def() -> None"
  ],
  "random_watchable": [
   "@router.get('/random/watchable') async def()"
