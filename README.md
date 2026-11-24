@@ -179,7 +179,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── site.js                 решения панели AnimeSocial: плашка, скрытые и 18+ тайтлы, вход
 │   └── trailer.js              окно трейлера
 ├── core/                       бэкенд, пакет Python: запуск python -m core
-│   ├── __main__.py             запуск uvicorn (адрес и порт — AV_BIND_HOST, AV_BIND_PORT)
+│   ├── __main__.py             запуск uvicorn (адрес и порт — AV_BIND_HOST, AV_BIND_PORT), журнал без людей
 │   ├── core.py                 сборка FastAPI: CORS, жизненный цикл, связи слоёв, роутеры, ошибки; статика до шага 6
 │   ├── requirements.txt        Python runtime dependencies
 │   ├── api/tools/              запускаются руками: as_events_backfill.py — досылка событий соцсети задним числом
@@ -258,6 +258,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   └── player_hosts.py     политика плееров: белый список хостов прокси, VK, неиграющие плееры
 │   ├── classes/
 │   │   ├── db.py               подключение к базе AnimeSocial: настройки, соединение, проверка для /health
+│   │   ├── access_log.py       журнал входящих запросов без людей: строка запроса убрана, человек в пути — «…»
 │   │   ├── accounts.py         люди соцсети через её API: открытый профиль по @handle без почты и логина
 │   │   ├── as_api.py           клиент API v2 AnimeSocial
 │   │   ├── as_sessions.py      сессии соцсети у сессий AsoPlay (токены, обновление, выход); включён ли вход
@@ -840,7 +841,7 @@ Key capabilities:
 │   ├── site.js                 AnimeSocial panel decisions: notice, hidden and 18+ titles, sign-in
 │   └── trailer.js              trailer dialog
 ├── core/                       backend, a Python package: started with python -m core
-│   ├── __main__.py             uvicorn start (address and port: AV_BIND_HOST, AV_BIND_PORT)
+│   ├── __main__.py             uvicorn start (address and port: AV_BIND_HOST, AV_BIND_PORT), a log without people
 │   ├── core.py                 FastAPI wiring: CORS, lifecycle, layer links, routers, errors; static until step 6
 │   ├── requirements.txt        Python runtime dependencies
 │   ├── api/tools/              run by hand: as_events_backfill.py — sends past watch events to AnimeSocial
@@ -919,6 +920,7 @@ Key capabilities:
 │   │   └── player_hosts.py     player policy: the proxy host list, VK, players that do not play
 │   ├── classes/
 │   │   ├── db.py               AnimeSocial DB connection: settings, connect, the /health probe
+│   │   ├── access_log.py       the incoming requests log without people: no query string, a person in a path is «…»
 │   │   ├── accounts.py         social network people through its API: the public profile by @handle, no e-mail or login
 │   │   ├── as_api.py           AnimeSocial API v2 client
 │   │   ├── as_sessions.py      social network sessions of AsoPlay sessions (tokens, refresh, logout); login on/off

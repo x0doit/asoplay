@@ -495,6 +495,12 @@
  "Gone.__init__": [
   "def(self, banned: bool=False, deleted: bool=False)"
  ],
+ "HidePeople": [
+  "class(logging.Filter)"
+ ],
+ "HidePeople.filter": [
+  "def(self, record: logging.LogRecord) -> bool"
+ ],
  "HistoryIn": [
   "class(BaseModel)"
  ],
@@ -918,6 +924,9 @@
  ],
  "PENDING_MAX": [
   "= e3cbba8883fe"
+ ],
+ "PEOPLE": [
+  "= d87bb6ab14a0"
  ],
  "PER_HOST": [
   "= c1dfd96eea8c"
@@ -3723,6 +3732,9 @@
  "hidden": [
   "def(mal_id: Any) -> bool"
  ],
+ "hide_people": [
+  "def() -> None"
+ ],
  "history_clear_all": [
   "@router.delete('/history') def(user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
  ],
@@ -4020,6 +4032,9 @@
  ],
  "mark_success": [
   "def(source: str, latency_ms: int | None=None) -> None"
+ ],
+ "masked": [
+  "def(path: str) -> str"
  ],
  "matches": [
   "def(host: str, hosts: Iterable[str]) -> bool"
