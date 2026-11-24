@@ -181,7 +181,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   └── trailer.js              окно трейлера
 ├── core/                       бэкенд, пакет Python: запуск python -m core
 │   ├── __main__.py             запуск uvicorn (адрес и порт — AV_BIND_HOST, AV_BIND_PORT), журнал без людей
-│   ├── core.py                 сборка FastAPI: CORS, жизненный цикл, связи слоёв, роутеры, ошибки; статика до шага 6
+│   ├── core.py                 сборка FastAPI: CORS, жизненный цикл, связи слоёв, роутеры
+│   ├── static.py               статика и оболочка SPA (mount — последним, после маршрутов API)
+│   ├── api/http.py             ответы об ошибках: админ-API — в обёртке API v2 (register)
 │   ├── requirements.txt        Python runtime dependencies
 │   ├── api/tools/              запускаются руками: as_events_backfill.py — досылка событий соцсети задним числом
 │   ├── api/sections/           разделы API сайта
@@ -849,7 +851,9 @@ Key capabilities:
 │   └── trailer.js              trailer dialog
 ├── core/                       backend, a Python package: started with python -m core
 │   ├── __main__.py             uvicorn start (address and port: AV_BIND_HOST, AV_BIND_PORT), a log without people
-│   ├── core.py                 FastAPI wiring: CORS, lifecycle, layer links, routers, errors; static until step 6
+│   ├── core.py                 FastAPI wiring: CORS, lifecycle, layer links, routers
+│   ├── static.py               statics and the SPA shell (mount — last, after the API routes)
+│   ├── api/http.py             error replies: the admin API in the API v2 envelope (register)
 │   ├── requirements.txt        Python runtime dependencies
 │   ├── api/tools/              run by hand: as_events_backfill.py — sends past watch events to AnimeSocial
 │   ├── api/sections/           site API sections

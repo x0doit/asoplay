@@ -22,6 +22,7 @@ from core.admin import audit as admin_audit, auth as admin_auth, reports as admi
 from core.admin import images as admin_images, settings as admin_settings, summary as admin_summary
 from core.admin import titles as admin_titles
 from core import core as main
+from core.api import http as api_http  # обработчики ошибок — там (register их ставит в core.py)
 
 SECRET = "x" * 48
 # Части админ-API, которые ходят в базу: подмена connect нужна в каждой
@@ -77,9 +78,9 @@ def panel_app():
     app = FastAPI()
     app.include_router(admin_router.router)
     app.add_exception_handler(admin_auth.AdminError, admin_auth.error_response)
-    app.add_exception_handler(RequestValidationError, main._validation_error)
-    app.add_exception_handler(StarletteHTTPException, main._http_error)
-    app.add_exception_handler(Exception, main._server_error)
+    app.add_exception_handler(RequestValidationError, api_http._validation_error)
+    app.add_exception_handler(StarletteHTTPException, api_http._http_error)
+    app.add_exception_handler(Exception, api_http._server_error)
     return app
 
 

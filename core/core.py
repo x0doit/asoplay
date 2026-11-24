@@ -5,17 +5,17 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Запуск — python -m core (core/__main__.py). Первым делом env.load(): настройки в core/config/config.py читают
-окружение при импорте. Маршруты живут в разделах core/api/sections, страницы — в core/modules, админ-API —
-в core/admin; здесь они подключаются в том порядке, от которого зависит, какой маршрут выигрывает. Связи слоёв, которые
-нельзя импортировать снизу вверх, core.py задаёт явными строками до первого запроса. Статика и оболочка SPA переезжают
-в core/static.py на шаге 6 рефакторинга.
+окружение при импорте. Маршруты живут в разделах core/api/sections, страницы — в core/modules, админ-API — в
+core/admin; здесь они подключаются в том порядке, от которого зависит, какой маршрут выигрывает. Связи слоёв, которые
+нельзя импортировать снизу вверх, core.py задаёт явными строками до первого запроса. Ответы об ошибках —
+core/api/http.py (register), статика и оболочка SPA — core/static.py (mount, последней строкой: маршруты оболочки
+идут после API).
 """
 from __future__ import annotations
 
 import asyncio
 import logging
 import time
-from pathlib import Path
 
 log = logging.getLogger("asoplay")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -30,7 +30,9 @@ config.quiet_http_logs()  # адреса исходящих запросов —
 # VPN must not start during import — that was the old bug. We arm it from the
 # FastAPI startup event below. Importing the module is cheap and side-effect
 # free.
-from core.admin import auth as admin_auth, router as admin_router, social as admin_social, summary as admin_summary
+from core import static
+from core.admin import router as admin_router, social as admin_social, summary as admin_summary
+from core.api import http as api_http
 from core.api.sections import account, activity, auth, catalog, friends, health, lists, messages, profile, social_login
 from core.api.sections import comments, images, random as random_api, realtime as realtime_ws, reports
 from core.api.sections import sources as source_api
@@ -46,13 +48,9 @@ from core.modules import profile_pages, seo, title_cache, title_pages
 from core.modules.player import routes as player_proxy
 
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
-from fastapi.exceptions import RequestValidationError
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse, Response
-from fastapi.staticfiles import StaticFiles
-from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.responses import Response
 
 
 # ---------- app ----------
@@ -194,99 +192,8 @@ app.include_router(seo.router)
 app.include_router(reports.router)
 app.include_router(admin_router.router)
 app.include_router(admin_social.router)  # блок «Аниме» в профиле соцсети: её сервер спрашивает списки человека
-app.add_exception_handler(admin_auth.AdminError, admin_auth.error_response)
+api_http.register(app)  # ответы об ошибках: админ-API в обёртке API v2 (core/api/http.py)
 
 
-# Панели и серверу Anime Social ошибки — в обёртке API v2 и по-русски, остальным — как обычно у FastAPI
-@app.exception_handler(RequestValidationError)
-async def _validation_error(request: Request, exc: RequestValidationError):
-    """Ошибка тела или параметров: админ-API и запросы соцсети — в обёртке API v2 и по-русски, остальным — как у
-    FastAPI."""
-    if request.url.path.startswith(("/api/admin/", "/api/social/")):
-        field = ".".join(str(part) for part in (exc.errors() or [{}])[0].get("loc", ()) if part != "body")
-        message = f"Неверное поле: {field}" if field else "Неверное тело запроса"
-        return admin_auth.error_response(request, admin_auth.AdminError(422, "validation_failed", message))
-    return await request_validation_exception_handler(request, exc)
-
-
-@app.exception_handler(StarletteHTTPException)
-async def _http_error(request: Request, exc: StarletteHTTPException):
-    """HTTP-ошибка: админ-API — в обёртке API v2 и по-русски, остальным — как у FastAPI."""
-    if request.url.path.startswith("/api/admin/"):
-        code, message = {404: ("not_found", "Нет такого метода"),
-                         405: ("method_not_allowed", "Метод не поддерживается")}.get(exc.status_code, ("error", "Ошибка AsoPlay"))
-        return admin_auth.error_response(request, admin_auth.AdminError(exc.status_code, code, message))
-    return await http_exception_handler(request, exc)
-
-
-@app.exception_handler(Exception)
-async def _server_error(request: Request, exc: Exception):
-    """Непойманное исключение: админ-API — внутренняя ошибка в обёртке, остальным — 500 текстом."""
-    # Сам сбой всё равно попадёт в журнал сервера: обработчик только отвечает
-    if request.url.path.startswith("/api/admin/"):
-        return admin_auth.error_response(request, admin_auth.AdminError(500, "internal_error", "Внутренняя ошибка AsoPlay"))
-    return PlainTextResponse("Internal Server Error", status_code=500)
-
-
-# ---------- static assets + SPA shell ----------
-# app.js, /js/*.js, styles.css are served from the project root as-is so the
-# dev workflow (open index.html via Live Server) and the production workflow
-# (uvicorn serving everything) stay on the same file tree.
-class _StaticAssets(StaticFiles):
-    """Статика из папки: js, css и картинки — с кешем на сутки."""
-
-    async def get_response(self, path, scope):
-        """Ответ StaticFiles; удачный для js, css и картинок — с кешем на сутки."""
-        resp = await super().get_response(path, scope)
-        if resp.status_code == 200:
-            # Long cache for static assets; index.html (served via title_pages
-            # / shell routes) has its own short TTL.
-            if path.endswith((".js", ".css", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico")):
-                resp.headers["Cache-Control"] = "public, max-age=86400"
-        return resp
-
-
-_ASSET_DIRS = [
-    ("/styles.css", env.ROOT / "styles.css"),
-    ("/app.js", env.ROOT / "app.js"),
-]
-
-
-def _file_route(app: FastAPI, route: str, path: Path, media: str | None = None) -> None:
-    """Отдать файл path по адресу route с кешем на минуту; файла нет — 404."""
-    @app.get(route, include_in_schema=False)
-    def _serve():
-        """Файл с типом по расширению."""
-        if not path.is_file():
-            raise HTTPException(404)
-        data = path.read_bytes()
-        ct = media or (
-            "text/css" if path.suffix == ".css"
-            else "application/javascript" if path.suffix == ".js"
-            else "application/octet-stream"
-        )
-        return Response(
-            data, media_type=ct,
-            headers={"Cache-Control": "public, max-age=60"},
-        )
-
-
-for _route, _path in _ASSET_DIRS:
-    _file_route(app, _route, _path)
-# Имя, цвет и значки для «На экран „Домой“»; значки лежат в /assets/icons
-_file_route(app, "/manifest.webmanifest", env.ROOT / "manifest.webmanifest", "application/manifest+json")
-
-# Serve the whole /js/ directory if present (split frontend modules live here).
-_JS_DIR = env.ROOT / "js"
-if _JS_DIR.is_dir():
-    app.mount("/js", _StaticAssets(directory=str(_JS_DIR)), name="js")
-
-# Brand assets: logos, icons. Directory is created on startup so /assets always
-# resolves (empty 404 until files are added).
-_ASSETS_DIR = env.ROOT / "assets"
-_ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/assets", _StaticAssets(directory=str(_ASSETS_DIR)), name="assets")
-
-# Shell routes (home, catalog, trending, account...) go LAST so they don't
-# eat API routes like /search or /episodes.
-title_pages.register_shell_routes(app)
+# Статика и оболочка SPA — последними: маршруты оболочки не перехватят API (core/static.py)
+static.mount(app)

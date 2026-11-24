@@ -1707,9 +1707,6 @@
  "_ALIAS": [
   "= c3d8b8221b6a"
  ],
- "_ASSETS_DIR": [
-  "= 82d1b344fe84"
- ],
  "_ASSET_DIRS": [
   "= eed1256b6334"
  ],
@@ -1854,9 +1851,6 @@
  ],
  "_INTEGRITY_ATTR_RE": [
   "= 12d336816565"
- ],
- "_JS_DIR": [
-  "= c43aeeb3b05d"
  ],
  "_KEYS": [
   "= 0b2928c2579a"
@@ -2398,7 +2392,7 @@
   "= 6eef6648406c"
  ],
  "_http_error": [
-  "@app.exception_handler(StarletteHTTPException) async def(request: Request, exc: StarletteHTTPException)"
+  "async def(request: Request, exc: StarletteHTTPException)"
  ],
  "_httpx_limits": [
   "= f57f9067d46e"
@@ -2892,7 +2886,7 @@
   "= 6eef6648406c"
  ],
  "_server_error": [
-  "@app.exception_handler(Exception) async def(request: Request, exc: Exception)"
+  "async def(request: Request, exc: Exception)"
  ],
  "_settings_view": [
   "def() -> dict[str, Any]"
@@ -3069,7 +3063,7 @@
   "def(path: str, params: dict) -> dict"
  ],
  "_validation_error": [
-  "@app.exception_handler(RequestValidationError) async def(request: Request, exc: RequestValidationError)"
+  "async def(request: Request, exc: RequestValidationError)"
  ],
  "_version": [
   "@lru_cache(maxsize=1) def() -> str"
@@ -4039,6 +4033,9 @@
  "missing": [
   "def(after: int, limit: int=BATCH) -> list[tuple[int, str]]"
  ],
+ "mount": [
+  "def(app: FastAPI) -> None"
+ ],
  "native": [
   "def(source: str, route: str)"
  ],
@@ -4339,6 +4336,9 @@
  "refused": [
   "def(host: str, url: str) -> Wait | None",
   "def(user_id: int, new: list[str] | tuple[str, ...]=()) -> float | None"
+ ],
+ "register": [
+  "def(app: FastAPI) -> None"
  ],
  "register_shell_routes": [
   "def(app) -> None"
