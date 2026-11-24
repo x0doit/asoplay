@@ -107,6 +107,7 @@ AV_TESTS_DB=1 python -B core/tests/run.py lists_sweep_db as_events_db progress_d
 | Что | Что нужно |
 |---|---|
 | `lines`, `imports`, `docblocks`, `contract`, `decls`, `player`, `sql_snapshot`, `erasure_tables` | ничего; их базы лежат в git (`tools/guard/baseline/`) |
+| `attrs` (`tools/guard/alias_attrs.py`) | ничего, базы нет: каждое «псевдоним.имя» модуля `core.*` и каждое `from core.x import имя` в `core/` (без `core/tests`) и `tools/` — среди имён этого модуля, по AST, без импорта |
 | `responses` | запущенный сервер, база данных (временный аккаунт), `AV_ADMIN_SECRET` в `.env`; база ответов — через `--save` |
 | `styles` | запущенный сервер, Chrome, playwright-core; база — через `--save` |
 | `firstload` | запущенный сервер (или `--site`), Chrome, playwright-core; база — через `--save` |
