@@ -1,24 +1,21 @@
 """
-Кеш апстримов на диске и запросы через него: повторы, паузы апстрима, один запрос на все одинаковые, устаревший кеш.
+Запросы к апстримам через кеш на диске: повторы, паузы апстрима, один запрос на все одинаковые, устаревший кеш.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Ключ — sha1 от метода, адреса, параметров и тела; запись — тело и .meta (время, тип, код) в core/config/cache.
-Апстримы каталога (AniList, API Shikimori, поиск old.yummyani) после двух сбоев соединения отдыхают 10 секунд, после
-429 — сколько просит Retry-After (без него — RATE_LIMIT_WAIT), и пока есть устаревший кеш, отдаётся он. Сами запросы
-идут через core/classes/http.py (request, через модуль).
+Записи кеша — core/classes/disk_cache.py, паузы апстримов каталога — core/classes/upstream_pause.py; их имена
+импортируются сюда и берутся через этот модуль (http_cache.cache_get, http_cache._rate_limited, …). _cache_get_any
+(устаревший кеш) берёт cache_get из disk_cache: проверка, которая подменяет http_cache.cache_get и идёт через
+настоящий cached_fetch, подменяет и http_cache._cache_get_any, иначе прочтёт диск (так в proxy_resilience, там же
+сторож диска). Пока апстрим каталога на паузе и есть устаревший кеш, отдаётся он. Сами запросы идут через
+core/classes/http.py (request, через модуль).
 """
 from __future__ import annotations
 
 import asyncio
-import email.utils
-import json
 import logging
 import time
-from datetime import datetime, timezone
-from hashlib import sha1
-from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
@@ -26,89 +23,18 @@ import httpx
 from fastapi import HTTPException
 
 from core.classes import http
-from core.config import config
+from core.classes.disk_cache import _cache_get_any, cache_drop, cache_get, cache_key, cache_put
+from core.classes.upstream_pause import (  # noqa: F401 — словари пауз и RATE_LIMIT_WAIT берут через http_cache
+    RATE_LIMIT_WAIT, _paused, _rate_limited, _retry_after, _upstream_connect_failures, _upstream_retry_after,
+)
 
 log = logging.getLogger("asoplay.proxies")
-
-config.CACHE_DIR.mkdir(exist_ok=True)
 
 SHIKI_ORIGIN = "https://shikimori.io"
 SHIKI_HOST = urlparse(SHIKI_ORIGIN).hostname
 SHIKI_HEADERS = {"User-Agent": "AsoPlay/1.1 (+https://asoplay.example.com)"}
 _RETRY_STATUS_CODES = {429, 500, 502, 503, 504}
-RATE_LIMIT_WAIT = 30.0  # 429 без Retry-After — пауза апстрима каталога, секунд
 _pending_fetches: dict[str, asyncio.Task] = {}
-_upstream_retry_after: dict[str, float] = {}  # пауза после сбоев соединения: снимает любой ответ апстрима
-_rate_limited: dict[str, float] = {}  # пауза после 429: держится свой срок, ответы, бывшие в пути, её не снимают
-_upstream_connect_failures: dict[str, int] = {}
-
-
-# ---------- disk cache ----------
-def _cache_path(key: str) -> Path:
-    """Файл записи кеша: core/config/cache/<первые два знака ключа>/<ключ>."""
-    return config.CACHE_DIR / key[:2] / key
-
-
-def cache_get(key: str, ttl: float) -> tuple[bytes, str, int] | None:
-    """Запись кеша моложе ttl секунд: (тело, тип, код); нет или испорчена — None."""
-    p = _cache_path(key)
-    meta = p.with_suffix(".meta")
-    if not p.exists() or not meta.exists():
-        return None
-    try:
-        record = json.loads(meta.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    if time.time() - record.get("ts", 0) > ttl:
-        return None
-    try:
-        return p.read_bytes(), record.get("ct", "application/octet-stream"), int(record.get("status", 200))
-    except OSError:
-        return None
-
-
-def _cache_get_any(key: str) -> tuple[bytes, str, int] | None:
-    """Запись кеша любой давности — для отдачи устаревших данных при сбое апстрима."""
-    return cache_get(key, float("inf"))
-
-
-def cache_put(key: str, body: bytes, content_type: str, status: int = 200) -> None:
-    """Записать ответ в кеш: тело и .meta со временем, типом и кодом; ошибка записи — только в журнал."""
-    p = _cache_path(key)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        p.write_bytes(body)
-        p.with_suffix(".meta").write_text(
-            json.dumps({"ts": time.time(), "ct": content_type, "status": status}),
-            encoding="utf-8",
-        )
-    except OSError as exc:
-        log.debug("cache write failed: %s", exc)
-
-
-def cache_key(method: str, url: str, params: dict | None = None, body: Any = None) -> str:
-    """Ключ кеша: sha1 от метода, адреса, параметров и тела запроса."""
-    norm = (
-        f"{method.upper()}|{url}|"
-        f"{json.dumps(params, sort_keys=True) if params else ''}|"
-        f"{json.dumps(body, sort_keys=True) if body is not None else ''}"
-    )
-    return sha1(norm.encode("utf-8")).hexdigest()
-
-
-def cache_drop(key: str) -> bool:
-    """Удалить запись дискового кеша. True — она была."""
-    path = _cache_path(key)
-    found = False
-    for item in (path, path.with_suffix(".meta")):
-        try:
-            item.unlink()
-            found = True
-        except FileNotFoundError:
-            pass
-        except OSError as exc:
-            log.warning("cache drop failed: %s", exc)
-    return found
 
 
 def forget_shiki_title(mal_id: int) -> bool:
@@ -170,24 +96,6 @@ async def cached_fetch(
                 task.exception()  # A disconnected caller must not leave an unhandled task.
         pending.add_done_callback(finished)
     return await asyncio.shield(pending)
-
-
-def _paused(host: str) -> bool:
-    """Апстрим каталога на паузе: после сбоев соединения или после 429."""
-    now = time.monotonic()
-    return _upstream_retry_after.get(host, 0) > now or _rate_limited.get(host, 0) > now
-
-
-def _retry_after(value: str | None) -> float:
-    """Пауза по Retry-After — секунды или дата HTTP, от 1 секунды до часа; нет или не читается — RATE_LIMIT_WAIT."""
-    try:
-        wait = float(value)
-    except (TypeError, ValueError):
-        try:
-            wait = (email.utils.parsedate_to_datetime(value) - datetime.now(timezone.utc)).total_seconds()
-        except (TypeError, ValueError):
-            wait = RATE_LIMIT_WAIT
-    return min(3600.0, max(1.0, wait))
 
 
 async def _fetch_uncached(method, url, *, params, json_body, timeout, headers, key, stale,

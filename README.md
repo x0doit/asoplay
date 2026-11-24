@@ -268,7 +268,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── as_realtime.py      соединение сервер–сервер с realtime AnimeSocial
 │   │   ├── token_box.py        шифрование токенов соцсети в базе (AES-GCM)
 │   │   ├── http.py             клиенты (напрямую и через VPN-мост), маршрут для хоста, темп запросов к MAL
-│   │   ├── http_cache.py       кеш апстримов на диске, повторы и паузы апстримов, один запрос на одинаковые
+│   │   ├── http_cache.py       запросы через кеш: повторы, один запрос на одинаковые, устаревший кеш
+│   │   ├── disk_cache.py       записи кеша апстримов на диске: ключ, чтение, запись, удаление
+│   │   ├── upstream_pause.py   паузы апстримов каталога после сбоев соединения и 429 (Retry-After)
 │   │   ├── http_public.py      выход только на публичные адреса: сетевой слой клиентов прокси плеера и картинок
 │   │   ├── http_bridge.py      выход через VPN-мост: имя — DoH по мосту, CONNECT ровно на проверенный адрес
 │   │   ├── image_proxy.py      картинки /proxy/img: хранилище, одна закачка на адрес, пределы выборок
@@ -932,7 +934,9 @@ Key capabilities:
 │   │   ├── as_realtime.py      server-to-server link with AnimeSocial realtime
 │   │   ├── token_box.py        encryption of social network tokens at rest (AES-GCM)
 │   │   ├── http.py             clients (direct and through the VPN bridge), route per host, MAL pacing
-│   │   ├── http_cache.py       upstream disk cache, retries and upstream pauses, one request for equal ones
+│   │   ├── http_cache.py       requests through the cache: retries, one request for equal ones, the stale cache
+│   │   ├── disk_cache.py       upstream cache records on disk: key, read, write, delete
+│   │   ├── upstream_pause.py   catalog upstream pauses after connection failures and 429 (Retry-After)
 │   │   ├── http_public.py      connections to public addresses only: the player and image proxy clients' layer
 │   │   ├── http_bridge.py      out through the VPN bridge: names via DoH over the bridge, CONNECT to the checked address
 │   │   ├── image_proxy.py      /proxy/img images: the store, one download per address, fetch limits

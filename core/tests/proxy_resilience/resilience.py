@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
 from fastapi import HTTPException
-from core.classes import http, http_cache
+from core.classes import disk_cache, http, http_cache
 
 
 class ProxyResilienceTests(unittest.IsolatedAsyncioTestCase):
@@ -26,9 +26,12 @@ class ProxyResilienceTests(unittest.IsolatedAsyncioTestCase):
         http_cache._rate_limited.clear()
         http_cache._upstream_connect_failures.clear()
         self.client = Mock(request=AsyncMock(return_value=httpx.Response(200, json={"data": []})), aclose=AsyncMock())
+        # Кеш подменён там, где его зовёт cached_fetch, — в http_cache (имена диска импортированы туда). Диск —
+        # сторож: подмена, ушедшая в disk_cache, упадёт здесь, а не прочтёт настоящий кеш
         self.patches = [patch.object(http_cache, "cache_get", return_value=None),
                         patch.object(http_cache, "_cache_get_any", return_value=None),
                         patch.object(http_cache, "cache_put"),
+                        patch.object(disk_cache, "_cache_path", side_effect=AssertionError("диск из проверки")),
                         patch.object(http, "get_client", new=AsyncMock(return_value=self.client)),
                         patch.object(http.vpn_bridge, "is_active", return_value=False)]
         self.mocks = [p.start() for p in self.patches]
