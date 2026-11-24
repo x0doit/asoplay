@@ -4,12 +4,12 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Записи кеша — core/classes/disk_cache.py, паузы апстримов каталога — core/classes/upstream_pause.py; их имена
+Записи кеша — core/classes/disk_cache.py, паузы апстримов — core/classes/upstream_pause.py; их имена
 импортируются сюда и берутся через этот модуль (http_cache.cache_get, http_cache._rate_limited, …). _cache_get_any
 (устаревший кеш) берёт cache_get из disk_cache: проверка, которая подменяет http_cache.cache_get и идёт через
 настоящий cached_fetch, подменяет и http_cache._cache_get_any, иначе прочтёт диск (так в proxy_resilience, там же
-сторож диска). Пока апстрим каталога на паузе и есть устаревший кеш, отдаётся он. Сами запросы идут через
-core/classes/http.py (request, через модуль).
+сторож диска). Пока апстрим на паузе (после 429 — любой, после сбоев соединения — каталога) и есть устаревший кеш,
+отдаётся он. Сами запросы идут через core/classes/http.py (request, через модуль).
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ log = logging.getLogger("asoplay.proxies")
 SHIKI_ORIGIN = "https://shikimori.io"
 SHIKI_HOST = urlparse(SHIKI_ORIGIN).hostname
 SHIKI_HEADERS = {"User-Agent": "AsoPlay/1.1 (+https://asoplay.example.com)"}
-_RETRY_STATUS_CODES = {429, 500, 502, 503, 504}
+_RETRY_STATUS_CODES = {500, 502, 503, 504}  # 429 не повторяется: пауза хоста по Retry-After
 _pending_fetches: dict[str, asyncio.Task] = {}
 
 
@@ -53,7 +53,7 @@ async def cached_fetch(
     headers: dict | None = None,
 ) -> tuple[bytes, str, int]:
     """Ответ апстрима через кеш: свежий — сразу, иначе один запрос на все одинаковые; при сбое — устаревший кеш.
-    Апстрим каталога на паузе после сбоев — устаревший кеш или 503."""
+    Апстрим на паузе (после 429 — любой, после сбоев соединения — каталога) — устаревший кеш или 503."""
     key = cache_key(method, url, params, json_body)
     cached = cache_get(key, ttl)
     if cached:
@@ -67,10 +67,10 @@ async def cached_fetch(
         host == "old.yummyani.me" and parsed.path == "/api/search"
     )
     stale = _cache_get_any(key)
-    if catalog_api and _paused(host):
+    if _paused(host, connect=catalog_api):
         if stale:
             return stale
-        raise HTTPException(503, "catalog upstream temporarily unavailable")
+        raise HTTPException(503, "upstream temporarily unavailable")
 
     pending = _pending_fetches.get(key)
     if pending is None:
@@ -101,8 +101,8 @@ async def cached_fetch(
 async def _fetch_uncached(method, url, *, params, json_body, timeout, headers, key, stale,
                           catalog_api=False):
     """Запрос к апстриму с повторами в пределах бюджета времени; 200 — в кеш (у AniList — без ошибок GraphQL).
-    Два сбоя соединения с апстримом каталога — пауза 10 секунд, его 429 — пауза по Retry-After и 503 сразу; попытки
-    кончились — 502, время вышло — 504."""
+    Два сбоя соединения с апстримом каталога — пауза 10 секунд; 429 любого апстрима — пауза по Retry-After и 503 сразу,
+    без повтора; попытки кончились — 502, время вышло — 504."""
     attempts = 1 if stale else (2 if catalog_api else 4)
     # Bound upstream I/O independently from the embedded catalog worker queue.
     remaining = min(timeout, 10.0) if catalog_api else timeout * attempts
@@ -111,8 +111,8 @@ async def _fetch_uncached(method, url, *, params, json_body, timeout, headers, k
     host = urlparse(url).hostname or ""
     last_exc: Exception | None = None
     for attempt in range(attempts):
-        if catalog_api and _paused(host):
-            raise HTTPException(503, "catalog upstream connection unavailable")
+        if _paused(host, connect=catalog_api):
+            raise HTTPException(503, "upstream temporarily unavailable")
         budget = min(timeout, remaining)
         started = time.monotonic()
         try:
@@ -144,11 +144,11 @@ async def _fetch_uncached(method, url, *, params, json_body, timeout, headers, k
         # An HTTP response proves connectivity, even if this particular query failed.
         _upstream_connect_failures.pop(host, None)
         _upstream_retry_after.pop(host, None)
-        if catalog_api and resp.status_code == 429:  # просит подождать: пауза всех его запросов, без повтора
+        if resp.status_code == 429:  # просит подождать: пауза всех его запросов, без повтора
             wait = _retry_after(resp.headers.get("retry-after"))
             _rate_limited[host] = max(_rate_limited.get(host, 0.0), time.monotonic() + wait)
-            log.warning("catalog upstream %s answered 429; its requests wait %.0f s", host, wait)
-            raise HTTPException(503, "catalog upstream rate limited")
+            log.warning("upstream %s answered 429; its requests wait %.0f s", host, wait)
+            raise HTTPException(503, "upstream rate limited")
         ct = resp.headers.get("content-type", "application/octet-stream")
         if resp.status_code == 200:
             graphql_errors = False

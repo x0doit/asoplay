@@ -1944,7 +1944,7 @@
   "= 7177575ab526"
  ],
  "_RETRY_STATUS_CODES": [
-  "= 15b9572724ca"
+  "= d503bfa4d526"
  ],
  "_ROUNDS": [
   "= 77de68daecd8"
@@ -2629,7 +2629,7 @@
  "_paused": [
   "= bf21a9e8fbc5",
   "= bf21a9e8fbc5",
-  "def(host: str) -> bool"
+  "def(host: str, *, connect: bool=True) -> bool"
  ],
  "_pending": [
   "= 9aadf8ef192d",

@@ -109,20 +109,26 @@ class ProxyResilienceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.client.request.call_args.kwargs["timeout"].read, 10)
 
     async def test_a_429_pauses_that_upstream_for_its_retry_after(self):
-        self.url = "https://shikimori.io/api/animes"
-        self.client.request.return_value = httpx.Response(429, headers={"retry-after": "20"})
-        with self.assertRaises(HTTPException) as error:
-            await self.fetch(params={"search": "a"})
-        self.assertEqual((error.exception.status_code, self.client.request.await_count), (503, 1))  # без повтора
-        with self.assertRaises(HTTPException):
-            await self.fetch(params={"search": "b"})  # другой запрос к нему же — на паузе, без сети
-        self.assertEqual(self.client.request.await_count, 1)
-        self.assertAlmostEqual(http_cache._rate_limited["shikimori.io"] - time.monotonic(), 20, delta=1)
-        self.mocks[1].return_value = (b"stale", "application/json", 200)
-        self.assertEqual((await self.fetch(params={"search": "c"}))[0], b"stale")  # пока пауза — устаревший кеш
-        http_cache._rate_limited["shikimori.io"] = time.monotonic() - 1
-        self.client.request.return_value = httpx.Response(200, json=[])
-        self.assertEqual((await self.fetch(params={"search": "d"}))[2], 200)  # пауза прошла
+        # Каталог и любой другой хост cached_fetch — одинаково
+        for url, host in (("https://shikimori.io/api/animes", "shikimori.io"),
+                          ("https://api.example.test/v1/titles", "api.example.test")):
+            with self.subTest(host=host):
+                self.url, self.mocks[1].return_value = url, None
+                self.client.request.reset_mock()
+                self.client.request.return_value = httpx.Response(429, headers={"retry-after": "20"})
+                with self.assertRaises(HTTPException) as error:
+                    await self.fetch(params={"search": "a"})
+                self.assertEqual(error.exception.status_code, 503)
+                self.assertEqual(self.client.request.await_count, 1)  # без повтора
+                with self.assertRaises(HTTPException):
+                    await self.fetch(params={"search": "b"})  # второй запрос к хосту на паузе в сеть не уходит
+                self.assertEqual(self.client.request.await_count, 1)
+                self.assertAlmostEqual(http_cache._rate_limited[host] - time.monotonic(), 20, delta=1)
+                self.mocks[1].return_value = (b"stale", "application/json", 200)
+                self.assertEqual((await self.fetch(params={"search": "c"}))[0], b"stale")  # пока пауза — устаревший кеш
+                http_cache._rate_limited[host] = time.monotonic() - 1
+                self.client.request.return_value = httpx.Response(200, json=[])
+                self.assertEqual((await self.fetch(params={"search": "d"}))[2], 200)  # пауза прошла
 
     async def test_an_answer_in_flight_does_not_lift_a_429_pause(self):
         self.url = "https://shikimori.io/api/animes"

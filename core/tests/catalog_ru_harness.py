@@ -42,7 +42,7 @@ class Shikimori:
         if "yummyani" in url:
             return json.dumps({"response": list(self.yummy)}).encode(), "application/json", 200
         if self.paused:
-            raise HTTPException(503, "catalog upstream temporarily unavailable")
+            raise HTTPException(503, "upstream temporarily unavailable")
         if self.down:
             return b"Service Unavailable", "text/plain", 503
         if "ids" in params:

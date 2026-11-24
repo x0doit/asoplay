@@ -1,6 +1,6 @@
 """
-Паузы апстримов каталога (AniList, API Shikimori, поиск old.yummyani): после двух сбоев соединения — 10 секунд, после
-429 — сколько просит Retry-After (без него — RATE_LIMIT_WAIT).
+Паузы апстримов cached_fetch: после 429 — любого, сколько просит Retry-After (без него — RATE_LIMIT_WAIT); после двух
+сбоев соединения — 10 секунд, только у апстримов каталога (AniList, API Shikimori, поиск old.yummyani).
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -14,16 +14,16 @@ import email.utils
 import time
 from datetime import datetime, timezone
 
-RATE_LIMIT_WAIT = 30.0  # 429 без Retry-After — пауза апстрима каталога, секунд
+RATE_LIMIT_WAIT = 30.0  # 429 без Retry-After — пауза апстрима, секунд
 _upstream_retry_after: dict[str, float] = {}  # пауза после сбоев соединения: снимает любой ответ апстрима
 _rate_limited: dict[str, float] = {}  # пауза после 429: держится свой срок, ответы, бывшие в пути, её не снимают
 _upstream_connect_failures: dict[str, int] = {}
 
 
-def _paused(host: str) -> bool:
-    """Апстрим каталога на паузе: после сбоев соединения или после 429."""
+def _paused(host: str, *, connect: bool = True) -> bool:
+    """Апстрим на паузе: после 429 — любой; после сбоев соединения — при connect (эту паузу ставят только каталогу)."""
     now = time.monotonic()
-    return _upstream_retry_after.get(host, 0) > now or _rate_limited.get(host, 0) > now
+    return (connect and _upstream_retry_after.get(host, 0) > now) or _rate_limited.get(host, 0) > now
 
 
 def _retry_after(value: str | None) -> float:
