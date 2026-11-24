@@ -11,7 +11,8 @@
 
 import * as account from "./account.js";
 import * as dubNames from "./shared/dub-names.js";
-import { setupNavigation, setActiveSection, SheetDrag } from "./shared/navigation.js";
+import { setupNavigation, setActiveSection } from "./shared/navigation.js";
+import { SheetDrag } from "./shared/sheet-drag.js";
 import * as images from "./shared/images.js";
 import * as realtime from "./shared/realtime.js";
 import { EpisodeChat } from "./chat/episode-chat.js";

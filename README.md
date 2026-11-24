@@ -183,10 +183,12 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке
 │   │   ├── chat/               чат серии: episode-chat.js и его части (data, view, actions, strips, panel, dom, logic)
 │   │   └── shared/             общее для app.js и account.js:
+│   │       ├── color-theme.js  цветовая тема: светлая, тёмная или как в системе (as-theme, как у AnimeSocial)
 │   │       ├── dub-names.js    имена озвучек: сравнение, любимая среди озвучек серии, список для настроек
 │   │       ├── images.js       картинки чужих хостов: через /proxy/img, при ошибке — повтор напрямую
-│   │       ├── navigation.js   каркас: лист «Ещё», поиск в шапке, тема, активный раздел
+│   │       ├── navigation.js   каркас: лист «Ещё», поиск в шапке, активный раздел, ряды вбок
 │   │       ├── realtime.js     живое соединение вкладки с сервером (WebSocket /ws)
+│   │       ├── sheet-drag.js   лист снизу, который тянется и смахивается пальцем
 │   │       └── site.js         решения панели AnimeSocial: плашка, скрытые и 18+ тайтлы, вход
 │   ├── css/                    tokens, eddas, app, fontawesome — дизайн-система EDDAS; папки разделов
 │   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) —
@@ -873,10 +875,12 @@ Key capabilities:
 │   │   ├── chat/               the episode chat: episode-chat.js and its parts (data, view, actions, strips, panel,
 │   │   │                       dom, logic)
 │   │   └── shared/             shared by app.js and account.js:
+│   │       ├── color-theme.js  colour theme: light, dark or as the system (as-theme, as in AnimeSocial)
 │   │       ├── dub-names.js    dub names: matching, the favourite among an episode's dubs, the list for settings
 │   │       ├── images.js       images from other hosts: through /proxy/img, retried directly on an error
-│   │       ├── navigation.js   shell: "Ещё" sheet, header search, theme, active section
+│   │       ├── navigation.js   shell: "Ещё" sheet, header search, active section, sideways rows
 │   │       ├── realtime.js     the tab's live connection to the server (WebSocket /ws)
+│   │       ├── sheet-drag.js   a bottom sheet that follows the finger and is swiped away
 │   │       └── site.js         AnimeSocial panel decisions: notice, hidden and 18+ titles, sign-in
 │   ├── css/                    tokens, eddas, app, fontawesome — the EDDAS design system; section folders
 │   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) — AsoPlay

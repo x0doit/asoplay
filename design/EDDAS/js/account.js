@@ -11,7 +11,9 @@
  */
 
 import { calendarMonth, dayDate, groupActivity } from "./account/profile-activity.js";
-import { activeSection, applyTheme, getTheme, syncThemeLabels, themeLabel, SheetDrag } from "./shared/navigation.js";
+import { activeSection } from "./shared/navigation.js";
+import { applyTheme, getTheme, syncThemeLabels, themeLabel } from "./shared/color-theme.js";
+import { SheetDrag } from "./shared/sheet-drag.js";
 import * as realtime from "./shared/realtime.js";
 import * as socialBell from "./account/social-bell.js";
 import * as siteState from "./shared/site.js";

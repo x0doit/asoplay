@@ -1,48 +1,16 @@
-// App shell: the "Ещё" sheet, header search, theme and the active section.
-// Markup and behaviour follow the EDDAS shell of AnimeSocial (index.tpl, core.js).
+/*
+ * Каркас сайта: лист «Ещё», поиск в шапке, текущий раздел и ряды, которые листаются вбок. Разметка и поведение —
+ * как в каркасе EDDAS у AnimeSocial (index.tpl, core.js). Тема — js/shared/color-theme.js, лист снизу —
+ * js/shared/sheet-drag.js.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
 
-const THEME_KEY = "as-theme";  // the same key and values as AnimeSocial's theme switch
-const THEME_LABELS = { system: "Как в системе", light: "Светлая", dark: "Тёмная" };
-const THEME_COLORS = { light: "#ffffff", dark: "#1b2532" };
+import { applyTheme, cycleTheme, getTheme } from "./color-theme.js";
+import { SheetDrag } from "./sheet-drag.js";
 
-export function getTheme() {
-  let theme = "system";
-  try { theme = localStorage.getItem(THEME_KEY) || "system"; } catch (_) {}
-  return THEME_LABELS[theme] ? theme : "system";
-}
-
-export function applyTheme(theme) {
-  const root = document.documentElement;
-  if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme);
-  else root.removeAttribute("data-theme");
-  try {
-    if (theme === "light" || theme === "dark") localStorage.setItem(THEME_KEY, theme);
-    else localStorage.removeItem(THEME_KEY);
-  } catch (_) {}
-  // The browser bar follows the forced theme; with "system" each meta keeps its media query.
-  document.querySelectorAll('meta[name="theme-color"]').forEach(meta => {
-    const own = meta.media.includes("dark") ? "dark" : "light";
-    meta.content = THEME_COLORS[THEME_COLORS[theme] ? theme : own];
-  });
-  document.querySelectorAll("[data-theme-label]").forEach(el => { el.textContent = THEME_LABELS[getTheme()]; });
-  document.dispatchEvent(new CustomEvent("av:theme", { detail: getTheme() }));
-}
-
-export function themeLabel(theme) {
-  return THEME_LABELS[theme] || THEME_LABELS.system;
-}
-
-// Labels rendered after the shell (the account menu) pick up the current theme.
-export function syncThemeLabels() {
-  document.querySelectorAll("[data-theme-label]").forEach(el => { el.textContent = THEME_LABELS[getTheme()]; });
-}
-
-function cycleTheme() {
-  const order = ["system", "light", "dark"];
-  applyTheme(order[(order.indexOf(getTheme()) + 1) % order.length]);
-}
-
-// Marks every link of a section (side menu, tab bar, sheet) as current.
+/** Marks every link of a section (side menu, tab bar, sheet) as current. */
 export function setActiveSection(view) {
   document.documentElement.dataset.view = view || "";
   document.querySelectorAll("[data-nav]").forEach(el => {
@@ -55,126 +23,23 @@ export function setActiveSection(view) {
   });
 }
 
+/** Текущий раздел страницы (data-view у <html>); нет — пусто. */
 export function activeSection() {
   return document.documentElement.dataset.view || "";
 }
-
-// A bottom sheet follows the finger: drag it down from anywhere, or from its list when that list is at the top.
-// Released below a third of its height or flicked down, it closes; otherwise it springs back. While a finger
-// is on the sheet or the scrim the page underneath neither scrolls nor overscrolls (iPhone ignores
-// body { overflow: hidden } for touches). Port of SheetDrag from AnimeSocial core.js.
-export const SheetDrag = {
-  SLOP: 6,
-  bind(panel, o) {
-    if (!panel || panel._sheetDrag) return;
-    panel._sheetDrag = true;
-    let s = null, closing = false, timer = 0, pending = null;
-    const scrim = o.scrim || null;
-    const ease = "var(--duration-base) var(--ease-out)";
-    const put = (y, animate) => {
-      panel.style.transition = animate ? `transform ${ease}` : "none";
-      panel.style.transform = y > 0 ? `translateY(${Math.round(y)}px)` : "";
-      if (!scrim) return;
-      scrim.style.transition = animate ? `opacity ${ease}` : "none";
-      scrim.style.opacity = y > 0 ? String(Math.max(0, 1 - y / (panel.offsetHeight || 1))) : "";
-    };
-    const clear = () => {
-      panel.style.transition = panel.style.transform = "";
-      if (scrim) scrim.style.transition = scrim.style.opacity = "";
-    };
-    const stopPending = () => {
-      if (!pending) return;
-      panel.removeEventListener("transitionend", pending);
-      clearTimeout(timer);
-      pending = null;
-    };
-    const settle = (close) => {
-      stopPending();
-      closing = close;
-      put(close ? panel.offsetHeight : 0, true);
-      pending = (e) => {
-        if (e && (e.target !== panel || e.propertyName !== "transform")) return;
-        stopPending();
-        if (closing) {
-          closing = false;
-          o.close();
-        }
-        clear();
-      };
-      panel.addEventListener("transitionend", pending);
-      timer = setTimeout(pending, 450);
-    };
-    panel.addEventListener("touchstart", (e) => {
-      s = null;
-      if (closing || e.touches.length !== 1 || (o.active && !o.active())) return;
-      if (o.skip && e.target.closest?.(o.skip)) return;
-      stopPending();
-      const t = e.touches[0];
-      const sc = o.scroll ? e.target.closest?.(o.scroll) : null;
-      s = { x: t.clientX, y: t.clientY, ly: t.clientY, pts: [[e.timeStamp, t.clientY]], dy: 0, mode: "", sc: sc && panel.contains(sc) ? sc : null };
-    }, { passive: true });
-    panel.addEventListener("touchmove", (e) => {
-      if (!s) return;
-      const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
-      if (e.touches.length !== 1) {
-        if (s.mode === "drag") settle(false);
-        s = null;
-        return;
-      }
-      if (!s.mode) {
-        if (Math.abs(dx) < SheetDrag.SLOP && Math.abs(dy) < SheetDrag.SLOP) return;
-        if (dy > 0 && Math.abs(dy) > Math.abs(dx) && (!s.sc || s.sc.scrollTop <= 0)) s.mode = "drag";
-        else s.mode = s.sc ? "scroll" : "hold";
-      }
-      if (s.mode === "drag") {
-        if (e.cancelable) e.preventDefault();
-        // Speed over the last 100 ms: a finger often slows down right before it lifts.
-        s.pts.push([e.timeStamp, t.clientY]);
-        while (s.pts.length > 2 && e.timeStamp - s.pts[0][0] > 100) s.pts.shift();
-        s.dy = Math.max(0, dy);
-        put(s.dy, false);
-        return;
-      }
-      if (s.mode === "scroll") {
-        // The sheet's list reached its edge: neither it nor the page moves further.
-        const sc = s.sc, up = t.clientY < s.ly;
-        s.ly = t.clientY;
-        if (!(up ? sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1 : sc.scrollTop <= 0)) return;
-      }
-      if (e.cancelable) e.preventDefault();
-    }, { passive: false });
-    const end = (e) => {
-      const st = s;
-      s = null;
-      if (!st || st.mode !== "drag") return;
-      const h = panel.offsetHeight, a = st.pts[0], z = st.pts[st.pts.length - 1];
-      // The finger stopped before lifting: that is not a flick.
-      const v = (z[0] > a[0] && e.timeStamp - z[0] < 80) ? (z[1] - a[1]) / (z[0] - a[0]) : 0;
-      settle(e.type === "touchend" && st.dy > 0 && (st.dy > Math.min(h / 3, 160) || (v > 0.45 && st.dy > 20)));
-    };
-    panel.addEventListener("touchend", end);
-    panel.addEventListener("touchcancel", end);
-    if (scrim) {
-      let sx = 0, sy = 0;
-      scrim.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-      scrim.addEventListener("touchmove", (e) => {
-        const t = e.touches[0];
-        if (e.cancelable && (Math.abs(t.clientX - sx) >= SheetDrag.SLOP || Math.abs(t.clientY - sy) >= SheetDrag.SLOP)) e.preventDefault();
-      }, { passive: false });
-    }
-  },
-};
 
 // Rows wider than their column (seasons, tabs, the activity graph, home rows on a phone, friends on a title)
 // scroll sideways. A finger swipes them; a mouse gets the same: the wheel moves the row while it has room to
 // move, and the row can be dragged. A drag that ends on a link does not open it.
 const STRIPS = ".seasons-bar, .tabs-scroll, .gh-scroll, .home-grid, .title-friends__list";
 
+/** Ряд вокруг target, если он шире своей колонки; иначе null. */
 function scrollableStrip(target) {
   const strip = target?.closest?.(STRIPS);
   return strip && strip.scrollWidth > strip.clientWidth + 1 ? strip : null;
 }
 
+/** Колесо и перетаскивание мышью для рядов вбок (STRIPS); перетаскивание, кончившееся на ссылке, её не открывает. */
 function setupStripScrolling() {
   document.addEventListener("wheel", (e) => {
     if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
@@ -225,6 +90,8 @@ function setupStripScrolling() {
   }, true);
 }
 
+/** Оживить каркас: лист «Ещё», поиск в шапке (nav(url) — переход), Esc, переключатель темы, ряды вбок.
+ *  Возвращает, что делать при смене страницы: закрыть лист и поиск, показать в поиске запрос открытого каталога. */
 export function setupNavigation({ nav } = {}) {
   setupStripScrolling();
   const sheet = document.querySelector("#appSheet");
