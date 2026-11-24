@@ -42,12 +42,16 @@ module.exports = {
     await check(page, "catalog: apply puts type and genres in the URL", /type=movie/.test(page.url()) && /genres=/.test(page.url()), page.url());
     await check(page, "catalog: badge counts the filters", (await page.textContent("#filterCount")).trim() === "2");
     await shot(page, "catalog-filtered");
-    await page.click("#cfReset"); await settle(page, 1500);
-    await check(page, "catalog: reset clears the URL", new URL(page.url()).search === "", page.url());
-    const pageTwo = await page.$('#pager a.pager-btn[href*="page=2"]');
-    if (pageTwo) { await pageTwo.click(); await settle(page, 2000); }
-    await check(page, "catalog: pager goes to page 2", /page=2/.test(page.url()), page.url());
-    await check(page, "catalog: current page marked", (await page.$eval("#pager [aria-current=page]", el => el.textContent).catch(() => "")) === "2");
+    const sign = fn => page.waitForFunction(fn, null, { timeout: 10000 }).then(() => true, () => false);  // признак, не время: QA-FLAKY-1
+    await page.click("#cfReset");
+    await check(page, "catalog: reset clears the URL", await sign(() => location.search === ""), page.url());
+    // Ссылка на 2-ю страницу без фильтров: пейджер отфильтрованного списка может ещё стоять в DOM — его ?page=2 не в счёт
+    const unfiltered = '#pager a.pager-btn[href*="page=2"]:not([href*="type="]):not([href*="genres="])';
+    const pageTwo = await page.waitForSelector(unfiltered, { timeout: 10000 }).catch(() => null);
+    if (pageTwo) await pageTwo.click();
+    await check(page, "catalog: pager goes to page 2", !!pageTwo
+      && await sign(() => /[?&]page=2(&|$)/.test(location.search) && !/[?&](type|genres)=/.test(location.search)), page.url());
+    await check(page, "catalog: current page marked", await sign(() => document.querySelector("#pager [aria-current=page]")?.textContent.trim() === "2"));
 
     await page.goto(SITE + "/anime/52991", { waitUntil: "domcontentloaded" }); await settle(page, 6000);
     await check(page, "title: preview shown at 1440", await page.isVisible(".cinema-trailer"));
