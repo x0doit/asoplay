@@ -1,13 +1,11 @@
-// -*- coding: utf-8 -*-
 /*
- * AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://crazydev.pro/).
- * All rights reserved. See /COPYRIGHT for full terms.
+ * Слой аккаунта: вход, выход и переход к регистрации, личные разделы (избранное, история), окна «войдите» для гостя
+ * и store — через него любая запись личных данных идёт либо запросом к серверу (вошедший), либо окном с просьбой
+ * войти (гость). Новый прогресс гостя в localStorage не сохраняется; в этом браузере хранится только выбранная
+ * гостем озвучка каждого тайтла.
  *
- * Account layer: login/logout/register redirect, personal sections (favorites,
- * history), guest auth-gates and the "store" abstraction that turns every
- * personal-data write into either a server call (authenticated) or a gate
- * prompt (guest). There is no localStorage fallback for new guest progress;
- * only a guest's per-title dub choice is kept in this browser.
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
 import { calendarMonth, dayDate, groupActivity } from "./account/profile-activity.js";
@@ -30,9 +28,8 @@ let authConfig = {
   },
 };
 
-// Bootstrap entry point called from app.js. `hooks` provides app-side
-// utilities (nav, render, outlet, imgUrl, esc, backend URL, the shared state
-// object). Everything else in this module reads through `ctx`.
+/** Точка входа, её вызывает app.js. hooks — помощники приложения (nav, render, outlet, imgUrl, esc, адрес
+ *  сервера, общий объект state); всё остальное в модуле берёт их через ctx */
 export async function setup(hooks) {
   ctx = hooks;
   try {
@@ -55,11 +52,13 @@ export async function setup(hooks) {
   maybeOfferAsAccount();
 }
 
-// Вход через Anime Social: AsoPlay подключён к соцсети и вход не выключен в её панели
+/** Вход через Anime Social: AsoPlay подключён к соцсети и вход не выключен в её панели */
 function _socialLogin() {
   return !!authConfig.as_login && siteState.login().social;
 }
 
+/** Настройки соцсети (authConfig.social): site_name, site_url, register_url, login_url, fallbacks;
+ *  поверх значений по умолчанию — поля social из /auth/config (setup). */
 export function getSocialConfig() { return authConfig.social; }
 
 // Вход закрыли: выход в другой вкладке, блокировка или человек сам удалил аккаунт (4001), а вкладка, пропустившая 4001
@@ -69,6 +68,9 @@ export function getSocialConfig() { return authConfig.social; }
 let _signingOut = false;
 let _ending = false;  // конец уже обрабатывается: за 4001 сразу приходит гостевой hello
 
+/** Вход закрыли извне (reason из av:session-ended, "" — гостевой hello): refresh(); вход жив — ничего,
+ *  иначе сброс «Продолжить как» и друзей тайтла, ctx.rerender(), при account_deleted — окно
+ *  «Аккаунт удалён». Гость, свой logout или уже идущая обработка — пропуск. */
 async function _sessionEnded(reason) {
   if (!ctx?.state.user || _signingOut || _ending) return;
   _ending = true;
@@ -87,8 +89,8 @@ async function _sessionEnded(reason) {
 document.addEventListener("av:session-ended", (e) => _sessionEnded(e.detail?.reason || ""));
 document.addEventListener("av:hello", (e) => { if (e.detail?.user_id === null) _sessionEnded(""); });
 
-// Окно после account_deleted: восстановить аккаунт можно только в соцсети (POST /me/restore клиенту закрыт) — дальше
-// человек просто войдёт снова. Срока в событии нет, поэтому без даты
+/** Окно после account_deleted: восстановить аккаунт можно только в соцсети (POST /me/restore клиенту закрыт) — дальше
+ *  человек просто войдёт снова. Срока в событии нет, поэтому без даты */
 function _openAccountGone() {
   const site = esc(socialSiteName());
   _openDialog("gone-overlay", `
@@ -111,7 +113,7 @@ document.addEventListener("av:me", (e) => {
   if (kv) kv.innerHTML = _accountKv(user);
 });
 
-// Запись списка с сервера (как в /account/lists) — в store вкладки; пустые название и постер берутся из прежней
+/** Запись списка с сервера (как в /account/lists) — в store вкладки; пустые название и постер берутся из прежней */
 function _storeListEntry(entry, prev) {
   return {
     status: entry.status,
@@ -140,11 +142,12 @@ window.addEventListener("av:list-updated", (e) => {
   }, 50);
 });
 
+/** Свежие счётчики /account/lists/counts (тайтлов в каждом статусе и в избранном); сбой — null. */
 async function _freshListCounts() {
   try { return await _fetchJson("/account/lists/counts"); } catch (_) { return null; }
 }
 
-// Счётчики на вкладках со статусами (data-status): нуль — без значка
+/** Счётчики на вкладках со статусами (data-status): нуль — без значка */
 function _paintTabCounts(tabsEl, counts) {
   tabsEl?.querySelectorAll("[data-status]").forEach(tab => {
     const n = counts[tab.dataset.status] || 0;
@@ -174,6 +177,7 @@ document.addEventListener("av:lists", (e) => {
   }
 });
 
+/** Годится ли прогресс серии для истории просмотра: seconds ≥ 300 или ≥ 92% duration (если известна). */
 function _historyQualifiedProgress(seconds, duration) {
   const sec = Number(seconds || 0);
   const dur = Number(duration || 0);
@@ -185,6 +189,8 @@ function _historyQualifiedProgress(seconds, duration) {
 const GUEST_DUBS_KEY = "av_guest_dubs";
 const GUEST_DUBS_LIMIT = 300;
 
+/** Пары [malId, dubKey] озвучек гостя из localStorage av_guest_dubs, старые первыми;
+ *  битый JSON или не массив — [], пары не из двух элементов отброшены. */
 function _guestDubPairs() {
   try {
     const pairs = JSON.parse(localStorage.getItem(GUEST_DUBS_KEY) || "[]");
@@ -194,10 +200,13 @@ function _guestDubPairs() {
   }
 }
 
+/** Озвучки гостя из av_guest_dubs картой malId → ключ озвучки (для ctx.state.dubPrefs гостя). */
 function _loadGuestDubs() {
   return Object.fromEntries(_guestDubPairs());
 }
 
+/** Запоминает озвучку key гостя для тайтла malId в localStorage av_guest_dubs: прежняя пара тайтла
+ *  убрана, новая — в конец, хранятся последние 300; ошибка записи молча пропускается. */
 function _rememberGuestDub(malId, key) {
   const pairs = _guestDubPairs().filter(([id]) => id !== malId);
   pairs.push([malId, key]);
@@ -207,6 +216,9 @@ function _rememberGuestDub(malId, key) {
 // hide_presence и show_watching — присутствие на AsoPlay (server/presence.py)
 const PRIVACY_DEFAULTS = { hide_lists: false, hide_activity: false, hide_presence: false, show_watching: false };
 
+/** Перепроверяет вход по /auth/me: вошёл — _hydratePersonal и через 600 мс maybeOfferLocalImport,
+ *  гость — _resetPersonal; затем renderHeader. Сбой или unavailable у вошедшего — всё как было.
+ *  Возвращает ctx.state.user. */
 export async function refresh() {
   let r = null;
   try { r = await _fetchJson("/auth/me", { credentials: "include" }); } catch (_) { r = null; }
@@ -226,8 +238,8 @@ export async function refresh() {
   return ctx.state.user;
 }
 
-// Гость: своего прежнего входа нет ни в чём — списки и избранное (кнопки страницы тайтла читают их без проверки входа),
-// история, оценки, озвучки, настройки, приватность
+/** Гость: своего прежнего входа нет ни в чём — списки и избранное (кнопки страницы тайтла читают их без проверки
+ *  входа), история, оценки, озвучки, настройки, приватность */
 function _resetPersonal() {
   ctx.state.lists = {};
   ctx.state.favorites = {};
@@ -240,6 +252,9 @@ function _resetPersonal() {
   ctx.state.privacy = { ...PRIVACY_DEFAULTS };
 }
 
+/** Параллельно грузит /account/{lists,history,ratings,dub-prefs,settings,privacy} в ctx.state: lists,
+ *  favorites (из lists), watch, ratings, dubPrefs, autoNext, autoAddLists, favoriteDub, privacy;
+ *  сбой отдельного запроса — его значение по умолчанию. */
 async function _hydratePersonal() {
   const out = await Promise.all([
     _fetchJson("/account/lists").catch(() => []),
@@ -289,6 +304,8 @@ async function _hydratePersonal() {
   ctx.state.privacy = { ...PRIVACY_DEFAULTS, ...(privacy || {}) };
 }
 
+/** Запрос к бэкенду: ctx.backendUrl + path (http(s)-адрес — как есть), с cookie; объект body, кроме
+ *  FormData, — в JSON. Ответ — JSON или текст по content-type; не 2xx — Error со status и retryAfter. */
 function _fetchJson(path, opts = {}) {
   const url = /^https?:/.test(path) ? path : (ctx.backendUrl + path);
   const init = { credentials: "include", ...opts };
@@ -310,6 +327,8 @@ function _fetchJson(path, opts = {}) {
 }
 
 // ==== auth actions ====
+/** Вход по логину (почте) и паролю: POST /auth/login, затем личные данные, шапка, живое соединение уже от имени
+ *  человека и предложение перенести записи браузера в аккаунт. Ответ — пользователь */
 export async function login(identity, password) {
   const r = await _fetchJson("/auth/login", {
     method: "POST",
@@ -324,7 +343,8 @@ export async function login(identity, password) {
   return r.user;
 }
 
-// Сам удалил аккаунт (403 account_deleted со сроком restore_until): до какого числа его можно восстановить в соцсети
+/** Сам удалил аккаунт (403 account_deleted со сроком restore_until): до какого числа его можно восстановить в
+ *  соцсети */
 function _deletedLoginMessage(body) {
   const until = Number((String(body).match(/"restore_until":(\d+)/) || [])[1]) || 0;
   const style = { day: "numeric", month: "long", year: "numeric" };
@@ -333,6 +353,9 @@ function _deletedLoginMessage(body) {
   return `Аккаунт удалён. ${when} можно восстановить в ${socialSiteName()} — потом войдите снова.`;
 }
 
+/** Текст ошибки входа по exc.status: 401/422 — неверный логин или пароль (при as_login — почта); 403 —
+ *  вход по почте выключен, аккаунт удалён (со сроком восстановления) или заблокирован; 503 — вход
+ *  недоступен или соцсеть не отвечает; 429 — через N мин (Retry-After, иначе 15); прочее — общий текст. */
 function _loginErrorMessage(exc) {
   // С соцсетью вход только по почте — как на её сайте
   if (exc?.status === 401 || exc?.status === 422) return authConfig.as_login ? "Неправильная почта или пароль." : "Неправильный логин или пароль.";
@@ -356,6 +379,9 @@ function _loginErrorMessage(exc) {
 // a controlled one-shot — never the primary model for guests.
 const LS_KEYS = ["av_favs", "av_watch", "av_ratings", "av_dubs", "av_autonext"];
 
+/** Вошедшему — разовое предложение перенести старые гостевые данные из localStorage. Флаг
+ *  av_import_offered_v1 ставится без вопроса, если переносить нечего или /account/import-marks
+ *  уже отмечает перенос избранного или истории; иначе — полоса переноса (_showImportPrompt). */
 export async function maybeOfferLocalImport() {
   if (!ctx.state.user) return;
   const flagKey = "av_import_offered_v1";
@@ -377,6 +403,8 @@ export async function maybeOfferLocalImport() {
   _showImportPrompt(blob, total, flagKey);
 }
 
+/** Тело для /account/import-localstorage из старых ключей av_favs, av_watch, av_ratings, av_dubs и
+ *  av_autonext: favorites — список {mal_id, title, cover}, autonext — true, false или null. */
 function _collectLocalBlob() {
   const parse = (key, fallback) => {
     try { return JSON.parse(localStorage.getItem(key) || "") ?? fallback; }
@@ -398,6 +426,9 @@ function _collectLocalBlob() {
   };
 }
 
+/** Полоса .import-bar в body (total — число записей): «Не переносить» — флаг flagKey и полоса убрана;
+ *  «Перенести» — POST blob в /account/import-localstorage, при успехе стирает LS_KEYS, ставит флаг,
+ *  перечитывает личное и через 2,5 с убирает полосу; сбой — текст ошибки и повтор. */
 function _showImportPrompt(blob, total, flagKey) {
   const bar = document.createElement("div");
   bar.className = "import-bar";
@@ -446,6 +477,9 @@ function _showImportPrompt(blob, total, flagKey) {
   });
 }
 
+/** Выход: POST /auth/logout (сбой не мешает), realtime — заново гостем; сброс очередей прогресса,
+ *  личного, «Продолжить как» и друзей тайтла, шапка гостя. Пока идёт — _signingOut, чтобы свой 4001
+ *  не попал в _sessionEnded. */
 export async function logout() {
   // Сервер закрывает сокет этой вкладки (4001) ещё до ответа: это свой выход, не «вход закрыли» (_sessionEnded)
   _signingOut = true;
@@ -464,27 +498,32 @@ export async function logout() {
   }
 }
 
+/** Адрес регистрации: register_url соцсети, иначе authConfig.register_url. */
 export function registerUrl() {
   return authConfig.social?.register_url || authConfig.register_url;
 }
 
+/** Адрес сайта соцсети (social.site_url); нет — пустая строка. */
 export function socialSiteUrl() {
   return authConfig.social?.site_url || "";
 }
+/** Название соцсети для текстов (social.site_name), по умолчанию «AnimeSocial». */
 export function socialSiteName() {
   return authConfig.social?.site_name || "AnimeSocial";
 }
 
 // ==== header slot ====
 let cleanupHeader = () => {};
-// EDDAS avatar: initials until the real picture has loaded, so a blocked or
-// missing image never shows a broken-image icon.
+/** Аватар EDDAS: буквы имени, пока не загрузилась картинка, — заблокированное или пропавшее фото не покажет
+ *  значок битой картинки */
 function _avatarHtml(user, size = "") {
   const name = user.name || user.handle || "А";
   const letter = Array.from(name.trim())[0]?.toUpperCase() || "А";
   return `<span class="ed-ava${size ? ` ${size}` : ""}" data-account-avatar><span class="ed-ava__initials">${esc(letter)}</span></span>`;
 }
 
+/** Подгружает картинку url (без referrer) и после загрузки ставит <img> во все [data-account-avatar]
+ *  внутри root; пустой url или сбой загрузки — остаются инициалы. */
 function _upgradeAvatars(root, url) {
   if (!url) return;
   const probe = new Image();
@@ -497,14 +536,20 @@ function _upgradeAvatars(root, url) {
   probe.src = url;
 }
 
+/** Разметка заметки с замком .ed-note.privacy-gate (скрыто приватностью) с текстом text;
+ *  extraClass — дополнительный класс. */
 function _privacyGate(text, extraClass = "") {
   return `<div class="ed-note privacy-gate${extraClass ? ` ${extraClass}` : ""}"><i class="fas fa-lock" aria-hidden="true"></i><div>${esc(text)}</div></div>`;
 }
 
+/** Путь к профилю: user.profile_path, иначе /@handle, без handle — /@profile<id>. */
 function _profilePath(user) {
   return user.profile_path || ("/@" + (user.handle || ("profile" + user.id)));
 }
 
+/** Шапка #avAccountSlot, пункты #avNavPersonal и #avSheetPersonal, вкладка #avTabAccount по входу:
+ *  гость — «Войти» и «Создать аккаунт»; вошедший — меню профиля с выходом, колокольчик при as_login.
+ *  Слушатели document снимаются cleanupHeader при перерисовке; [data-social-link] ведут на соцсеть. */
 export function renderHeader() {
   const slot = document.querySelector("#avAccountSlot");
   if (!slot) return;
@@ -645,12 +690,17 @@ export function renderHeader() {
 //   - hasFavorite / toggleFavorite / setFavorite — отдельный флаг is_favorite
 // Сохраняем совместимые методы, чтобы старый UI-код не сломался.
 export const store = {
+  /** Запись тайтла в ctx.state.lists (статус, избранное, название, постер) или null. */
   getListEntry(malId) {
     return ctx.state.lists?.[String(malId)] || null;
   },
+  /** Статус тайтла в списках (watching, planned, …) из ctx.state.lists или null. */
   getListStatus(malId) {
     return ctx.state.lists?.[String(malId)]?.status || null;
   },
+  /** Ставит статус тайтла в списках (пустой — снять; meta — {title, cover}): гость — openGate("lists")
+   *  и null; иначе запись в store сразу, PUT /account/lists/{malId}/status, ответ сервера её заменяет.
+   *  Возвращает запись; сбой — откат и null. */
   async setListStatus(malId, status, meta = {}) {
     if (!ctx.state.user) { openGate("lists"); return null; }
     const key = String(malId);
@@ -692,13 +742,17 @@ export const store = {
     }
   },
 
+  /** Тайтл в избранном: флаг is_favorite его записи в ctx.state.lists. */
   hasFavorite(malId) {
     return !!ctx.state.lists?.[String(malId)]?.is_favorite;
   },
+  /** Переключает избранное тайтла через setFavorite и возвращает его ответ. */
   async toggleFavorite(malId, meta = {}) {
     const on = !this.hasFavorite(malId);
     return this.setFavorite(malId, on, meta);
   },
+  /** Ставит (on) или снимает избранное: гость — openGate("favorites") и false; иначе сразу правит
+   *  ctx.state.lists и favorites, PUT /account/lists/{malId}/favorite. Возвращает on; сбой — откат и !on. */
   async setFavorite(malId, on, meta = {}) {
     if (!ctx.state.user) { openGate("favorites"); return false; }
     const key = String(malId);
@@ -733,6 +787,8 @@ export const store = {
     return !!on;
   },
 
+  /** Авто-добавление в «Смотрю» и «Просмотрено» (on): сразу в ctx.state.autoAddLists, вошедшему — ещё
+   *  PUT /account/settings вместе с текущим autonext; сбой молча пропускается. */
   async setAutoAddLists(on) {
     ctx.state.autoAddLists = !!on;
     if (!ctx.state.user) return;
@@ -747,6 +803,8 @@ export const store = {
     } catch (_) {}
   },
 
+  /** Только вошедшему: сливает patch в ctx.state.privacy и шлёт весь объект в PUT /account/privacy;
+   *  сбой молча пропускается, без отката. */
   async setPrivacy(patch) {
     if (!ctx.state.user) return;
     ctx.state.privacy = { ...ctx.state.privacy, ...patch };
@@ -758,6 +816,9 @@ export const store = {
     } catch (_) {}
   },
 
+  /** Прогресс плеера в POST /account/lists/progress-event (гость — null): entry ответа — в store,
+   *  при авто-правиле или новом статусе — событие av:list-updated; от 5 мин или 92% серии прогресс
+   *  пишется и в ctx.state.watch. Возвращает ответ сервера, сбой — null. */
   async sendProgressEvent(payload) {
     if (!ctx.state.user) return null;
     try {
@@ -808,6 +869,9 @@ export const store = {
   },
 
   getRating(malId) { return Number(ctx.state.ratings[String(malId)] || 0); },
+  /** Оценка score тайтла malId — сразу в state.ratings, затем PUT /account/ratings/{id}; при сбое
+   *  оценка из state удаляется (прежняя не возвращается), но возврат всё равно score. Без оценки
+   *  (0, пусто) — удаление из state и DELETE (сбой молча), возврат 0; гостю — окно входа «ratings» и 0. */
   async setRating(malId, score) {
     if (!ctx.state.user) { openGate("ratings"); return 0; }
     const key = String(malId);
@@ -824,6 +888,8 @@ export const store = {
   },
 
   getDubPref(malId) { return ctx.state.dubPrefs[String(malId)] || null; },
+  /** Ключ озвучки norm, выбранной на тайтле malId, — сразу в state.dubPrefs. Вошедшему — ещё
+   *  PUT /account/dub-prefs/{id} (сбой молча), гостю — в этот браузер: av_guest_dubs, до 300 тайтлов. */
   async setDubPref(malId, norm) {
     const id = String(malId);
     ctx.state.dubPrefs[id] = norm;
@@ -835,6 +901,8 @@ export const store = {
 
   // Любимая озвучка из настроек: сразу в состоянии; сбой сохранения — прежняя и исключение для строки настроек
   getFavoriteDub() { return ctx.state.favoriteDub || ""; },
+  /** Любимая озвучка name — сразу в state.favoriteDub; вошедшему — ещё PUT /account/settings
+   *  { favorite_dub }: сбой возвращает прежнее значение и пробрасывает исключение; гостю — только state. */
   async setFavoriteDub(name) {
     const before = ctx.state.favoriteDub || "";
     ctx.state.favoriteDub = name;
@@ -848,6 +916,8 @@ export const store = {
   },
 
   getAutoNext() { return !!ctx.state.autoNext; },
+  /** Автопереход на следующую серию (on) — сразу в state.autoNext; вошедшему — ещё
+   *  PUT /account/settings { autonext } (сбой молча, state не откатывается). */
   async setAutoNext(on) {
     ctx.state.autoNext = !!on;
     if (!ctx.state.user) return;
@@ -856,10 +926,14 @@ export const store = {
   },
 
   getWatch(malId) { return ctx.state.watch[String(malId)] || null; },
+  /** Запись state.watch тайтла malId, если она на той же серии ep (сравнение ===); иначе null. */
   getProgress(malId, ep) {
     const w = ctx.state.watch[String(malId)];
     return w && w.ep === ep ? w : null;
   },
+  /** Завести или освежить запись тайтла malId в state.watch, без сервера: at — сейчас, серия — ep
+   *  (иначе прежняя или 1); название, постер, позиция, длительность и total — прежние, если были,
+   *  иначе title, cover, 0, 0 и total. Гостю — ничего; возврат — новая запись. */
   async ensureWatchEntry(malId, title, cover, ep, total = 0) {
     if (!ctx.state.user) return; // guests don't get account history
     const key = String(malId);
@@ -876,6 +950,9 @@ export const store = {
     ctx.state.watch[key] = ent;
     return ent;
   },
+  /** Позиция серии ep (time из dur) — сразу в запись state.watch тайтла malId, на сервер — через
+   *  _debouncedProgress: PUT /account/progress/{id} после 8 с без новых вызовов. Гостю и без записи
+   *  в state.watch (её заводит ensureWatchEntry) — ничего. */
   async saveProgress(malId, ep, time, dur) {
     if (!ctx.state.user) return;
     const key = String(malId);
@@ -887,11 +964,16 @@ export const store = {
     // server light, but we always carry the latest value in memory.
     _debouncedProgress(malId, ep, time, dur, updated);
   },
+  /** Убрать тайтл malId из истории просмотра: сразу из state.watch, затем DELETE /account/history/{id}
+   *  (сбой молча, state не откатывается). Гостю — ничего. */
   async removeWatch(malId) {
     if (!ctx.state.user) return;
     delete ctx.state.watch[String(malId)];
     try { await _fetchJson(`/account/history/${malId}`, { method: "DELETE" }); } catch (_) {}
   },
+  /** Снять отметку просмотра с серии ep: ждущий PUT прогресса тайтла отменяется, затем
+   *  DELETE /account/progress/{id}/{ep} (сбой — исключение); ответ переписывает state.watch, state.lists
+   *  и state.favorites (нет записи — удаляет), шлёт av:list-updated; возврат — ответ, гостю — null. */
   async markEpisodeUnwatched(malId, ep) {
     if (!ctx.state.user) return null;
     const key = String(malId);
@@ -947,6 +1029,8 @@ export const store = {
     }));
     return r;
   },
+  /** Очистить всю историю просмотра: DELETE /account/history, при успехе state.watch пуст.
+   *  Возврат — ответ сервера или { ok: true }; сбой (state не тронут) и гость — { ok: false }. */
   async clearAllHistory() {
     if (!ctx.state.user) return { ok: false };
     try {
@@ -959,11 +1043,16 @@ export const store = {
 
 const _progressQueues = new Map();
 
+/** Отменить все ждущие PUT прогресса (_progressQueues): неотправленная позиция не уйдёт ни по
+ *  таймеру, ни при закрытии вкладки. Вызывается при выходе (logout). */
 function _clearProgressQueues() {
   for (const q of _progressQueues.values()) clearTimeout(q.timer);
   _progressQueues.clear();
 }
 
+/** Отложенный PUT /account/progress/{id}: позиция ep, time, dur и название, постер, total из записи w
+ *  уходят через 8 с после последнего вызова по тайтлу (прежний таймер снимается); сбой молча. Ждущий
+ *  запрос — в _progressQueues: при закрытии вкладки beforeunload шлёт позицию из state.watch. */
 function _debouncedProgress(malId, ep, time, dur, w) {
   const key = String(malId);
   const prev = _progressQueues.get(key);
@@ -1016,8 +1105,8 @@ window.addEventListener("beforeunload", () => {
 // ==== guest gate ====
 let _gateEl = null;
 
-// EDDAS dialog: centred on wide screens, a bottom sheet on phones that the finger can swipe away. scroll — selector of
-// a list inside that scrolls under the finger (the sheet then follows it only from the list's top).
+/** Окно EDDAS: по центру на широком экране, на телефоне — лист снизу, который смахивают пальцем. scroll —
+ *  селектор списка внутри, который прокручивается под пальцем (лист тогда тянется, только когда список у верха) */
 function _openDialog(className, inner, { onClose, label, scroll } = {}) {
   const wrap = document.createElement("div");
   wrap.className = `av-dialog ${className}`;
@@ -1055,8 +1144,8 @@ function _openDialog(className, inner, { onClose, label, scroll } = {}) {
   return { el: wrap, close };
 }
 
-// Вход через Anime Social — полный переход на сервер (/auth/as/start), а не SPA-маршрут:
-// абсолютный адрес перехватчик ссылок пропускает
+/** Вход через Anime Social — полный переход на сервер (/auth/as/start), а не SPA-маршрут:
+ *  абсолютный адрес перехватчик ссылок пропускает */
 function _asLoginUrl(next) {
   const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
   return new URL(`${ctx.backendUrl || ""}/auth/as/start?next=${encodeURIComponent(target)}`, location.href).href;
@@ -1065,6 +1154,9 @@ function _asLoginUrl(next) {
 // Кто вошёл в Anime Social в этом браузере: соцсеть отвечает по своей cookie входа, а читать ответ
 // (CORS) можно только сайтам-клиентам. Пользователь соцсети, false — не вошёл, null — неизвестно.
 let _asHintPromise = null;
+/** Кто вошёл в соцсеть в этом браузере: GET {as_api_url}/auth/web/session с её cookie, ждём до 3 с.
+ *  Пользователь соцсети; false — не вошёл или удалил аккаунт; null — нет as_login/as_api_url
+ *  или ответа. Промис один на вкладку, его сбрасывают выход и закрытый вход (_sessionEnded). */
 function _asHint() {
   if (!authConfig.as_login || !authConfig.as_api_url) return Promise.resolve(null);
   if (!_asHintPromise) {
@@ -1083,10 +1175,12 @@ function _asHint() {
   return _asHintPromise;
 }
 
+/** Имя пользователя соцсети для подсказки и входа: «Имя Фамилия», иначе alias, иначе «Пользователь». */
 function _asUserName(user) {
   return `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.alias || "Пользователь";
 }
 
+/** Адрес аватара пользователя соцсети: medium, иначе small, иначе original; нет — пустая строка. */
 function _asUserAvatar(user) {
   return user.avatar?.medium || user.avatar?.small || user.avatar?.original || "";
 }
@@ -1095,6 +1189,8 @@ function _asUserAvatar(user) {
 const AS_HINT_DISMISS_KEY = "av_as_hint_dismissed";
 const AS_HINT_DISMISS_DAYS = 30;
 
+/** Аккаунту uid на подсказке «это вы?» ответили «Нет» и срок не вышел (av_as_hint_dismissed
+ *  { uid, until } в localStorage); другой uid, нет записи или сбой чтения — false. */
 function _asHintDismissed(uid) {
   try {
     const saved = JSON.parse(localStorage.getItem(AS_HINT_DISMISS_KEY) || "null");
@@ -1102,10 +1198,15 @@ function _asHintDismissed(uid) {
   } catch (_) { return false; }
 }
 
+/** Запомнить «Нет» на подсказке для аккаунта uid на 30 дней: av_as_hint_dismissed { uid, until }
+ *  в localStorage; запись одна — прежний аккаунт затирается, сбой записи молча. */
 function _dismissAsHint(uid) {
   try { localStorage.setItem(AS_HINT_DISMISS_KEY, JSON.stringify({ uid, until: Date.now() + AS_HINT_DISMISS_DAYS * 864e5 })); } catch (_) {}
 }
 
+/** Гостю, вошедшему в соцсеть (_asHint), — карточка .as-hint «Имя, это вы?» в body: «Продолжить»
+ *  ведёт на /auth/as/start с возвратом на страницу, открытую при нажатии, «Нет» прячет её на 30 дней.
+ *  Не показывается на /login, при выключенном входе через соцсеть, после «Нет» и второй раз. */
 async function maybeOfferAsAccount() {
   if (ctx.state.user || !_socialLogin() || location.pathname.startsWith("/login")) return;
   const user = await _asHint();
@@ -1151,6 +1252,9 @@ const AS_LOGIN_ERRORS = {
   disabled: site => `Вход через ${site} сейчас выключен. Войдите по почте и паролю.`,
 };
 
+/** Окно «только для вошедших» с текстами _gateCopy(kind): «Создать аккаунт» (регистрация в соцсети,
+ *  новая вкладка) и «Войти через …» (/auth/as/start с возвратом сюда), а при выключенном входе
+ *  через соцсеть — «Войти» (/login). Прежнее окно закрывается, новое запоминается в _gateEl. */
 export function openGate(kind) {
   const copy = _gateCopy(kind);
   closeGate();
@@ -1173,10 +1277,14 @@ export function openGate(kind) {
   _gateEl = dialog;
 }
 
+/** Закрыть окно входа (_gateEl), если оно открыто; роутер app.js зовёт это на каждом переходе. */
 export function closeGate() {
   if (_gateEl) { const gate = _gateEl; _gateEl = null; gate.close(); }
 }
 
+/** Тексты окна входа для kind (favorites, lists, settings, ratings, comments, history, watching,
+ *  friends, report, progress): { title, body, points }; body — HTML, openGate его не экранирует.
+ *  Неизвестный kind — тексты favorites. */
 function _gateCopy(kind) {
   const presets = {
     favorites: {
@@ -1251,6 +1359,8 @@ function _gateCopy(kind) {
 // «AsoPlay» панели видят, что именно не работает.
 let _reportKinds = null;
 
+/** Причины жалобы на видео: GET /reports/kinds, промис один на вкладку. Сбой — запасной ответ
+ *  («Видео не запускается», «Другое», text_max 300), а следующий вызов спросит сервер снова. */
 function _loadReportKinds() {
   if (!_reportKinds) {
     _reportKinds = _fetchJson("/reports/kinds").catch(() => {
@@ -1261,6 +1371,9 @@ function _loadReportKinds() {
   return _reportKinds;
 }
 
+/** Окно «Что не так с видео?»: причина и комментарий вместе с report из плеера ({ malId, episode,
+ *  dub, source, player }) — в POST /reports; 401 — окно входа, 429 и сбой — текст в окне, успех —
+ *  «Жалоба отправлена». Причины — из /reports/kinds; гостю — сразу окно входа «report». */
 export async function openVideoReport(report) {
   if (!ctx.state.user) { openGate("report"); return; }
   const { kinds, text_max: textMax = 300 } = await _loadReportKinds();
@@ -1313,6 +1426,8 @@ export async function openVideoReport(report) {
 }
 
 // ==== views (rendered by the app router) ====
+/** Страница входа (/login): кнопка соцсети («Продолжить как …», если человек уже вошёл в неё) и форма почты с
+ *  паролем — какие из них, решает панель; после входа — на страницу из next */
 export async function viewLogin(params) {
   ctx.setActive("login");
   document.querySelector(".as-hint")?.remove();
@@ -1431,12 +1546,15 @@ const LIST_ORDER = ["watching", "planned", "completed", "postponed", "dropped", 
 // показываем только взаимоисключающие статусы.
 const LIST_ORDER_MYLISTS = ["watching", "planned", "completed", "postponed", "dropped"];
 
+/** Форма слова для числа n: forms — для 1, 2–4 и 5+ («тайтл», «тайтла», «тайтлов»); 11–19 — третья. */
 function _plural(n, forms) {
   const a = Math.abs(n) % 100, b = a % 10;
   return forms[a > 10 && a < 20 ? 2 : b === 1 ? 0 : b >= 2 && b <= 4 ? 1 : 2];
 }
 const TITLE_FORMS = ["тайтл", "тайтла", "тайтлов"];
 
+/** HTML шапки раздела (.page-head): заголовок title и подзаголовок sub экранируются, actions —
+ *  готовая разметка кнопок; пустые sub и actions не выводятся. */
 function _pageHead(title, sub = "", actions = "") {
   return `
     <div class="page-head">
@@ -1448,6 +1566,9 @@ function _pageHead(title, sub = "", actions = "") {
     </div>`;
 }
 
+/** HTML сетки карточек избранного из записей items (/account/lists) через ctx.makeCard, постер —
+ *  poster_url или cover; пусто — заглушка «В избранном пока пусто» со ссылкой на топ. Отдаётся
+ *  строкой (outerHTML), поэтому обработчики карточек из makeCard не переносятся. */
 function _listCards(items) {
   if (!items.length) return ctx.errorPage({
     title: "В избранном пока пусто",
@@ -1464,6 +1585,8 @@ function _listCards(items) {
   return g.outerHTML;
 }
 
+/** Записи списков: GET /account/lists, со status — только этот статус (favorite — избранное);
+ *  сбой — пустой массив. */
 async function _listsFetch(status) {
   try {
     const params = status ? `?status=${encodeURIComponent(status)}` : "";
@@ -1471,6 +1594,9 @@ async function _listsFetch(status) {
   } catch (_) { return []; }
 }
 
+/** Страница «Избранное» (/my/favorites): загрузка, затем карточки из /account/lists?status=favorite
+ *  и их число; русские названия и обложки — ctx.enrichWithShiki. Гостю — окно входа «favorites»
+ *  и переход на /login?next=/my/favorites. */
 export async function viewMyFavorites() {
   ctx.setActive("my-favorites");
   if (!ctx.state.user) { openGate("favorites"); ctx.nav("/login?next=/my/favorites"); return; }
@@ -1486,6 +1612,9 @@ export async function viewMyFavorites() {
   if (grid && ctx.enrichWithShiki) ctx.enrichWithShiki(grid, list);
 }
 
+/** Страница «Продолжить просмотр»: state.watch заново из GET /account/history (сбой — прежний);
+ *  тайтлы, досмотренные до последней серии, скрыты, свежие — сверху. Крестик — store.removeWatch,
+ *  «Очистить список» — confirmWithCountdown и store.clearAllHistory; гостю — окно входа и /login. */
 export async function viewMyContinue() {
   ctx.setActive("my-continue");
   if (!ctx.state.user) { openGate("watching"); ctx.nav("/login?next=/my/continue"); return; }
@@ -1602,10 +1731,9 @@ export async function viewMyContinue() {
 }
 
 // ==== confirm dialog with countdown ====
-//
-// Показывает модалку «Вы уверены?». Кнопка «Да» становится доступной только
-// после обратного отсчёта (по ТЗ — 5 сек). Полезно для разрушительных
-// операций: пользователь успевает одуматься, чтобы не кликнуть случайно.
+/** Показывает модалку «Вы уверены?». Кнопка «Да» становится доступной только
+ *  после обратного отсчёта (по ТЗ — 5 сек). Полезно для разрушительных
+ *  операций: пользователь успевает одуматься, чтобы не кликнуть случайно. */
 export function confirmWithCountdown({
   title = "Подтверждение",
   body  = "",
@@ -1656,7 +1784,7 @@ export function confirmWithCountdown({
 export const viewMyWatching = viewMyContinue;
 export const viewMyHistory  = viewMyContinue;
 
-// Основной раздел «Списки» — вкладки по статусам, плюс отдельный таб «Любимые».
+/** Основной раздел «Списки» — вкладки по статусам, плюс отдельный таб «Любимые». */
 export async function viewMyLists(activeStatus) {
   ctx.setActive("my-lists");
   if (!ctx.state.user) { openGate("lists"); ctx.nav("/login?next=/my/lists"); return; }
@@ -1698,7 +1826,8 @@ export async function viewMyLists(activeStatus) {
   _liveLists = { root: document.querySelector("#avListGrid"), apply: (changes) => _applyListChanges(status, changes) };
 }
 
-// Запись сменила список, пока открыта вкладка current: карточка уходит из неё или приходит в неё, счётчики — с сервера
+/** Запись сменила список, пока открыта вкладка current: карточка уходит из неё или приходит в неё, счётчики — с
+ *  сервера */
 async function _applyListChanges(current, changes) {
   const box = document.querySelector("#avListGrid");
   if (!box) return;
@@ -1728,6 +1857,8 @@ async function _applyListChanges(current, changes) {
   if (counts) _paintTabCounts(document.querySelector("#avListTabs"), counts);
 }
 
+/** HTML пустой вкладки status в «Списках» (ctx.errorPage): «В списке «…» пока пусто», подсказка про
+ *  меню «В список» и ссылка на топ. */
 function _listEmptyState(status) {
   return ctx.errorPage({
     title: `В списке «${LIST_LABELS[status].one}» пока пусто`,
@@ -1737,6 +1868,8 @@ function _listEmptyState(status) {
   });
 }
 
+/** Сдвинуть на delta счётчик вкладки status в «Списках» (#avListTabs) без запроса к серверу:
+ *  не ниже 0; ноль — бейдж .ed-tabs__count убирается, нет бейджа — создаётся; нет вкладки — ничего. */
 function _bumpListCount(status, delta) {
   const tab = document.querySelector(`#avListTabs [data-status="${status}"]`);
   if (!tab) return;
@@ -1751,8 +1884,8 @@ function _bumpListCount(status, delta) {
   badge.textContent = String(next);
 }
 
-// Карточка со всплывающим меню «переместить/удалить». Рендерится как строка
-// HTML, обработчики вешаются через делегирование в _bindListCardActions.
+/** Карточка со всплывающим меню «переместить/удалить». Рендерится как строка
+ *  HTML, обработчики вешаются через делегирование в _bindListCardActions. */
 function _listCardWithActions(v, currentStatus) {
   const mal = Number(v.mal_id);
   const src = v.poster_url ? ctx.imgUrl(v.poster_url) : "";
@@ -1789,7 +1922,7 @@ function _listCardWithActions(v, currentStatus) {
     </div>`;
 }
 
-// A menu anchored to a narrow tile can stick out of the screen: move it back inside, like FitMenu() in AnimeSocial.
+/** Меню у узкой карточки может вылезти за экран — вернуть его внутрь, как FitMenu() в AnimeSocial */
 function _fitMenu(pop) {
   pop.style.left = pop.style.right = "";
   const gap = 8;
@@ -1805,6 +1938,7 @@ function _fitMenu(pop) {
   }
 }
 
+/** Карточкам списка в grid — класс is-menu-open и aria-expanded у «⋯» по тому, открыто ли их меню */
 function _syncCardMenus(grid) {
   grid.querySelectorAll(".av-card-wrap").forEach(wrap => {
     const pop = wrap.querySelector(".card-action-pop");
@@ -1813,6 +1947,9 @@ function _syncCardMenus(grid) {
   });
 }
 
+/** Обработчики карточек «Списков» в grid (вкладка currentStatus): «⋯» открывает меню (_fitMenu, фокус),
+ *  пункт переносит тайтл в другой список или убирает (store.setListStatus) — карточка уезжает, счётчики
+ *  вкладок и пустое состояние обновляются; клик мимо (window._avListCardCloser) и Escape закрывают меню */
 function _bindListCardActions(grid, currentStatus) {
   grid.addEventListener("click", async (e) => {
     const menuBtn = e.target.closest(".card-action-menu");
@@ -1884,13 +2021,16 @@ function _bindListCardActions(grid, currentStatus) {
   });
 }
 
-// «Настройки → Аккаунт»: имя, профиль и почта
+/** «Настройки → Аккаунт»: имя, профиль и почта */
 function _accountKv(s) {
   return `<dt>Имя</dt><dd>${esc(s.name || s.email || "")}</dd>
               ${s.handle ? `<dt>Профиль</dt><dd><a href="${esc(s.profile_path || "/@" + s.handle)}">@${esc(s.handle)}</a></dd>` : ""}
               ${s.email ? `<dt>Электронная почта</dt><dd>${esc(s.email)}</dd>` : ""}`;
 }
 
+/** Страница «Настройки»: «Общие» (аккаунт, автосписки, любимая озвучка, тема) или при tab «privacy»
+ *  «Конфиденциальность»; гость — окно входа и /login?next=/my/settings. Переключатели сохраняют
+ *  store.setAutoAddLists и store.setPrivacy, тема — applyTheme; вкладки темы следят за av:theme */
 export async function viewMySettings(tab) {
   ctx.setActive("my-settings");
   if (!ctx.state.user) { openGate("settings"); ctx.nav("/login?next=/my/settings"); return; }
@@ -2048,7 +2188,7 @@ const WRITE_REFUSALS = {
   not_found: "Такой страницы больше нет.",
 };
 
-// Как «был в сети 5 минут назад» на сайте соцсети
+/** Как «был в сети 5 минут назад» на сайте соцсети */
 function _ago(unixSeconds) {
   const diff = Math.max(0, Math.floor(Date.now() / 1000) - unixSeconds);
   for (const [len, forms] of AGO_UNITS) {
@@ -2059,8 +2199,8 @@ function _ago(unixSeconds) {
 
 const _friendOnline = f => !!(f.on_asoplay || f.social);
 
-// Где человек в сети — как presence_kind у Anime Social: on — в соцсети (сайт или приложение), client — только на
-// AsoPlay, both — и там и там, off — нигде
+/** Где человек в сети — как presence_kind у Anime Social: on — в соцсети (сайт или приложение), client — только на
+ *  AsoPlay, both — и там и там, off — нигде */
 function _presenceKind(f) {
   return f.on_asoplay ? (f.social ? "both" : "client") : (f.social ? "on" : "off");
 }
@@ -2072,12 +2212,14 @@ const PRESENCE_DOTS = {
   both: [" is-both", "в сети и на AsoPlay"],
 };
 
+/** Точка «в сети» (.ed-ava__dot) по _presenceKind(f) с классом и подсказкой из PRESENCE_DOTS;
+ *  нигде не в сети — пустая строка */
 function _presenceDot(f) {
   const dot = PRESENCE_DOTS[_presenceKind(f)];
   return dot ? `<span class="ed-ava__dot${dot[0]}" title="${dot[1]}"></span>` : "";
 }
 
-// Как на сервере (presence._rank): смотрят, на AsoPlay, в сети в соцсети, остальные — кто был позже
+/** Как на сервере (presence._rank): смотрят, на AsoPlay, в сети в соцсети, остальные — кто был позже */
 function _friendOrder(a, b) {
   const rank = f => (f.watching ? 0 : f.on_asoplay ? 1 : f.social ? 2 : 3);
   return rank(a) - rank(b)
@@ -2085,7 +2227,7 @@ function _friendOrder(a, b) {
     || a.name.localeCompare(b.name, "ru");
 }
 
-// Друг зашёл в соцсеть или вышел оттуда (событие соцсети через соединение сервер–сервер)
+/** Друг зашёл в соцсеть или вышел оттуда (событие соцсети через соединение сервер–сервер) */
 function _applySocialPresence(items, ev) {
   const f = items.find(x => x.id === ev?.user_id);
   if (!f || f.deleted) return false;
@@ -2095,7 +2237,7 @@ function _applySocialPresence(items, ev) {
   return true;
 }
 
-// Событие о друге → его строка. Ушёл с AsoPlay — «был в сети только что»
+/** Событие о друге → его строка. Ушёл с AsoPlay — «был в сети только что» */
 function _applyFriendPresence(items, ev) {
   const f = items.find(x => x.id === ev?.user?.id);
   if (!f || f.deleted) return false;
@@ -2107,21 +2249,22 @@ function _applyFriendPresence(items, ev) {
   return true;
 }
 
-// Буква лежит под фото: фото не загрузилось — видна буква
+/** Буква лежит под фото: фото не загрузилось — видна буква */
 function _avaInner(f) {
   const letter = Array.from((f.name || "А").trim())[0]?.toUpperCase() || "А";
   const img = f.avatar ? `<img src="${esc(f.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />` : "";
   return `<span class="ed-ava__initials">${esc(letter)}</span>${img}`;
 }
 
+/** Аватар друга в блоке «Друзья» тайтла: буква под фото (_avaInner) и точка присутствия (_presenceDot) */
 function _friendAva(f) {
   return `<span class="ed-ava friend-ava">${_avaInner(f)}${_presenceDot(f)}</span>`;
 }
 
-// Подпись под именем — словами Anime Social (user_presence_html): «в сети», «онлайн на AsoPlay», «смотрит «…» на
-// AsoPlay», «в сети и на AsoPlay», «в сети, смотрит «…» на AsoPlay». Строка только про AsoPlay — фиолетовая (is-client),
-// у «и там и там» фиолетовая лишь часть про AsoPlay (.presence-also). У тех, кто не в сети, соцсеть пишет город, а его
-// в кратких данных пользователя нет — пишем, когда человек был в сети
+/** Подпись под именем — словами Anime Social (user_presence_html): «в сети», «онлайн на AsoPlay», «смотрит «…» на
+ *  AsoPlay», «в сети и на AsoPlay», «в сети, смотрит «…» на AsoPlay». Строка только про AsoPlay — фиолетовая
+ *  (is-client), у «и там и там» фиолетовая лишь часть про AsoPlay (.presence-also). У тех, кто не в сети, соцсеть
+ *  пишет город, а его в кратких данных пользователя нет — пишем, когда человек был в сети */
 function _friendMeta(f) {
   const watch = f.watching
     ? `смотрит <a class="presence-client" href="${esc(f.watching.path)}">«${esc(f.watching.title)}»</a> на AsoPlay` : "";
@@ -2136,6 +2279,9 @@ function _friendMeta(f) {
 // Сам удалил аккаунт — как у соцсети (friends/item.tpl): пометка вместо «в сети», без точки и «Написать»
 const DELETED_MARK = `<span class="deleted-mark"><i class="fas fa-user-slash" aria-hidden="true"></i>Профиль удалён</span>`;
 
+/** Строка друга: аватар с точкой, имя со значками, подпись _friendMeta, «Написать» и меню «⋯» (профиль
+ *  на AsoPlay, страница в соцсети, «Удалить из друзей»). Удалившему аккаунт — пометка «Профиль удалён»,
+ *  без точки и «Написать» */
 function _friendItem(f) {
   const site = socialSiteName();
   const verify = f.verified ? `<i class="fas fa-circle-check ed-user__verify" title="Подтверждённая страница" aria-label="Подтверждённая страница"></i>` : "";
@@ -2162,7 +2308,7 @@ function _friendItem(f) {
     </div>`;
 }
 
-// «Смотрят сейчас» сбоку: тайтлы, которые друзья смотрят прямо сейчас, с постером и тем, кто смотрит
+/** «Смотрят сейчас» сбоку: тайтлы, которые друзья смотрят прямо сейчас, с постером и тем, кто смотрит */
 function _friendsWatchPanel(items) {
   const byTitle = new Map();
   for (const f of items) {
@@ -2186,7 +2332,7 @@ function _friendsWatchPanel(items) {
     </section>`;
 }
 
-// «Написать» — окно сообщения, как на сайте соцсети; сообщение уходит в переписку Anime Social
+/** «Написать» — окно сообщения, как на сайте соцсети; сообщение уходит в переписку Anime Social */
 function _openWriteDialog(f) {
   const site = socialSiteName();
   const dialog = _openDialog("write-dialog", `
@@ -2247,6 +2393,8 @@ const FRIEND_REFUSALS = {
 };
 const MUTUAL_FORMS = ["общий друг", "общих друга", "общих друзей"];
 
+/** Текст ошибки действия с дружбой: 429 — не больше 50 заявок в сутки, 409 «not linked» — связь с
+ *  соцсетью потеряна, иначе отказ из FRIEND_REFUSALS по коду detail или «… не ответил» */
 function _friendActionError(exc) {
   const site = socialSiteName();
   const code = (String(exc?.message || "").match(/"detail":"([a-z_ ]+)"/) || [])[1] || "";
@@ -2255,8 +2403,8 @@ function _friendActionError(exc) {
   return FRIEND_REFUSALS[code] || `${site} не ответил. Попробуйте ещё раз.`;
 }
 
-// Строка заявки: входящая — «Принять» и «Отклонить», исходящая — «Отменить заявку». Сам удалил аккаунт — пометка
-// «Профиль удалён», а во входящей только «Отклонить»: в друзья его нельзя
+/** Строка заявки: входящая — «Принять» и «Отклонить», исходящая — «Отменить заявку». Сам удалил аккаунт — пометка
+ *  «Профиль удалён», а во входящей только «Отклонить»: в друзья его нельзя */
 function _requestItem(u, kind) {
   const verify = u.verified ? `<i class="fas fa-circle-check ed-user__verify" title="Подтверждённая страница" aria-label="Подтверждённая страница"></i>` : "";
   const meta = u.deleted ? DELETED_MARK : esc(u.location || (kind === "incoming" ? "хочет добавить вас в друзья" : "заявка отправлена"));
@@ -2275,7 +2423,7 @@ function _requestItem(u, kind) {
     </div>`;
 }
 
-// «Возможные друзья» сбоку — как на странице друзей соцсети
+/** «Возможные друзья» сбоку — как на странице друзей соцсети */
 function _friendsSuggestPanel(items) {
   if (!items?.length) return "";
   return `
@@ -2299,6 +2447,9 @@ function _friendsSuggestPanel(items) {
     </section>`;
 }
 
+/** Страница «Друзья» (/my/friends) из GET /account/friends: вкладки «Все», «В сети», «Заявки»,
+ *  «Исходящие», поиск, сбоку «Смотрят сейчас» и «Возможные друзья»; действия — /account/friends/….
+ *  Гость — окно входа, без связи с соцсетью — «Войти через …»; строки — по av:presence и av:friendship */
 export async function viewMyFriends() {
   ctx.setActive("my-friends");
   if (!ctx.state.user) { openGate("friends"); ctx.nav("/login?next=/my/friends"); return; }
@@ -2612,6 +2763,8 @@ export async function viewMyFriends() {
 // Открытый тайтл один, поэтому события живого соединения раздаёт ему одна подписка на весь модуль.
 let _titleFriends = null;
 
+/** Порядок блока «Друзья» тайтла: сначала смотрящие сейчас (now), затем по статусу (TITLE_STATUS_ORDER,
+ *  без статуса — в конце), затем по имени (ru) */
 function _titleFriendOrder(a, b) {
   return (b.now - a.now)
     || (TITLE_STATUS_ORDER[a.status] ?? 9) - (TITLE_STATUS_ORDER[b.status] ?? 9)
@@ -2622,15 +2775,17 @@ document.addEventListener("av:presence", (e) => _titleFriends?.presence(e.detail
 document.addEventListener("av:friend-deleted", (e) => _titleFriends?.deleted(e.detail?.user_id));
 document.addEventListener("visibilitychange", () => _titleFriends?.visible());
 
-// Вход закрыт: блок «Друзья» страницы тайтла (имена и статусы друзей) — не для гостя; убрать сразу, а не ждать
-// перестройки страницы (её откладывает играющее видео)
+/** Вход закрыт: блок «Друзья» страницы тайтла (имена и статусы друзей) — не для гостя; убрать сразу, а не ждать
+ *  перестройки страницы (её откладывает играющее видео) */
 function _dropTitleFriends() {
   _titleFriends = null;
   const box = document.querySelector("#avTitleFriends");
   if (box) { box.hidden = true; box.innerHTML = ""; }
 }
 
-// alive() — страница тайтла ещё открыта
+/** Блок «Друзья» на странице тайтла (вошедшему, когда вход — через соцсеть): друзья, у кого тайтл в списках, — со
+ *  статусом из списка, и кто смотрит его сейчас на AsoPlay — живьём по присутствию; удаливший аккаунт уходит.
+ *  alive() — страница тайтла ещё открыта */
 export async function renderTitleFriends(malId, alive) {
   const box = document.querySelector("#avTitleFriends");
   if (!box || !ctx.state.user || !authConfig.as_login) return;
@@ -2705,13 +2860,15 @@ export async function renderTitleFriends(malId, alive) {
 }
 
 // ==== public profile ====
+/** Строка счётчиков профиля: «N в списках, N просмотрено, N в избранном»; в списках — сумма пяти списков
+ *  страницы «Мои списки» */
 function _profileStats(counts) {
   const inLists = LIST_ORDER_MYLISTS.reduce((n, s) => n + (counts[s] || 0), 0);
   return [`${inLists} в списках`, `${counts.completed || 0} просмотрено`, `${counts.favorite || 0} в избранном`].join(", ");
 }
 
-// Человек сам удалил аккаунт — как profile/deleted.tpl соцсети: имя, аватар (фото сервер отдаёт только вошедшим, гостю
-// — буква) и «Профиль удалён пользователем»; списков и активности нет
+/** Человек сам удалил аккаунт — как profile/deleted.tpl соцсети: имя, аватар (фото сервер отдаёт только вошедшим, гостю
+ *  — буква) и «Профиль удалён пользователем»; списков и активности нет */
 function _profileDeleted(user) {
   _profileShown = null;
   ctx.outlet.innerHTML = `
@@ -2738,6 +2895,9 @@ document.addEventListener("av:friend-deleted", (e) => {
   }
 });
 
+/** Профиль @handle: GET /profile/{handle}/summary (days=30 на экране до 720px, иначе 365), списки по
+ *  вкладкам из /profile/{handle}/lists и активность; скрытое приватностью видит только хозяин.
+ *  Ошибка 5xx — «временно недоступен», другая — 404; удалённый — заглушка; lists — прокрутка к спискам */
 export async function viewProfile(handle, { lists = false } = {}) {
   _profileShown = null;
   ctx.setActive(null);
@@ -3027,6 +3187,8 @@ const ACT_FILTER_GROUPS = [
   { key: "rate",       label: "Оценки" },
 ];
 
+/** HTML ленты «История действий»: подряд идущие действия дня по одному тайтлу — группа (groupActivity);
+ *  над новым днём — дата, у группы постер, ссылка /anime/{mal}/, «Серия N», время (UTC) и действия */
 function _renderRecentGroups(items) {
   let previousDay = null;
   return groupActivity(items).map(group => {
@@ -3049,8 +3211,8 @@ function _renderRecentGroups(items) {
   }).join("");
 }
 
-// Абсолютные пороги (как у GitHub) — интенсивность не пляшет по относительной
-// шкале от максимума в периоде. 10+ действий за день = всегда самый насыщенный.
+/** Абсолютные пороги (как у GitHub) — интенсивность не пляшет по относительной
+ *  шкале от максимума в периоде. 10+ действий за день = всегда самый насыщенный. */
 function _bucketAbsolute(n) {
   if (!n) return 0;
   if (n >= 10) return 4;
@@ -3065,11 +3227,13 @@ const RU_MONTHS_SHORT = [
 ];
 const RU_WEEKDAYS_SUN_FIRST = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 
+/** Дата дня API («YYYY-MM-DD») по-русски полностью, по UTC: «5 ноября 2026 г.» */
 function _ruDateLong(isoDate) {
   return dayDate(isoDate).toLocaleDateString("ru-RU", {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   });
 }
+/** Слово «действие» в форме для числа n: «действие», «действия» или «действий» */
 function _ruActionsWord(n) {
   const abs = Math.abs(n);
   const mod10 = abs % 10, mod100 = abs % 100;
@@ -3078,6 +3242,7 @@ function _ruActionsWord(n) {
   return "действий";
 }
 
+/** Кнопки периода из ACT_PERIODS («30 дней» … «Год») с data-days; у current — is-active и aria-pressed */
 function _renderActPeriodTabs(current) {
   return ACT_PERIODS.map(d => {
     const cls = d === current ? "ed-tabs__item act-period is-active" : "ed-tabs__item act-period";
@@ -3085,8 +3250,8 @@ function _renderActPeriodTabs(current) {
   }).join("");
 }
 
-// GitHub contribution graph. Вс сверху, 7 подписей слева, месяцы сверху,
-// адаптивный размер клеток через CSS grid + aspect-ratio.
+/** GitHub contribution graph. Вс сверху, 7 подписей слева, месяцы сверху,
+ *  адаптивный размер клеток через CSS grid + aspect-ratio. */
 function _buildGhWeeks(days) {
   if (!days || !days.length) return { weeks: [], firstDayShift: 0 };
   const firstDay = dayDate(days[0].d);
@@ -3099,6 +3264,9 @@ function _buildGhWeeks(days) {
   return { weeks, firstDayShift: shift };
 }
 
+/** Подписи месяцев над колонками графа: короткое имя над первой колонкой, чей первый день в новом
+ *  месяце; первая колонка подписана, только если в ней от 4 дней её месяца и он не сменится в двух
+ *  следующих колонках */
 function _renderGhMonths(weeks) {
   // Над какой колонкой показать подпись месяца: первая колонка, в которую
   // попал хотя бы один день нового месяца (отличного от предыдущей колонки).
@@ -3128,6 +3296,8 @@ function _renderGhMonths(weeks) {
   return cells;
 }
 
+/** Клетки графа по неделям: у дня — кнопка с уровнем gh-b0…gh-b4 (_bucketAbsolute), data-date/count,
+ *  data-col/row, подписью «дата, N действий» и tabindex -1; клетки вне периода — пустые span.gh-pad */
 function _renderGhCells(weeks) {
   // grid-auto-flow: column — clicks flow column by column (по неделям).
   // Каждая клетка — один день. Пустые (до первого дня периода) — "gh-cell gh-pad".
@@ -3144,6 +3314,7 @@ function _renderGhCells(weeks) {
   ).join("");
 }
 
+/** Легенда графа «меньше … больше» из клеток пяти уровней gh-b0…gh-b4; скрыта от экранных чтецов */
 function _renderGhLegend() {
   return `
     <div class="gh-legend" aria-hidden="true">
@@ -3157,6 +3328,7 @@ function _renderGhLegend() {
     </div>`;
 }
 
+/** Серии дней: «Сейчас подряд» (totals.streak_current) и «Лучшая серия за период» (streak_best) */
 function _renderGhStreaks(totals) {
   const cur = totals?.streak_current || 0;
   const best = totals?.streak_best || 0;
@@ -3176,6 +3348,8 @@ function _renderGhStreaks(totals) {
     </div>`;
 }
 
+/** Граф активности как у GitHub: «N действий за период», подписи месяцев и дней недели (с Вс), клетки
+ *  по неделям (--cols), легенда, серии дней и пустая подсказка #avGhTip */
 function _renderGhView(totals, days, periodDays) {
   const periodLabel = { 30: "30 дней", 90: "90 дней", 180: "180 дней", 365: "год" }[periodDays] || `${periodDays}д`;
   const wordActions = _ruActionsWord(totals?.events || 0);
@@ -3203,6 +3377,8 @@ function _renderGhView(totals, days, periodDays) {
   `;
 }
 
+/** Вид за 30 дней: календарь месяца month («YYYY-MM», calendarMonth), стрелки к соседним (без их дней —
+ *  disabled), кнопки дней с уровнем и отметкой действий, легенда, итоги, серии и подсказка #avGhTip */
 function _renderCalendar(activity, month) {
   const { cells, previous, next } = calendarMonth(activity.days, month);
   const first = dayDate(`${month}-01`);
@@ -3223,6 +3399,7 @@ function _renderCalendar(activity, month) {
     <div class="gh-tip" id="avGhTip" role="tooltip" hidden></div>`;
 }
 
+/** Кнопки вида активности «График» (grid) и «Лента» (list); у текущего — is-active, aria-pressed */
 function _renderViewToggle(view) {
   return `
     <div class="ed-tabs gh-view-toggle" role="group" aria-label="Вид активности">
@@ -3233,6 +3410,8 @@ function _renderViewToggle(view) {
     </div>`;
 }
 
+/** Ставит вид активности view (grid или list), запоминает его в sessionStorage av_activity_view
+ *  и перерисовывает блок; «Лента» сразу открывает дневник (container._openDiary) */
 function _setActivityView(container, view) {
   container._view = view;
   try { sessionStorage.setItem("av_activity_view", view); } catch (_) {}
@@ -3241,6 +3420,9 @@ function _setActivityView(container, view) {
   _paintActivity(container, container._activity);
 }
 
+/** Переводит активность профиля в mode (overview — обзор, diary — дневник; тот же — ничего), отменяя
+ *  ждущий запрос периода. preservePeriod — режим берёт текущий период без загрузки; иначе грузит свой
+ *  (_loadActivityPeriod, его промис и возвращается), а обзор возвращает вид «График» */
 function _switchActivityMode(container, mode, { preservePeriod = false } = {}) {
   if (container._profileMode === mode) return;
   // Invalidate the previous tab's pending period request even on a cache hit.
@@ -3257,6 +3439,9 @@ function _switchActivityMode(container, mode, { preservePeriod = false } = {}) {
   return _loadActivityPeriod(container, container._periods[mode]);
 }
 
+/** Активность за days дней из кэша или container._fetch (в профиле — /profile/{handle}/activity?days=);
+ *  устаревший ответ отбрасывается, hidden — _hideActivity, сбой — текст в .act-status. Новый период
+ *  сбрасывает месяц календаря и фильтр по дню (тогда лента перечитывается); блок перерисовывается */
 async function _loadActivityPeriod(container, days) {
   const mode = container._profileMode;
   const seq = container._periodSeq = (container._periodSeq || 0) + 1;
@@ -3280,7 +3465,7 @@ async function _loadActivityPeriod(container, days) {
   }
 }
 
-// Главная точка входа. fetchFn(days) → новые данные графа.
+/** Главная точка входа. fetchFn(days) → новые данные графа. */
 function renderActivityGraph(container, activity, fetchFn) {
   container._fetch = fetchFn || container._fetch;
   container._view = "grid";
@@ -3319,6 +3504,8 @@ function renderActivityGraph(container, activity, fetchFn) {
   _reloadRecent(container);
 }
 
+/** Активность скрыли: отменяет ждущие запросы периода и ленты, чистит кэш и данные контейнера, а блок
+ *  заменяет заметкой «Активность скрыта настройками приватности.» */
 function _hideActivity(container) {
   container._recentSeq = (container._recentSeq || 0) + 1;
   container._periodSeq = (container._periodSeq || 0) + 1;
@@ -3328,6 +3515,9 @@ function _hideActivity(container) {
   container.innerHTML = `<div class="ed-panel__body">${_privacyGate("Активность скрыта настройками приватности.", "profile-activity-gate")}</div>`;
 }
 
+/** Перерисовывает блок по activity: шапка с периодами и видом; в виде «График» — календарь (30 дней)
+ *  или граф; ниже «История действий» с фильтрами. Месяц календаря — прежний, если есть в днях, иначе
+ *  последний; вешает обработчики, рисует ленту и прокручивает граф к последним неделям */
 function _paintActivity(container, activity) {
   container._activity = activity;
   const { days = [], totals = {}, period_days = 365 } = activity || {};
@@ -3388,6 +3578,8 @@ function _paintActivity(container, activity) {
 }
 
 // ==== grid interaction: tooltip + click-day filter + keyboard ====
+/** Клетки графа активности: подсказка при наведении и фокусе (над клеткой, в пределах окна), нажатие — фильтр
+ *  ленты по этому дню, клавиши — ход по клеткам и выбор дня */
 function _bindGhInteractions(container) {
   const tip = container.querySelector("#avGhTip");
   const cells = container.querySelectorAll(".gh-cell[data-date]");
@@ -3433,6 +3625,8 @@ function _bindGhInteractions(container) {
   if (first) first.setAttribute("tabindex", "0");
 }
 
+/** Клавиатура на клетке графа или календаря: стрелки переносят фокус на соседний день (tabindex 0 —
+ *  только у него), Enter и пробел ставят фильтр по этому дню, Escape снимает фильтр */
 function _handleGhKey(container, e) {
   const el = e.target;
   if (!el.classList?.contains("gh-cell")) return;
@@ -3463,6 +3657,8 @@ function _handleGhKey(container, e) {
   target.focus();
 }
 
+/** Фильтр ленты по дню клетки cell: отмечает её (active, aria-pressed, tabindex 0), показывает плашку
+ *  «Показано: дата», прячет подсказку, открывает дневник (_openDiary) и перечитывает ленту */
 function _activateDateFilter(container, cell) {
   const date = cell.dataset.date;
   container.querySelectorAll(".gh-cell[data-date]").forEach(c => {
@@ -3483,6 +3679,7 @@ function _activateDateFilter(container, cell) {
   _reloadRecent(container);
 }
 
+/** Снимает фильтр по дню: убирает отметку с клеток, прячет плашку #avDateFilter и перечитывает ленту */
 function _clearDateFilter(container) {
   container.querySelectorAll(".gh-cell.active").forEach(c => {
     c.classList.remove("active");
@@ -3495,6 +3692,7 @@ function _clearDateFilter(container) {
 }
 
 // ==== recent list: filter pills + pagination + date-clear ====
+/** Лента последних действий: кнопки фильтра по виду действия, «Показать ещё 10» и сброс фильтра по дню */
 function _bindRecentList(container) {
   container.querySelectorAll(".act-filter-btn").forEach(b => {
     b.addEventListener("click", () => {
@@ -3514,6 +3712,8 @@ function _bindRecentList(container) {
   });
 }
 
+/** Рисует ленту из container._recentItems и её состояния: загрузку (aria-busy), «Действий пока нет»,
+ *  «Это вся активность», ошибку с «Повторить» и кнопку «Показать ещё 10»; битые постеры убирает */
 function _paintRecent(container) {
   const recentBox = container.querySelector("#avActRecent");
   if (!recentBox) return;
@@ -3536,6 +3736,9 @@ function _paintRecent(container) {
   moreBtn.textContent = container._recentBusy ? "Загружаем…" : "Показать ещё 10";
 }
 
+/** Грузит 10 действий через container._fetchRecent (в профиле — /profile/{handle}/activity/recent)
+ *  с группой, днём и offset: append дописывает к ленте, иначе заменяет. Устаревший ответ отбрасывается,
+ *  hidden — _hideActivity, сбой — ошибка с «Повторить»; дозагрузка во время загрузки не начинается */
 async function _reloadRecent(container, append = false) {
   if (!container._fetchRecent || (append && container._recentBusy)) return;
   const seq = container._recentSeq = (container._recentSeq || 0) + 1;
@@ -3561,6 +3764,7 @@ async function _reloadRecent(container, append = false) {
 }
 
 // ==== helpers ====
+/** Текст для вставки в HTML: & < > " ' — сущностями; null и undefined — пустая строка */
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, c => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
