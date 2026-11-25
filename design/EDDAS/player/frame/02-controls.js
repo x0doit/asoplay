@@ -1,5 +1,6 @@
 /*
- * Кадр плеера, часть 2: время и прогресс, управление и клавиши, громкость, качество, события.
+ * Кадр плеера, часть 2: время и прогресс, управление и клавиши, громкость, качество, события. Часть 3 — время над
+ * полосой, громкость стрелками ↑ и ↓ и конец обёртки кадра.
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -22,6 +23,7 @@
     const time = Number.isFinite(video.currentTime) ? video.currentTime : 0;
     if (!seeking) seek.value = duration > 0 ? String(Math.min(1000, Math.max(0, Math.round(time / duration * 1000)))) : "0";
     timeText.textContent = fmt(time) + " / " + fmt(duration);
+    setSpokenTime(time, duration);
   };
   const showStart = () => { if (video.paused && !video.ended) start.classList.remove("hidden"); };
   const hideStart = () => start.classList.add("hidden");
@@ -192,11 +194,15 @@
     event.preventDefault();
     try { parent.postMessage({ type: "asoplay:player-context-menu", x: event.clientX, y: event.clientY }, "*"); } catch (_) {}
   }, true);
-  // Клавиши, как в привычных плеерах: ← и → — на 5 с назад и вперёд (панель видна миг), пробел — пауза и пуск.
-  // Фокус в кадре — ловит он сам; фокус на странице — клавишу присылает она (asoplay:key, ниже)
-  const KEYS = { ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", " ": "Space" };
+  // Клавиши, как в привычных плеерах: ← и → — на 5 с назад и вперёд (панель видна миг), пробел — пауза и пуск,
+  // ↑ и ↓ — громкость (часть 3). Фокус в кадре — ловит он сам; фокус на странице — клавишу присылает она
+  // (asoplay:key, ниже)
+  const KEYS = {
+    ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", " ": "Space",
+  };
   const pressKey = (key) => {
     if (key === "Space") { togglePlay(); return; }
+    if (key === "ArrowUp" || key === "ArrowDown") { stepVolume(key === "ArrowUp" ? 1 : -1); return; }
     const duration = Number.isFinite(video.duration) ? video.duration : 0;
     const time = (Number.isFinite(video.currentTime) ? video.currentTime : 0) + (key === "ArrowRight" ? 5 : -5);
     try { video.currentTime = Math.max(0, duration > 0 ? Math.min(time, duration - 1) : time); } catch (_) {}
@@ -247,10 +253,3 @@
   video.addEventListener("ended", () => send("kodik_player_video_ended"));
   video.addEventListener("error", () => { showStart(); document.body.classList.remove("controls-hidden"); });
   setInterval(sendTime, 1000);
-  // Странице: этот плеер умеет перематывать — минуты в чате серии становятся кнопками — и принимает клавиши
-  try { parent.postMessage({ type: "asoplay:frame-ready", seek: true, keys: true }, "*"); } catch (_) {}
-  try { video.load(); } catch (_) {}
-  syncToggle();
-  syncProgress();
-  setTimeout(() => { if (video.paused) showStart(); }, 500);
-})();

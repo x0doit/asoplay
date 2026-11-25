@@ -1871,6 +1871,7 @@ class Player {
     this._iframeEl = null;
     this._frameHost = "";
     this._frameIsKodik = false;
+    this._playing = false;  // видео в плеере играет (сигналы play и pause) — для правила ↑ и ↓ со страницы
     this._kodikVolumeSent = false;
     this._chat = null;
     this._seekKind = null;
@@ -2542,7 +2543,7 @@ class Player {
   // Перемотка: наш кадр — asoplay:seek, Kodik — его API; другие плееры не умеют, минуты в чате — простой текст
   _setSeek(kind) {
     this._seekKind = kind;
-    if (kind !== "frame") this._frameKeys = false;  // клавиши — только кадру, который сам сказал, что их принимает
+    if (kind !== "frame") this._frameKeys = this._frameVolumeKeys = false;  // клавиши — только кадру, который их ждёт
     this._chat?.setSeek(!!kind);
     this._resume?.setCan(kind === "frame" || kind === "kodik");
   }
@@ -2608,6 +2609,7 @@ class Player {
     if (data?.type === "asoplay:frame-ready") {
       this._setSeek(data.seek === true ? "frame" : null);
       this._frameKeys = data.keys === true;
+      this._frameVolumeKeys = data.volumeKeys === true;  // кадр со старым кодом ↑ и ↓ не берёт — им листают страницу
       return true;
     }
     if (data?.type !== "asoplay:fullscreen") return false;
@@ -2765,7 +2767,7 @@ class Player {
       if (d && typeof d === "object" && this._handlePlayerScreenshotMessage(d)) return;
       if (d && typeof d === "object" && this._handlePlayerVolumeMessage(d)) return;
       if (d && typeof d === "object" && this._handleChatFrameMessage(d)) return;
-      if (d && typeof d === "object") this._resumeSignal(d);
+      if (d && typeof d === "object") { this._resumeSignal(d); this._trackPlaying(d); }
       this._dubSawEvent = true;
       const since = Date.now() - (this._playStartedAt || 0);
       if (since < 5000) return;
@@ -2813,8 +2815,54 @@ class Player {
       }
     };
     window.addEventListener("message", this._onMessage);
-    // ← → и пробел с фокусом на странице — нашему кадру (js/player/keys.js); Kodik и другие плееры их не получают
-    this._unbindKeys = bindPlayerKeys(() => (this._frameKeys && this._seekKind === "frame" && this._iframeEl?.contentWindow) || null);
+    // Клавиши с фокусом на странице (js/player/keys.js): ← → и пробел — нашему кадру; ↑ и ↓ — ему же или громкостью
+    // Kodik через его API, по правилу как у YouTube: играет, во весь экран или последним нажимали по блоку плеера
+    // (сам плеер, его кнопки, выбор серии); другие плееры клавиш не получают
+    this._unbindKeys = bindPlayerKeys(() => {
+      const win = this._iframeEl?.contentWindow;
+      if (!win) return null;
+      if (this._frameKeys && this._seekKind === "frame") return { frame: win, volumeKeys: this._frameVolumeKeys };
+      return this._frameIsKodik ? { volume: dir => this._kodikVolumeStep(dir) } : null;
+    }, {
+      playing: () => this._playing,
+      fullscreen: () => !!document.fullscreenElement
+        && (document.fullscreenElement === $(".sp-video") || document.fullscreenElement === this._iframeEl),
+      box: "#avPlayerCard, .ep-panel",
+    });
+  }
+
+  // Играет ли видео — по сигналам play, pause и конца серии от нашего кадра и Kodik: правило ↑ и ↓ со страницы
+  _trackPlaying(d) {
+    const key = String(d.key || "");
+    if (key === "kodik_player_play" || key === "kodik_player_video_started") this._playing = true;
+    else if (key === "kodik_player_pause" || key === "kodik_player_video_ended") this._playing = false;
+  }
+
+  // ↑ и ↓ со страницы для Kodik: его же шаг 10 %, как у его клавиш внутри кадра, через его API; уровень — наша
+  // плашка поверх кадра, его собственная снаружи не вызывается. Отправное — сохранённая громкость (Kodik сообщает
+  // каждую смену)
+  _kodikVolumeStep(dir) {
+    const target = this._iframeEl?.contentWindow;
+    if (!target) return;
+    const saved = playerVolume.load() || { volume: 1, muted: false };
+    const heard = saved.muted ? 0 : saved.volume;
+    const next = Math.min(1, Math.max(0, Math.round((heard + dir * 0.1) * 100) / 100));
+    target.postMessage({ key: "kodik_player_api", value: { method: "volume", volume: next } }, "*");
+    target.postMessage({ key: "kodik_player_api", value: { method: next > 0 ? "unmute" : "mute" } }, "*");
+    playerVolume.save({ volume: next, muted: next <= 0 });
+    const box = $(".sp-video");
+    if (!box) return;
+    let plate = box.querySelector(".sp-volume-level");
+    if (!plate) {
+      plate = document.createElement("div");
+      plate.className = "sp-volume-level";
+      plate.setAttribute("role", "status");
+      box.append(plate);
+    }
+    plate.textContent = next > 0 ? `Громкость ${Math.round(next * 100)} %` : "Звук выключен";
+    plate.hidden = false;
+    clearTimeout(this._volumeLevelTimer);
+    this._volumeLevelTimer = setTimeout(() => { plate.hidden = true; }, 1000);
   }
   _maybeAutoNext(kind) {
     if (kind !== "ended") return;
@@ -3566,6 +3614,7 @@ class Player {
         this._kodikVolumeSent = false;
         this._kodikStarted = false;
         this._kodikPendingSeek = null;
+        this._playing = false;
         this._setSeek(this._frameIsKodik ? "kodik" : null);
       }
       this._iframeEl = iframe;
@@ -3574,6 +3623,7 @@ class Player {
     this._kodikVolumeSent = false;
     this._kodikStarted = false;
     this._kodikPendingSeek = null;
+    this._playing = false;
     this._setSeek(this._frameIsKodik ? "kodik" : null);
     iframe = document.createElement("iframe");
     // Harden third-party players: keep playback features, block popups and
