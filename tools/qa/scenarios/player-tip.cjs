@@ -1,11 +1,10 @@
 /*
  * Сценарий QA «player-tip» — время над полосой нашего плеера и громкость стрелками (задача владельца 25.11): мышь над
  * полосой — время точки (и при масштабе экрана 125 %), при перетаскивании — время ползунка, на телефоне — пока палец
- * тянет; у полосы — время
- * словами; ↑ и ↓ в кадре и со страницы — громкость по 5 % с плашкой уровня, из «выключено» ↑ включает звук, громкость
- * сохраняется. Со страницы — правило, как у YouTube: играет — громкость; на паузе — громкость после нажатия по блоку
- * плеера и прокрутка после нажатия по странице. Ползунок полосы в фокусе: ↑ и ↓ — громкость, → — перемотка. В чате
- * серии и поиске стрелки свои; без плеера страница листается. Снимки — владельцу.
+ * тянет; у полосы — время словами; ↑ и ↓ в кадре и со страницы — громкость по 5 % с плашкой уровня, из «выключено» ↑
+ * включает звук, громкость сохраняется. Со страницы — правило, как у YouTube: играет — громкость; на паузе — громкость
+ * после нажатия по блоку плеера и прокрутка после нажатия по странице. Ползунок полосы в фокусе: ↑ и ↓ — громкость, → —
+ * перемотка. В чате серии и поиске стрелки свои; без плеера страница листается. Снимки — владельцу.
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -112,11 +111,17 @@ async function volume(browser) {
   if (!frame) { await check(page, "volume: the title has our player frame", false); await ctx.close(); return; }
   await playAt(frame, 100, false);
   await hear(frame, 0.5);
+  await inView(page);  // снимок плашки — владельцу: плеер в окне
   await page.locator(".player-frame").focus();
   await page.keyboard.press("ArrowUp");
   await page.waitForTimeout(150);
   const up = await state(frame);
+  const plate = await frame.locator("#av-level").boundingBox(), vp = page.viewportSize();
   await shot(page, "player-volume-level");
+  const kept = await frame.evaluate(() => !document.getElementById("av-level").hidden);
+  await check(page, "volume: the level plate is inside the window on the owner's picture",
+    !!plate && kept && plate.x >= 0 && plate.y >= 0 && plate.x + plate.width <= vp.width
+      && plate.y + plate.height <= vp.height, JSON.stringify({ plate, kept }));
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   const down = await state(frame);
@@ -140,7 +145,7 @@ async function volume(browser) {
     await page.waitForTimeout(350);
     return { volume: (await state(frame)).volume, scrolled: (await page.evaluate(() => scrollY)) !== y };
   };
-  await page.click(".title-name");  // нажали по странице вне плеера
+  await page.click("#avAboutTitle");  // по странице вне плеера — по описанию под ним, без дальнего прыжка к шапке
   await playAt(frame, 100, true);
   await hear(frame, 0.5);
   await page.waitForTimeout(800);
