@@ -58,6 +58,8 @@ tools/*
 tools/guard/baseline/responses.json
 tools/guard/baseline/styles/
 tools/guard/baseline/firstload-*.json
+# Сторонний код для сторожей — вне git (CODEX: vendor — вне git); что и куда класть — core/tests/README.md
+tools/guard/vendor/
 
 # System
 Thumbs.db

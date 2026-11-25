@@ -110,6 +110,7 @@ AV_TESTS_DB=1 python -B core/tests/run.py lists_sweep_db as_events_db progress_d
 | `attrs` (`tools/guard/alias_attrs.py`) | ничего, базы нет: каждое «псевдоним.имя» модуля `core.*` и каждое `from core.x import имя` в `core/` (без `core/tests`) и `tools/` — среди имён этого модуля, по AST, без импорта |
 | `dead_patches` | ничего, базы нет: каждая подмена в `core/tests` (`patch.object`, `patch.multiple`, `patch("core.…")`, запись `псевдоним.имя = …`) — по имени, которое через этот модуль читает код приложения в момент вызова; полуживые и «не уверен» — списком, не красным |
 | `theme` (`tools/guard/theme_versions.py`) | ничего, базы нет: в `design/EDDAS/js` ни одного ручного `?v=` в импортах и `import()`, спецификаторы — только относительные и строкой, каждый импорт ведёт в файл, который есть в importmap темы; в оболочке и манифесте приложения — ни `?v=`, ни адресов `/design/EDDAS/` мимо подстановок |
+| `bindings` (`tools/guard/js_bindings.cjs`) | acorn в `tools/guard/vendor/acorn/` (вне git, см. ниже); базы нет: в `design/EDDAS/js` ни одной записи в импортированное имя (`=`, `+=`, `++`, деструктуризация, for-in/of) и в свойство namespace-импорта, граф импортов (и `import()`) без циклов; местное имя, затеняющее импортированное, — своё |
 | `responses` | запущенный сервер, база данных (временный аккаунт), `AV_ADMIN_SECRET` в `.env`; база ответов — через `--save` |
 | `styles` | запущенный сервер, Chrome, playwright-core; база — через `--save` |
 | `firstload` | запущенный сервер (или `--site`), Chrome, playwright-core; база — через `--save` |
@@ -128,7 +129,19 @@ AV_TESTS_DB=1 python -B core/tests/run.py lists_sweep_db as_events_db progress_d
 сегодня.
 
 Из чистой копии (только файлы из git) всё зелёное, кроме сторожей `responses`, `styles` и `firstload`: им сначала
-нужна база, снятая через `--save`.
+нужна база, снятая через `--save`. И кроме `bindings`, пока не положен acorn.
+
+### acorn для `bindings`
+
+Сторонний код — вне git (CODEX: vendor — вне git). Положить в `tools/guard/vendor/acorn/`:
+
+- `acorn.js` — `dist/acorn.js` из npm-пакета `acorn@8.17.0` (MIT), sha256
+  `b373ccd10e9deb63654289f73216eeefcaf0405d9ee24289aabf596b91b4c318`. Например: `npm pack acorn@8.17.0`,
+  распаковать архив и взять `package/dist/acorn.js`;
+- `LICENSE` — из того же пакета; `SOURCE.txt` — версия, откуда взят, sha256.
+
+`tools/guard/acorn.cjs` сверяет sha256 и выполняет только сверенные байты. Файла нет или он другой — сторож
+падает с текстом, что и куда положить.
 
 ## Переменные окружения
 

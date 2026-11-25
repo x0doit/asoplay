@@ -332,7 +332,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │       ├── 2026-11-02_as_events.sql              очередь событий просмотра для соцсети
 │       └── 2026-11-02_title_pages_server.sql     кеш страниц тайтлов — только с сервера
 ├── tools/
-│   ├── guard/                  сторожа рефакторинга: длины, импорты, docblock, контракт, ответы, стили (all.py)
+│   ├── guard/                  сторожа рефакторинга: длины, импорты, docblock, контракт, ответы, стили, записи
+│   │                           в импорты и циклы модулей темы (all.py); vendor/ — acorn, вне git
 │   └── qa/                     браузерный QA экранов: eddas-qa.cjs и сценарии в scenarios/
 ├── .env.example                шаблон environment variables
 ├── COPYRIGHT                   proprietary copyright notice
@@ -1024,7 +1025,8 @@ Key capabilities:
 │       ├── 2026-11-02_as_events.sql              the queue of watch events for AnimeSocial
 │       └── 2026-11-02_title_pages_server.sql     the title page cache — from the server only
 ├── tools/
-│   ├── guard/                  refactoring guards: lengths, imports, docblocks, contract, responses, styles (all.py)
+│   ├── guard/                  refactoring guards: lengths, imports, docblocks, contract, responses, styles, theme
+│   │                           module writes to imports and import cycles (all.py); vendor/ — acorn, outside git
 │   └── qa/                     browser QA of the screens: eddas-qa.cjs and the scenarios in scenarios/
 ├── .env.example                environment template
 ├── COPYRIGHT                   proprietary copyright notice
