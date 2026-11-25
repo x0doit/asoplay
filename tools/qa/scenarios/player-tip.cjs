@@ -148,6 +148,7 @@ async function volume(browser) {
   await frame.evaluate(() => document.querySelector("video").pause());
   await page.waitForTimeout(500);
   const pausedPage = await pageKey("ArrowDown");
+  await page.locator(".player-frame").focus();  // был в кадре: нажатие ниже уронит фокус на main вне блока
   await page.click(".ep-panel .ed-panel__head");  // нажали по блоку плеера (список серий)
   const pausedPlayer = await pageKey("ArrowDown");
   await check(page, "volume from the page: playing — ↑ to the player; paused after a press on the page — ↓ scrolls; "

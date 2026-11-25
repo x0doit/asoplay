@@ -37,7 +37,8 @@ function node(tag, attrs = {}, parent = null) {
     closest(list) {
       for (let n = this; n; n = n.parent) if (list.split(",").some((s) => matchOne(n, s.trim()))) return n;
       return null;
-    } };
+    },
+    contains(other) { for (let n = other; n; n = n.parent) if (n === this) return true; return false; } };
 }
 
 /** Страница с плеером target ("frame", "old-frame", "kodik", null) и состоянием видео; блок плеера — card. */
@@ -110,6 +111,18 @@ test("paused: a press on the player block gives ↑ ↓ to it, a press on the pa
   p.focus(p.outside);
   assert.equal(p.press("ArrowUp"), false, "keyboard focus outside the block counts as the page");
   assert.deepEqual(p.sent, ["ArrowUp", "ArrowDown"]);
+});
+
+test("a press on the player block keeps ↑ ↓ with it when the browser moves focus to the page container", async () => {
+  // Был в кадре, нажал по месту без фокуса (заголовок списка серий): фокус падает на main с tabindex=-1 вне блока
+  const p = await page({ target: "frame" });
+  await p.focusFrame();
+  const head = node("div", { class: "ed-panel__head" }, node("section", { class: "ed-panel ep-panel" }, p.doc.body));
+  p.touch(head);
+  p.focus(p.doc.body);
+  assert.equal(p.press("ArrowDown"), true, "the press, not the focus it caused, decides");
+  p.focus(p.outside);
+  assert.equal(p.press("ArrowUp"), false, "a later keyboard focus outside the block is the page again");
 });
 
 test("paused: focus that went into the player frame (the window blurs onto it) gives ↑ ↓ to the player", async () => {

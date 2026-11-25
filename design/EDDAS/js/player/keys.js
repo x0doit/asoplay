@@ -31,8 +31,16 @@ export function volumeKeysToPlayer({ playing, fullscreen, lastTouch }) {
 export function bindPlayerKeys(player, state = {}) {
   // "player" — последним нажимали по блоку плеера или фокус ушёл в его кадр; "page" — по странице; null — ещё нет
   let lastTouch = null;
+  let pressed = null;  // где последний раз нажимали мышью или пальцем
   const inBox = (el) => !!(state.box && el?.closest?.(state.box));
-  const onTouch = (e) => { lastTouch = inBox(e.target) ? "player" : "page"; };
+  const onPress = (e) => { pressed = e.target; lastTouch = inBox(e.target) ? "player" : "page"; };
+  // Фокус, который браузер ставит при нажатии, — на сам элемент или его контейнер (main с tabindex=-1, он вне блока
+  // плеера), — нажатие не перебивает; в счёт фокус с клавиатуры (Tab) и скриптом в другое место
+  const onFocus = (e) => {
+    if (pressed && e.target?.contains?.(pressed)) return;
+    pressed = null;
+    lastTouch = inBox(e.target) ? "player" : "page";
+  };
   // Нажатие внутри кадра странице не видно: окно теряет фокус, а фокус страницы — на iframe плеера
   const onBlur = () => setTimeout(() => {
     const el = document.activeElement;
@@ -60,13 +68,13 @@ export function bindPlayerKeys(player, state = {}) {
     e.preventDefault();
   };
   document.addEventListener("keydown", onKeydown);
-  document.addEventListener("pointerdown", onTouch, true);
-  document.addEventListener("focusin", onTouch, true);
+  document.addEventListener("pointerdown", onPress, true);
+  document.addEventListener("focusin", onFocus, true);
   window.addEventListener("blur", onBlur);
   return () => {
     document.removeEventListener("keydown", onKeydown);
-    document.removeEventListener("pointerdown", onTouch, true);
-    document.removeEventListener("focusin", onTouch, true);
+    document.removeEventListener("pointerdown", onPress, true);
+    document.removeEventListener("focusin", onFocus, true);
     window.removeEventListener("blur", onBlur);
   };
 }
