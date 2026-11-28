@@ -186,9 +186,16 @@ class VkFrame(unittest.IsolatedAsyncioTestCase):
         self.assertIn('if (true && !video.canPlayType', body)
 
     async def test_master_failure_still_plays_auto(self):
-        body, _ = await self.render(response(EMBED), httpx.ConnectError('down'))
+        # Не соединилось — запрос повторяется один раз (client._send_once): мастер не дался и со второго
+        body, seen = await self.render(response(EMBED), httpx.ConnectError('down'), httpx.ConnectError('down'))
+        self.assertEqual(len(seen), 3)
         self.assertIn('"label":"Auto"', body)
         self.assertNotIn('"label":"720p"', body)
+
+    async def test_master_that_connects_on_the_retry_gives_qualities(self):
+        body, seen = await self.render(response(EMBED), httpx.ConnectError('down'), response(MASTER))
+        self.assertEqual(len(seen), 3)
+        self.assertIn('"label":"720p"', body)
 
     async def test_unavailable_or_foreign_stream_shows_an_honest_frame(self):
         foreign = EMBED.replace('vkvd1.okcdn.ru', 'evil.example.test')
