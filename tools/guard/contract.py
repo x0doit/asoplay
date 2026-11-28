@@ -144,7 +144,7 @@ def main(argv: list[str]) -> int:
     now = snapshot(Path(_arg(argv, "--root", str(ROOT))).resolve(), _arg(argv, "--app", "core.core"))
     if "--save" in argv:
         BASE.parent.mkdir(exist_ok=True)
-        BASE.write_text(json.dumps(now, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+        BASE.write_text(json.dumps(now, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
         print(f"contract saved: {len(now['paths'])} paths, {len(now['websocket'])} websocket, "
               f"{len(now['hidden'])} hidden, {len(now['static'])} static, {len(now['order'])} routes in order")
         return 0

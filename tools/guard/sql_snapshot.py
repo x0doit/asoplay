@@ -150,7 +150,7 @@ def main(argv: list[str]) -> int:
     """--save — записать снимок; без флага — сравнить с ним."""
     now = run()
     if "--save" in argv:
-        BASE.write_text(json.dumps(now, ensure_ascii=False, indent=1), encoding="utf-8")
+        BASE.write_text(json.dumps(now, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
         print(f"sql_snapshot saved: {len(now)} cases")
         return 0
     if not BASE.is_file():

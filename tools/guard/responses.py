@@ -232,7 +232,7 @@ def main(argv: list[str]) -> int:
         time.sleep(2)
         second = run()
         base = {key: _without_process(key, _mask(first[key], second[key])) for key in first}
-        BASE.write_text(json.dumps(base, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+        BASE.write_text(json.dumps(base, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
         volatile = [k for k in base if "<изменчиво>" in json.dumps(base[k], ensure_ascii=False)]
         print(f"responses saved: {len(base)} requests, volatile parts in {len(volatile)}: {', '.join(volatile)}")
         return 0

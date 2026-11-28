@@ -99,7 +99,7 @@ def main(argv: list[str]) -> int:
     now = snapshot()
     if "--save" in argv:
         BASE.parent.mkdir(exist_ok=True)
-        BASE.write_text(json.dumps(now, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+        BASE.write_text(json.dumps(now, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
         print(f"player snapshot saved: {len(now)} cases")
         return 0
     base = json.loads(BASE.read_text(encoding="utf-8"))
