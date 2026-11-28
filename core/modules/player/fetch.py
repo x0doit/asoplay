@@ -120,10 +120,16 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
             headers["Content-Length"] = upstream_length
 
         async def stream_body():
-            """Тело источника кусками; соединение закрывается в конце или при обрыве."""
+            """Тело источника кусками; соединение закрывается в конце или при обрыве. Исключение апстрима посреди тела —
+            строкой в журнал (хост, сколько байт отдано, тип), без адреса; уход зрителя — отмена, её не пишем."""
+            sent = 0
             try:
                 async for chunk in upstream.aiter_bytes():
+                    sent += len(chunk)
                     yield chunk
+            except httpx.HTTPError as exc:
+                player_client._log_stream_break(upstream.request.url.host, f"{type(exc).__name__} after {sent} bytes")
+                raise
             finally:
                 await upstream.aclose()
 
