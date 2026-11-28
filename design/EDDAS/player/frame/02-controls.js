@@ -1,13 +1,14 @@
 /*
  * Кадр плеера, часть 2: время и прогресс, управление и клавиши, громкость, качество, события. Часть 3 — время над
- * полосой, громкость стрелками ↑ и ↓ и конец обёртки кадра.
+ * полосой и громкость стрелками ↑ и ↓, часть 4 — показ после сбоя, часть 5 — просьба странице и конец обёртки кадра.
  *
  * Автор: Чепела Даниил Максимович.
  */
   const sendTime = () => {
+    syncProgress();  // полоса — и во время восстановления: там точка возврата (часть 4)
+    if (restoring) return;  // позиция ещё не вернулась: ноль после загрузки затёр бы прогресс
     const duration = Number.isFinite(video.duration) ? video.duration : 0;
     const time = Number.isFinite(video.currentTime) ? video.currentTime : 0;
-    syncProgress();
     if (duration > 0) send("kodik_player_duration_update", duration);
     if (time >= 0) send("kodik_player_time_update", time);
   };
@@ -18,19 +19,34 @@
     const s = value % 60;
     return h ? h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") : m + ":" + String(s).padStart(2, "0");
   };
+  // Позиция и длительность для полосы и клавиш: пока показ восстанавливается (часть 4), у видео метаданных нет —
+  // точка возврата и последняя известная длительность
+  const shownTime = () => (restoring ? lastTime : Number.isFinite(video.currentTime) ? video.currentTime : 0);
+  const shownDuration = () => {
+    if (Number.isFinite(video.duration) && video.duration > 0) return video.duration;
+    return restoring ? knownLength : 0;
+  };
+  // Перемотка зрителя и страницы. Пока показ восстанавливается или метаданных нет, seeking может не быть — точку
+  // возврата пишем сами: туда часть 4 и вернёт («Продолжить с», минуты чата, пересозданный кадр)
+  const seekVideo = (time) => {
+    if (restoring || video.readyState < 1) lastTime = time;
+    try { video.currentTime = time; } catch (_) {}
+  };
   const syncProgress = () => {
-    const duration = Number.isFinite(video.duration) ? video.duration : 0;
-    const time = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+    const duration = shownDuration();
+    const time = shownTime();
     if (!seeking) seek.value = duration > 0 ? String(Math.min(1000, Math.max(0, Math.round(time / duration * 1000)))) : "0";
     timeText.textContent = fmt(time) + " / " + fmt(duration);
     setSpokenTime(time, duration);
   };
-  const showStart = () => { if (video.paused && !video.ended) start.classList.remove("hidden"); };
+  const showStart = () => { if (video.paused && !video.ended && !restoring) start.classList.remove("hidden"); };
   const hideStart = () => start.classList.add("hidden");
   const syncToggle = () => {
     // Text glyphs like U+25B6 render as colour emoji on phones; the icons are SVG.
-    document.body.classList.toggle("playing", !video.paused && !video.ended);
-    if (video.paused || video.ended) {
+    // Пока показ восстанавливается (часть 4), значок — по желанию зрителя: видео стоит на паузе браузера
+    const playing = restoring ? wantPlay : !video.paused && !video.ended;
+    document.body.classList.toggle("playing", playing);
+    if (!playing) {
       document.body.classList.remove("controls-hidden");
       clearTimeout(controlsTimer);
     }
@@ -50,14 +66,22 @@
     scheduleControlsHide();
   };
   const tryPlay = () => {
+    if (playAfterRefusal()) return;  // часть 5: после отказа ▶, пробел и клик по видео — это «Продолжить»
+    wantPlay = true;
     hideStart();
+    if (restoring) return syncToggle();  // пустит часть 4, когда позиция вернётся
     const p = video.play();
     if (p && typeof p.catch === "function") p.catch(showStart);
     scheduleControlsHide();
   };
   const togglePlay = () => {
-    if (video.paused || video.ended) tryPlay();
-    else video.pause();
+    // Пока показ восстанавливается (часть 4), видео на паузе браузера: решает желание зрителя, а не video.paused
+    if (restoring ? !wantPlay : video.paused || video.ended) tryPlay();
+    else {
+      wantPlay = false;
+      video.pause();
+      syncToggle();
+    }
     showControls();
   };
   const syncVolume = () => {
@@ -116,21 +140,10 @@
   const selectQuality = (index) => {
     const item = sources[index];
     if (!item || !item.url) return;
-    const time = Number.isFinite(video.currentTime) ? video.currentTime : 0;
-    const wasPaused = video.paused;
     currentQuality = index;
     renderQuality();
     closeQuality();
-    const resume = () => {
-      if (time > 0) {
-        try { video.currentTime = time; } catch (_) {}
-      }
-      if (!wasPaused) tryPlay();
-      video.removeEventListener("loadedmetadata", resume);
-    };
-    video.addEventListener("loadedmetadata", resume);
-    video.src = item.url;
-    video.load();
+    reloadQuality();  // часть 4: тем же путём, что и восстановление, — с позиции и без нуля странице
     showControls();
   };
   renderQuality();
@@ -149,8 +162,8 @@
   toggle.addEventListener("click", togglePlay);
   video.addEventListener("click", togglePlay);
   seek.addEventListener("input", () => {
-    const duration = Number.isFinite(video.duration) ? video.duration : 0;
-    if (duration > 0) video.currentTime = duration * (Number(seek.value) || 0) / 1000;
+    const duration = shownDuration();
+    if (duration > 0) seekVideo(duration * (Number(seek.value) || 0) / 1000);
     showControls();
   });
   seek.addEventListener("pointerdown", () => { seeking = true; });
@@ -203,9 +216,9 @@
   const pressKey = (key) => {
     if (key === "Space") { togglePlay(); return; }
     if (key === "ArrowUp" || key === "ArrowDown") { stepVolume(key === "ArrowUp" ? 1 : -1); return; }
-    const duration = Number.isFinite(video.duration) ? video.duration : 0;
-    const time = (Number.isFinite(video.currentTime) ? video.currentTime : 0) + (key === "ArrowRight" ? 5 : -5);
-    try { video.currentTime = Math.max(0, duration > 0 ? Math.min(time, duration - 1) : time); } catch (_) {}
+    const duration = shownDuration();
+    const time = shownTime() + (key === "ArrowRight" ? 5 : -5);
+    seekVideo(Math.max(0, duration > 0 ? Math.min(time, duration - 1) : time));
     syncProgress();
     document.body.classList.remove("controls-hidden");
     scheduleControlsHide(1500);
@@ -224,8 +237,8 @@
     if (data.type === "asoplay:capture-screenshot") { captureScreenshot(); return; }
     if (event.source !== window.parent || !Array.isArray(pageOrigins) || !pageOrigins.includes(event.origin)) return;
     if (data.type === "asoplay:seek" && Number.isFinite(data.time) && data.time >= 0) {
-      const duration = Number.isFinite(video.duration) ? video.duration : 0;
-      try { video.currentTime = duration > 0 ? Math.min(data.time, Math.max(0, duration - 1)) : data.time; } catch (_) {}
+      const duration = shownDuration();
+      seekVideo(duration > 0 ? Math.min(data.time, Math.max(0, duration - 1)) : data.time);
       syncProgress();
       showControls();
     } else if (data.type === "asoplay:fullscreen-state") {
@@ -251,5 +264,9 @@
   video.addEventListener("play", () => { syncToggle(); scheduleControlsHide(); send("kodik_player_play"); });
   video.addEventListener("pause", () => { syncToggle(); send("kodik_player_pause"); showStart(); });
   video.addEventListener("ended", () => send("kodik_player_video_ended"));
-  video.addEventListener("error", () => { showStart(); document.body.classList.remove("controls-hidden"); });
+  video.addEventListener("error", () => {
+    if (recoverFromError()) return;  // часть 4: показ возвращается сам
+    showStart();
+    document.body.classList.remove("controls-hidden");
+  });
   setInterval(sendTime, 1000);

@@ -16,6 +16,7 @@ import { SheetDrag } from "./shared/sheet-drag.js";
 import * as images from "./shared/images.js";
 import * as realtime from "./shared/realtime.js";
 import { EpisodeChat } from "./chat/episode-chat.js";
+import { bindFrameReload } from "./player/frame-reload.js";
 import { bindPlayerKeys } from "./player/keys.js";
 import { ResumeButton, resumePoint } from "./player/resume.js";
 import * as site from "./shared/site.js";
@@ -1844,9 +1845,10 @@ const playerVolume = {
     hosts.slice(0, Math.max(0, hosts.length - 12)).forEach(old => delete all[old]);
     try { localStorage.setItem(FRAME_STORAGE_KEY, JSON.stringify(all)); } catch (_) {}
   },
-  fragment(host) {
+  // extra — что ещё передать кадру: качество и скорость пересоздаваемого кадра (js/player/frame-reload.js)
+  fragment(host, extra = {}) {
     const stored = this._read(FRAME_STORAGE_KEY)?.[host];
-    const handoff = { ...this.load(), storage: stored && typeof stored === "object" ? stored : {} };
+    const handoff = { ...this.load(), storage: stored && typeof stored === "object" ? stored : {}, ...extra };
     return `#asoplay=${encodeURIComponent(JSON.stringify(handoff))}`;
   },
 };
@@ -1872,6 +1874,8 @@ class Player {
     this._frameHost = "";
     this._frameIsKodik = false;
     this._playing = false;  // видео в плеере играет (сигналы play и pause) — для правила ↑ и ↓ со страницы
+    // Кадр просит пересоздать его со свежими ссылками (js/player/frame-reload.js)
+    this._frameReload = bindFrameReload(this, { frameUrl: (src, extra) => this._frameReloadUrl(src, extra) });
     this._kodikVolumeSent = false;
     this._chat = null;
     this._seekKind = null;
@@ -2543,6 +2547,7 @@ class Player {
   // Перемотка: наш кадр — asoplay:seek, Kodik — его API; другие плееры не умеют, минуты в чате — простой текст
   _setSeek(kind) {
     this._seekKind = kind;
+    this._frameRecover = false;  // кадр сам скажет recover в frame-ready (js/player/frame-reload.js)
     if (kind !== "frame") this._frameKeys = this._frameVolumeKeys = false;  // клавиши — только кадру, который их ждёт
     this._chat?.setSeek(!!kind);
     this._resume?.setCan(kind === "frame" || kind === "kodik");
@@ -2567,18 +2572,24 @@ class Player {
 
   // Нажали «Продолжить»: перемотка и пуск. Kodik до своего старта перемотку теряет — она ждёт его пуска: нашего
   // {method:"play"} или ▶ зрителя, если браузер не дал запустить видео без нажатия
-  _resumePlay(at) {
+  // play: false — только перемотка: пересозданный кадр, где зритель стоял на паузе (js/player/frame-reload.js)
+  _resumePlay(at, { play = true } = {}) {
     const target = this._iframeEl?.contentWindow;
     if (!target) return;
     if (this._seekKind === "frame") {
       target.postMessage({ type: "asoplay:seek", time: at }, "*");
-      target.postMessage({ type: "asoplay:play" }, "*");
+      if (play) target.postMessage({ type: "asoplay:play" }, "*");
     } else if (this._seekKind === "kodik" && this._kodikStarted) {
       this._seekPlayer(at);
     } else if (this._seekKind === "kodik") {
       this._kodikPendingSeek = at;
       target.postMessage({ key: "kodik_player_api", value: { method: "play" } }, "*");
     }
+  }
+
+  // Адрес пересоздаваемого кадра: тот же до #, после # — нынешняя громкость, качество и скорость прежнего кадра
+  _frameReloadUrl(src, extra) {
+    return src.split("#")[0] + playerVolume.fragment(this._frameHost, extra);
   }
 
   // Сигналы плеера для «Продолжить» — до отсечки первых секунд: старт Kodik (отложенная перемотка) и время плеера
@@ -2610,6 +2621,8 @@ class Player {
       this._setSeek(data.seek === true ? "frame" : null);
       this._frameKeys = data.keys === true;
       this._frameVolumeKeys = data.volumeKeys === true;  // кадр со старым кодом ↑ и ↓ не берёт — им листают страницу
+      this._frameRecover = data.recover === true;
+      this._frameReload.ready();  // пересоздан по просьбе: перемотка к позиции и пуск
       return true;
     }
     if (data?.type !== "asoplay:fullscreen") return false;
@@ -2763,6 +2776,7 @@ class Player {
         if (!fromDirectFrame && !fromFrameOrigin) return;
       }
       const d = e.data;
+      if (d && typeof d === "object" && this._frameReload.message(d, e)) return;
       if (d && typeof d === "object" && this._handlePlayerContextMenuMessage(d)) return;
       if (d && typeof d === "object" && this._handlePlayerScreenshotMessage(d)) return;
       if (d && typeof d === "object" && this._handlePlayerVolumeMessage(d)) return;

@@ -1,0 +1,125 @@
+/*
+ * Наш кадр плеера, зависание (сторож в design/EDDAS/player/frame/04-recover.js) на поддельных часах: зритель хочет
+ * показ, а позиция 15 с не идёт и данные не приходят — попытка; данные (progress) и идущая позиция его отодвигают;
+ * до первого показа после загрузки — 45 с; повисший повтор и повисшая перемотка — тоже зависание; пауза, конец и ▶,
+ * которую браузер не пустил, — нет, и после паузы часы идут сначала; пошло само до попытки — попытки нет.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { frame } = require("./player-frame-harness.cjs");
+
+test("15 s without progress or data — a retry; data arriving or the position moving postpones it", () => {
+  const f = frame();
+  f.playAt(40);
+  f.tick(10000);
+  f.video.fire("progress");  // данные идут — позиция ещё стоит
+  f.tick(10000);
+  assert.deepEqual(f.pending(), []);
+  f.tick(6000);
+  assert.deepEqual([f.pending(), f.plate.hidden], [[1000], false]);
+  const g = frame();
+  g.playAt(40);
+  for (let s = 0; s < 30; s++) {
+    g.video._t += 1;
+    g.video.fire("timeupdate");
+    g.tick(1000);
+  }
+  assert.deepEqual([g.pending(), g.plate.hidden], [[], true], "playing is no stall");
+});
+
+test("a stalled video moving on by itself before the attempt needs none; a paused seek landing is no move", () => {
+  const f = frame();
+  f.playAt(40);
+  f.tick(16000);
+  assert.deepEqual(f.pending(), [1000]);
+  f.posted.length = 0;
+  f.video._t = 41;  // сеть вернулась — видео пошло
+  f.video.fire("timeupdate");
+  assert.deepEqual([f.pending(), f.plate.hidden, f.video.loads, f.times()], [[], true, 1, [41]]);
+  const g = frame();
+  g.playAt(40);
+  g.tick(16000);
+  g.bar(400 / 1440);  // зритель перемотал при плашке, старое видео пошло с новой точки
+  g.video._t = 401;
+  g.video.fire("timeupdate");
+  assert.deepEqual([g.pending(), g.video.loads, g.video.currentTime], [[], 1, 401]);
+  const h = frame();
+  h.playAt(40);
+  h.toggle();
+  h.clock.now += 61000;  // минута на паузе: показ был «здоровым» давно
+  h.fail(2);
+  h.video._t = 39.9;  // перемотка легла чуть раньше точки, видео на паузе
+  h.video.fire("timeupdate");
+  assert.deepEqual([h.pending(), h.plate.hidden], [[1000], false]);
+  h.run(1000);
+  h.meta();
+  h.fail(2);
+  assert.deepEqual(h.pending(), [3000], "no fresh count in the middle of a restore");
+});
+
+test("before the first show after a load the limit is 45 s, the proxy's budget", () => {
+  const f = frame();
+  f.meta();
+  f.video.play();  // ▶ нажат, а первый байт идёт долго: playing ещё не было
+  f.tick(30000);
+  assert.deepEqual(f.pending(), []);
+  f.tick(16000);
+  assert.deepEqual(f.pending(), [1000]);
+});
+
+test("a reload or a seek that hangs is a stall too", () => {
+  const f = frame();
+  f.playAt(40);
+  f.fail(2);
+  f.run(1000);  // повтор: ни метаданных, ни ошибки; до первого показа — 45 с, данные их продлевают
+  f.tick(30000);
+  f.video.fire("progress");
+  f.tick(40000);
+  assert.deepEqual(f.pending(), []);
+  f.tick(6000);
+  assert.deepEqual(f.pending(), [3000]);
+  f.posted.length = 0;
+  f.run(3000);
+  f.meta();
+  assert.deepEqual(f.times(), [40], "the hung reload's listeners are gone: one return");
+  const g = frame();
+  g.playAt(40);
+  g.tick(10000);
+  Object.assign(g.video, { _t: 900, seeking: true });  // перемотка, у которой запрос повис: часы — с её начала
+  g.video.fire("seeking");
+  g.tick(14000);
+  assert.deepEqual(g.pending(), []);
+  g.tick(2000);
+  assert.deepEqual(g.pending(), [1000]);
+  g.run(1000);
+  g.video.seeking = false;
+  g.meta();
+  assert.equal(g.video.currentTime, 900);
+});
+
+test("a pause, the end or ▶ the browser did not let through are no stall; after a pause the clock starts over", () => {
+  const f = frame();
+  f.playAt(40);
+  f.toggle();
+  f.tick(60000);
+  assert.deepEqual([f.pending(), f.plate.hidden], [[], true]);
+  f.toggle();  // снова ▶ после минуты паузы
+  f.tick(2000);
+  assert.deepEqual(f.pending(), []);
+  const g = frame();
+  g.playAt(40);
+  Object.assign(g.video, { paused: true, ended: true });  // конец серии: у браузера и пауза
+  g.video.fire("pause");
+  g.video.fire("ended");
+  g.tick(60000);
+  assert.deepEqual(g.pending(), []);
+  const h = frame();
+  h.meta();
+  h.video.play = () => Promise.reject(new Error("NotAllowedError"));  // браузер не пустил видео со звуком
+  h.start.fire("click");
+  h.tick(60000);
+  assert.deepEqual(h.pending(), []);
+});

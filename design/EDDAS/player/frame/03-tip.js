@@ -1,6 +1,6 @@
 /*
  * Кадр плеера, часть 3: время над полосой перемотки, время словами для чтецов экрана, громкость стрелками ↑ и ↓ с
- * коротким показом уровня; в конце — сигнал странице и первый показ (закрывает обёртку кадра из части 1).
+ * коротким показом уровня.
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -28,7 +28,7 @@
   const setSpokenTime = (time, duration) => {
     seek.setAttribute("aria-valuetext", duration > 0 ? spoken(time) + " из " + spoken(duration) : spoken(time));
   };
-  const knownDuration = () => (Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0);
+  const knownDuration = shownDuration;  // пока показ восстанавливается (часть 4) — последняя известная длительность
   // Доля полосы под точкой x: 0 — начало, 1 — конец
   const fractionAt = (x) => {
     const rect = seek.getBoundingClientRect();
@@ -72,10 +72,3 @@
     document.body.classList.remove("controls-hidden");
     scheduleControlsHide(1500);
   };
-  // Странице: этот плеер умеет перематывать — минуты в чате серии становятся кнопками — и принимает клавиши, ↑ и ↓ тоже
-  try { parent.postMessage({ type: "asoplay:frame-ready", seek: true, keys: true, volumeKeys: true }, "*"); } catch (_) {}
-  try { video.load(); } catch (_) {}
-  syncToggle();
-  syncProgress();
-  setTimeout(() => { if (video.paused) showStart(); }, 500);
-})();

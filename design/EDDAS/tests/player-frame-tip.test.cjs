@@ -13,7 +13,7 @@ const { join } = require("node:path");
 const vm = require("node:vm");
 
 const DIR = join(__dirname, "..", "player", "frame");
-const PARTS = ["01-player.js", "02-controls.js", "03-tip.js"];
+const PARTS = ["01-player.js", "02-controls.js", "03-tip.js", "04-recover.js", "05-page.js"];
 const ORIGIN = "https://asoplay.test";
 // Часть кадра без шапки с автором, как _text() в core/modules/player/frame.py
 const part = (name) => {
@@ -63,6 +63,7 @@ function frame() {
     document: doc, location: { hash: "" }, innerWidth: 800, innerHeight: 450, screen: { width: 1920, height: 1080 },
     parent: { postMessage: (m) => posted.push(m) }, requestAnimationFrame: () => 0, setInterval: () => 0,
     setTimeout: (fn, ms) => timers.push({ fn, ms }), clearTimeout: () => {}, console,
+    performance: { now: () => 0 }, navigator: { onLine: true },
     addEventListener: (type, fn) => { (winHandlers[type] ||= []).push(fn); } };
   ctx.window = ctx;
   vm.runInNewContext(SCRIPT, ctx);
@@ -194,5 +195,6 @@ test("the page passes ↑ and ↓ as asoplay:key; another origin is ignored; the
   f.message({ type: "asoplay:key", key: "ArrowDown" }, "https://evil.test");
   assert.equal(f.video.volume, 0.45);
   const ready = f.posted.find((m) => m.type === "asoplay:frame-ready");
-  assert.deepEqual({ ...ready }, { type: "asoplay:frame-ready", seek: true, keys: true, volumeKeys: true });
+  assert.deepEqual({ ...ready },
+    { type: "asoplay:frame-ready", seek: true, keys: true, volumeKeys: true, recover: true });
 });
