@@ -117,9 +117,10 @@ async def catalog(path: str, params: dict | None = None) -> dict:
     titles, need = path in ("anime", "top/anime"), page * limit
 
     def keep(x: dict) -> bool:
-        """Строка остаётся: без 18+ при sfw, не скрыта из панели, начало не позже start_to."""
+        """Строка остаётся: без 18+ при sfw, не скрыта из панели, начало не позже start_to — только когда он задан:
+        у строк топа MAL дата вида «Apr 2013», строкой она «больше» «9999», и топ без фильтра пустел бы."""
         return ((p.get("sfw") != "true" or _safe(x)) and not (titles and _hidden(x.get("mal_id")))
-                and (x.get("start_date") or "9999")[:10] <= p.get("start_to", "9999"))
+                and ("start_to" not in p or (x.get("start_date") or "9999")[:10] <= p["start_to"]))
     rows, more = await _scan(path, native_params, keep, need, START_TO_EXACT if "start_to" in p else 0)
     if "start_to" in p and more and len(rows) <= need:  # точный проход упёрся: добор с end_date, без повторов
         bound = min(p["start_to"], p.get("end_date", "9999-12-31"))

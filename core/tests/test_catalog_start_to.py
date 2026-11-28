@@ -40,6 +40,22 @@ class JikanBranch(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([(x["mal_id"], x["year"]) for x in found["data"]], [(1, 2017), (4, 2012)])  # год начала
         self.assertNotIn("start_to", sent[0])  # в MAL верх лет не уходит: его end_date — конец показа
 
+    async def test_top_without_a_top_year_keeps_rows_with_mal_month_dates(self):
+        # Строки топа MAL — с датой «Apr 2013»: без верха лет её не сравнивают. С 4b1c7e2 сравнивали со строкой «9999»,
+        # топ пустел до тайтлов без даты, а каталог листал MAL до таймаута (504 на главной и /top)
+        dates = ((16498, "Apr 2013"), (1535, "Oct 2006"), (5114, "Apr 2009"), (62516, "2027"), (61006, None))
+        rows = [{"mal_id": n, "start_date": d} for n, d in dates]
+        sent = []
+
+        async def native(path, params):
+            sent.append((path, params["page"]))
+            return {"data": rows, "has_next_page": params["page"] < 5}
+        with patch.object(jikan_catalog, "_native", side_effect=native), \
+                patch.object(jikan_catalog, "_hidden", lambda m: False):
+            found = await jikan_catalog.catalog("top/anime", {"limit": "3", "filter": "bypopularity"})
+        self.assertEqual([x["mal_id"] for x in found["data"]], [16498, 1535, 5114])  # настоящий топ, по порядку
+        self.assertEqual(sent, [("top/anime", 1)])  # одна страница MAL
+
     async def test_start_to_cuts_before_the_pages_are_sliced(self):
         async def native(path, params):  # на каждой странице MAL половина строк — выше верха лет
             n = params["page"]
