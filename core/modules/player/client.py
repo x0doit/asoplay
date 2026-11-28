@@ -4,11 +4,13 @@
 Автор: Чепела Даниил Максимович.
 
 Один клиент на процесс: _client переприсваивают только startup и shutdown здесь, а читают его через _get_client —
-копией его не брать. _send идёт по переходам вручную, сверяя каждый шаг со списком хостов; _RefusalLog пишет отказы и
+копией его не брать. _send идёт по переходам вручную, сверяя каждый шаг со списком хостов, и один раз повторяет
+шаг, если соединение не установилось (запрос не ушёл); _RefusalLog пишет отказы и
 сбои хостов в журнал без потопа.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from typing import Any
@@ -24,6 +26,8 @@ _client: httpx.AsyncClient | None = None
 
 # Переходы _send проходит вручную, проверяя каждый; их не больше, чем httpx проходит по умолчанию.
 _MAX_REDIRECTS = 20
+# Не соединилось (обрывы к хостам Kodik и CDN превью идут пачками) — ещё одна попытка после короткой паузы
+_CONNECT_RETRY_PAUSE = 0.2
 
 
 async def startup() -> None:
@@ -32,7 +36,8 @@ async def startup() -> None:
     global _client
     if _client is None or _client.is_closed:
         _client = httpx.AsyncClient(
-            timeout=httpx.Timeout(30.0, connect=15.0),
+            # Соединение — 6 с: с одним повтором (_send_once) обе попытки укладываются в прежние 15 с
+            timeout=httpx.Timeout(30.0, connect=6.0),
             # Переходы — через _send: он сверяет каждый шаг со списком хостов.
             follow_redirects=False,
             # Соединяется только с публичными адресами имени, проверка — после разрешения (core/classes/http_public).
@@ -112,6 +117,27 @@ class _RefusalLog:
 
 _log_refusal = _RefusalLog()
 _log_upstream_failure = _RefusalLog("upstream failed for")  # текст ошибки источника — сюда, не в ответ
+_log_connect_retry = _RefusalLog("connect retry for")  # повтор соединения: хост и попытка, без адреса с запросом
+_log_connect_retry_failed = _RefusalLog("connect retry failed for")  # повтор тоже не соединился
+
+
+async def _send_once(client: httpx.AsyncClient, request: httpx.Request, stream: bool, host: str) -> httpx.Response:
+    """Шаг перехода: не соединилось (ConnectTimeout, ConnectError — запрос не ушёл) — ещё одна попытка после короткой
+    паузы. Отказ списка (Refused), ReadTimeout, PoolTimeout и обрыв посреди тела не повторяются. В журнал — только хост
+    и попытка: в адресе бывают ключи, людей в журнале нет."""
+    try:
+        return await client.send(request, stream=stream, follow_redirects=False)
+    except http_public.Refused:
+        raise
+    except (httpx.ConnectTimeout, httpx.ConnectError) as exc:
+        _log_connect_retry(host, f"{type(exc).__name__}, attempt 2")
+    await asyncio.sleep(_CONNECT_RETRY_PAUSE)
+    try:
+        return await client.send(request, stream=stream, follow_redirects=False)
+    except (httpx.ConnectTimeout, httpx.ConnectError) as exc:
+        if not isinstance(exc, http_public.Refused):
+            _log_connect_retry_failed(host, type(exc).__name__)
+        raise
 
 
 async def _send(method: str, url: str, *, stream: bool = False, **kwargs: Any) -> httpx.Response:
@@ -126,7 +152,7 @@ async def _send(method: str, url: str, *, stream: bool = False, **kwargs: Any) -
             _log_refusal(host, refusal)
             raise http_public.Refused(f"{refusal}: {host}", request=request)
         try:
-            response = await client.send(request, stream=stream, follow_redirects=False)
+            response = await _send_once(client, request, stream, host)
         except http_public.Refused as exc:
             _log_refusal(host, str(exc))
             raise

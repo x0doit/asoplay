@@ -1766,6 +1766,9 @@
  "_CHROME_UA": [
   "= d3a1bafa2196"
  ],
+ "_CONNECT_RETRY_PAUSE": [
+  "= 9588c3fcb43f"
+ ],
  "_CONTROL": [
   "= 2dd2fd8dc46d",
   "= 98758fa8f853"
@@ -2572,6 +2575,12 @@
  "_locked_logged": [
   "= 72caf7c39aee"
  ],
+ "_log_connect_retry": [
+  "= cdbed6f3a07e"
+ ],
+ "_log_connect_retry_failed": [
+  "= 56f150c72f87"
+ ],
  "_log_pass": [
   "def(at: dict[str, Any], full: bool) -> None"
  ],
@@ -2948,6 +2957,9 @@
   "async def(method: str, url: str, *, stream: bool=False, **kwargs: Any) -> httpx.Response",
   "def() -> None",
   "def(user_id: int) -> None"
+ ],
+ "_send_once": [
+  "async def(client: httpx.AsyncClient, request: httpx.Request, stream: bool, host: str) -> httpx.Response"
  ],
  "_sender": [
   "= 6eef6648406c"
