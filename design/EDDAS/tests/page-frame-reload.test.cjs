@@ -130,48 +130,51 @@ test("two reloads per episode in 10 minutes: the third is refused, another episo
   assert.notEqual(p._iframeEl, later, "ten minutes later episode 5 may again");
 });
 
-test("no answer from the server: refused without counting; a request gone stale meanwhile is dropped", async () => {
-  const { bindFrameReload } = await reload;
-  const { p, calls, iframe } = player();
-  const answers = [false, true, true, true, true];
-  const binding = bindFrameReload(p, { probe: () => Promise.resolve(answers.shift()) });
-  await asks(binding, p);
-  assert.deepEqual([p._iframeEl === iframe, iframe.contentWindow.posted, calls], [true, [NO], []]);
-  await asks(binding, p);
-  assert.notEqual(p._iframeEl, iframe, "the refusal did not use up a reload");
-  const stale = (change) => {
-    const frame = p._iframeEl;
-    p._frameRecover = true;
-    binding.message(ask(), { source: frame.contentWindow });
-    change(frame);  // пока ждали сервер
-    return flush().then(() => [p._iframeEl, frame.contentWindow.posted]);
-  };
-  const a = p._iframeEl;
-  assert.deepEqual(await stale((f) => { f.src = "https://asoplay.test/player/frame?url=next"; }), [a, []]);
-  const other = frameElement([], SRC);
-  assert.deepEqual(await stale(() => { p._iframeEl = other; }), [other, []], "another window took its place");
-  p._iframeEl = a;
-  a.src = SRC;
-  assert.deepEqual(await stale(() => { p.destroyed = true; }), [a, []], "the player is gone");
-});
-
-test("the server check: /health at the frame's address; an opaque answer counts, an error or timeout not", async () => {
-  const { reachable } = await reload;
-  const seen = [];
-  const answer = (res) => (url, init) => { seen.push([url, init.mode, init.cache]); return Promise.resolve(res); };
-  assert.equal(await reachable(SRC, { fetchImpl: answer({ type: "basic", ok: true }) }), true);
-  assert.deepEqual(seen, [["https://asoplay.test/health", "no-cors", "no-store"]]);
-  assert.equal(await reachable(SRC, { fetchImpl: answer({ type: "basic", ok: false }) }), false);
-  assert.equal(await reachable(SRC, { fetchImpl: answer({ type: "opaque", ok: false }) }), true);
-  assert.equal(await reachable(SRC, { fetchImpl: () => Promise.reject(new TypeError("Failed to fetch")) }), false);
-  const hang = (url, init) => new Promise((_, reject) => {
-    init.signal.addEventListener("abort", () => reject(new Error("abort")));
+test("the server is not alive: the frame is told to wait (frame-down), not counted; stale requests are dropped",
+  async () => {
+    const { bindFrameReload } = await reload;
+    const { p, calls, iframe } = player();
+    const answers = [false, true, true, true, true];
+    const binding = bindFrameReload(p, { probe: () => Promise.resolve(answers.shift()), later: () => {} });
+    await asks(binding, p);
+    assert.deepEqual([p._iframeEl === iframe, iframe.contentWindow.posted, calls],
+      [true, [{ type: "asoplay:frame-down" }], []]);
+    await asks(binding, p);
+    assert.notEqual(p._iframeEl, iframe, "waiting for the server did not use up a reload");
+    const stale = (change) => {
+      const frame = p._iframeEl;
+      p._frameRecover = true;
+      binding.message(ask(), { source: frame.contentWindow });
+      change(frame);  // пока ждали сервер
+      return flush().then(() => [p._iframeEl, frame.contentWindow.posted]);
+    };
+    const a = p._iframeEl;
+    assert.deepEqual(await stale((f) => { f.src = "https://asoplay.test/player/frame?url=next"; }), [a, []]);
+    const other = frameElement([], SRC);
+    assert.deepEqual(await stale(() => { p._iframeEl = other; }), [other, []], "another window took its place");
+    p._iframeEl = a;
+    a.src = SRC;
+    assert.deepEqual(await stale(() => { p.destroyed = true; }), [a, []], "the player is gone");
   });
-  assert.equal(await reachable(SRC, { fetchImpl: hang, timeoutMs: 20 }), false);
-  assert.equal(await reachable("not a url", { fetchImpl: answer({ type: "basic", ok: true }) }), false);
-  let signal = null;
-  await reachable(SRC, { timeoutMs: 20,
-    fetchImpl: (url, init) => { signal = init.signal; return Promise.resolve({ ok: true }); } });
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  assert.equal(signal.aborted, false, "an answered check leaves no timer behind");
-});
+
+test("the server check: /health/live at the frame's address; an opaque answer counts, an error or timeout not",
+  async () => {
+    const { reachable } = await reload;
+    const seen = [];
+    const answer = (res) => (url, init) => { seen.push([url, init.mode, init.cache]); return Promise.resolve(res); };
+    assert.equal(await reachable(SRC, { fetchImpl: answer({ type: "basic", ok: true }) }), true);
+    assert.deepEqual(seen, [["https://asoplay.test/health/live", "no-cors", "no-store"]]);
+    assert.equal(await reachable(SRC, { fetchImpl: answer({ type: "basic", ok: false }) }), false);
+    assert.equal(await reachable(SRC, { fetchImpl: answer({ type: "opaque", ok: false }) }), true);
+    assert.equal(await reachable(SRC, { fetchImpl: () => Promise.reject(new TypeError("Failed to fetch")) }), false);
+    const hang = (url, init) => new Promise((_, reject) => {
+      init.signal.addEventListener("abort", () => reject(new Error("abort")));
+    });
+    assert.equal(await reachable(SRC, { fetchImpl: hang, timeoutMs: 20 }), false);
+    assert.equal(await reachable("not a url", { fetchImpl: answer({ type: "basic", ok: true }) }), false);
+    let signal = null;
+    await reachable(SRC, { timeoutMs: 20,
+      fetchImpl: (url, init) => { signal = init.signal; return Promise.resolve({ ok: true }); } });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(signal.aborted, false, "an answered check leaves no timer behind");
+  });

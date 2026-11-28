@@ -3826,6 +3826,9 @@
   "@router.get('/health') def()",
   "def() -> dict[str, Any]"
  ],
+ "health_live": [
+  "@router.get('/health/live', status_code=204) async def() -> Response"
+ ],
  "hidden": [
   "def(mal_id: Any) -> bool"
  ],

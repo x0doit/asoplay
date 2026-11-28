@@ -69,7 +69,10 @@
     if (playAfterRefusal()) return;  // часть 5: после отказа ▶, пробел и клик по видео — это «Продолжить»
     wantPlay = true;
     hideStart();
-    if (restoring) return syncToggle();  // пустит часть 4, когда позиция вернётся
+    if (restoring) {  // пустит часть 4, когда позиция вернётся; ждём страницу — ей тоже (часть 5)
+      wished();
+      return syncToggle();
+    }
     const p = video.play();
     if (p && typeof p.catch === "function") p.catch(showStart);
     scheduleControlsHide();
@@ -79,6 +82,7 @@
     if (restoring ? !wantPlay : video.paused || video.ended) tryPlay();
     else {
       wantPlay = false;
+      wished();
       video.pause();
       syncToggle();
     }

@@ -2,8 +2,8 @@
  * Песочница нашего кадра плеера для проверок показа после сбоя: скрипт кадра из частей player/frame/01–05, как его
  * собирает core/modules/player/frame.py, в vm с подменённым окном. Видео ведёт себя как в Chrome: load() — пауза без
  * события, скорость по умолчанию, позиция 0 без timeupdate (у Firefox — с timeupdate: frame({ firefox: true })), сброс
- * ошибки и длительности; сбой — пауза, error и сразу pause; перемотка до метаданных только запоминает точку, после —
- * seeking и seeked.
+ * ошибки и длительности; сбой — пауза, error и сразу pause (если шло); перемотка до метаданных только запоминает
+ * точку, после — seeking и seeked.
  * Часы, таймеры (с отменой), сторож и сеть — вручную.
  *
  * Автор: Чепела Даниил Максимович.
@@ -115,9 +115,10 @@ function frame({ firefox = false, hash = "" } = {}) {
     tick: (ms) => { clock.now += ms; intervals.forEach((fn) => fn()); },
     playAt: (t) => { meta(); video.play(); video._t = t; video.fire("playing"); video.fire("timeupdate"); },
     fail: (code) => {
+      const was = video.paused;
       Object.assign(video, { error: { code }, paused: true });
       video.fire("error");
-      video.fire("pause");
+      if (!was) video.fire("pause");  // у Chrome pause — только если видео шло
     },
     bar: (fraction) => {
       els["av-seek"].value = String(Math.round(fraction * 1000));

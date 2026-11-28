@@ -2,11 +2,15 @@
  * Просьба нашего кадра плеера пересоздать его (asoplay:frame-reload из player/frame/05-page.js): тем же источником
  * кадр показ не вернул — нужны свежие ссылки. Просьбу берём только от окна нашего кадра, который в frame-ready сказал
  * recover; позиция — конечное число ≥ 0. Не больше двух пересозданий за 10 минут на серию — сверх того кадру отказ
- * (asoplay:frame-reload-no): он покажет «Видео не загрузилось» и «Продолжить». Сервер кадра не отвечает (/health за
- * 5 с) — тоже отказ, но без счёта: новый кадр не загрузился бы, и в окне плеера встала бы страница ошибки браузера.
+ * (asoplay:frame-reload-no): он покажет «Видео не загрузилось» и «Продолжить». Перед пересозданием — живость сервера
+ * (/health/live за 5 с, без базы): не ответил — пересоздавать незачем (в окне плеера встала бы страница ошибки
+ * браузера), кадру frame-down — ждать сервер, как при проверке, и без счёта. Пока спрашиваем сервер, кадр может
+ * сообщить новое желание зрителя (frame-reload-wish) или снять просьбу: показ вернулся сам (frame-reload-cancel).
  * Пересоздаём новым окном кадра с тем же адресом, а после # — нынешняя громкость, качество и скорость прежнего кадра:
- * тот же адрес до # браузер в том же окне открыл бы без загрузки, как переход по якорю. Новый кадр скажет frame-ready —
- * перемотка к позиции, а пуск — только если зритель хотел показ.
+ * тот же адрес до # браузер в том же окне открыл бы без загрузки, как переход по якорю. Новый кадр скажет frame-ready
+ * — перемотка к позиции, а пуск — только если зритель хотел показ. Проверка сервера по просьбе кадра (frame-check):
+ * не отвечает — кадру frame-down и /health/live каждые 5 с до срока кадра (wait), ответил — frame-up; повторная
+ * просьба (▶ зрителя) — проверка сразу.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -14,6 +18,9 @@
 export const RELOADS = 2;
 export const WINDOW_MS = 10 * 60 * 1000;
 export const PROBE_MS = 5000;
+export const POLL_MS = 5000;
+export const WAIT_MS = 30000;  // срок кадра, если он его не назвал
+export const MAX_WAIT_MS = 120000;
 
 /** Решение по просьбе кадра без действий: { reload, time, play, quality, rate, recent } — пересоздать, { refuse } —
  *  отказать, null — не просьба нашего кадра. history — отметки прежних пересозданий этой серии (мс), now — сейчас;
@@ -30,11 +37,11 @@ export function decide(data, { fromOurFrame, recover, history, now }) {
   return { reload: true, time, play: data.play !== false, quality, rate, recent: [...recent, now] };
 }
 
-/** Сервер кадра отвечает: /health по адресу кадра за timeoutMs. Локально кадр на соседнем имени (localhost и
- *  127.0.0.1), его ответ непрозрачен — пришёл, и этого хватает. */
+/** Сервер кадра жив: /health/live по адресу кадра за timeoutMs (без базы: /health на её сбое отвечает до 12 с).
+ *  Локально кадр на соседнем имени (localhost и 127.0.0.1), его ответ непрозрачен — пришёл, и этого хватает. */
 export async function reachable(frameSrc, { fetchImpl = fetch, timeoutMs = PROBE_MS } = {}) {
   let url;
-  try { url = new URL("/health", frameSrc); } catch (_) { return false; }
+  try { url = new URL("/health/live", frameSrc); } catch (_) { return false; }
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);
   try {
@@ -47,16 +54,19 @@ export async function reachable(frameSrc, { fetchImpl = fetch, timeoutMs = PROBE
   }
 }
 
-/** Пересоздание кадра для Player. message(data, event) — просьба кадра: true — это она (принята, отказана или не
- *  от нашего кадра); ready() — новый кадр сказал frame-ready: перемотка, и пуск, если зритель хотел показ.
- *  frameUrl(src, { quality, rate }) — адрес нового кадра со свежей громкостью; now и probe — часы и проверка сервера
- *  (их подменяют проверки). */
-export function bindFrameReload(player, { frameUrl = (src) => src, now = () => Date.now(), probe = reachable } = {}) {
+/** Пересоздание кадра для Player. message(data, event) — сообщение кадра: true — оно отсюда (просьба, её желание и
+ *  снятие, проверка сервера; принято, отказано или не от нашего кадра); ready() — новый кадр сказал frame-ready:
+ *  перемотка, и пуск, если зритель хотел показ. frameUrl(src, { quality, rate }) — адрес нового кадра со свежей
+ *  громкостью; now, probe и later — часы, проверка сервера и таймер (их подменяют проверки). */
+export function bindFrameReload(player, { frameUrl = (src) => src, now = () => Date.now(), probe = reachable,
+  later = (fn, ms) => setTimeout(fn, ms) } = {}) {
   const history = new Map();
-  let resume = null;
-  const refuse = (frame) => {
-    try { frame.postMessage({ type: "asoplay:frame-reload-no" }, "*"); } catch (_) {}
+  let resume = null, asked = null, watching = null;
+  const post = (frame, type) => {
+    try { frame.postMessage({ type }, "*"); } catch (_) {}
   };
+  const live = (iframe, src) => !player.destroyed && player._iframeEl === iframe && iframe.src === src;
+  const checked = (src) => Promise.resolve(probe(src)).catch(() => false);
   const rebuild = (iframe, src, answer) => {
     player._playing = false;
     player._setSeek(null);
@@ -66,25 +76,70 @@ export function bindFrameReload(player, { frameUrl = (src) => src, now = () => D
     player._iframeEl = fresh;
     resume = { at: answer.time, play: answer.play, frame: fresh, src: fresh.src };
   };
+  // Сервер кадра не отвечает: кадру frame-down и /health/live каждые POLL_MS, пока не ответит (frame-up) или не выйдет
+  // срок кадра (wait с первого «не отвечает»); кадр сменился — перестаём. Новая просьба того же кадра (▶ зрителя) —
+  // проверка сразу, без второй очереди. down — сервер уже не ответил (перед пересозданием), frame-down отправлен
+  const watch = (iframe, frame, wait, down = false) => {
+    if (watching && watching.iframe === iframe) return watching.again();
+    const src = iframe.src;
+    let turn = 0, downAt = down ? now() : null;  // null — сервер ещё не подводил
+    const self = { iframe, again: () => step(++turn) };
+    watching = self;
+    const stop = () => { if (watching === self) watching = null; };
+    const next = (mine) => later(() => { if (mine === turn) step(++turn); }, POLL_MS);
+    const step = (mine) => checked(src).then((ok) => {
+      if (mine !== turn) return;  // её обогнала проверка «сразу»
+      if (!live(iframe, src)) return stop();
+      if (ok) {
+        if (downAt !== null) post(frame, "asoplay:frame-up");
+        return stop();
+      }
+      if (downAt === null) {
+        downAt = now();
+        post(frame, "asoplay:frame-down");
+      }
+      if (now() - downAt >= wait) return stop();
+      next(mine);
+    });
+    if (down) next(turn);
+    else step(turn);
+  };
+  // Срок ожидания, который назвал кадр: от 0 до MAX_WAIT_MS, иначе WAIT_MS
+  const waitOf = (data) => (Number.isFinite(data.wait) && data.wait > 0 && data.wait <= MAX_WAIT_MS
+    ? data.wait : WAIT_MS);
   return {
     message(data, event) {
-      if (!data || data.type !== "asoplay:frame-reload") return false;
-      const iframe = player._iframeEl;
+      const type = data && data.type, iframe = player._iframeEl;
+      const ours = !!iframe && event.source === iframe.contentWindow && player._frameRecover === true;
+      if (type === "asoplay:frame-check") {
+        if (ours) watch(iframe, event.source, waitOf(data));
+        return true;
+      }
+      if (type === "asoplay:frame-reload-wish" || type === "asoplay:frame-reload-cancel") {
+        if (asked && event.source === asked.frame) {
+          if (type === "asoplay:frame-reload-wish") asked.answer.play = data.play === true;
+          else asked = null;
+        }
+        return true;
+      }
+      if (type !== "asoplay:frame-reload") return false;
       const episode = String(player.episodes?.[player.currentEp]?.num ?? "");
       const answer = decide(data, { fromOurFrame: !!iframe && event.source === iframe.contentWindow,
         recover: player._frameRecover === true, history: history.get(episode) || [], now: now() });
       if (!answer) return true;
       if (answer.refuse) {
-        refuse(event.source);
+        post(event.source, "asoplay:frame-reload-no");
         return true;
       }
-      const src = iframe.src;
-      Promise.resolve(probe(src)).catch(() => false).then((ok) => {
-        // Пока спрашивали сервер, зритель сменил серию или ушёл со страницы — просьба устарела
-        if (player.destroyed || player._iframeEl !== iframe || iframe.src !== src) return;
-        if (!ok) {
-          refuse(event.source);
-          return;
+      const src = iframe.src, request = { frame: event.source, answer };
+      asked = request;
+      checked(src).then((ok) => {
+        // Кадр снял просьбу (показ вернулся сам), зритель сменил серию или ушёл со страницы — просьба устарела
+        if (asked !== request || !live(iframe, src)) return;
+        asked = null;
+        if (!ok) {  // сервер не жив — пересоздавать незачем: кадру ждать его, как при проверке, и не в счёт
+          post(event.source, "asoplay:frame-down");
+          return watch(iframe, event.source, WAIT_MS, true);
         }
         history.set(episode, answer.recent);
         rebuild(iframe, src, answer);

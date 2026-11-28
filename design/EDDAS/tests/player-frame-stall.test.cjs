@@ -1,8 +1,9 @@
 /*
  * Наш кадр плеера, зависание (сторож в design/EDDAS/player/frame/04-recover.js) на поддельных часах: зритель хочет
  * показ, а позиция 15 с не идёт и данные не приходят — попытка; данные (progress) и идущая позиция его отодвигают;
- * до первого показа после загрузки — 45 с; повисший повтор и повисшая перемотка — тоже зависание; пауза, конец и ▶,
- * которую браузер не пустил, — нет, и после паузы часы идут сначала; пошло само до попытки — попытки нет.
+ * до первого показа после загрузки и до первых данных после перемотки — 45 с; повисший повтор и повисшая
+ * перемотка — тоже зависание; пауза, конец и ▶, которую браузер не пустил, — нет, и после паузы часы идут сначала;
+ * пошло само до попытки — попытки нет.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -90,14 +91,24 @@ test("a reload or a seek that hangs is a stall too", () => {
   g.tick(10000);
   Object.assign(g.video, { _t: 900, seeking: true });  // перемотка, у которой запрос повис: часы — с её начала
   g.video.fire("seeking");
-  g.tick(14000);
-  assert.deepEqual(g.pending(), []);
+  g.tick(44000);
+  assert.deepEqual(g.pending(), [], "before its first data a seek has the proxy's 45 s too");
   g.tick(2000);
   assert.deepEqual(g.pending(), [1000]);
   g.run(1000);
   g.video.seeking = false;
   g.meta();
   assert.equal(g.video.currentTime, 900);
+  const h = frame();
+  h.playAt(40);
+  Object.assign(h.video, { _t: 600 });  // перемотка во время показа: первый байт через 20 с
+  h.video.fire("seeking");
+  h.tick(20000);
+  assert.deepEqual(h.pending(), [], "a slow first byte after a seek is no stall");
+  h.video._t = 601;  // данные пришли — видео пошло, дальше снова 15 с
+  h.video.fire("timeupdate");
+  h.tick(16000);
+  assert.deepEqual(h.pending(), [1000]);
 });
 
 test("a pause, the end or ▶ the browser did not let through are no stall; after a pause the clock starts over", () => {

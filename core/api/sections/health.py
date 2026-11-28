@@ -1,16 +1,17 @@
 """
-Состояние сервера: /health, /sources, /source-health и фильтр рекламы /adblock/….
+Состояние сервера: /health, /health/live, /sources, /source-health и фильтр рекламы /adblock/….
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 /health — то, что вкладкам нужно знать о сервере: источники для плеера, VPN, каталог, база, фильтр рекламы,
 здоровье источников и решения панели Anime Social. Вкладкам с живым соединением то же приходит по /ws: его даёт
-realtime_social.status_provider, который связывает core.py.
+realtime_social.status_provider, который связывает core.py. /health/live — только «сервер жив»: без базы и
+источников, им страница проверяет сервер кадра плеера (design/EDDAS/js/player/frame-reload.js).
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 
 from core.classes import db
 from core.classes.adblock import engine as adblock
@@ -39,6 +40,13 @@ def health():
         "source_health": source_health.snapshot(source_registry.all_sources()),
         "site": site_settings.public_state(),
     }
+
+
+@router.get("/health/live", status_code=204)
+async def health_live() -> Response:
+    """Сервер жив: 204 без тела и без кеша. Ни базы, ни источников — /health ходит в базу, а она на сбое отвечает до
+    12 с; и не в пуле потоков, где его задержали бы такие /health."""
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/sources")

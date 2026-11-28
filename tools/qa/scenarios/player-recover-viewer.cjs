@@ -2,9 +2,11 @@
  * Сценарий QA «player-recover-viewer» — зритель во время сбоя нашего плеера (находки проверки 28.11 в Chrome):
  *   пауза при плашке — показ вернулся и стоит на паузе у той же секунды, ▶ видна;
  *   перемотка ползунком при плашке — показ идёт с новой точки;
- *   отказ страницы (сервер не отвечает) — «Видео не загрузилось» на плашке, перемотка и настоящий клик по
+ *   отказ (сервер не отвечает и за 40 с не вернулся) — «Видео не загрузилось» на плашке, перемотка и настоящий клик по
  *   «Продолжить» (кнопку ничто не заслоняет) — показ с новой точки;
- *   первый байт через 20 с — видео просто начинает играть: ни плашки, ни пересоздания кадра.
+ *   первый байт через 20 с — видео просто начинает играть: ни плашки, ни пересоздания кадра;
+ *   сервер пропал (запросы видео и /health/live обрываются) — «Нет связи с сервером», вернулся — показ сам с той же
+ *   секунды и в том же окне кадра.
  * Нужен источник с нашим кадром и mp4 (у «Фрирен» — CVH). Сам сбой — player-recover.
  *
  * Автор: Чепела Даниил Максимович.
@@ -15,6 +17,7 @@ const { PROXY, SEEK, state, resumedNear, plateShows, detail, sameFrame, start, s
   require("../recover-page.cjs");
 
 const PLATE = "Восстанавливаем видео…";
+const LIVE = /\/health\/live(\?|$)/;  // живость сервера, ею страница проверяет кадр
 const durationOf = (frame) => frame.evaluate(() => document.querySelector("video").duration || 1440);
 
 module.exports = {
@@ -48,20 +51,23 @@ module.exports = {
       await t.ctx.close();
     }
 
-    // Отказ: старому кадру — 500, проверка сервера (/health) не доходит; перемотка на 16:40 и клик по «Продолжить»
+    // Отказ: старому кадру — 500, живость сервера не доходит — «Нет связи с сервером», через 30 + 10 с отказ;
+    // перемотка на 16:40 и клик по «Продолжить»
     t = await start(browser, "viewer refusal");
     if (t) {
       const duration = await durationOf(t.frame);
       const fail = (route) => route.fulfill({ status: 500, body: "" });
       await t.page.route(PROXY, fail);
-      await t.page.route(/\/health(\?|$)/, (route) => route.abort("connectionrefused"));
+      const refuse = (route) => route.abort("connectionrefused");
+      await t.page.route(LIVE, refuse);
       await seek(t.frame, SEEK);
-      const refused = await plateShows(t.page, t.frame, "Видео не загрузилось", 40000);
+      const refused = await plateShows(t.page, t.frame, "Видео не загрузилось", 90000);
       await check(t.page, "viewer refusal: «Видео не загрузилось» on the plate", refused, detail(await state(t.frame)));
       await t.page.locator(".player-frame")
         .evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
       await shot(t.page, "player-recover-refused");
       await t.page.unroute(PROXY, fail);
+      await t.page.unroute(LIVE, refuse);
       await seekBar(t.frame, 1000, duration);
       let clicked = true;
       await t.frame.locator("#av-start").click({ timeout: 5000 }).catch(() => { clicked = false; });
@@ -82,6 +88,24 @@ module.exports = {
       await check(t.page, "viewer slow start: plays after a 20 s first byte", !!s.frame, detail(s));
       await check(t.page, "viewer slow start: no plate and the same frame window",
         !(await state(t.frame))?.plate && await sameFrame(t.page));
+      await t.ctx.close();
+    }
+
+    // Сервер пропал: видео и /health/live обрываются — «Нет связи с сервером» (после перемотки — до 45 с бюджета прокси
+    // и проверки); вернулся — показ сам, без пересоздания кадра
+    t = await start(browser, "viewer server away");
+    if (t) {
+      const away = (route) => route.abort("connectionreset");
+      await t.page.route(PROXY, away);
+      await t.page.route(LIVE, away);
+      await seek(t.frame, SEEK);
+      const down = await plateShows(t.page, t.frame, "Нет связи с сервером", 70000);
+      await check(t.page, "viewer server away: «Нет связи с сервером»", down, detail(await state(t.frame)));
+      await t.page.unroute(PROXY, away);
+      await t.page.unroute(LIVE, away);
+      const s = await resumedNear(t.page, SEEK, 30000);
+      await check(t.page, "viewer server away: back by itself from 11:40", !!s.frame, detail(s));
+      await check(t.page, "viewer server away: the same frame window", await sameFrame(t.page));
       await t.ctx.close();
     }
   },
