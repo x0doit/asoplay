@@ -35,12 +35,60 @@ def _is_sibnet_iframe_url(url: str) -> bool:
     return parsed.netloc.lower().endswith("video.sibnet.ru") and parsed.path.endswith("/shell.php")
 
 
-def _match_first(patterns: tuple[str, ...], text: str) -> str:
-    """Первое совпадение из шаблонов (группа 1) без HTML-экранов; нет — пусто."""
-    for pattern in patterns:
-        match = re.search(pattern, text, flags=re.I | re.S)
-        if match:
-            return html.unescape(match.group(1)).strip()
+# Начала адреса MP4 в странице Sibnet — по порядку: берётся первый шаблон, у которого есть совпадение
+_SIBNET_SOURCE_STARTS = (
+    re.compile(r"player\.src\(\s*\[\s*\{\s*src\s*:\s*['\"]", re.I),
+    re.compile(r"src\s*:\s*['\"]", re.I),
+    re.compile(r"['\"]src['\"]\s*:\s*['\"]", re.I),
+)
+_QUOTE = re.compile(r"['\"]")
+_MP4 = re.compile(r"\.mp4", re.I)
+_SIBNET_POSTER = re.compile(r"poster\s*:\s*['\"]([^'\"]+)['\"]", re.I)
+_META_OPEN = re.compile(r"<meta", re.I)
+# Атрибут тега: имя и, если есть, значение в "…", '…' или без кавычек — без перебора назад внутри значения
+_ATTR = re.compile(r"""([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?""")
+
+
+def _sibnet_source(text: str) -> str:
+    """Адрес MP4 из страницы Sibnet, ровно как прежние «начало + ['"]([^'"]+\\.mp4[^'"]*)['"]» с re.I, но проходом
+    вперёд: значение — до первой кавычки после начала, и .mp4 в нём не с первого знака. У прежних два квантификатора
+    вокруг .mp4 перебирали все «.mp4» незакрытой строки на каждом начале — квадратичное время. Без HTML-экранов; нет —
+    пусто."""
+    for start in _SIBNET_SOURCE_STARTS:
+        pos = 0
+        while (opening := start.search(text, pos)) is not None:
+            close = _QUOTE.search(text, opening.end())
+            if close is None:
+                break                                    # кавычки дальше нет — ни одно значение уже не закроется
+            value = text[opening.end():close.start()]
+            if _MP4.search(value, 1):
+                return html.unescape(value).strip()
+            pos = opening.start() + 1                    # как у re.search: следующее начало может стоять на этой кавычке
+    return ""
+
+
+def _sibnet_poster(text: str) -> str:
+    """Постер из страницы Sibnet: poster: '…' в скрипте, иначе content первого <meta> с property=og:image. Теги <meta —
+    поиском вперёд, тег — до первой «>», атрибуты — разбором (прежние <meta[^>]+…[^>]+… перебирали квадратично). На
+    странной разметке итог может отличаться от прежних шаблонов: «>» внутри значения в кавычках обрывает тег; из
+    нескольких og:image берётся первый по документу; принимаются значения без кавычек, а смешанные кавычки — нет; у
+    повторённого атрибута — первое значение; имя атрибута берётся целиком (data-property и data-content — не property и
+    не content, прежние ловили их хвост); атрибут сразу за кавычкой, без пробела, тоже разбирается. Без HTML-экранов;
+    нет — пусто."""
+    found = _SIBNET_POSTER.search(text)
+    if found:
+        return html.unescape(found.group(1)).strip()
+    pos = 0
+    while (opening := _META_OPEN.search(text, pos)) is not None:
+        end = text.find(">", opening.end())
+        if end < 0:
+            break                                        # дальше нет «>»: ни один <meta уже не закроется
+        attrs: dict[str, str] = {}
+        for name, double, single, bare in _ATTR.findall(text, opening.end(), end):
+            attrs.setdefault(name.lower(), double or single or bare)
+        if attrs.get("property", "").lower() == "og:image" and attrs.get("content"):
+            return html.unescape(attrs["content"]).strip()
+        pos = end + 1
     return ""
 
 
@@ -63,19 +111,11 @@ async def _sibnet_frame(request: Request, iframe_url: str) -> Response:
         return _cvh_error_frame("Видео не загрузилось")
 
     text = _decode_text(frame_resp)
-    source_url = _match_first((
-        r"player\.src\(\s*\[\s*\{\s*src\s*:\s*['\"]([^'\"]+\.mp4[^'\"]*)['\"]",
-        r"src\s*:\s*['\"]([^'\"]+\.mp4[^'\"]*)['\"]",
-        r"['\"]src['\"]\s*:\s*['\"]([^'\"]+\.mp4[^'\"]*)['\"]",
-    ), text)
+    source_url = _sibnet_source(text)
     if not source_url:
         return await player_fetch._fetch(request, iframe_url, iframe_url, frame=True)
 
-    poster_url = _match_first((
-        r"poster\s*:\s*['\"]([^'\"]+)['\"]",
-        r"<meta[^>]+property=['\"]og:image['\"][^>]+content=['\"]([^'\"]+)['\"]",
-        r"<meta[^>]+content=['\"]([^'\"]+)['\"][^>]+property=['\"]og:image['\"]",
-    ), text)
+    poster_url = _sibnet_poster(text)
     source_url = urljoin(str(frame_resp.url), source_url)
     poster_url = urljoin(str(frame_resp.url), poster_url) if poster_url else ""
     return _clean_video_frame(source_url, str(frame_resp.url), poster_url, element_id="av-sibnet-video",

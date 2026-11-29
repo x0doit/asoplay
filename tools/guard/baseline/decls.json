@@ -1730,6 +1730,9 @@
  "_ALIAS": [
   "= c3d8b8221b6a"
  ],
+ "_ATTR": [
+  "= b43b7dcf257f"
+ ],
  "_AUTHOR": [
   "= d2d1632ffbee"
  ],
@@ -1913,6 +1916,12 @@
  "_MAX_REDIRECTS": [
   "= 91032ad7bbcb"
  ],
+ "_META_OPEN": [
+  "= 8a3c14298d5b"
+ ],
+ "_MP4": [
+  "= 2506600303b7"
+ ],
  "_MPD_START": [
   "= cc2085d0a9fd"
  ],
@@ -1964,6 +1973,9 @@
  ],
  "_PROXY_VERSION": [
   "= 6d9afe2344ba"
+ ],
+ "_QUOTE": [
+  "= 1bc34086ed1d"
  ],
  "_QUOTE_CLOSE": [
   "= 2ca9151a1e0d"
@@ -2050,6 +2062,12 @@
  ],
  "_SHIELD_LOGGER_JS": [
   "= 67c01c2e4dcd"
+ ],
+ "_SIBNET_POSTER": [
+  "= 7450ea562f34"
+ ],
+ "_SIBNET_SOURCE_STARTS": [
+  "= 2fc22468e19b"
  ],
  "_SKIP_TYPES": [
   "= f5f3c6625bf8"
@@ -2670,9 +2688,6 @@
  "_mask": [
   "def(text: str) -> str"
  ],
- "_match_first": [
-  "def(patterns: tuple[str, ...], text: str) -> str"
- ],
  "_media_type": [
   "def(path: str) -> str"
  ],
@@ -3050,6 +3065,12 @@
  ],
  "_sibnet_frame": [
   "async def(request: Request, iframe_url: str) -> Response"
+ ],
+ "_sibnet_poster": [
+  "def(text: str) -> str"
+ ],
+ "_sibnet_source": [
+  "def(text: str) -> str"
  ],
  "_signature": [
   "def() -> tuple | None"
