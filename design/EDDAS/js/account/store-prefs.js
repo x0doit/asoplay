@@ -42,6 +42,7 @@ export const storePrefs = {
     } catch (_) {}
   },
 
+  /** Оценка тайтла malId из state.ratings числом; оценки нет — 0. */
   getRating(malId) { return Number(ctx.state.ratings[String(malId)] || 0); },
   /** Оценка score тайтла malId — сразу в state.ratings, затем PUT /account/ratings/{id}; при сбое
    *  оценка из state удаляется (прежняя не возвращается), но возврат всё равно score. Без оценки
@@ -61,6 +62,7 @@ export const storePrefs = {
     return score;
   },
 
+  /** Ключ озвучки, выбранной на тайтле malId, из state.dubPrefs; не выбрана — null. */
   getDubPref(malId) { return ctx.state.dubPrefs[String(malId)] || null; },
   /** Ключ озвучки norm, выбранной на тайтле malId, — сразу в state.dubPrefs. Вошедшему — ещё
    *  PUT /account/dub-prefs/{id} (сбой молча), гостю — в этот браузер: av_guest_dubs, до 300 тайтлов. */
@@ -73,7 +75,8 @@ export const storePrefs = {
     } catch (_) {}
   },
 
-  // Любимая озвучка из настроек: сразу в состоянии; сбой сохранения — прежняя и исключение для строки настроек
+  /** Любимая озвучка из настроек — state.favoriteDub, без неё пусто. Пишет её setFavoriteDub ниже: сразу в состоянии,
+   *  сбой сохранения — прежняя и исключение для строки настроек. */
   getFavoriteDub() { return ctx.state.favoriteDub || ""; },
   /** Любимая озвучка name — сразу в state.favoriteDub; вошедшему — ещё PUT /account/settings
    *  { favorite_dub }: сбой возвращает прежнее значение и пробрасывает исключение; гостю — только state. */
@@ -89,6 +92,7 @@ export const storePrefs = {
     }
   },
 
+  /** Включён ли автопереход на следующую серию: state.autoNext как true или false. */
   getAutoNext() { return !!ctx.state.autoNext; },
   /** Автопереход на следующую серию (on) — сразу в state.autoNext; вошедшему — ещё
    *  PUT /account/settings { autonext } (сбой молча, state не откатывается). */

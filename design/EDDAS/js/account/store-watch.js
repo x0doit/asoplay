@@ -66,6 +66,7 @@ export const storeWatch = {
     } catch (_) { return null; }
   },
 
+  /** Запись истории просмотра тайтла malId из state.watch; записи нет — null. */
   getWatch(malId) { return ctx.state.watch[String(malId)] || null; },
   /** Запись state.watch тайтла malId, если она на той же серии ep (сравнение ===); иначе null. */
   getProgress(malId, ep) {
