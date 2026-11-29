@@ -36,7 +36,7 @@ export function openGate(kind) {
   _gateEl = dialog;
 }
 
-/** Закрыть окно входа (_gateEl), если оно открыто; роутер app.js зовёт это на каждом переходе. */
+/** Закрыть окно входа (_gateEl), если оно открыто; роутер (app/router.js) зовёт это на каждом переходе. */
 export function closeGate() {
   if (_gateEl) { const gate = _gateEl; _gateEl = null; gate.close(); }
 }
