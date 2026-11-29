@@ -133,12 +133,14 @@ async def _cvh_frame(request: Request, iframe_url: str) -> Response:
 
     video_url = f"https://plapi.cdnvideohub.com/api/v1/player/sv/video/{quote(vk_id)}"
     try:
+        # С 28.11.2026 (около 23:16 UTC) API видео CVH отвечает 403 {"error":"forbidden"} на Origin самого плеера
+        # (player.cdnvideohub.com). Страницу, где плеер встроен, он принимает — те же заголовки, что у плейлиста выше
         video_resp = await player_client._send(
             "GET",
             video_url,
             headers={
-                "Referer": "https://player.cdnvideohub.com/",
-                "Origin": "https://player.cdnvideohub.com",
+                "Referer": safe_iframe_url,
+                "Origin": "https://ru.yummyani.me",
                 "Accept": "application/json",
             },
         )
