@@ -48,6 +48,16 @@ import { viewAnime } from "./app/anime-view.js";
 setRouter(router);
 
 // ---------- router ----------
+/** Страница по адресу. Сначала уборка прежней: лист «Ещё» и поиск в шапке закрываются, в поле поиска — запрос из
+ *  адреса /catalog или /search, иначе пусто (closeMobileMenu); номер перехода растёт (nextRoute); прежняя страница
+ *  убирается (destroy у state.current: плеер тайтла, подписки страницы друзей), и друзьям сразу уходит, что больше
+ *  не смотрит; карусель главной перестаёт листаться; прокрутка — наверх, без анимации; окно входа для гостя
+ *  закрывается. Затем путь: «/» — главная; /top, /season, /trending и /movies — каталог этого вида, /catalog,
+ *  /filter и /search — поиск, все со строкой запроса; /random — случайный тайтл; /login — вход; старый /favorites
+ *  ведёт на /my/favorites, а /watching, /history, /my/watching и /my/history — на /my/continue; разделы /my/:
+ *  избранное, «Продолжить», списки (и список одного вида), настройки (и их раздел приватности), друзья; /@имя —
+ *  профиль, /@имя/lists — он же, сразу у списков; /anime/{id} и /anime/{id}-{slug} — тайтл; /genre/{id}/{имя} —
+ *  жанр; другой путь — главная */
 async function router() {
   closeMobileMenu();
   nextRoute();
@@ -99,6 +109,8 @@ async function router() {
   return viewHome();
 }
 
+/** Старый адрес с решёткой, «/#/путь»: запись истории заменяется на путь из решётки и строку запроса адреса, без
+ *  новой записи и без роутера — страницу нарисует его первый вызов в boot. Иначе ничего */
 function _migrateHashOnBoot() {
   if (location.hash && location.hash.startsWith("#/")) {
     const newPath = location.hash.slice(1) + location.search;
@@ -107,6 +119,12 @@ function _migrateHashOnBoot() {
 }
 
 // ---------- backend status ----------
+/** Принять состояние сервера — ответ /health (refreshBackend) или кадр живого соединения (av:status). ok — сервер
+ *  на месте; без него плеер не ищет серии («Бэкенд не запущен»), карточки и карусель — без данных Shikimori,
+ *  AniList — напрямую, а не через /proxy/anilist. sources — источники сервера для плеера, нет — пусто. Картинки с
+ *  хостов, которые принимает /proxy/img (img_hosts), — через него, пока сервер на месте; списка нет — прежний.
+ *  Решения панели Anime Social (site.apply) — плашка, скрытые и 18+ тайтлы, закреплённые в карусели главной,
+ *  способы входа, порядок источников; чего нет в ответе — прежнее */
 function applyBackendStatus({ ok, sources, site: panel }) {
   state.backendAvailable = ok;
   state.useProxy = ok;
@@ -117,12 +135,23 @@ function applyBackendStatus({ ok, sources, site: panel }) {
   site.apply(panel);
 }
 
+/** Спросить сервер один раз — /health, ответ ждём 1,5 с (api.pingBackend), — и принять ответ (applyBackendStatus).
+ *  Не ответил — сервера нет: ok false, источников нет, решения панели прежние. Зовут boot до всего остального и
+ *  av:link, когда соединение не поднялось третью попытку подряд */
 async function refreshBackend() {
   applyBackendStatus(await api.pingBackend());
 }
 
 // ---------- events ----------
+// Уборка каркаса при смене страницы (лист «Ещё», поиск в шапке): её отдаёт setupNavigation в bind, зовёт роутер
 let closeMobileMenu = () => {};
+/** Обработчики страницы — один раз при запуске. Ctrl+K (⌘K) — в поиск шапки, если он виден, иначе переход в
+ *  каталог. Каркас — лист «Ещё», поиск в шапке, Esc, тема, ряды вбок (setupNavigation); его уборку при смене
+ *  страницы получает closeMobileMenu, зовёт её роутер. «Наверх» виден, когда прокрутка больше 400 px и кнопка не
+ *  лежит поверх открытого чата серии (заново — при прокрутке, смене размера и av:chat); нажатие — плавно наверх.
+ *  «Назад» и «вперёд» браузера — роутер. Ссылка на путь приложения (href с «/») — переход без перезагрузки (nav),
+ *  «#/путь» — на путь; браузеру остаются внешние, mailto:, tel:, якоря «#…», относительные, target=_blank и
+ *  нажатия с Ctrl, ⌘, Shift или Alt */
 function bind() {
   document.addEventListener("keydown", e => {
     if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k") return;
@@ -219,7 +248,10 @@ bind();
   });
 })();
 
-// Что сейчас играет — для «смотрит» друзьям. Полторы минуты без сигнала плеера (пауза) — уже не смотрит
+/** Что сейчас играет — для «смотрит» друзьям: { mal_id, title }, название — как в шапке страницы тайтла (Shikimori
+ *  заменяет там английское на русское), иначе английское или исходное. null — гость, открыт не плеер или он убран,
+ *  полторы минуты без сигнала плеера (пауза). Зовёт realtime: при смене страницы, на первом сигнале плеера, на
+ *  открытии соединения и раз в 15 с; пока не null, вкладка «на экране» и без действий человека */
 function presenceWatching() {
   const p = state.current;
   if (!state.user || !(p instanceof Player) || p.destroyed || Date.now() - (p._lastPlaybackAt || 0) > 90_000) return null;
