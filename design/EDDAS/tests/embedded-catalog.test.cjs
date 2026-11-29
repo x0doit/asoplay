@@ -5,7 +5,7 @@
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
- * До шага 6 фронтенд лежит в корне проекта (app.js, js/), поэтому пути идут от корня.
+ * Код фронтенда — из design/EDDAS/js, путь — от папки проверок (__dirname/..).
  *   node --test design/EDDAS/tests/*.test.cjs
  */
 const assert = require('node:assert/strict');

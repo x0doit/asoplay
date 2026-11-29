@@ -1,6 +1,7 @@
 """
 Поиск по-русски в каталоге — строка поиска с кириллицей: MAL русских названий не знает, ищет Shikimori, а фильтры и
-сортировка — как в ветке Jikan (маршрут /shiki/search в core/api/sections/catalog.py, фронтенд — app.js).
+сортировка — как в ветке Jikan (маршрут /shiki/search в core/api/sections/catalog.py, фронтенд —
+design/EDDAS/js/app/catalog.js).
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).

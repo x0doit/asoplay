@@ -4,7 +4,7 @@
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
- * До шага 6 фронтенд лежит в корне проекта (app.js, js/), поэтому пути идут от корня.
+ * Код фронтенда — из design/EDDAS/js, путь — от папки проверок (__dirname/..).
  */
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');

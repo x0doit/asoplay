@@ -165,9 +165,9 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
     shell = shell.replace("<!--av:head-extra-->", head_extra, 1)
     shell = shell.replace("<!--av:preload-->", preload_script, 1)
     shell = shell.replace("<!--av:noscript-->", noscript_fallback, 1)
-    # no-cache (не max-age=300), чтобы обновления cache-buster у /app.js и
-    # /styles.css доходили до пользователя сразу, а не через 5 минут кеша
-    # самой HTML-оболочки. Тело shell'а маленькое, revalidate дёшев.
+    # no-cache (не max-age=300): адреса файлов темы в оболочке несут версию по содержимому (?v=), и новый
+    # выпуск доходит до человека сразу, а не через 5 минут кеша самой HTML-оболочки. Тело shell'а маленькое,
+    # revalidate дёшев.
     return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})
 
 
@@ -185,9 +185,9 @@ def render_generic() -> HTMLResponse:
     shell = shell.replace("<!--av:head-extra-->", head_extra, 1)
     shell = shell.replace("<!--av:preload-->", "", 1)
     shell = shell.replace("<!--av:noscript-->", "", 1)
-    # no-cache (не max-age=300), чтобы обновления cache-buster у /app.js и
-    # /styles.css доходили до пользователя сразу, а не через 5 минут кеша
-    # самой HTML-оболочки. Тело shell'а маленькое, revalidate дёшев.
+    # no-cache (не max-age=300): адреса файлов темы в оболочке несут версию по содержимому (?v=), и новый
+    # выпуск доходит до человека сразу, а не через 5 минут кеша самой HTML-оболочки. Тело shell'а маленькое,
+    # revalidate дёшев.
     return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})
 
 

@@ -43,8 +43,7 @@ def _render_shell(head_extra: str, noscript: str, *,
     shell = shell.replace("<!--av:head-extra-->", head_extra, 1)
     shell = shell.replace("<!--av:preload-->", "", 1)
     shell = shell.replace("<!--av:noscript-->", noscript, 1)
-    # no-cache: см. title_render.py, та же причина — избегаем застревания
-    # пользователя на старой cache-buster версии app.js/styles.css.
+    # no-cache: см. title_render.py, та же причина — новый выпуск темы доходит до человека сразу.
     return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})
 
 

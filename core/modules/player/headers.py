@@ -22,8 +22,8 @@ _CHROME_UA = (
     "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 )
 
-# Флаги кадра плеера на странице (app.js createIframe), без allow-same-origin: документ через прокси, открытый
-# сам по себе, получает пустой origin — без cookies и хранилища сайта.
+# Флаги кадра плеера на странице (createIframe в design/EDDAS/js/player/frame.js), без allow-same-origin: документ
+# через прокси, открытый сам по себе, получает пустой origin — без cookies и хранилища сайта.
 _FRAME_SANDBOX = "sandbox allow-scripts allow-presentation"
 # Ответы, которые браузер может открыть сам как страницу. Вне документов плеера им — песочница без флагов: без
 # скриптов и без origin сайта. Ответ без типа — тоже: браузер угадывает тип сам.

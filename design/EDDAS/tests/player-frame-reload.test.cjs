@@ -1,7 +1,7 @@
 /*
- * Пересоздание нашего кадра в app.js: frame-ready с recover включает приём просьбы, просьба кадра через _onMessage
- * заменяет окно кадра адресом с громкостью, качеством и скоростью после # (_frameReloadUrl), новый frame-ready
- * перематывает, а asoplay:play шлёт, только если зритель хотел показ (_resumePlay). Модуль — настоящий
+ * Пересоздание нашего кадра в плеере (js/player/): frame-ready с recover включает приём просьбы, просьба кадра через
+ * _onMessage заменяет окно кадра адресом с громкостью, качеством и скоростью после # (_frameReloadUrl), новый
+ * frame-ready перематывает, а asoplay:play шлёт, только если зритель хотел показ (_resumePlay). Модуль — настоящий
  * js/player/frame-reload.js, сервер отвечает подменой.
  *
  * Автор: Чепела Даниил Максимович.
@@ -16,7 +16,7 @@ const { browserModule, harness, last } = require("./player-harness.cjs");
 const { bindFrameReload } = browserModule("js/player/frame-reload.js");
 const BASE = "http://127.0.0.1:8787/player/frame?url=x";
 const flush = () => new Promise((resolve) => setImmediate(resolve));
-const plain = (x) => JSON.parse(JSON.stringify(x));  // объекты из песочницы app.js — с её прототипами
+const plain = (x) => JSON.parse(JSON.stringify(x));  // объекты из песочницы плеера — с её прототипами
 
 function frameElement(src) {
   return { src, contentWindow: { posted: [], postMessage(m) { this.posted.push(m); } },
