@@ -234,6 +234,15 @@ def player_sources() -> list[str]:
     return [s for s in site_settings.source_order() if s in ready]
 
 
+def player_cooling() -> list[str]:
+    """Источники для плеера, что сейчас остывают и вернутся: включённые в панели Anime Social и загруженные, в её
+    порядке. Зеркало player_sources — вместе они дают все такие источники. /health и кадры hello/status отдают оба
+    списка: страница ждёт остывающие вместо «Видео пока не найдено» (design/EDDAS/js/player/status-watch.js)."""
+    loaded = set(all_sources())
+    ready = set(source_health.available_sources(loaded))
+    return [s for s in site_settings.source_order() if s in loaded and s not in ready]
+
+
 # ---------- остановка ----------
 async def shutdown() -> None:
     """Закрыть клиенты источников, открытые через мост VPN (core.py — при остановке сервера)."""

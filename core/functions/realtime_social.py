@@ -170,8 +170,8 @@ class HubSocial:
 
     def status(self) -> dict[str, Any]:
         """Состояние сервера для вкладок — от status_provider (его связывает core.py; не связан — RuntimeError).
-        Сбой поставщика — последнее известное состояние, а пока его нет — ok: False: случайный сбой не перекрашивает
-        вкладкам статус ни в «всё хорошо», ни в «всё плохо»."""
+        Сбой поставщика — последнее известное состояние, а пока его нет — ok: False без источников и остывающих (тот же
+        вид кадра): случайный сбой не перекрашивает вкладкам статус ни в «всё хорошо», ни в «всё плохо»."""
         if status_provider is None:
             raise RuntimeError("Server status is not bound: core.py sets realtime_social.status_provider = … "
                                "before serving requests")
@@ -179,7 +179,9 @@ class HubSocial:
             return status_provider()
         except Exception:  # noqa: BLE001
             log.exception("Could not read the server status for realtime")
-            return self._status if self._status is not None else {"ok": False, "sources": [], "vpn": False}
+            if self._status is not None:
+                return self._status
+            return {"ok": False, "sources": [], "cooling": [], "vpn": False}
 
     async def broadcast_status(self) -> None:
         """Состояние сервера и решения панели Anime Social — всем вкладкам, если что-то поменялось."""

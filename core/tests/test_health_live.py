@@ -35,6 +35,7 @@ class HealthLive(unittest.TestCase):
     def test_live_does_not_touch_the_database_or_the_sources(self):
         with patch.object(db, "health", refuse), patch.object(db, "connect", refuse), \
                 patch.object(health.source_registry, "player_sources", refuse), \
+                patch.object(health.source_registry, "player_cooling", refuse), \
                 patch.object(health.source_registry, "all_sources", refuse), \
                 patch.object(health.source_health, "snapshot", refuse):
             self.assertEqual(self.client.get("/health/live").status_code, 204)

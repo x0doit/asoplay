@@ -156,6 +156,7 @@ async def _shutdown() -> None:
 realtime_social.status_provider = lambda: {
     "ok": True,
     "sources": sources.player_sources(),
+    "cooling": sources.player_cooling(),
     "vpn": vpn_bridge.is_active(),
     "site": site_settings.public_state(),
 }

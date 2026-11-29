@@ -4452,6 +4452,9 @@
  "pinned": [
   "def() -> tuple[int, ...]"
  ],
+ "player_cooling": [
+  "def() -> list[str]"
+ ],
  "player_document": [
   "@router.get('/documents/{scheme}/{host}/{path:path}') async def(request: Request, scheme: str, host: str, path: str)"
  ],
@@ -4614,7 +4617,7 @@
   "def(source: str) -> None"
  ],
  "realtime_social.status_provider": [
-  "= 189388ebf9b4"
+  "= 08a050902e34"
  ],
  "realtime_ws.extra_origins": [
   "= 4641e5957bc3"

@@ -4,10 +4,10 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-/health — то, что вкладкам нужно знать о сервере: источники для плеера, VPN, каталог, база, фильтр рекламы,
-здоровье источников и решения панели Anime Social. Вкладкам с живым соединением то же приходит по /ws: его даёт
-realtime_social.status_provider, который связывает core.py. /health/live — только «сервер жив»: без базы и
-источников, им страница проверяет сервер кадра плеера (design/EDDAS/js/player/frame-reload.js).
+/health — то, что вкладкам нужно знать о сервере: источники для плеера и те, что остывают, VPN, каталог, база,
+фильтр рекламы, здоровье источников и решения панели Anime Social. Вкладкам с живым соединением то же приходит
+по /ws: его даёт realtime_social.status_provider, который связывает core.py. /health/live — только «сервер жив»:
+без базы и источников, им страница проверяет сервер кадра плеера (design/EDDAS/js/player/frame-reload.js).
 """
 from __future__ import annotations
 
@@ -26,12 +26,13 @@ router = APIRouter()
 
 @router.get("/health")
 def health():
-    """Состояние сервера для вкладок: источники для плеера, VPN и кому он (vpn_scope: all или images), каталог,
-    база, фильтр рекламы, здоровье источников и решения панели."""
+    """Состояние сервера для вкладок: источники для плеера и остывающие (cooling), VPN и кому он (vpn_scope: all или
+    images), каталог, база, фильтр рекламы, здоровье источников и решения панели."""
     active_sources = source_registry.player_sources()
     return {
         "ok": True,
         "sources": active_sources,
+        "cooling": source_registry.player_cooling(),
         "vpn": vpn_bridge.is_active(),
         "vpn_scope": config.vpn_scope(),
         "catalog": jikan_catalog.status(),

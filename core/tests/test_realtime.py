@@ -117,7 +117,7 @@ class HubTests(HubCase):
 
     def test_a_status_failing_from_the_start_says_not_ok(self):
         with patch.object(realtime_social, "status_provider", broken_status), self.assertLogs("asoplay.realtime"):
-            self.assertEqual(self.hub.status(), {"ok": False, "sources": [], "vpn": False})
+            self.assertEqual(self.hub.status(), {"ok": False, "sources": [], "cooling": [], "vpn": False})
 
     def test_records_moved_by_the_30_day_rule_reach_only_their_persons_tabs(self):
         _, tab1 = self.connect(1, "Сакура")
