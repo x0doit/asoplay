@@ -54,13 +54,20 @@ class HostList(unittest.TestCase):
 
 class Entrances(unittest.IsolatedAsyncioTestCase):
     async def status(self, call):
-        """Код отказа входа; запрос к апстриму при этом не уходит."""
+        """Код отказа входа — исключением или, у кадра, нашей страницей ошибки; запрос к апстриму при этом не уходит."""
         upstream = Upstream()
         with upstream.patched():
-            with self.assertRaises(HTTPException) as caught:
-                await call()
+            try:
+                result = await call()
+            except HTTPException as exc:
+                code = exc.status_code
+            else:
+                code = result.status_code
+                self.assertEqual(result.media_type, "text/html")
+                self.assertIn("Этот плеер не поддерживается", result.body.decode("utf-8"))
+                self.assertNotIn("detail", result.body.decode("utf-8"))
         self.assertEqual(upstream.seen, [])
-        return caught.exception.status_code
+        return code
 
     async def test_proxy_and_frame_refuse_internal_and_foreign_hosts(self):
         for url in INTERNAL + FOREIGN[:6]:
@@ -70,6 +77,15 @@ class Entrances(unittest.IsolatedAsyncioTestCase):
         for url in FOREIGN[6:]:
             self.assertEqual(await self.status(lambda: player.proxy(request(), url, None)), 403, url)
             self.assertEqual(await self.status(lambda: player.frame(request(path="/player/frame"), url)), 400, url)
+
+    async def test_frame_refusal_is_our_error_page(self):
+        # В окне плеера — строка по-русски, а не JSON {"detail": …}; к хосту запрос не уходит
+        upstream = Upstream()
+        with upstream.patched():
+            result = await player.frame(request(path="/player/frame"), "https://sameband.studio")
+        self.assertEqual((result.status_code, result.media_type), (403, "text/html"))
+        self.assertIn("Этот плеер не поддерживается", result.body.decode("utf-8"))
+        self.assertEqual(upstream.seen, [])
 
     async def test_documents_and_modules_refuse_hosts_outside_the_list(self):
         for host in ("127.0.0.1:8787", "10.0.0.1", "169.254.169.254", "2130706433", "example.com", "api.yani.tv"):

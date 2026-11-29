@@ -3400,6 +3400,27 @@ class Player {
       this.currentDubs = dubs;
       await this._prefetchDubUrls(dubs, reqId);
       if (reqId !== this._reqId) return;
+      // Свой плеер любимой озвучки идёт первым, только если дал кадр, который страница играет. Каждая озвучка ответила
+      // списком видео, и кадра нет ни в одном (у AniLibria и SameBand сейчас только потоки m3u8) — та же серия у
+      // обычных источников, любимая — там. Таймаут или устаревший ключ — не ответ: остаёмся на своём, кадр дождётся
+      // playDub. Запасной упал — тоже остаёмся на своих озвучках
+      if (this._activeSource && this._activeSource === this._favoriteSource()
+          && dubs.every(d => d._videosAnswered && !d.iframeUrl)) {
+        let fallback = null;
+        try {
+          fallback = await this._tryAlternativeSourceForEpisode(ep.num, reqId);
+        } catch (err) {
+          console.warn("own player gave no frame, and the other sources failed", err);
+        }
+        if (reqId !== this._reqId) return;
+        if (fallback) {
+          ep = fallback.ep;
+          dubs = fallback.dubs;
+          this.currentDubs = dubs;
+          await this._prefetchDubUrls(dubs, reqId);
+          if (reqId !== this._reqId) return;
+        }
+      }
 
       const idx = this._pickDubIndex(dubs);
       this.currentDubIdx = idx;
@@ -3426,6 +3447,7 @@ class Player {
       try {
         const vids = await timeout(api.backendVideos(d._sourceKey, d._src), 4000);
         if (!vids || reqId !== this._reqId) return;
+        d._videosAnswered = true;  // источник ответил списком видео: есть кадр или нет — уже ответ, а не таймаут
         const iframe = vids.find(v => v.type === "iframe");
         if (iframe?.url) d.iframeUrl = iframe.url;
       } catch (err) {

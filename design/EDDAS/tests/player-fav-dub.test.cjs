@@ -84,6 +84,64 @@ async function discovery(favorite, found) {
   return { calls, active: p._activeSource };
 }
 
+// Серия 1 тайтла, где активен источник own: его озвучка даёт ownVideos (список или функция-обещание); запасной путь —
+// озвучки yummy с кадрами Kodik, или ошибка, если fallbackFails. Ожидание кадров в 4 с здесь истекает сразу
+async function ownSourceEpisode(favorite, own, ownVideos, { fallbackFails = false } = {}) {
+  const kodik = [{ type: 'iframe', url: 'https://kodikplayer.com/serial/1/abc/720p' }];
+  const api = { backendVideos: async key => (key !== 'own1' ? kodik : typeof ownVideos === 'function' ? ownVideos() : ownVideos) };
+  const quickTimer = (fn, ms) => setTimeout(fn, ms >= 4000 ? 0 : ms);
+  const p = harness(api, with_(null, favorite, { site, setTimeout: quickTimer }));
+  const played = [];
+  let fallbacks = 0;
+  Object.assign(p, {
+    _activeSource: own, episodes: [{ num: 1, key: 'e1', _src: own }],
+    closeEpisodeUnwatchConfirm() {}, _armFallback() {}, _rememberTabEpisode() {}, _chatEpisode() {},
+    status() {}, renderDubs() {},
+    _loadEpisodeDubs: async () => [{ label: own === 'anilibria' ? 'Aniliberty' : 'sameband.studio', _sourceKey: 'own1', _src: own }],
+    _tryAlternativeSourceForEpisode: async () => {
+      fallbacks += 1;
+      if (fallbackFails) throw new Error('other sources are down');
+      p._activeSource = 'yummy_anime';
+      return { ep: { num: 1 }, dubs: [{ label: 'Озвучка SHIZA Project', _sourceKey: 'y1', _src: 'yummy_anime' },
+        { label: 'Озвучка AniLibria', _sourceKey: 'y2', _src: 'yummy_anime' }] };
+    },
+    playDub: async i => { played.push([p.currentDubs[i].label, p.currentDubs[i].iframeUrl || '']); },
+  });
+  await Object.getPrototypeOf(p).playEpisode.call(p, 0);  // настоящий playEpisode: harness заглушил его у экземпляра
+  return { played, fallbacks, active: p._activeSource };
+}
+const m3u8 = [{ type: 'm3u8', url: 'https://cache.libria.fun/videos/1/1080/index.m3u8' }];
+const kodikFrame = 'https://kodikplayer.com/serial/1/abc/720p';
+
+test('the own player of the favourite that gives no frame yields to the same episode at the usual sources', async () => {
+  assert.deepEqual(await ownSourceEpisode('AniLibria', 'anilibria', m3u8),
+    { played: [['Озвучка AniLibria', kodikFrame]], fallbacks: 1, active: 'yummy_anime' });
+  // У yummy нет «Studio Band» по имени — играет первая озвучка, а не сырой отказ кадра или «Нет видео»
+  assert.deepEqual(await ownSourceEpisode('Studio Band', 'sameband', m3u8),
+    { played: [['Озвучка SHIZA Project', kodikFrame]], fallbacks: 1, active: 'yummy_anime' });
+});
+
+test('an own player that gives a frame keeps playing; a source that is not the favourite own one is left as is', async () => {
+  const ownFrame = [{ type: 'iframe', url: 'https://kodikplayer.com/serial/9/own/720p' }];
+  assert.deepEqual(await ownSourceEpisode('AniLibria', 'anilibria', ownFrame),
+    { played: [['Aniliberty', ownFrame[0].url]], fallbacks: 0, active: 'anilibria' });
+  assert.deepEqual(await ownSourceEpisode('SHIZA Project', 'anilibria', m3u8),
+    { played: [['Aniliberty', '']], fallbacks: 0, active: 'anilibria' });
+});
+
+test('no answer from the own player is no verdict: a timeout or a stale key keeps it', async () => {
+  const stale = () => Promise.reject(Object.assign(new Error('gone'), { status: 410 }));
+  for (const ownVideos of [() => new Promise(() => {}), stale]) {
+    assert.deepEqual(await ownSourceEpisode('AniLibria', 'anilibria', ownVideos),
+      { played: [['Aniliberty', '']], fallbacks: 0, active: 'anilibria' });
+  }
+});
+
+test('when the usual sources fail the own dubs stay instead of an error', async () => {
+  assert.deepEqual(await ownSourceEpisode('AniLibria', 'anilibria', m3u8, { fallbackFails: true }),
+    { played: [['Aniliberty', '']], fallbacks: 1, active: 'anilibria' });
+});
+
 test('the own player goes alone before the others, and the search goes on without the title there', async () => {
   assert.deepEqual(await discovery('AniLibria', ['anilibria', 'yummy_anime']), { calls: ['anilibria'], active: 'anilibria' });
   assert.deepEqual(await discovery('AniLibria', ['yummy_anime']), { calls: ['anilibria', 'yummy_anime', 'oldyummy'], active: 'yummy_anime' });

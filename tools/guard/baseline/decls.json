@@ -2314,7 +2314,7 @@
   "def(name: str) -> tuple[str, ...]"
  ],
  "_cvh_error_frame": [
-  "def(message: str) -> Response"
+  "def(message: str, status_code: int=200) -> Response"
  ],
  "_cvh_frame": [
   "async def(request: Request, iframe_url: str) -> Response"

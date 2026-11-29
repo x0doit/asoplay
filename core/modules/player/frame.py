@@ -67,11 +67,11 @@ _ERROR_PAGE = _template("error.html", {"message"})
 _SHIELD_LOGGER_JS = _text("shield.js")
 
 
-def _cvh_error_frame(message: str) -> Response:
-    """Кадр с сообщением вместо плеера, без кеша."""
+def _cvh_error_frame(message: str, status_code: int = 200) -> Response:
+    """Кадр с сообщением вместо плеера, без кеша; status_code — код ответа (отказ входа кадра — 403)."""
     safe = html.escape(message, quote=True)
     body = _fill(_ERROR_PAGE, message=safe)
-    return Response(body, media_type="text/html", headers={"Cache-Control": "no-store"})
+    return Response(body, status_code=status_code, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
 def _clean_video_frame(

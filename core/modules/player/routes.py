@@ -30,7 +30,7 @@ from core.modules.player import client as player_client, cvh as player_cvh, fetc
 from core.modules.player.aksor import aksor_video_path
 from core.modules.player.client import _log_refusal
 from core.modules.player.cvh import _is_cvh_iframe_url
-from core.modules.player.frame import _KODIK_SKIN_CSS, _SHIELD_LOGGER_JS
+from core.modules.player.frame import _KODIK_SKIN_CSS, _SHIELD_LOGGER_JS, _cvh_error_frame
 from core.modules.player.headers import _headers_for_upstream
 from core.modules.player.hosts import _is_sibnet_iframe_url, _sibnet_frame, _vk_frame
 from core.modules.player.urls import _is_alloha_base, _is_kodik_base, _path_proxy_url, _proxy_url, _valid_http_url
@@ -87,7 +87,8 @@ async def frame(request: Request, url: str = Query(..., min_length=8)):
     refusal = proxy_url_refusal(url)
     if refusal:
         _log_refusal(urlsplit(url).hostname or "", refusal)
-        raise HTTPException(403, "player host not allowed")
+        # Кадр, а не JSON: зритель видит в окне плеера строку по-русски, как при других ошибках кадра
+        return _cvh_error_frame("Этот плеер не поддерживается", status_code=403)
     # Плеер Aksor читает номер видео из пути от корня: его документ — на /video/<id> нашего сайта (aksor.py)
     aksor_path = aksor_video_path(url)
     if aksor_path:
