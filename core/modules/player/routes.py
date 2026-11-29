@@ -88,7 +88,7 @@ async def frame(request: Request, url: str = Query(..., min_length=8)):
     if refusal:
         _log_refusal(urlsplit(url).hostname or "", refusal)
         # Кадр, а не JSON: зритель видит в окне плеера строку по-русски, как при других ошибках кадра
-        return _cvh_error_frame("Этот плеер не поддерживается", status_code=403)
+        return _cvh_error_frame("Этот плеер не поддерживается", "unsupported", status_code=403)
     # Плеер Aksor читает номер видео из пути от корня: его документ — на /video/<id> нашего сайта (aksor.py)
     aksor_path = aksor_video_path(url)
     if aksor_path:

@@ -43,7 +43,7 @@ CASES = [
      {"element_id": "av-vk-video", "sources": [{"label": "720p", "url": "https://vk.example/720.m3u8"}, {"label": "480p", "url": "https://vk.example/480.m3u8"}]}),
     ("clean_video_frame", "cvh", ("https://cdn.cvh.example/hls/master.m3u8", "https://player.cdnvideohub.com/s2/stable/video.html", "https://cdn.cvh.example/p.jpg"),
      {"sources": [{"label": "Auto", "url": "https://cdn.cvh.example/hls/master.m3u8"}]}),
-    ("cvh_error_frame", "message", ("Видео недоступно <b>сейчас</b>",), {}),
+    ("cvh_error_frame", "message", ("Видео недоступно <b>сейчас</b>", "not_found"), {}),
     ("bridge_script", "kodik", ("https://kodikplayer.com/seria/1/abc/720p",), {}),
     ("bridge_script", "alloha", ("https://stloadi.live/?token_movie=abc",), {}),
     ("bridge_script", "cvh", ("https://player.cdnvideohub.com/s2/stable/video.html",), {}),

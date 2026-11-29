@@ -1824,7 +1824,10 @@
   "= c21e207699b4"
  ],
  "_ERROR_PAGE": [
-  "= a395a90020d4"
+  "= 9fac1deccfb9"
+ ],
+ "_ERROR_REASONS": [
+  "= a9f6d9e09d42"
  ],
  "_FALLBACK_BLOCK_HOSTS": [
   "= 9b19a08b6f47"
@@ -2388,7 +2391,7 @@
   "def(name: str) -> tuple[str, ...]"
  ],
  "_cvh_error_frame": [
-  "def(message: str, status_code: int=200) -> Response"
+  "def(message: str, reason: str, status_code: int=200) -> Response"
  ],
  "_cvh_frame": [
   "async def(request: Request, iframe_url: str) -> Response"

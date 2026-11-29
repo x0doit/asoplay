@@ -38,39 +38,39 @@
   "sha256": "c3858d66244abdfff97e0e3f584359a3fd915420a9b5bc53705365c01b7224db"
  },
  "clean_video_frame/cvh": {
-  "bytes": 48644,
+  "bytes": 48732,
   "headers": {
    "cache-control": "no-store",
    "content-security-policy": "default-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "74804e930509bd91eed82dbecc49a51bf1f6b26451e7c4eb6f0a2f8cecda4d8a"
+  "sha256": "089d931d4822c69e3077286bee7340523f09bf9bd4dc3a24e7912313dc9722bc"
  },
  "clean_video_frame/sibnet": {
-  "bytes": 48569,
+  "bytes": 48657,
   "headers": {
    "cache-control": "no-store",
    "content-security-policy": "default-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "e12b37efa469fa54938659e5154eb40509d0372fc4310b23911ae7abe0074399"
+  "sha256": "fb9cea108502b4955a448b12f7f75b86216aec6f19b88e34162a9dcb66936455"
  },
  "clean_video_frame/vk": {
-  "bytes": 48506,
+  "bytes": 48594,
   "headers": {
    "cache-control": "no-store",
    "content-security-policy": "default-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "7c30c67a3f41e282a0278dc6d7ce28f770e4cb7d0c1704b3ba2275bb66174352"
+  "sha256": "1006b4eeab798f866f0c21f74ef9fd59db0578f92aebe92f28234bc7919716dd"
  },
  "cvh_error_frame/message": {
-  "bytes": 427,
+  "bytes": 531,
   "headers": {
    "cache-control": "no-store",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "780da24e5c22c509e7d2cb01eea14fc9f5812569d751afafbcb74327b2e00a69"
+  "sha256": "90465783a9f79ee931da93e302f111856d7936a11fa4fd941f89b179ca08e7ba"
  },
  "rewrite_body/css": {
   "bytes": 474,

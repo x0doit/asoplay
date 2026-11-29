@@ -108,7 +108,7 @@ async def _sibnet_frame(request: Request, iframe_url: str) -> Response:
         frame_resp.raise_for_status()
     except httpx.HTTPError:
         log.exception("sibnet frame failed")
-        return _cvh_error_frame("Видео не загрузилось")
+        return _cvh_error_frame("Видео не загрузилось", "load_failed")
 
     text = _decode_text(frame_resp)
     source_url = _sibnet_source(text)
@@ -178,13 +178,13 @@ async def _vk_frame(request: Request, ref: dict[str, str]) -> Response:
         embed.raise_for_status()
     except httpx.HTTPError as exc:
         log.info("vk embed unavailable: %s", type(exc).__name__)
-        return _cvh_error_frame("Видео не загрузилось")
+        return _cvh_error_frame("Видео не загрузилось", "load_failed")
     text = _decode_text(embed)
     # Адреса потока привязаны к IP сервера, поэтому браузер играет их через /player/proxy.
     master = next((url for url in (_json_string_field(text, key) for key in _VK_STREAM_KEYS)
                    if _is_vk_media_url(url)), "")
     if not master:
-        return _cvh_error_frame("Видео недоступно")
+        return _cvh_error_frame("Видео недоступно", "not_found")
     sources = [{"label": "Auto", "url": master}]
     try:
         playlist = await player_client._send("GET", master,

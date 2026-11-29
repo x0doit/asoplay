@@ -63,14 +63,20 @@ _FRAME_PAGE = _template("frame.html", {"safe_id", "proxied_src", "poster_attr", 
 _BRIDGE_PAGE = _template("bridge.html", {"kodik_skin", "base_js", "is_kodik_js", "is_alloha_js", "proxy_version"},
                          bridge_js=("bridge/01-shield.js", "bridge/02-urls.js", "bridge/03-network.js",
                                     "bridge/04-dom.js"))
-_ERROR_PAGE = _template("error.html", {"message"})
+_ERROR_PAGE = _template("error.html", {"message", "reason"})
+# Почему кадр не играет — кадр ошибки говорит странице (asoplay:frame-error): видео нет, не загрузилось, плеер не
+# поддерживается. Страница по ней идёт к следующей озвучке или источнику
+_ERROR_REASONS = ("not_found", "load_failed", "unsupported")
 _SHIELD_LOGGER_JS = _text("shield.js")
 
 
-def _cvh_error_frame(message: str, status_code: int = 200) -> Response:
-    """Кадр с сообщением вместо плеера, без кеша; status_code — код ответа (отказ входа кадра — 403)."""
+def _cvh_error_frame(message: str, reason: str, status_code: int = 200) -> Response:
+    """Кадр с сообщением вместо плеера, без кеша; reason — почему (_ERROR_REASONS, другое — ValueError), его кадр
+    шлёт странице (asoplay:frame-error); status_code — код ответа (отказ входа кадра — 403)."""
+    if reason not in _ERROR_REASONS:
+        raise ValueError(f"unknown frame error reason: {reason}")
     safe = html.escape(message, quote=True)
-    body = _fill(_ERROR_PAGE, message=safe)
+    body = _fill(_ERROR_PAGE, message=safe, reason=reason)
     return Response(body, status_code=status_code, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 

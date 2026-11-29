@@ -13,7 +13,6 @@ import logging
 import re
 from urllib.parse import parse_qs, quote, urlparse
 
-import httpx
 from fastapi import Request
 from fastapi.responses import Response
 
@@ -103,7 +102,7 @@ def _cvh_video_sources(data: dict) -> list[dict[str, str]]:
 async def fetch_playlist(anime_id: str, iframe_url: str) -> list:
     """Записи плейлиста CVH по anime_id — от имени страницы, где плеер встроен: Referer — кадр Yummy iframe_url,
     Origin — ru.yummyani.me. 204 и ответ без списка items — пусто; сбой сети, статус ошибки и не JSON — исключение
-    (httpx.HTTPError, json.JSONDecodeError, UnicodeDecodeError)."""
+    (сеть — httpx.HTTPError, разбор — ValueError и другие; кадр ловит любое)."""
     playlist_url = f"https://plapi.cdnvideohub.com/api/v1/player/sv/playlist?pub=745&aggr=mali&id={quote(anime_id)}"
     playlist_resp = await player_client._send(
         "GET",
@@ -131,19 +130,19 @@ async def _cvh_frame(request: Request, iframe_url: str) -> Response:
     сбой — кадр с сообщением."""
     anime_id, voice_code, episode = _cvh_params(iframe_url)
     if not anime_id:
-        return _cvh_error_frame("Видео не найдено")
+        return _cvh_error_frame("Видео не найдено", "not_found")
 
     safe_iframe_url = _ascii_url(iframe_url)
     try:
         items = await fetch_playlist(anime_id, iframe_url)
-    except (httpx.HTTPError, json.JSONDecodeError, UnicodeDecodeError):
+    except Exception:  # сеть, статус, не JSON, чужая кодировка — «не загрузилось», а не 500; отмена проходит
         log.exception("cvh playlist failed")
-        return _cvh_error_frame("Видео не загрузилось")
+        return _cvh_error_frame("Видео не загрузилось", "load_failed")
 
     item = _pick_cvh_item(items, episode, voice_code)
     vk_id = str((item or {}).get("vkId") or "").strip()
     if not vk_id:
-        return _cvh_error_frame("Видео не найдено")
+        return _cvh_error_frame("Видео не найдено", "not_found")
 
     video_url = f"https://plapi.cdnvideohub.com/api/v1/player/sv/video/{quote(vk_id)}"
     try:
@@ -160,13 +159,13 @@ async def _cvh_frame(request: Request, iframe_url: str) -> Response:
         )
         video_resp.raise_for_status()
         video_data = video_resp.json()
-    except (httpx.HTTPError, json.JSONDecodeError):
+    except Exception:  # как у плейлиста: чужая кодировка в ответе — тоже «не загрузилось»
         log.exception("cvh video source failed")
-        return _cvh_error_frame("Видео не загрузилось")
+        return _cvh_error_frame("Видео не загрузилось", "load_failed")
 
     source_items = _cvh_video_sources(video_data)
     if not source_items:
-        return _cvh_error_frame("Видео не найдено")
+        return _cvh_error_frame("Видео не найдено", "not_found")
 
     poster_url = video_data.get("thumbUrl") if isinstance(video_data, dict) else ""
     return _clean_video_frame(
