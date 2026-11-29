@@ -1,5 +1,5 @@
 /*
- * Каталог в app.js (api): только встроенный Jikan, фильтры и страницы как у MAL, сбой сети —
+ * Каталог в js/app/api.js (api): только встроенный Jikan, фильтры и страницы как у MAL, сбой сети —
  * не пустой ответ.
  *
  * Автор: Чепела Даниил Максимович.
@@ -9,12 +9,19 @@
  *   node --test design/EDDAS/tests/*.test.cjs
  */
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { readFileSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
-const source = readFileSync(join(__dirname, '..', 'js', 'app.js'), 'utf8');
-const apiSource = source.slice(source.indexOf('async function fetchJson'), source.indexOf('// ---------- cards + grid'));
+const jsDir = join(__dirname, '..', 'js');
+const apiModule = readFileSync(join(jsDir, 'app', 'api.js'), 'utf8');
+const apiStart = apiModule.indexOf('async function fetchJson');
+assert.ok(apiStart >= 0 && apiModule.indexOf('const api = {', apiStart) > apiStart, 'js/app/api.js: fetchJson, then api');
+// От fetchJson до конца модуля: импорты выше среза, export снят — в песочнице vm модулей нет
+const apiSource = apiModule.slice(apiStart).replace(/^export /gm, '');
+// Вход и все части js/app/ — прямого Jikan и запасного каталога нет нигде
+const source = ['app.js', ...readdirSync(join(jsDir, 'app')).filter(f => f.endsWith('.js')).map(f => `app/${f}`)]
+  .map(f => readFileSync(join(jsDir, f), 'utf8')).join('\n');
 const json = value => JSON.parse(JSON.stringify(value));
 const response = (value, status = 200) => ({ ok: status < 400, status,
   json: async () => value, text: async () => JSON.stringify(value) });

@@ -14,7 +14,10 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
 const source = readFileSync(join(__dirname, '..', 'js', 'app.js'), 'utf8');
-const playerSource = source.slice(source.indexOf('class Player {'), source.indexOf('// ---------- router ----------'));
+const playerStart = source.indexOf('class Player {');
+const playerEnd = source.indexOf('// ---------- router ----------');
+assert.ok(playerStart >= 0 && playerEnd > playerStart, 'app.js: class Player, then the router marker');
+const playerSource = source.slice(playerStart, playerEnd);
 
 function harness(anime, nodes = {}, site = {}) {
   const context = vm.createContext({

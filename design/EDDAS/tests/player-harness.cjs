@@ -10,7 +10,13 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
 const source = readFileSync(join(__dirname, '..', 'js', 'app.js'), 'utf8');
-const playerSource = source.slice(source.indexOf('// ---------- player ----------'), source.indexOf('// ---------- router ----------'));
+const playerStart = source.indexOf('// ---------- player ----------');
+const playerEnd = source.indexOf('// ---------- router ----------');
+// Метки не нашлись или стоят не по порядку — срез пустой или чужой, и проверки плеера прошли бы мимо Player
+if (playerStart < 0 || playerEnd < playerStart || !source.slice(playerStart, playerEnd).includes('class Player {')) {
+  throw new Error('app.js: no class Player between the player and router markers');
+}
+const playerSource = source.slice(playerStart, playerEnd);
 let lastContext = null;
 
 /** Модуль страницы без своих import (js/*.js) — объектом его export, как `import * as` в app.js. */
