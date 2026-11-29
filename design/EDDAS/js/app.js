@@ -69,6 +69,9 @@ const EMPTY_ICONS = {
   confused: "fas fa-magnifying-glass",
   sad: "fas fa-triangle-exclamation",
 };
+/** Страница пустого состояния или ошибки (ed-empty): значок (свой, по коду 404 или по варианту), заголовок, текст —
+ *  строка с «<» идёт как HTML, иначе экранируется, — строка «Код ошибки N», если задан code, и до двух кнопок-ссылок,
+ *  основная и второстепенная */
 function errorPage(opts = {}) {
   const { code, title, message, action, secondary, variant = "sad", icon } = opts;
   const glyph = icon || (code === "404" ? "fas fa-compass" : EMPTY_ICONS[variant] || EMPTY_ICONS.sad);
@@ -86,6 +89,7 @@ function errorPage(opts = {}) {
     </div>`;
 }
 
+/** Строка загрузки со спиннером и подписью text */
 function loadingBlock(text = "Загружаем…") {
   return `<div class="ed-loading"><span class="ed-spinner" aria-hidden="true"></span>${esc(text)}</div>`;
 }
@@ -143,6 +147,8 @@ const tr = (m, v) => m[v] || v;
 const trGenre = v => GENRE_RU[v] || v;
 const hasCyrillic = s => /[\u0400-\u04FF]/.test(s || "");
 
+/** Размер заголовка тайтла по длине названия — в переменную --title-size: 38px после 45 знаков, 32 после 70, 26 после
+ *  100, 22 после 140 и 18px после 180; 45 и короче — пусто */
 function fitHeroTitle(el) {
   if (!el) return;
   const len = (el.textContent || "").length;
@@ -155,6 +161,8 @@ function fitHeroTitle(el) {
   el.style.setProperty("--title-size", fs);
 }
 
+/** Название серии по-русски, номер — из num: пустое, «Episode N», «Эпизод N», «Серия N» или одно число — «Эпизод
+ *  {num}»; «Episode N: имя» — «Эпизод {num}: имя»; иное — как есть */
 function ruEpisodeTitle(title, num) {
   const fallback = `\u042d\u043f\u0438\u0437\u043e\u0434 ${num}`;
   if (!title) return fallback;
@@ -168,6 +176,7 @@ function ruEpisodeTitle(title, num) {
   return t;
 }
 
+/** Безымянное ли название серии: пусто, одно число или «Episode/Эпизод/Серия N» без имени */
 function isGenericEpisodeTitle(title) {
   const t = String(title || "").trim();
   if (!t || /^\d+$/.test(t)) return true;
@@ -175,6 +184,7 @@ function isGenericEpisodeTitle(title) {
       || /^(\u044d\u043f\u0438\u0437\u043e\u0434|\u0441\u0435\u0440\u0438\u044f)\s*\.?\s*\d*\s*$/i.test(t);
 }
 
+/** Длительность серии в минутах из строки Jikan («1 hr 30 min», «24 min per ep»); не разобрать или ноль — null */
 function parseEpDurationMin(s) {
   if (!s) return null;
   const str = String(s);
@@ -192,6 +202,8 @@ const normTitle = s => (s || "").toLowerCase()
   .replace(/\s+\d+$/, "")
   .replace(/\s+/g, " ").trim();
 
+/** Похожесть двух названий от 0 до 1 после нормализации: равны — 1; одно внутри другого — от 0,6 до 1 по доле длины;
+ *  иначе — доля общих слов длиннее двух букв, а при одном общем слове — не больше 0,5 */
 function titleSimilarity(a, b) {
   const A = normTitle(a), B = normTitle(b);
   if (!A || !B) return 0;
@@ -252,14 +264,19 @@ const prefs = {
   getFavoriteDub: () => account.store.getFavoriteDub(),
   setAutoNext: on => account.store.setAutoNext(on),
 };
+/** Позиция в серии ep — в хранилище аккаунта (account.store.saveProgress) */
 function saveProgress(id, ep, time, dur) { account.store.saveProgress(id, ep, time, dur); }
+/** Пустая заглушка прежней синхронизации с Shikimori: название и обложку теперь пишут ensureWatchEntry и saveProgress */
 function saveWatchMeta(id, title, cover) {
   // Kept as a no-op stub for Shiki sync — progress/title sync goes through
   // ensureWatchEntry + saveProgress now, so we don't need a separate writer.
   void id; void title; void cover;
 }
+/** Запись тайтла в истории просмотра — название, обложка, серия и всего серий — через хранилище аккаунта */
 function ensureWatchEntry(id, title, cover, ep, total) { account.store.ensureWatchEntry(id, title, cover, ep, total); }
+/** Запись истории просмотра тайтла id из хранилища аккаунта */
 function getWatch(id) { return account.store.getWatch(id); }
+/** Позиция в серии ep тайтла id из хранилища аккаунта */
 function getProgress(id, ep) { return account.store.getProgress(id, ep); }
 
 // ---------- lightbox ----------
@@ -287,6 +304,8 @@ const lightbox = {
 };
 
 // ---------- fetch helpers ----------
+/** JSON по адресу с пределом времени timeout (по умолчанию 9 с); ответ не 2xx — ошибка с кодом в status и телом в
+ *  body. Свой signal в opts заменяет сигнал таймера — тогда timeout не действует */
 async function fetchJson(url, opts = {}) {
   const { timeout = 9000, ...rest } = opts;
   const ctl = new AbortController();
@@ -309,6 +328,8 @@ const season = () => { const m = new Date().getMonth() + 1; return m <= 3 ? "win
 const SEASON_RU = { winter: "Зима", spring: "Весна", summer: "Лето", fall: "Осень" };
 const year = () => new Date().getFullYear();
 
+/** Данные каталога с /proxy/jikan по пути path с пределом CATALOG_TIMEOUT; select выбирает данные из ответа, нет их —
+ *  ошибка */
 async function loadCatalogData(path, select = response => response.data) {
   const response = await fetchJson(`${JIKAN()}${path}`, { timeout: CATALOG_TIMEOUT });
   const data = select(response);
@@ -316,11 +337,15 @@ async function loadCatalogData(path, select = response => response.data) {
   return data;
 }
 
+/** Страница каталога из ответа: data, pagination и truncated, если сервер дальше не листал; data не массив — ошибка */
 function catalogPage(response) {
   if (!Array.isArray(response.data)) throw new Error("Invalid catalog response");
   // truncated — сервер дальше не листал (верх лет start_to режет наш каталог): «уточните запрос»
   return { data: response.data, pagination: response.pagination || {}, ...(response.truncated === true ? { truncated: true } : {}) };
 }
+/** Сбой каталога в контейнере: «Каталог временно недоступен», причина по ошибке — свой текст, неверные фильтры (400,
+ *  422), поиск по-русски или иной сбой (5xx, таймаут, неверный ответ) — и кнопки «Повторить» и «Изменить фильтры»;
+ *  контейнер уже снят со страницы — ничего */
 function renderCatalogFailure(container, error, russianSearch = false) {
   if (!container.isConnected) return;
   container.innerHTML = errorPage({
@@ -334,6 +359,8 @@ function renderCatalogFailure(container, error, russianSearch = false) {
     secondary: { href: "/catalog", label: "Изменить фильтры" },
   });
 }
+/** Страница каталога по фильтрам params: /anime или текущий сезон (seasonal), по умолчанию 24 тайтла (params.limit
+ *  меняет) и без 18+; пустые фильтры не уходят */
 function loadCatalogPage(params = {}, seasonal = false) {
   const query = new URLSearchParams({ sfw: "true", limit: "24" });
   for (const [key, value] of Object.entries(params)) if (value !== "" && value != null) query.set(key, value);
@@ -433,7 +460,8 @@ const api = {
 };
 
 // ---------- cards + grid ----------
-// Poster tile: EDDAS Tile (ed-tile) with the av-card hooks the enrichment and list code look for.
+/** Плитка с постером (ed-tile) с метками av-card, по которым её находят обогащение и списки: ссылка, постер,
+ *  название, оценка, подпись и флажок */
 function posterTile({ href, mal, poster, title, meta = "", score = null, flag = "" }) {
   return `
     <a class="ed-tile av-card" href="${esc(href)}" data-mal="${esc(String(mal))}">
@@ -449,6 +477,8 @@ function posterTile({ href, mal, poster, title, meta = "", score = null, flag = 
     </a>`;
 }
 
+/** Карточка тайтла из ответа Jikan: постер, название (русское, английское или исходное), тип, серии, год, оценка и
+ *  флажок «Онгоинг» или «Анонс»; при наведении — заранее запрос /anime/{id}/full */
 function makeCard(a) {
   const poster = a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || a.cover || "";
   const title = a._ru || a.title_english || a.title || "Без названия";
@@ -475,6 +505,8 @@ function makeCard(a) {
   return link;
 }
 
+/** Карточки контейнера по данным Shikimori (один запрос shikiBatch): русские названия, обложка вместо пустой или
+ *  битой; повторы по названию и лишние сверх limit — вон; без сервера — ничего */
 async function enrichWithShiki(container, list, limit) {
   if (!state.backendAvailable) return;
   const ids = list.map(a => a.mal_id).filter(Boolean);
@@ -528,6 +560,8 @@ const NON_ANIME_TYPES = new Set(["Music", "CM", "PV"]);
 const MIN_EPISODE_DURATION = 8;
 const MIN_MOVIE_DURATION = 40;
 
+/** Тайтл ли это для выдачи: не клип, не реклама и не PV; серия не короче MIN_EPISODE_DURATION минут, фильм —
+ *  MIN_MOVIE_DURATION, а в выдаче «Фильмы» (ctx movies) порог фильма действует для любого типа */
 function _isRealAnime(a, ctx = "") {
   if (NON_ANIME_TYPES.has(a.type)) return false;
   const dur = parseEpDurationMin(a.duration);
@@ -539,6 +573,8 @@ function _isRealAnime(a, ctx = "") {
   return true;
 }
 
+/** Сетка карточек в контейнере: только настоящие тайтлы с mal_id и без повторов, не больше limit, затем названия
+ *  Shikimori; пусто — пустое состояние для поиска или для подборки */
 function renderGrid(el, list, limit, ctx = "") {
   el.innerHTML = "";
   el.removeAttribute("aria-busy");
@@ -572,6 +608,7 @@ function renderGrid(el, list, limit, ctx = "") {
   el.appendChild(frag);
   enrichWithShiki(el, sliced, limit);
 }
+/** Заглушки n карточек на время загрузки; контейнер помечен aria-busy */
 function renderSkeletons(el, n = 12) {
   el.innerHTML = Array.from({ length: n }, () =>
     `<div class="ed-tile tile-skeleton" aria-hidden="true"><span class="ed-tile__media"></span><span class="skeleton-line"></span><span class="skeleton-line is-short"></span></div>`
@@ -581,6 +618,8 @@ function renderSkeletons(el, n = 12) {
 
 // ---------- hero carousel ----------
 let heroTimer = null;
+/** Слайд карусели из тайтла AniList: mal_id, название, обложка, баннер, оценка по 10-балльной шкале, серии, формат,
+ *  год, до четырёх жанров и описание без тегов */
 function heroSlide(m) {
   return {
     mal_id: m.idMal,
@@ -593,10 +632,14 @@ function heroSlide(m) {
     description: (m.description || "").replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, " ").trim(),
   };
 }
-// Закреплённый — «Рекомендуем», остальные — место в тренде среди незакреплённых
+/** Подпись слайда карусели: закреплённый — «Рекомендуем», остальные — место в тренде среди незакреплённых */
 function heroBadge(slides, slide) {
   return slide.pinned ? "Рекомендуем" : `${slides.filter(s => !s.pinned).indexOf(slide) + 1}-е место в тренде`;
 }
+/** Карусель «Аниме в тренде» на главной, до 10 слайдов: закреплённые в панели — первыми, затем тренд AniList; скрытые
+ *  и 18+ убираются и у закреплённых. Автопрокрутка раз в 6,5 с стоит при скрытой вкладке, мыши или пальце на карусели
+ *  и фокусе внутри и выключена при «меньше движения» и при одном слайде; кнопки, клавиши, свайп и русские названия
+ *  Shikimori */
 async function renderHeroCarousel(container) {
   container.innerHTML = `
     <section class="ed-panel hero-carousel" id="avHero" role="region" aria-roledescription="карусель" aria-label="Аниме в тренде">
@@ -760,10 +803,12 @@ async function renderHeroCarousel(container) {
 }
 
 // ---------- views: catalog family ----------
+/** Раздел view отмечается в навигации (setActiveSection) */
 function setActiveNav(view) {
   setActiveSection(view);
 }
 
+/** Раздел главной: заголовок, ссылка на полный список и пустая сетка id для карточек */
 function homeSection(id, title, href, linkLabel) {
   return `
     <section class="ed-panel home-section" aria-labelledby="${id}Title">
@@ -777,6 +822,8 @@ function homeSection(id, title, href, linkLabel) {
     </section>`;
 }
 
+/** Главная: карусель тренда и три подборки — топ по популярности, текущий сезон и «Сейчас смотрят», по 12 карточек;
+ *  сбой подборки — её пустое состояние */
 async function viewHome() {
   setActiveNav("home");
   clearInterval(heroTimer);
@@ -814,6 +861,7 @@ async function viewHome() {
 
 // Список жанров — один запрос на всех: пока он в пути, второй вызов ждёт его же; сбой — пустой список, как было
 let _genresPromise = null;
+/** Жанры для фильтров — один запрос на страницу (api.genres), сбой — пустой список */
 function getGenres() {
   if (!_genresPromise) _genresPromise = api.genres().catch(() => []);
   return _genresPromise;
@@ -837,6 +885,8 @@ const SHIKI_KIND_TO_JIKAN = {
   special: "Special", tv_special: "TV Special",
   music: "Music", pv: "PV", cm: "CM",
 };
+/** Тайтл Shikimori в виде ответа Jikan, чтобы его рисовал тот же код карточек: mal_id, названия, тип, статус,
+ *  длительность, серии, год, оценка и картинка; без id — null */
 function _shikiToJikan(a) {
   if (!a || !a.id) return null;
   const raw = a.image?.original || a.image?.preview || a.image?.x96 || "";
@@ -866,6 +916,8 @@ function _shikiToJikan(a) {
 // «Любой из» жанров — не больше стольких, как ANY_MAX у Shikimori (core/functions/catalog_ru.py)
 const ANY_GENRES_MAX = 3;
 
+/** Фильтры каталога по умолчанию для вида kind: топ — по оценке от 7, сезон — даты текущего сезона по популярности,
+ *  тренд — онгоинги от 6,5, фильмы — фильмы от 6,5, иначе — по популярности */
 function _catalogDefaults(kind) {
   if (kind === "top") return { order_by: "score", sort: "desc", min_score: "7" };
   if (kind === "season") {
@@ -878,6 +930,10 @@ function _catalogDefaults(kind) {
   return { order_by: "popularity" };
 }
 
+/** Каталог вида kind (поиск, топ, сезон, тренд, фильмы) по запросу queryStr: панель фильтров и жанров и выдача с
+ *  Jikan — кириллический запрос только в поиске идёт через Shikimori, в остальных видах q уходит в Jikan; «любой из»
+ *  жанров — запрос на жанр, не больше трёх, выдача сливается без повторов; строки «Показаны лучшие совпадения» и
+ *  «Учтены / не учтены», пейджер и сбой каталога */
 async function viewCatalog(kind, queryStr) {
   setActiveNav(kind);
   const p = new URLSearchParams(queryStr || "");
@@ -1112,8 +1168,11 @@ async function viewCatalog(kind, queryStr) {
   } catch (e) { renderCatalogFailure(g, e, russianSearch); }
 }
 
+/** Путь каталога для вида kind: поиск — catalog, остальные — по имени вида */
 function catalogPathFor(kind) { return kind === "search" ? "catalog" : kind; }
 
+/** Пейджер каталога: «назад», первая и последняя страницы и по две по сторонам от текущей с многоточием на пропусках,
+ *  «вперёд»; ссылки на тот же запрос, у первой страницы — без page; страница одна — пусто */
 function renderPager(el, kind, queryStr, page, pag) {
   el.innerHTML = "";
   const last = pag?.last_visible_page || (pag?.has_next_page ? page + 1 : page);
@@ -1156,6 +1215,8 @@ function renderPager(el, kind, queryStr, page, pag) {
   el.appendChild(frag);
 }
 
+/** Случайный тайтл: заглушка ожидания, до двух попыток (/random/watchable, затем api.random) и переход на найденный;
+ *  ушли со страницы — ничего, обе попытки мимо — сбой каталога */
 async function viewRandom() {
   const route = routeVersion;
   setActiveNav("random");
@@ -1193,6 +1254,7 @@ async function viewRandom() {
   });
 }
 
+/** Страница жанра id: заголовок с русским названием и сетка до 24 тайтлов; сбой — сбой каталога */
 async function viewGenre(id, name) {
   setActiveNav(null);
   $("#outlet").innerHTML = `
@@ -1208,6 +1270,9 @@ async function viewGenre(id, name) {
 }
 
 // ---------- anime detail ----------
+/** Текст Shikimori без части BB-кодов: теги b, i, u, s, url, character, anime, manga, ranobe, person, studio и
+ *  spoiler убраны, текст внутри остаётся, прочие теги — как есть; вики-ссылки [[…]] — словами, [br] — переводом
+ *  строки */
 function cleanBBCode(s) {
   return (s || "")
     .replace(/\[\/?(b|i|u|s|url[^\]]*|character[^\]]*|anime[^\]]*|manga[^\]]*|ranobe[^\]]*|person[^\]]*|studio[^\]]*|spoiler[^\]]*)\]/gi, "")
@@ -1322,6 +1387,10 @@ function _consumeSSRPreload(expectedMalId) {
   return null;
 }
 
+/** Каркас страницы тайтла: шапка (постер, названия, описание, трейлер, «Смотреть», «В избранное», выбор списка),
+ *  место блока друзей, каркас плеера (озвучка, видео, «Предыдущая» и «Следующая», «Не работает», автопереключение
+ *  серий), список серий и панели «Описание» со сведениями, «Персонажи» и «Похожее»; затем привязки шапки, оценка и
+ *  полоса сезонов; возвращает уборку подписок */
 function renderAnimeShell({ a, banner, poster, titleMain, titleOrig, synopsis }) {
   const cleanup = [];
   const shortDesc = synopsis.slice(0, 260) + (synopsis.length > 260 ? "…" : "");
@@ -1635,6 +1704,8 @@ function renderAnimeShell({ a, banner, poster, titleMain, titleOrig, synopsis })
   };
 }
 
+/** Звёзды «Ваша оценка» тайтла: десять кнопок с подсветкой под мышью, повторный клик снимает оценку; подпись —
+ *  оценка, «Не оценено» или приглашение войти */
 function renderRatingStars(malId) {
   const box = $("#avRate");
   if (!box) return;
@@ -1670,6 +1741,8 @@ function renderRatingStars(malId) {
   box.appendChild(lbl);
 }
 
+/** Полоса сезонов тайтла: цепочка «приквелы → сам тайтл → сиквелы» с подписью «N-й сезон», за ней — прочие связи MAL
+ *  с русской подписью вида связи; связей нет — полоса скрыта */
 function renderSeasonsBar(currentAnime, relations) {
   const bar = $("#avSeasonsBar");
   if (!bar) return;
@@ -1709,6 +1782,8 @@ function renderSeasonsBar(currentAnime, relations) {
   });
 }
 
+/** Данные Shikimori на странице тайтла: русское название и подзаголовок, описание без BB-кодов, а плееру — русские
+ *  названия для поиска */
 function applyShiki(malId, a, shiki) {
   if (!shiki) return;
   if (shiki.russian) {
@@ -1726,6 +1801,8 @@ function applyShiki(malId, a, shiki) {
     state.current.addTitles([shiki.russian, ...(shiki.synonyms || [])].filter(Boolean));
   }
 }
+/** Данные AniList на странице тайтла: баннер в шапке и описание, если своё не по-русски и пустое, заглушка или короче
+ *  30 знаков */
 function applyAnilist(al) {
   if (!al) return;
   if (al.bannerImage) {
@@ -1750,6 +1827,8 @@ function applyAnilist(al) {
   }
 }
 
+/** Персонажи тайтла — до 12: картинка (открывается крупно), имя, роль по-русски и сэйю — японский голос или первый;
+ *  нет — пустое состояние */
 function renderCharacters(chars) {
   const box = $("#avChars"); if (!box) return;
   if (!chars?.length) {
@@ -1776,6 +1855,7 @@ function renderCharacters(chars) {
     box.appendChild(el);
   });
 }
+/** Похожие тайтлы MyAnimeList — до 12, кроме скрытых в панели, с названиями Shikimori; нет — пустое состояние */
 function renderRecommendations(recs) {
   const box = $("#avRecs"); if (!box) return;
   recs = (recs || []).filter(r => !site.isHidden(r.entry?.mal_id));
