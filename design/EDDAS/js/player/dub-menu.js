@@ -11,11 +11,30 @@ import { $, esc } from "../app/base.js";
 import { prefs } from "../app/state.js";
 import { api } from "../app/api.js";
 
+/** Плашка сбоя озвучки i плеера player: «Не удалось загрузить «…». Попробуйте ещё раз.» и «Повторить» — та же
+ *  озвучка заново, с тем же перехватом */
+function dubFailed(player, i) {
+  const label = player.currentDubs[i]?.label;
+  player.status(`Не удалось загрузить ${label ? `«${label}»` : "озвучку"}. Попробуйте ещё раз.`,
+    { retry: () => playDubOrNotice(player, i) });
+}
+
+/** Озвучка i плеера player с перехватом отказа: сбой включения — плашка dubFailed, а не тишина и вечное
+ *  «Загружаем…». Устаревший запрос (сменили серию) или ушли со страницы — молча */
+function playDubOrNotice(player, i) {
+  const reqId = player._reqId;
+  return player.playDub(i).catch((err) => {
+    if (player.destroyed || reqId !== player._reqId) return;
+    console.warn("dub playback failed", err);
+    dubFailed(player, i);
+  });
+}
+
 export const dubMenuMethods = {
   /** Окно озвучек заново: озвучек нет — кнопка «Озвучка» скрыта. Иначе на кнопке — короткое имя текущей (без
    *  «Озвучка», «Субтитры», «Оригинал» в начале), в окне — «Озвучки» и «Субтитры» отдельными списками (заголовки с
    *  числом — если есть оба), текущая отмечена. Выбор озвучки запоминается во вкладке и для тайтла, она
-   *  включается, окно закрывается */
+   *  включается (playDubOrNotice: сбой — плашка «Не удалось загрузить «…»» с «Повторить»), окно закрывается */
   renderDubs() {
     const box = $("#avDubTabs");
     const trigger = $("#avDubTrigger");
@@ -66,7 +85,7 @@ export const dubMenuMethods = {
           this.currentDubIdx = i;
           this._sessionDubKey = this._dubKey(d);
           prefs.setDub(this.malId, this._sessionDubKey);
-          this.playDub(i);
+          playDubOrNotice(this, i);
           this.closeDubPop();
         });
         listWrap.appendChild(b);
@@ -115,9 +134,10 @@ export const dubMenuMethods = {
   /** Включить озвучку i текущей серии (нет её — ничего). Нет адреса кадра, а ключ озвучки есть (_sourceKey) —
    *  «Загружаем «…»…» и видео озвучки (api.backendVideos). Ключ просрочен и повтор разрешён (retryStale, по
    *  умолчанию да) — озвучки серии заново и та же озвучка по ключу (иначе первая), уже без повтора; сбой этой
-   *  перезагрузки выходит из playDub исключением. Прочие сбои видео — как «видео нет»: ключ озвучки заново по
-   *  списку источника (по подписи, иначе первая) и ещё раз, сбой — молча. Адрес кадра — из видео типа iframe. Нет
-   *  — «Нет видео для «…»»; есть — кадр (createIframe), слой статуса скрыт. Устаревший запрос — выход */
+   *  перезагрузки — плашка «Не удалось загрузить «…»» с «Повторить» (dubFailed), у устаревшего запроса — молча.
+   *  Прочие сбои видео — как «видео нет»: ключ озвучки заново по списку источника (по подписи, иначе первая) и ещё
+   *  раз, сбой — молча. Адрес кадра — из видео типа iframe. Нет — «Нет видео для «…»»; есть — кадр (createIframe),
+   *  слой статуса скрыт. Устаревший запрос — выход */
   async playDub(i, { retryStale = true } = {}) {
     const d = this.currentDubs[i];
     if (!d) return;
@@ -132,7 +152,16 @@ export const dubMenuMethods = {
       catch (err) {
         if (retryStale && this._isStaleBackendKeyError(err)) {
           const oldKey = this._dubKey(d);
-          const freshDubs = await this._reloadCurrentEpisodeDubs(reqId);
+          let freshDubs;
+          try {
+            freshDubs = await this._reloadCurrentEpisodeDubs(reqId);
+          } catch (reloadErr) {
+            // Озвучки серии не перезагрузились (сеть, сервер) — плашка с «Повторить», а не вечное «Загружаем…»
+            if (reqId !== this._reqId || this.destroyed) return;
+            console.warn("dub reload failed", reloadErr);
+            dubFailed(this, i);
+            return;
+          }
           if (reqId !== this._reqId) return;
           if (freshDubs?.length) {
             const freshIdx = Math.max(0, freshDubs.findIndex(x => this._dubKey(x) === oldKey));
