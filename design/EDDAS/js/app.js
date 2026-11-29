@@ -57,6 +57,15 @@ import { routeVersion, nextRoute, setRouter, nav } from "./app/route.js";
 setRouter(router);
 
 // ---------- anime detail ----------
+/** Страница тайтла malId: строка загрузки; сведения Jikan, данные Shikimori и AniList, персонажи и похожие
+ *  запрашиваются разом, элемент SSR #av-preload со страницы убирается (_consumeSSRPreload). Сведения не пришли:
+ *  404 — «Этот идентификатор удалён в MyAnimeList», а если в адресе был slug — поиск по нему и предложение перейти
+ *  на найденный тайтл (с русским названием Shikimori); иначе «Не удалось загрузить аниме» (с кодом 5xx, если он
+ *  есть) и «Повторить». Пришли — каркас страницы (renderAnimeShell) и плеер с названиями тайтла (английским,
+ *  исходным, японским) и синонимами: уборка каркаса — у плеера, флаги панели (скрыт, 18+), с которыми страница
+ *  открылась, — чтобы правка в панели перестроила её сразу; плеер — текущий и запускается; блок друзей. Затем,
+ *  пока плеер на странице: Shikimori — русские данные и новые названия плееру, AniList — баннер и описание,
+ *  персонажи и похожие — в свои панели. Сменили страницу, пока ждали сведений, — ничего не рисует */
 async function viewAnime(malId) {
   const route = routeVersion;
   setActiveNav(null);
@@ -151,6 +160,8 @@ async function viewAnime(malId) {
   recsP.then(recs => { if (!player.destroyed) renderRecommendations(recs); });
 }
 
+/** Данные тайтла, вписанные сервером в страницу (#av-preload): разобранный элемент убирается со страницы; данные о
+ *  тайтле expectedMalId — возврат, иначе null. Элемента нет — null; не разбирается — null, и он остаётся */
 function _consumeSSRPreload(expectedMalId) {
   const el = document.querySelector("#av-preload");
   if (!el) return null;
@@ -166,6 +177,8 @@ function _consumeSSRPreload(expectedMalId) {
 // Порядок, в котором плеер перебирает источники: из панели Anime Social, а пока он не пришёл — прежний
 const DEFAULT_SOURCE_ORDER = ["yummy_anime", "oldyummy", "animego", "yummy_anime_org",
                               "dreamcast", "anilibria", "anilibme", "sameband"];
+/** Порядок, в котором плеер перебирает источники: из панели Anime Social (site.sourceOrder), а пока он не пришёл —
+ *  прежний DEFAULT_SOURCE_ORDER */
 function sourcePriority() {
   const order = site.sourceOrder();
   return order.length ? order : DEFAULT_SOURCE_ORDER;
@@ -177,25 +190,32 @@ function sourcePriority() {
 const PLAYER_VOLUME_KEY = "av_player_volume";
 const FRAME_STORAGE_KEY = "av_frame_storage";
 const playerVolume = {
+  /** Объект из localStorage по ключу key; пусто, массив, не объект или сбой — null */
   _read(key) {
     try {
       const value = JSON.parse(localStorage.getItem(key) || "null");
       return value && typeof value === "object" && !Array.isArray(value) ? value : null;
     } catch (_) { return null; }
   },
+  /** Сохранённая громкость { volume, muted } — если volume число от 0 до 1, иначе null; muted — только при true */
   load() {
     const saved = this._read(PLAYER_VOLUME_KEY);
     const volume = saved?.volume;
     return typeof volume === "number" && volume >= 0 && volume <= 1
       ? { volume, muted: saved.muted === true } : null;
   },
-  // Takes our frame's {volume, muted} and Kodik's volume_change payload.
+  /** Сохранить громкость: принимает { volume, muted } нашего кадра и данные volume_change от Kodik (число или
+   *  объект с volume). muted сохраняется, только если true. Громкость не число от 0 до 1 — ничего; сбой хранилища
+   *  — молча */
   save(value) {
     const volume = typeof value === "number" ? value : value?.volume;
     if (typeof volume !== "number" || !(volume >= 0 && volume <= 1)) return;
     try { localStorage.setItem(PLAYER_VOLUME_KEY, JSON.stringify({ volume, muted: value?.muted === true })); }
     catch (_) {}
   },
+  /** Хранилище стороннего кадра для хоста host — в localStorage страницы: до 6 записей, ключ до 100 знаков,
+   *  значение — строка до 2048; записей не осталось — хост убирается. Хостов не больше 12, старые вон. Нет хоста
+   *  или записи не объект — ничего; сбой хранилища — молча */
   rememberStorage(host, entries) {
     if (!host || !entries || typeof entries !== "object") return;
     const kept = {};
@@ -209,7 +229,8 @@ const playerVolume = {
     hosts.slice(0, Math.max(0, hosts.length - 12)).forEach(old => delete all[old]);
     try { localStorage.setItem(FRAME_STORAGE_KEY, JSON.stringify(all)); } catch (_) {}
   },
-  // extra — что ещё передать кадру: качество и скорость пересоздаваемого кадра (js/player/frame-reload.js)
+  /** Якорь адреса кадра #asoplay=…: сохранённая громкость, хранилище кадра для хоста host и extra — что ещё
+   *  передать кадру: качество и скорость пересоздаваемого кадра (js/player/frame-reload.js) */
   fragment(host, extra = {}) {
     const stored = this._read(FRAME_STORAGE_KEY)?.[host];
     const handoff = { ...this.load(), storage: stored && typeof stored === "object" ? stored : {}, ...extra };
@@ -217,6 +238,10 @@ const playerVolume = {
   },
 };
 
+/** Плеер страницы тайтла: ищет тайтл у источников и строит список серий, выбирает и включает озвучку, держит кадр
+ *  плеера (наш или сторонний) и разбирает его сообщения — время, конец серии, громкость, снимок, меню, перемотку;
+ *  пишет прогресс и досмотр, ведёт автопереход, «Продолжить» и чат серии; показывает окна «Скоро», «Видео
+ *  недоступно» и «Видео пока не найдено». Создаёт его viewAnime, запускает init, убирает destroy */
 class Player {
   /** Плеер тайтла malId: titles — названия для поиска источников, anime — сведения Jikan. Сначала источников,
    *  серий, озвучек и кадра нет, серия 0; пересоздание кадра со свежими ссылками (js/player/frame-reload.js)
@@ -1096,8 +1121,12 @@ class Player {
     else target.postMessage({ key: "kodik_player_api", value: { method: "seek", seconds: time } }, "*");
   }
 
-  // Наш кадр сообщил, что умеет перематывать и принимает клавиши, или просит раскрыть на весь экран контейнер видео
-  // вместе с полосками
+  /** Сообщения нашего кадра. asoplay:frame-ready — что кадр умеет: перематывать (seek), принимать клавиши (keys),
+   *  ↑ и ↓ (volumeKeys: кадр со старым кодом их не берёт, ими листают страницу), просить пересоздания (recover);
+   *  пересозданный по просьбе — перемотка к позиции, а пуск — если зритель хотел показ (_frameReload.ready).
+   *  asoplay:fullscreen — раскрыть на весь экран контейнер видео вместе с полосками, а если что-то уже на весь
+   *  экран — выйти; не вышло (браузер не передал странице нажатие) — кадру ответ failed, и он раскрывается сам,
+   *  без полосок. true — если сообщение из этих, иначе false */
   _handleChatFrameMessage(data) {
     if (data?.type === "asoplay:frame-ready") {
       this._setSeek(data.seek === true ? "frame" : null);
@@ -1117,6 +1146,8 @@ class Player {
     return true;
   }
 
+  /** Ссылка на эту страницу тайтла: путь страницы на этом сайте, без запроса и якоря; без пути или при сбое —
+   *  /anime/{id}/ */
   _playerAnimeUrl() {
     try {
       return new URL(location.pathname || `/anime/${this.malId}/`, location.origin).href;
@@ -1125,6 +1156,8 @@ class Player {
     }
   }
 
+  /** Скопировать ссылку на тайтл (_playerAnimeUrl): буфер обмена браузера, без него — старым способом через
+   *  скрытое поле; плашка «Ссылка на аниме скопирована» или «Не удалось скопировать ссылку» */
   async _copyPlayerAnimeLink() {
     const url = this._playerAnimeUrl();
     try {
@@ -1151,6 +1184,8 @@ class Player {
     }
   }
 
+  /** Попросить кадр снять снимок (asoplay:capture-screenshot); кадра нет или сбой — плашка «Скриншот недоступен
+   *  для этого плеера» */
   _requestPlayerScreenshot() {
     try {
       if (!this._iframeEl?.contentWindow) throw new Error("iframe unavailable");
@@ -1160,6 +1195,7 @@ class Player {
     }
   }
 
+  /** Убрать меню кадра со страницы вместе со слушателями клика мимо и Esc */
   _hidePlayerContextMenu() {
     this._playerContextMenuEl?.remove();
     this._playerContextMenuEl = null;
@@ -1173,6 +1209,8 @@ class Player {
     }
   }
 
+  /** Пункт меню кадра: меню закрывается; screenshot — снимок, copy-link — ссылка на тайтл, animesocial —
+   *  AnimeSocial в новой вкладке; другое — только закрыть */
   _runPlayerMenuAction(action) {
     this._hidePlayerContextMenu();
     if (action === "screenshot") this._requestPlayerScreenshot();
@@ -1180,6 +1218,9 @@ class Player {
     else if (action === "animesocial") window.open("https://AnimeSocial.online", "_blank", "noopener,noreferrer");
   }
 
+  /** Меню кадра у точки (clientX, clientY), в пределах окна с отступом 8 px: «Сделать скриншот», «Копировать
+   *  ссылку на аниме», «Открыть AnimeSocial» и подпись «AsoPlayer 0.0.1»; прежнее закрывается. Закрывают меню клик
+   *  мимо и Esc — их слушатели ставятся со следующего тика */
   _showPlayerContextMenu(clientX, clientY) {
     this._hidePlayerContextMenu();
     const menu = document.createElement("div");
@@ -1217,6 +1258,9 @@ class Player {
     }, 0);
   }
 
+  /** Сообщения кадра о меню: asoplay:player-pointerdown — нажатие в кадре закрывает меню;
+   *  asoplay:player-context-menu — меню в точке нажатия (координаты кадра плюс его место на странице). true — если
+   *  сообщение из этих, иначе false */
   _handlePlayerContextMenuMessage(data) {
     if (data?.type === "asoplay:player-pointerdown") {
       this._hidePlayerContextMenu();
@@ -1233,10 +1277,16 @@ class Player {
     return true;
   }
 
-  // Player iframes from yummyani/kodik/aksor post timeupdate/ended messages.
-  // We validate that the message comes from our own iframe — not any other
-  // window — before trusting it. Without this check a hostile page could
-  // trigger auto-next and manipulate local progress.
+  /** Слушатели плеера, один раз на плеер. Сообщения кадров (yummyani, Kodik, Aksor и наш), когда кадр есть,
+   *  принимаются только от него — от его окна или его источника: иначе чужая страница могла бы включить
+   *  автопереход и подделать прогресс. По порядку: пересоздание кадра, меню, снимок, громкость, сообщения нашего
+   *  кадра; остальное — сигналы «Продолжить» и «играет», отметка, что плеер озвучки подаёт сигналы. Первые 5 с
+   *  после пуска серии дальше не считаются. Время — позиция, чат и точка прогресса; длительность — если больше 30
+   *  с; play — был сигнал плеера; конец серии (по ключу или по состоянию) — отметка досмотра и, если она удалась,
+   *  автопереход; позиция за 3 с до конца — отметка досмотра. Клавиши со страницы (js/player/keys.js): ← → и
+   *  пробел — нашему кадру, если он их берёт; ↑ и ↓ — ему же или громкостью Kodik через его API, по правилу как у
+   *  YouTube: играет, во весь экран или последним нажимали по блоку плеера (сам плеер, его кнопки, выбор серии);
+   *  другие плееры клавиш не получают */
   _setupAutoNext() {
     if (this._msgBound) return;
     this._msgBound = true;
@@ -1327,16 +1377,18 @@ class Player {
     });
   }
 
-  // Играет ли видео — по сигналам play, pause и конца серии от нашего кадра и Kodik: правило ↑ и ↓ со страницы
+  /** Играет ли видео — по сигналам play, pause и конца серии от нашего кадра и Kodik (ключи kodik_player_*): нужно
+   *  правилу ↑ и ↓ со страницы */
   _trackPlaying(d) {
     const key = String(d.key || "");
     if (key === "kodik_player_play" || key === "kodik_player_video_started") this._playing = true;
     else if (key === "kodik_player_pause" || key === "kodik_player_video_ended") this._playing = false;
   }
 
-  // ↑ и ↓ со страницы для Kodik: его же шаг 10 %, как у его клавиш внутри кадра, через его API; уровень — наша
-  // плашка поверх кадра, его собственная снаружи не вызывается. Отправное — сохранённая громкость (Kodik сообщает
-  // каждую смену)
+  /** ↑ и ↓ со страницы для Kodik (dir +1 или −1): шаг 10 %, как у его клавиш внутри кадра, через его API, и «без
+   *  звука» на нуле; отправное — сохранённая громкость (Kodik сообщает каждую смену), новая тоже сохраняется.
+   *  Уровень — наша плашка поверх кадра на 1 с («Громкость N %» или «Звук выключен»): его собственная снаружи не
+   *  вызывается. Нет кадра — ничего */
   _kodikVolumeStep(dir) {
     const target = this._iframeEl?.contentWindow;
     if (!target) return;
@@ -1360,6 +1412,10 @@ class Player {
     clearTimeout(this._volumeLevelTimer);
     this._volumeLevelTimer = setTimeout(() => { plate.hidden = true; }, 1000);
   }
+  /** Автопереход на следующую серию по концу серии (kind ended, иначе ничего): один раз за серию, с включённым
+   *  автопереходом и не с последней серии. Не идёт, если позиция известна и до конца больше секунды (некоторые
+   *  плееры шлют «complete» раньше). Позиция дошла до конца с более раннего места этой серии — настоящий конец;
+   *  голый сигнал конца ждёт минуту и половину серии от пуска */
   _maybeAutoNext(kind) {
     if (kind !== "ended") return;
     if (this._autoFired || this.destroyed) return;
@@ -1379,6 +1435,9 @@ class Player {
     this.playEpisode(this.currentEp + 1);
   }
 
+  /** Сторож досмотра раз в 2 с: с включённым автопереходом и не на последней серии позиция за 3 с до конца
+   *  отмечает серию досмотренной. Только по времени плеера, не по времени на странице; прежний сторож снимается,
+   *  после автоперехода или ухода со страницы — останавливается */
   _armFallback() {
     if (this._fallbackInt) { clearInterval(this._fallbackInt); this._fallbackInt = null; }
     this._fallbackInt = setInterval(() => {
@@ -1394,6 +1453,10 @@ class Player {
     }, 2000);
   }
 
+  /** Кнопки плеера, каждая — один раз: «Озвучка» открывает и закрывает окно озвучек; закрывают его и клик мимо
+   *  окна и кнопки, клик по затемнению (.sp-dub-scrim с data-dub-close, на телефоне — фон под листом) и Esc.
+   *  «Предыдущая» и «Следующая» — соседние серии; «Автопереключение серий» — как в настройках, его смена
+   *  сохраняется */
   _bindPlayerControls() {
     const trigger = $("#avDubTrigger");
     const pop = $("#avDubPop");
@@ -1429,12 +1492,16 @@ class Player {
     }
   }
 
+  /** Клип или промо-ролик ли тайтл — только по типу (NON_ANIME_TYPES): у настоящих ONA и TV-короткометражек серия
+   *  бывает в минуту; у сеток каталога свой фильтр по длительности (_isRealAnime) */
   _isNonAnime() {
     // Type only: real ONA/TV shorts can run a minute per episode. Catalog grids
     // keep their own duration filter (_isRealAnime).
     return NON_ANIME_TYPES.has(this.anime?.type);
   }
 
+  /** Когда тайтл выйдет: не анонс (в статусе нет «not yet») — null; дата начала показа в будущем — она; даты нет,
+   *  она не разбирается или уже прошла — unknown */
   _nextAiringDate() {
     const a = this.anime;
     const status = (a?.status || "").toLowerCase();
@@ -1446,6 +1513,10 @@ class Player {
     return d > new Date() ? d : "unknown";
   }
 
+  /** «Скоро» на месте плеера. Есть дата (Date) — отсчёт «До выхода осталось» по секундам и дата по-русски; дошёл
+   *  до нуля — init заново, но сведения Jikan те же («not yet aired», дата уже прошла): снова «Скоро» без даты,
+   *  источники не ищутся; ушли со страницы — отсчёт останавливается. Без даты — «Аниме анонсировано», премьера не
+   *  объявлена. Список серий — «Серий пока нет». Нет места плеера — ничего */
   renderComingSoon(releaseAt) {
     const ov = $("#avPlayerOverlay");
     if (!ov) return;
@@ -1495,6 +1566,8 @@ class Player {
     this._countdownInt = setInterval(tick, 1000);
   }
 
+  /** «Видео недоступно» на месте плеера: убрано по требованию правообладателя, описание, списки и оценки остаются;
+   *  список серий — «Серий нет». Нет места плеера — ничего */
   renderTakedown() {
     const ov = $("#avPlayerOverlay");
     if (!ov) return;
@@ -1509,8 +1582,9 @@ class Player {
     if (list) list.innerHTML = errorPage({ title: "Серий нет", message: "Видео этого тайтла недоступно по требованию правообладателя.", icon: "fas fa-ban" });
   }
 
-  // «Не работает» — с первой секунды: жалоба нужнее всего, когда видео так и не нашлось. У скрытого тайтла
-  // жаловаться не на что
+  /** Кнопка «Не работает» — с первой секунды, один раз (нет её — ничего): жалоба нужнее всего, когда видео так и
+   *  не нашлось. Жалоба уходит с тем, что сейчас в плеере (_reportContext); у скрытого тайтла кнопки нет —
+   *  жаловаться не на что */
   _bindReport() {
     const report = $("#avReportBtn");
     if (!report || report._bound) return;
@@ -1519,7 +1593,8 @@ class Player {
     report.addEventListener("click", () => account.openVideoReport(this._reportContext()));
   }
 
-  // Что сейчас в плеере — с жалобой «Не работает» уходит модераторам
+  /** Что сейчас в плеере — уходит модераторам с жалобой «Не работает»: тайтл, номер серии, озвучка, источник
+   *  (озвучки, иначе активный) и хост кадра */
   _reportContext() {
     const ep = this.episodes?.[this.currentEp];
     const dub = this.currentDubs?.[this.currentDubIdx];
@@ -1532,6 +1607,9 @@ class Player {
     };
   }
 
+  /** «Видео пока не найдено» на месте плеера, или своё msg; пояснение — sub, иначе «Ни один источник не отдаёт это
+   *  аниме…». Ссылка «Искать в DuckDuckGo» — по русскому, английскому и японскому названиям со словами «смотреть
+   *  онлайн». Список серий — «Источник не найден». Нет места плеера — ничего */
   renderUnavailable(msg, sub = "") {
     const ruTitle = this.anime._ru || "";
     const enTitle = this.anime.title_english || this.anime.title || "";
@@ -1556,6 +1634,9 @@ class Player {
     $("#avEpisodesList").innerHTML = errorPage({ title: "Источник не найден", message: "Серии появятся, когда аниме добавят в источники.", icon: "fas fa-video-slash" });
   }
 
+  /** Запросы для поиска источников из названий titles: само название; в нём три значимых слова и больше (длиннее 4
+   *  букв, не стоп-слова) — первые два, последние два (от четырёх слов) и каждое длиннее 6 букв; одно-два — самое
+   *  длинное, если оно длиннее 5 букв. Без повторов, не больше 10 */
   _expandQueries(titles) {
     const STOP = new Set(["the","and","for","with","to","of","in","on","из","от","был","была","было","так","что","как","это","для","и","в","на","с","а","я","ей","им","их","же","ли","по","не","но","или","к","о","об","из","от"]);
     const out = new Set();
@@ -1575,6 +1656,12 @@ class Player {
     return [...out].slice(0, 10);
   }
 
+  /** Поиск тайтла у источника src: серии уже есть и не refresh (по умолчанию нет) — true. Запросы (_expandQueries)
+   *  — по два разом, сбой запроса — пусто; кандидат оценивается: похожесть названий, тот же MAL id — 1, чужой —
+   *  минус 0,25, год (совпал +0,15, рядом +0,05, дальше трёх лет −0,2); оценка не ниже 1 — дальше не ищется;
+   *  кандидаты без повторов (адрес, ключ или название). Лучший ниже 0,3 — false. Его серии (api.backendEpisodes):
+   *  сбой — false; серий нет — false, а при оценке не ниже 1 — пометка «нашёлся без серий» (_matchedNoEps). Иначе
+   *  серии с русскими названиями — в sources; true */
   async discoverBackend(src, { refresh = false } = {}) {
     if (!refresh && this.sources[`backend:${src}`]?.episodes?.length) return true;
     const yr = this.anime?.year;
@@ -1639,6 +1726,11 @@ class Player {
     return true;
   }
 
+  /** Поиск источников волнами — по порядку _backendSourcePriority среди тех, что отдаёт сервер: свой плеер любимой
+   *  озвучки — один и первым (иначе более быстрая коллекция выиграла бы первую волну), затем по 2, по 3 и
+   *  остальные. Каждая волна ждёт до 6 с; как только у источника есть серии, он становится активным и рисуется
+   *  (активный с сериями — остаётся). Новый поиск отменяет прежний, уход со страницы — тоже; источников нет —
+   *  ничего */
   async discoverWithFallback() {
     const priority = this._backendSourcePriority();
     const available = new Set(state.backendSources || []);
@@ -1690,6 +1782,9 @@ class Player {
     adoptFoundSource();
   }
 
+  /** Взять готовый источник: активный с сериями — рисуется он (поздний поиск не должен подсунуть другой источник к
+   *  уже нарисованным ключам); иначе первый по порядку _backendSourcePriority с сериями становится активным и
+   *  рисуется. Возврат — _renderFoundSource, ничего — false */
   _adoptAnyReadySource() {
     // A late discovery must not pair another source with already-rendered keys.
     if (this._activeSource && this.sources[`backend:${this._activeSource}`]?.episodes?.length) {
@@ -1704,6 +1799,11 @@ class Player {
     return false;
   }
 
+  /** Список серий заново: поиск по номеру и названию — с 12 серий; у строки — номер, название, отметка
+   *  «просмотрено» (больше 90% или не дальше досмотренных), полоска прогресса от 0 до 95% и отметка текущей.
+   *  Прогресс — с сервера (_epProgress), иначе из хранилища аккаунта. У вошедшего в последней серии с позицией —
+   *  кнопка «Отметить как непросмотренную»: окно подтверждения, с Shift — сразу. Серию включают клик, Enter и
+   *  пробел по строке */
   renderEpisodes() {
     const list = $("#avEpisodesList");
     const search = $("#avEpSearch");
@@ -1786,6 +1886,7 @@ class Player {
       list.appendChild(b);
     });
   }
+  /** Окно «Отметить серию N как непросмотренную?» в строке row; прежнее закрывается; в строке без окна — ничего */
   openEpisodeUnwatchConfirm(epNum, row) {
     this.closeEpisodeUnwatchConfirm();
     const pop = $(".ep-unwatch-confirm", row);
@@ -1794,6 +1895,7 @@ class Player {
     pop.hidden = false;
     this._unwatchConfirmEp = Number(epNum);
   }
+  /** Закрыть открытые окна подтверждения «непросмотренной» в списке серий */
   closeEpisodeUnwatchConfirm() {
     $$("#avEpisodesList .ep-row.confirm-open").forEach(row => {
       row.classList.remove("confirm-open");
@@ -1802,6 +1904,10 @@ class Player {
     });
     this._unwatchConfirmEp = null;
   }
+  /** Отметить серию epNum непросмотренной — вошедшему, по одной за раз: окно закрывается, кнопка «Отметить как
+   *  непросмотренную» (.ep-unwatch) на время выключена — сама строка серии нажимается, прогресс и активность серии
+   *  удаляются (account.store.markEpisodeUnwatched). Новый прогресс — из ответа, иначе запросом заново; список
+   *  перерисован с отметкой текущей. Сбой — в консоль и строка «Не удалось снять отметку просмотра» */
   async markEpisodeUnwatched(epNum) {
     if (!state.user || this._unwatchingEp) return;
     const n = Number(epNum);
@@ -1824,6 +1930,19 @@ class Player {
       if (btn) btn.disabled = false;
     }
   }
+  /** Включить серию i. Ушли со страницы — ничего. Новый запрос (reqId): окно «непросмотренной» закрывается, счёт
+   *  автоперехода и досмотра — с нуля, сторож досмотра (_armFallback), отметка текущей в списке; серии i нет —
+   *  дальше ничего. Серия запоминается во вкладке; строка серии над плеером, «Продолжить» и чат — на неё;
+   *  «Предыдущая» и «Следующая» выключены на краях; «Загружаем озвучки для N-й серии…». Озвучки — из кэша, иначе
+   *  загрузка (с повтором при просроченном ключе); пусто — другой источник для этой серии
+   *  (_tryAlternativeSourceForEpisode); всё ещё пусто — сбой загрузки исключением, иначе «Озвучки не найдены».
+   *  Адреса кадров — заранее (_prefetchDubUrls). Активен свой плеер любимой озвучки, а кадра не дала ни одна
+   *  озвучка (все ответили; у AniLibria и SameBand сейчас только потоки m3u8) — та же серия у обычных источников,
+   *  любимая — там, и нашедшийся источник становится активным, дальше серии идут с него; не нашёлся — для
+   *  следующих серий шаг не повторяется (после выбора озвучки _favoriteSource пуст); таймаут или устаревший ключ —
+   *  не ответ, и запасной упал — остаёмся на своём. Затем выбор озвучки (_pickDubIndex), окно озвучек и пуск
+   *  (playDub). Устаревший запрос — выход на каждом шаге; сбой — «Не удалось загрузить озвучки. Попробуйте ещё
+   *  раз.» с повтором */
   async playEpisode(i) {
     if (this.destroyed) return;
     this.closeEpisodeUnwatchConfirm();
@@ -1919,6 +2038,9 @@ class Player {
     }
   }
 
+  /** Адреса кадров озвучек заранее — у всех без адреса, но с ключом и источником, разом, каждая до 4 с
+   *  (api.backendVideos). Ответ со списком видео — отметка, что источник ответил (_videosAnswered), и адрес кадра,
+   *  если он есть; таймаут или устаревший запрос — ничего; просроченный ключ — отметка _staleSourceKey */
   async _prefetchDubUrls(dubs, reqId) {
     const pending = dubs.filter(d => !d.iframeUrl && d._sourceKey && d._src);
     if (!pending.length) return;
@@ -1937,6 +2059,10 @@ class Player {
       }
     }));
   }
+  /** Окно озвучек заново: озвучек нет — кнопка «Озвучка» скрыта. Иначе на кнопке — короткое имя текущей (без
+   *  «Озвучка», «Субтитры», «Оригинал» в начале), в окне — «Озвучки» и «Субтитры» отдельными списками (заголовки с
+   *  числом — если есть оба), текущая отмечена. Выбор озвучки запоминается во вкладке и для тайтла, она
+   *  включается, окно закрывается */
   renderDubs() {
     const box = $("#avDubTabs");
     const trigger = $("#avDubTrigger");
@@ -1997,6 +2123,8 @@ class Player {
     });
   }
 
+  /** Закрыть окно озвучек: фокус изнутри окна возвращается на кнопку «Озвучка», кнопка — закрытая, лист на
+   *  телефоне снят */
   closeDubPop() {
     const pop = $("#avDubPop");
     const tr = $("#avDubTrigger");
@@ -2008,6 +2136,9 @@ class Player {
     }
     document.body.classList.remove("is-dub-sheet");
   }
+  /** Открыть или закрыть окно озвучек. Открытое — кнопка «Озвучка» раскрыта; на телефоне (до 767 px) список — лист
+   *  снизу: идёт за пальцем и закрывается смахиванием вниз (SheetDrag); фокус — на текущую озвучку, иначе на
+   *  первую. Нет окна или кнопки — ничего */
   toggleDubPop() {
     const pop = $("#avDubPop");
     const tr = $("#avDubTrigger");
@@ -2026,6 +2157,12 @@ class Player {
     }
     (pop.querySelector(".sp-dub-item.is-active") || pop.querySelector(".sp-dub-item"))?.focus({ preventScroll: true });
   }
+  /** Включить озвучку i текущей серии (нет её — ничего). Нет адреса кадра, а ключ озвучки есть (_sourceKey) —
+   *  «Загружаем «…»…» и видео озвучки (api.backendVideos). Ключ просрочен и повтор разрешён (retryStale, по
+   *  умолчанию да) — озвучки серии заново и та же озвучка по ключу (иначе первая), уже без повтора; сбой этой
+   *  перезагрузки выходит из playDub исключением. Прочие сбои видео — как «видео нет»: ключ озвучки заново по
+   *  списку источника (по подписи, иначе первая) и ещё раз, сбой — молча. Адрес кадра — из видео типа iframe. Нет
+   *  — «Нет видео для «…»»; есть — кадр (createIframe), слой статуса скрыт. Устаревший запрос — выход */
   async playDub(i, { retryStale = true } = {}) {
     const d = this.currentDubs[i];
     if (!d) return;
@@ -2076,6 +2213,15 @@ class Player {
     // seconds >= 300 — одна правда на фронте и на бэке.
   }
 
+  /** Кадр плеера для адреса url; нет места плеера — ничего. Правый клик по месту плеера — наше меню (слушатель
+   *  ставится один раз). Кадр идёт через прокси плеера (/player/frame); Kodik с адресом серии — напрямую по его
+   *  пути с нашего хоста. Прокси на другом адресе, чем страница (локально 127.0.0.1 и localhost меняются местами),
+   *  — кадру разрешён свой источник (allow-same-origin). К адресу — громкость и хранилище кадра
+   *  (playerVolume.fragment). Кадр защищён: autoplay, fullscreen, picture-in-picture и encrypted-media — для всех,
+   *  без allowfullscreen, без referrer, песочница со скриптами и presentation. Кадр уже есть — меняется только
+   *  адрес, и только если он другой до #; новый адрес — снимаются отметки Kodik: громкость отправлена (при первом
+   *  play новый кадр снова получит сохранённую), старт, отложенная перемотка, — и «играет»; перемотка — по виду
+   *  кадра */
   createIframe(url) {
     const c = $("#artplayer");
     if (!c) return;
@@ -2152,6 +2298,7 @@ class Player {
     c.appendChild(iframe);
     this._iframeEl = iframe;
   }
+  /** Убрать кадр: слушатель правого клика снят, место плеера очищено */
   destroyPlayer() {
     const c = $("#artplayer");
     if (c && this._onPlayerContextMenu) c.removeEventListener("contextmenu", this._onPlayerContextMenu);
@@ -2159,6 +2306,8 @@ class Player {
     if (c) c.innerHTML = "";
     this._iframeEl = null;
   }
+  /** Строка статуса плеера m, слой статуса показывается; прежняя кнопка «Повторить» убирается при каждом вызове. С
+   *  retry — новая «Повторить», спиннер скрыт; без — спиннер виден. Нет слоя — только строка */
   status(m, { retry } = {}) {
     const s = $("#avPlayerStatus");
     if (s) s.textContent = m;
@@ -2177,7 +2326,11 @@ class Player {
     }
     o.classList.remove("hide");
   }
+  /** Скрыть слой статуса поверх плеера */
   hideOverlay() { const o = $("#avPlayerOverlay"); if (o) o.classList.add("hide"); }
+  /** Плеер уходит со страницы: таймеры сторожа, отсчёта и плашки, меню кадра, слушатели сообщений, клавиш и
+   *  полноэкранного режима, «Продолжить», чат и уборка каркаса страницы (_shellCleanup) — сняты, кадр убран.
+   *  destroyed — асинхронные шаги дальше ничего не рисуют */
   destroy() {
     this.destroyed = true;
     if (this._fallbackInt) clearInterval(this._fallbackInt);
