@@ -25,6 +25,7 @@ import { autoNextMethods } from "./autonext.js";
 import { gateMethods } from "./gates.js";
 import { playbackMethods } from "./playback.js";
 import { frameMethods } from "./frame.js";
+import { fallbackMethods } from "./fallback.js";
 
 /** Плеер страницы тайтла: ищет тайтл у источников и строит список серий, выбирает и включает озвучку, держит кадр
  *  плеера (наш или сторонний) и разбирает его сообщения — время, конец серии, громкость, снимок, меню, перемотку;
@@ -54,6 +55,10 @@ export class Player {
     this._frameHost = "";
     this._frameIsKodik = false;
     this._playing = false;  // видео в плеере играет (сигналы play и pause) — для правила ↑ и ↓ со страницы
+    // Переход к другому плееру, когда кадр не играет (js/player/fallback.js): неудачи серии и адрес кадра, с которого
+    // был последний переход
+    this._fallback = null;
+    this._fallbackSrc = "";
     // Кадр просит пересоздать его со свежими ссылками (js/player/frame-reload.js)
     this._frameReload = bindFrameReload(this, { frameUrl: (src, extra) => this._frameReloadUrl(src, extra) });
     this._kodikVolumeSent = false;
@@ -171,4 +176,4 @@ function mixin(target, ...parts) {
 mixin(Player, titleMethods,
   dubMethods, dubMenuMethods, sourceMethods, discoveryMethods, progressMethods, episodeRowMethods, episodeMethods,
   frameMessageMethods, contextMenuMethods, controlMethods, autoNextMethods, gateMethods, playbackMethods,
-  frameMethods);
+  frameMethods, fallbackMethods);

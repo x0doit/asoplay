@@ -135,9 +135,9 @@ export const dubMenuMethods = {
    *  «Загружаем «…»…» и видео озвучки (api.backendVideos). Ключ просрочен и повтор разрешён (retryStale, по
    *  умолчанию да) — озвучки серии заново и та же озвучка по ключу (иначе первая), уже без повтора; сбой этой
    *  перезагрузки — плашка «Не удалось загрузить «…»» с «Повторить» (dubFailed), у устаревшего запроса — молча.
-   *  Прочие сбои видео — как «видео нет»: ключ озвучки заново по списку источника (по подписи, иначе первая) и ещё
-   *  раз, сбой — молча. Адрес кадра — из видео типа iframe. Нет — «Нет видео для «…»»; есть — кадр (createIframe),
-   *  слой статуса скрыт. Устаревший запрос — выход */
+   *  Прочие сбои видео — как «видео нет»: ключ озвучки заново по списку источника (по подписи) и ещё раз, сбой —
+   *  молча. Адрес кадра — из видео типа iframe. Нет — переход к другому плееру (_fallbackNext); есть — кадр
+   *  (createIframe), слой статуса скрыт. Устаревший запрос — выход. true — кадр поставлен, иначе false */
   async playDub(i, { retryStale = true } = {}) {
     const d = this.currentDubs[i];
     if (!d) return;
@@ -177,7 +177,7 @@ export const dubMenuMethods = {
           const ep = this.episodes[this.currentEp];
           const list = await api.backendSources(ep.yummyKey || ep.key, d._src || this._activeSource);
           if (reqId !== this._reqId) return;
-          const match = list.find(s => s.name === d.label) || list[0];
+          const match = list.find(s => s.name === d.label);  // нет такой озвучки — не играть другую под её подписью
           if (match) {
             d._sourceKey = match.key;
             vids = await api.backendVideos(match.key, d._src) || [];
@@ -189,9 +189,10 @@ export const dubMenuMethods = {
       if (iframe) d.iframeUrl = iframe.url;
     }
 
-    if (!d.iframeUrl) { this.status(`Нет видео для «${d.label}»`); return; }
+    if (!d.iframeUrl) { this._fallbackNext(); return false; }
     this.createIframe(d.iframeUrl);
     this.hideOverlay();
+    return true;
     // Ранее здесь был 10-минутный таймер, который писал фейковую запись в
     // watch_history. Теперь всё это делает серверный progress-event при
     // seconds >= 300 — одна правда на фронте и на бэке.

@@ -95,16 +95,17 @@ export const sourceMethods = {
     return ep;
   },
 
-  /** Другой источник для серии episodeNum, по порядку _backendSourcePriority, кроме активного и тех, что сервер не
-   *  отдаёт: серии ищутся (discoverBackend), если их ещё нет; нужны эта серия и хоть одна озвучка. Ключ просрочен
+  /** Другой источник для серии episodeNum, по порядку _backendSourcePriority, кроме активного, тех, что сервер не
+   *  отдаёт, и тех, что в skip (там пробовать нечего — js/player/fallback.js): серии ищутся (discoverBackend), если
+   *  их ещё нет; нужны эта серия и хоть одна озвучка. Ключ просрочен
    *  (410) — источник ищется заново и ещё одна попытка. Нашёлся — он становится активным
    *  (_activateSourceForEpisode), озвучки — в кэш, возврат { ep, dubs }. Запрос устарел или ушли — null; сбой
    *  источника — в консоль и следующий; не подошёл ни один — последний сбой исключением, без сбоев — null */
-  async _tryAlternativeSourceForEpisode(episodeNum, reqId) {
+  async _tryAlternativeSourceForEpisode(episodeNum, reqId, skip = null) {
     const available = new Set(state.backendSources || []);
     let lastError = null;
     for (const src of this._backendSourcePriority()) {
-      if (src === this._activeSource || !available.has(src)) continue;
+      if (src === this._activeSource || skip?.has(src) || !available.has(src)) continue;
       try {
         if (!this.sources[`backend:${src}`]?.episodes?.length) {
           await this.discoverBackend(src);

@@ -46,6 +46,7 @@ export const autoNextMethods = {
       if (d && typeof d === "object" && this._handlePlayerContextMenuMessage(d)) return;
       if (d && typeof d === "object" && this._handlePlayerScreenshotMessage(d)) return;
       if (d && typeof d === "object" && this._handlePlayerVolumeMessage(d)) return;
+      if (d && typeof d === "object" && this._handleFrameErrorMessage(d)) return;
       if (d && typeof d === "object" && this._handleChatFrameMessage(d)) return;
       if (d && typeof d === "object") { this._resumeSignal(d); this._trackPlaying(d); }
       this._dubSawEvent = true;
@@ -112,10 +113,13 @@ export const autoNextMethods = {
   },
 
   /** Играет ли видео — по сигналам play, pause и конца серии от нашего кадра и Kodik (ключи kodik_player_*): нужно
-   *  правилу ↑ и ↓ со страницы */
+   *  правилу ↑ и ↓ со страницы; пошло видео — адрес кадра снова принимает сообщение об ошибке (fallback.js) */
   _trackPlaying(d) {
     const key = String(d.key || "");
-    if (key === "kodik_player_play" || key === "kodik_player_video_started") this._playing = true;
+    if (key === "kodik_player_play" || key === "kodik_player_video_started") {
+      this._playing = true;
+      this._fallbackSrc = "";  // кадр сыграл — с его адреса снова примем сообщение об ошибке (js/player/fallback.js)
+    }
     else if (key === "kodik_player_pause" || key === "kodik_player_video_ended") this._playing = false;
   },
 
