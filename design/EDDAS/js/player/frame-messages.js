@@ -10,9 +10,9 @@ import { $ } from "../app/base.js";
 import { playerVolume } from "./settings.js";
 
 export const frameMessageMethods = {
-  /** Короткая плашка text поверх плеера (#artplayer) на 1,8 с — одна: новая заменяет прежнюю; danger (по умолчанию
-   *  нет) — красная. Без плеера — ничего */
-  _flashPlayerNotice(text, danger = false) {
+  /** Короткая плашка text поверх плеера (#artplayer) на ms (по умолчанию 1,8 с) — одна: новая заменяет прежнюю;
+   *  danger (по умолчанию нет) — красная. Без плеера — ничего */
+  _flashPlayerNotice(text, danger = false, ms = 1800) {
     const c = $("#artplayer");
     if (!c) return;
     let note = c.querySelector(".player-shot-notice");
@@ -25,7 +25,7 @@ export const frameMessageMethods = {
     note.textContent = text;
     note.classList.toggle("is-danger", !!danger);
     clearTimeout(this._shotNoticeTimer);
-    this._shotNoticeTimer = setTimeout(() => note.remove(), 1800);
+    this._shotNoticeTimer = setTimeout(() => note.remove(), ms);
   },
 
   /** Имя файла снимка кадра: AsoPlay-{id тайтла}-ep{серия}-{чч}-{мм}-{сс}.png; время — из payload.time, иначе

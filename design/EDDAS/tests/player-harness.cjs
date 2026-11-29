@@ -95,9 +95,9 @@ function harness(api = {}, globals = {}) {
     ...globals,
   });
   vm.runInContext(playerSource + '\nglobalThis.Player = Player;\nglobalThis.playerVolume = playerVolume;', context);
-  // На прототипе — constructor и 98 методов: часть, которую ядро не поставило, здесь видна сразу
+  // На прототипе — constructor и 99 методов: часть, которую ядро не поставило, здесь видна сразу
   const names = Object.getOwnPropertyNames(context.Player.prototype).length;
-  if (names !== 99) throw new Error(`js/player: ${names} names on the Player prototype, expected 99`);
+  if (names !== 100) throw new Error(`js/player: ${names} names on the Player prototype, expected 100`);
   lastContext = context;
   const p = Object.create(context.Player.prototype);
   Object.assign(p, { sources: {}, episodes: [], currentEp: 0, _reqId: 1,

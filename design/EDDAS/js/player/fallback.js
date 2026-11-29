@@ -11,6 +11,11 @@
 
 // Переходов к другому плееру на серию — не больше: дальше «Видео пока не найдено», а не перебор по кругу
 const LIMIT = 8;
+// Плашка «Переключили на «…»» — столько; у плашки снимка кадра — свои 1,8 с (_flashPlayerNotice)
+const NOTICE_MS = 3000;
+// Плашка — через столько после load нового кадра: в WebKit (Safari) load приходит раньше сообщения кадра ошибки
+// (замер 2026-11-29: 24 из 24, сообщение позже на 1–43 мс); в Chrome в том же замере сообщение раньше load
+const SETTLE_MS = 300;
 
 export const fallbackMethods = {
   /** Сообщение кадра об ошибке (asoplay:frame-error). Видео ещё не играло — переход (_fallbackNext), один на адрес
@@ -53,9 +58,10 @@ export const fallbackMethods = {
   },
 
   /** Текущая озвучка не сыграла (кадр ошибки или видео нет): она — в неудачи, дальше следующая озвучка серии, нет её —
-   *  другой источник без тех, где пробовать нечего; у него — озвучка по выбору зрителя (_pickDubIndex). Кадр новой
-   *  озвучки на месте — плашка «Переключили на «…»». Переходов уже LIMIT или пробовать нечего — «Видео пока не
-   *  найдено». Устаревший запрос (другая серия) или ушли со страницы — ничего */
+   *  другой источник без тех, где пробовать нечего; у него — озвучка по выбору зрителя (_pickDubIndex). Документ
+   *  нового кадра загрузился (load), и за SETTLE_MS после load кадр не сказал, что не играет, — плашка «Переключили
+   *  на «…»» с коротким именем, как на кнопке озвучки (_shortDubLabel), на NOTICE_MS. Переходов уже LIMIT или
+   *  пробовать нечего — «Видео пока не найдено». Устаревший запрос (другая серия) или ушли со страницы — ничего */
   async _fallbackNext() {
     const reqId = this._reqId;
     const ep = this.episodes[this.currentEp];
@@ -89,6 +95,12 @@ export const fallbackMethods = {
     if (!shown || reqId !== this._reqId || this.destroyed || this.currentDubs[this.currentDubIdx] !== target) return;
     // Адрес кадра тот же, что не сыграл: кадр не перезагрузится и второй раз не скажет — дальше сразу
     if (failedSrc && this._frameSrc() === failedSrc) { await this._fallbackNext(); return; }
-    this._flashPlayerNotice(`Переключили на «${target.label}»`);
+    // До load в окне ещё прежний кадр. Кадр ошибки за паузу скажет, что не играет (_fallbackSrc), или переход уже
+    // сменил адрес — тогда это не «переключили»; once: новый load внутри того же кадра — не переход
+    const frame = this._iframeEl, src = this._frameSrc();
+    frame?.addEventListener?.("load", () => setTimeout(() => {
+      if (reqId !== this._reqId || this.destroyed || this._frameSrc() !== src || this._fallbackSrc === src) return;
+      this._flashPlayerNotice(`Переключили на «${this._shortDubLabel(target)}»`, false, NOTICE_MS);
+    }, SETTLE_MS), { once: true });
   },
 };

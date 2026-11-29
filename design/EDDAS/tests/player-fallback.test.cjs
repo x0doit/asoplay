@@ -13,47 +13,14 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { harness, last } = require('./player-harness.cjs');
-
-const ERROR = { type: 'asoplay:frame-error', reason: 'not_found', played: false };
-const dub = (label, src = 'yummy_anime') => ({ label, _sourceKey: `k-${label}`, _src: src });
-
-/** Плеер серии 1 с озвучками labels у yummy_anime. Кадр — один элемент: playDub после ответа сервера меняет ему адрес
- *  (urls[подпись] или свой у каждой озвучки) и помнит, что включил; другой источник — alt(skip). */
-function player(labels, { alt = async () => null, api = {}, urls = {}, noVideo = [] } = {}) {
-  const p = harness(api);
-  const log = { played: [], notices: [], unavailable: 0, statuses: [], skips: [] };
-  const frameOf = label => urls[label] || `/player/frame?url=${encodeURIComponent(label)}`;
-  Object.assign(p, {
-    episodes: [{ num: 1, key: 'e1' }, { num: 2, key: 'e2' }], currentEp: 0, _activeSource: 'yummy_anime',
-    currentDubs: labels.map(label => dub(label)), currentDubIdx: 0, _iframeEl: { src: frameOf(labels[0]) },
-    renderDubs() {}, status: m => log.statuses.push(m),
-    _flashPlayerNotice: text => log.notices.push(text),
-    renderUnavailable: () => { log.unavailable += 1; },
-    // Как настоящий playDub: у озвучек из noVideo видео нет — сам уходит в следующий переход, без кадра (false)
-    playDub: async i => {
-      await null;  // ответ сервера
-      p.currentDubIdx = i;
-      log.played.push(p.currentDubs[i].label);
-      if (noVideo.includes(p.currentDubs[i].label)) { p._fallbackNext(); return false; }
-      p._iframeEl.src = frameOf(p.currentDubs[i].label);
-      return true;
-    },
-    _tryAlternativeSourceForEpisode: async (num, reqId, skip) => { log.skips.push([...skip]); return alt(skip); },
-  });
-  return { p, log };
-}
-
-/** Кадр шлёт data, и все переходы, что оно вызвало, доходят до конца */
-async function frameError(p, data = ERROR) {
-  p._handleFrameErrorMessage(data);
-  for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r));
-}
+const { ERROR, dub, player, frameError } = require('./player-fallback-stub.cjs');
 
 test('a frame error before playback switches to the next dub: voice before subtitles, failed skipped', async () => {
-  const { p, log } = player(['Озвучка A', 'Субтитры B', 'Озвучка C']);
+  const { p, log, loaded } = player(['Озвучка A', 'Субтитры B', 'Озвучка C']);
   await frameError(p);
+  await loaded();
   assert.deepEqual(log.played, ['Озвучка C']);
-  assert.deepEqual(log.notices, ['Переключили на «Озвучка C»']);
+  assert.deepEqual(log.notices, ['Переключили на «C»']);
   await frameError(p);
   assert.deepEqual(log.played, ['Озвучка C', 'Субтитры B'], 'then the subtitles, never A again');
 });
@@ -70,20 +37,22 @@ test('played: true — no switch (the frame restores itself); two errors from on
 
 test('the next dub with the same frame address is skipped at once: that frame would never say it again', async () => {
   const urls = { 'Озвучка A': '/same', 'Озвучка B': '/same' };
-  const { p, log } = player(['Озвучка A', 'Озвучка B', 'Озвучка C'], { urls });
+  const { p, log, loaded } = player(['Озвучка A', 'Озвучка B', 'Озвучка C'], { urls });
   await frameError(p);
+  await loaded();
   assert.deepEqual(log.played, ['Озвучка B', 'Озвучка C']);
-  assert.deepEqual(log.notices, ['Переключили на «Озвучка C»']);
+  assert.deepEqual(log.notices, ['Переключили на «C»']);
 });
 
 test('no dub left — another source without the exhausted ones; its dub by the viewer\'s choice', async () => {
   const other = [dub('Озвучка X', 'oldyummy'), dub('Озвучка Y', 'oldyummy')];
-  const { p, log } = player(['Озвучка A'], { alt: async () => ({ ep: { num: 1 }, dubs: other }) });
+  const { p, log, loaded } = player(['Озвучка A'], { alt: async () => ({ ep: { num: 1 }, dubs: other }) });
   await frameError(p);
+  await loaded();
   assert.deepEqual(log.skips, [['yummy_anime']]);
   assert.equal(log.statuses[0], 'Ищем у другого источника…');
   assert.deepEqual([log.played, p.currentDubs.map(d => d.label)], [['Озвучка X'], ['Озвучка X', 'Озвучка Y']]);
-  assert.deepEqual(log.notices, ['Переключили на «Озвучка X»']);
+  assert.deepEqual(log.notices, ['Переключили на «X»']);
 });
 
 test('nothing left anywhere — «Видео пока не найдено», and only then', async () => {
@@ -157,8 +126,9 @@ test('the real search for another source skips the sources where there is nothin
 });
 
 test('a next dub with no video leaves the switch to playDub: one source search, no plate for that dub', async () => {
-  const { p, log } = player(['Озвучка A', 'Озвучка B'], { noVideo: ['Озвучка B'] });
+  const { p, log, loaded } = player(['Озвучка A', 'Озвучка B'], { noVideo: ['Озвучка B'] });
   await frameError(p);
+  await loaded();
   assert.deepEqual([log.played, log.skips.length, log.unavailable], [['Озвучка B'], 1, 1]);
   assert.deepEqual(log.notices, [], 'no «Переключили на «Озвучка B»» — it gave no video');
 });

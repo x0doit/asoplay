@@ -50,8 +50,7 @@ export const dubMenuMethods = {
 
     const cur = this.currentDubs[this.currentDubIdx];
     if (cur && label) {
-      const short = cur.label.replace(/^(Озвучка|Субтитры|Оригинал)\s*/i, "").trim() || cur.label;
-      label.textContent = short;
+      label.textContent = this._shortDubLabel(cur);
     }
 
     const voices = this.currentDubs.map((d, i) => ({ d, i })).filter(({ d }) => !this._isSubDub(d));
@@ -78,7 +77,7 @@ export const dubMenuMethods = {
         b.type = "button";
         b.className = "ed-menu__item sp-dub-item" + (active ? " is-active" : "");
         b.setAttribute("aria-pressed", String(active));
-        const short = d.label.replace(/^(Озвучка|Субтитры|Оригинал)\s*/i, "").trim() || d.label;
+        const short = this._shortDubLabel(d);
         b.innerHTML = `<span class="sp-dub-name">${esc(short)}</span>${active ? '<i class="fas fa-check" aria-hidden="true"></i>' : ""}`;
         b.title = d.label;
         b.addEventListener("click", () => {

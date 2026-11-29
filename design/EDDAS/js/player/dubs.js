@@ -17,6 +17,13 @@ export const dubMethods = {
     return dubNames.normDubName(name);
   },
 
+  /** Короткое имя озвучки dub — как на кнопке и в окне озвучек: без «Озвучка», «Субтитры», «Оригинал» в начале;
+   *  пусто после этого — подпись целиком */
+  _shortDubLabel(dub) {
+    const label = dub?.label || "";
+    return label.replace(/^(Озвучка|Субтитры|Оригинал)\s*/i, "").trim() || label;
+  },
+
   /** Субтитры ли это, а не озвучка: в подписи dub.label есть «субтитры» */
   _isSubDub(dub) {
     return /субтитры/i.test(dub?.label || "");
