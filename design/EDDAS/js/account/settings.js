@@ -24,7 +24,7 @@ export function _accountKv(s) {
  *  store.setAutoAddLists и store.setPrivacy, тема — applyTheme; вкладки темы следят за av:theme */
 export async function viewMySettings(tab) {
   ctx.setActive("my-settings");
-  if (!ctx.state.user) { openGate("settings"); ctx.nav("/login?next=/my/settings"); return; }
+  if (!ctx.state.user) { openGate("settings"); ctx.nav("/login?next=/my/settings", { replace: true }); return; }
   const s = ctx.state.user;
   const privacy = { ...PRIVACY_DEFAULTS, ...(ctx.state.privacy || {}) };
   const autoLists = ctx.state.autoAddLists !== false;

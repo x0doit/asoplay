@@ -20,7 +20,7 @@ import { _onFriendsClick, _onSuggestClick } from "./friends-actions.js";
  *  Гость — окно входа, без связи с соцсетью — «Войти через …»; строки — по av:presence и av:friendship */
 export async function viewMyFriends() {
   ctx.setActive("my-friends");
-  if (!ctx.state.user) { openGate("friends"); ctx.nav("/login?next=/my/friends"); return; }
+  if (!ctx.state.user) { openGate("friends"); ctx.nav("/login?next=/my/friends", { replace: true }); return; }
   const site = socialSiteName();
   const outcome = new URLSearchParams(location.search).get("as");
   const notice = AS_LOGIN_ERRORS[outcome]?.(site) || "";

@@ -16,7 +16,7 @@ import { store } from "./store.js";
  *  и переход на /login?next=/my/favorites. */
 export async function viewMyFavorites() {
   ctx.setActive("my-favorites");
-  if (!ctx.state.user) { openGate("favorites"); ctx.nav("/login?next=/my/favorites"); return; }
+  if (!ctx.state.user) { openGate("favorites"); ctx.nav("/login?next=/my/favorites", { replace: true }); return; }
   ctx.outlet.innerHTML = `<div class="page-stack">${_pageHead("Избранное")}<div>${ctx.loadingBlock()}</div></div>`;
   const list = await _listsFetch("favorite");
   ctx.outlet.innerHTML = `
@@ -34,7 +34,7 @@ export async function viewMyFavorites() {
  *  «Очистить список» — confirmWithCountdown и store.clearAllHistory; гостю — окно входа и /login. */
 export async function viewMyContinue() {
   ctx.setActive("my-continue");
-  if (!ctx.state.user) { openGate("watching"); ctx.nav("/login?next=/my/continue"); return; }
+  if (!ctx.state.user) { openGate("watching"); ctx.nav("/login?next=/my/continue", { replace: true }); return; }
 
   // Всегда тянем свежий /account/history перед рендером. Локальный state.watch
   // заполняется только при бутстрапе страницы, и если пользователь в той же

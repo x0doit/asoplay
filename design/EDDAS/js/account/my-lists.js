@@ -18,7 +18,7 @@ import { store } from "./store.js";
 /** Основной раздел «Списки» — вкладки по статусам, плюс отдельный таб «Любимые». */
 export async function viewMyLists(activeStatus) {
   ctx.setActive("my-lists");
-  if (!ctx.state.user) { openGate("lists"); ctx.nav("/login?next=/my/lists"); return; }
+  if (!ctx.state.user) { openGate("lists"); ctx.nav("/login?next=/my/lists", { replace: true }); return; }
   const allowed = new Set(LIST_ORDER_MYLISTS);
   const status = allowed.has(activeStatus) ? activeStatus : "watching";
   ctx.outlet.innerHTML = `<div class="page-stack">${_pageHead("Списки")}${ctx.loadingBlock()}</div>`;

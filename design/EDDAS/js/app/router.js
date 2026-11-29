@@ -27,10 +27,10 @@ import { viewAnime } from "./anime-view.js";
  *  не смотрит; карусель главной перестаёт листаться; прокрутка — наверх, без анимации; окно входа для гостя
  *  закрывается. Затем путь: «/» — главная; /top, /season, /trending и /movies — каталог этого вида, /catalog,
  *  /filter и /search — поиск, все со строкой запроса; /random — случайный тайтл; /login — вход; старый /favorites
- *  ведёт на /my/favorites, а /watching, /history, /my/watching и /my/history — на /my/continue; разделы /my/:
- *  избранное, «Продолжить», списки (и список одного вида), настройки (и их раздел приватности), друзья; /@имя —
- *  профиль, /@имя/lists — он же, сразу у списков; /anime/{id} и /anime/{id}-{slug} — тайтл; /genre/{id}/{имя} —
- *  жанр; другой путь — главная */
+ *  ведёт на /my/favorites, а /watching, /history, /my/watching и /my/history — на /my/continue, заменой записи
+ *  истории; разделы /my/: избранное, «Продолжить», списки (и список одного вида), настройки (и их раздел
+ *  приватности), друзья; /@имя — профиль, /@имя/lists — он же, сразу у списков; /anime/{id} и /anime/{id}-{slug} —
+ *  тайтл; /genre/{id}/{имя} — жанр; другой путь — главная */
 export async function router() {
   closeMobileMenu();
   nextRoute();
@@ -56,9 +56,9 @@ export async function router() {
   if (path === "/login") return account.viewLogin(params);
 
   // Старые URL → мягкий редирект на новые
-  if (path === "/favorites") { nav("/my/favorites"); return; }
-  if (path === "/watching" || path === "/my/watching") { nav("/my/continue"); return; }
-  if (path === "/history"  || path === "/my/history")  { nav("/my/continue"); return; }
+  if (path === "/favorites") { nav("/my/favorites", { replace: true }); return; }
+  if (path === "/watching" || path === "/my/watching") { nav("/my/continue", { replace: true }); return; }
+  if (path === "/history"  || path === "/my/history")  { nav("/my/continue", { replace: true }); return; }
 
   if (path === "/my/favorites") return account.viewMyFavorites();
   if (path === "/my/continue")  return account.viewMyContinue();

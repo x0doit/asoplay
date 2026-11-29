@@ -146,7 +146,8 @@ export async function viewLogin(params) {
     submit.classList.add("is-loading");
     try {
       await login(fd.get("login").toString().trim(), fd.get("password").toString());
-      ctx.nav(next && next.startsWith("/") ? next : "/");
+      // Шаг после входа: запись /login заменяется — «Назад» уводит туда, откуда пришли ко входу
+      ctx.nav(next && next.startsWith("/") ? next : "/", { replace: true });
     } catch (exc) {
       err.hidden = false;
       document.querySelector("#avLoginErrText").textContent = _loginErrorMessage(exc);

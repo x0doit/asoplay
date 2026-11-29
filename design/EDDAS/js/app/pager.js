@@ -84,7 +84,7 @@ export async function viewRandom() {
       if (route !== routeVersion) return;
       if (r?.mal_id) {
         setStatus(`Открываем «${r.title || "MAL #" + r.mal_id}»`);
-        nav(`/anime/${r.mal_id}/`);
+        nav(`/anime/${r.mal_id}/`, { replace: true });  // /random — не страница: «Назад» к нему выбрал бы снова
         return;
       }
     } catch { /* retry */ }

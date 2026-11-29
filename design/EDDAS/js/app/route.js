@@ -23,13 +23,16 @@ export function setRouter(fn) {
 }
 
 /** Переход по пути приложения: не строка — ничего; старый адрес «#/…» — путём, без «/» в начале — с ним; тот же
- *  адрес, что сейчас, — роутер заново без записи в истории, иначе — запись в истории и роутер */
-export function nav(to) {
+ *  адрес, что сейчас, — роутер заново без записи в истории, иначе — запись в истории и роутер. replace — переход,
+ *  который делает сам сайт, а не человек (старый адрес, вход для гостя, шаг после входа, случайный тайтл): запись
+ *  заменяется, и «Назад» не возвращает на адрес, с которого сайт снова увёл бы вперёд */
+export function nav(to, { replace = false } = {}) {
   if (typeof to !== "string") return;
   if (to.startsWith("#/")) to = to.slice(1);          // legacy hash → pathname
   if (!to.startsWith("/")) to = "/" + to;
   const current = location.pathname + location.search;
   if (to === current) { onRoute(); return; }
-  history.pushState(null, "", to);
+  if (replace) history.replaceState(null, "", to);
+  else history.pushState(null, "", to);
   onRoute();
 }
