@@ -19,7 +19,8 @@ from starlette.requests import Request
 from core.classes.adblock import engine as adblock
 from core.config import config
 from core.functions.player_hosts import proxy_url_refusal
-from core.modules.player import client as player_client, dash, fetch as player_fetch, kodik as player_kodik
+from core.modules.player import aksor as player_aksor, client as player_client, dash, fetch as player_fetch
+from core.modules.player import kodik as player_kodik
 from core.modules.player import routes as player
 
 VIDEO_ID = "77b1da519f42ce051a45bafafe71ea3a"
@@ -64,6 +65,10 @@ class AksorPage(unittest.IsolatedAsyncioTestCase):
             url = "https://kodikplayer.com/video/91873/060cab65/720p"
             fetch.assert_awaited_once_with(req, url, url, frame=True)
             fetch.reset_mock()
+            req = request(f"/video/{VIDEO_ID}", method="HEAD")
+            await player_kodik.kodik_video(req, VIDEO_ID)
+            fetch.assert_awaited_once_with(req, PAGE, PAGE, frame=True)
+            fetch.reset_mock()
             req = request(f"/video/{VIDEO_ID}", method="POST")
             await player_kodik.kodik_video(req, VIDEO_ID)
             url = f"https://kodikplayer.com/video/{VIDEO_ID}"
@@ -80,6 +85,14 @@ class AksorPage(unittest.IsolatedAsyncioTestCase):
         self.assertIn("sandbox", result.headers["content-security-policy"])
         self.assertIn("data-asoplay-bridge", body)
         self.assertIn("/player/modules/https/player.aksor.tv/assets/index-x.js", body)
+
+    def test_one_segment_mask_and_trailing_slash(self):
+        self.assertTrue(player_aksor.is_aksor_video("a" * 64))
+        self.assertFalse(player_aksor.is_aksor_video("a" * 65))
+        self.assertTrue(player_aksor.is_aksor_video(VIDEO_ID + "/"))
+        self.assertFalse(player_aksor.is_aksor_video(VIDEO_ID + "//"))
+        self.assertEqual(player_aksor.aksor_video_path(PAGE + "/?t=1"), f"/video/{VIDEO_ID}/?t=1")
+        self.assertIsNone(player_aksor.aksor_video_path("https://player.aksor.tv/video/" + "a" * 65))
 
     def test_video_host_is_proxied_and_lookalikes_are_not(self):
         self.assertIsNone(proxy_url_refusal(MPD_URL))
@@ -127,6 +140,20 @@ class MpdRewrite(unittest.TestCase):
                     started = time.perf_counter()
                     dash._rewrite_mpd(text, MPD_URL)
                     self.assertLess(time.perf_counter() - started, 1.0)
+
+    def test_growth_is_capped_while_rewriting(self):
+        # Путь манифеста ~4 КБ: и пустая BaseURL (весь адрес), и относительная (urljoin берёт путь, а не query) станут ~4 КБ
+        long_base = "https://old.tut-video.net/" + "d/" * 2000 + "1080.mpd"
+        few = MPD.replace("\n<Period", "\n" + "<BaseURL/>" * 3 + "<Period")
+        self.assertEqual(dash._rewrite_mpd(few, long_base).count("<BaseURL>"), 3)
+        for tag in ("<BaseURL/>", "<BaseURL>a</BaseURL>"):
+            many = MPD.replace("\n<Period", "\n" + tag * 50 + "<Period")
+            with self.subTest(tag=tag):
+                self.assertEqual(dash._rewrite_mpd(many, long_base), many)
+        huge = "<MPD>" + "<BaseURL/>" * 300_000 + "<Period>"  # 3 МБ: рост оборвётся на первых тегах, не после сборки
+        started = time.perf_counter()
+        self.assertIs(dash._rewrite_mpd(huge, long_base), huge)
+        self.assertLess(time.perf_counter() - started, 1.0)
 
     def test_only_a_real_mpd_is_recognised(self):
         self.assertTrue(dash._is_dash("application/octet-stream", MPD_URL, MPD.encode()))

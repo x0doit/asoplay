@@ -86,9 +86,10 @@ async function discovery(favorite, found) {
 
 // Серия 1 тайтла, где активен источник own: его озвучка даёт ownVideos (список или функция-обещание); запасной путь —
 // озвучки yummy с кадрами Kodik, или ошибка, если fallbackFails. Ожидание кадров в 4 с здесь истекает сразу
-async function ownSourceEpisode(favorite, own, ownVideos, { fallbackFails = false } = {}) {
+async function ownSourceEpisode(favorite, own, ownVideos, { fallbackFails = false, secondVideos = null } = {}) {
   const kodik = [{ type: 'iframe', url: 'https://kodikplayer.com/serial/1/abc/720p' }];
-  const api = { backendVideos: async key => (key !== 'own1' ? kodik : typeof ownVideos === 'function' ? ownVideos() : ownVideos) };
+  const api = { backendVideos: async key => (key === 'own2' ? secondVideos : key !== 'own1' ? kodik
+    : typeof ownVideos === 'function' ? ownVideos() : ownVideos) };
   const quickTimer = (fn, ms) => setTimeout(fn, ms >= 4000 ? 0 : ms);
   const p = harness(api, with_(null, favorite, { site, setTimeout: quickTimer }));
   const played = [];
@@ -97,7 +98,8 @@ async function ownSourceEpisode(favorite, own, ownVideos, { fallbackFails = fals
     _activeSource: own, episodes: [{ num: 1, key: 'e1', _src: own }],
     closeEpisodeUnwatchConfirm() {}, _armFallback() {}, _rememberTabEpisode() {}, _chatEpisode() {},
     status() {}, renderDubs() {},
-    _loadEpisodeDubs: async () => [{ label: own === 'anilibria' ? 'Aniliberty' : 'sameband.studio', _sourceKey: 'own1', _src: own }],
+    _loadEpisodeDubs: async () => [{ label: own === 'anilibria' ? 'Aniliberty' : 'sameband.studio', _sourceKey: 'own1', _src: own },
+      ...(secondVideos ? [{ label: 'Aniliberty Second', _sourceKey: 'own2', _src: own }] : [])],
     _tryAlternativeSourceForEpisode: async () => {
       fallbacks += 1;
       if (fallbackFails) throw new Error('other sources are down');
@@ -135,6 +137,12 @@ test('no answer from the own player is no verdict: a timeout or a stale key keep
     assert.deepEqual(await ownSourceEpisode('AniLibria', 'anilibria', ownVideos),
       { played: [['Aniliberty', '']], fallbacks: 0, active: 'anilibria' });
   }
+});
+
+test('one own dub with a frame is enough to stay on the own player', async () => {
+  const frame = [{ type: 'iframe', url: 'https://kodikplayer.com/serial/9/own/720p' }];
+  const result = await ownSourceEpisode('AniLibria', 'anilibria', m3u8, { secondVideos: frame });
+  assert.deepEqual([result.fallbacks, result.active], [0, 'anilibria']);
 });
 
 test('when the usual sources fail the own dubs stay instead of an error', async () => {

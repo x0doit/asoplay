@@ -21,6 +21,9 @@ _MPD_START = re.compile(rb"<MPD[\s>]")
 _OPAQUE = {"<!--": "-->", "<![CDATA[": "]]>"}
 _PERIOD = re.compile(r"<Period[\s>/]")
 _BASE_OPEN = re.compile(r"<BaseURL(?=[\s>/])")
+# Рост манифеста при переписи — не больше 64 КБ: пустая или относительная BaseURL верхнего уровня становится полным
+# адресом манифеста, и вход из тысяч таких тегов раздул бы ответ в сотни раз
+_GROWTH_LIMIT = 64 * 1024
 
 
 def _dash_hint(content_type: str, url: str) -> bool:
@@ -63,29 +66,39 @@ def _rewrite_mpd(text: str, base: str) -> str:
 
     Нет её — вставляется перед первым <Period>; есть, но относительная, — делается абсолютной от адреса манифеста;
     абсолютная остаётся как есть; пустая <BaseURL/> — это сам адрес манифеста. BaseURL ниже (в Period, AdaptationSet,
-    Representation) не трогается: они достраиваются от MPD. Комментарии и CDATA не в счёт. Без <Period> или с
-    незакрытой BaseURL — манифест как есть. Куски затем идут абсолютными адресами, и мост кадра ведёт их через
-    /player/proxy со страницей плеера в base."""
+    Representation) не трогается: они достраиваются от MPD. Комментарии и CDATA не в счёт. Без <Period>, с незакрытой
+    BaseURL или с ростом больше _GROWTH_LIMIT (он считается по ходу, до сборки ответа) — манифест как есть. Куски затем
+    идут абсолютными адресами, и мост кадра ведёт их через /player/proxy со страницей плеера в base.
+
+    Странный вход не чинится: «>» внутри атрибута BaseURL обрывает тег раньше, а CDATA или комментарий в её тексте
+    уходят в адрес как есть — адрес выйдет негодным. В настоящих манифестах так не бывает."""
     masked = _mask(text)
     period = _PERIOD.search(masked)
     if period is None:
         return text
-    top, pieces, last, pos, found = period.start(), [], 0, 0, False
+    whole = f"<BaseURL>{_xml_text(base)}</BaseURL>"
+    top, pieces, last, pos, found, grown = period.start(), [], 0, 0, False, 0
     while (opening := _BASE_OPEN.search(masked, pos, top)) is not None:
         found = True
         tag_end = masked.find(">", opening.end(), top)
         if tag_end < 0:
             return text
         if masked[tag_end - 1] == "/":
-            pieces.append(text[last:opening.start()] + f"<BaseURL>{_xml_text(base)}</BaseURL>")
+            grown += len(whole) - (tag_end + 1 - opening.start())
+            if grown > _GROWTH_LIMIT:
+                return text
+            pieces.append(text[last:opening.start()] + whole)
             last = pos = tag_end + 1
             continue
         close = masked.find("</BaseURL", tag_end + 1, top)
         if close < 0:
             return text
-        value = html.unescape(text[tag_end + 1:close]).strip()
-        pieces.append(text[last:tag_end + 1] + _xml_text(urljoin(base, value)))
+        absolute = _xml_text(urljoin(base, html.unescape(text[tag_end + 1:close]).strip()))
+        grown += len(absolute) - (close - tag_end - 1)
+        if grown > _GROWTH_LIMIT:
+            return text
+        pieces.append(text[last:tag_end + 1] + absolute)
         last = pos = close
     if not found:
-        return text[:top] + f"<BaseURL>{_xml_text(base)}</BaseURL>" + text[top:]
+        return text if len(whole) > _GROWTH_LIMIT else text[:top] + whole + text[top:]
     return "".join(pieces) + text[last:]
