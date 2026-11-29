@@ -3,8 +3,5 @@
 
 # Фронтенд: делится на шагах 7 и 8
 design/EDDAS/js/app.js
-# Шаг 7/4b: шаблоны двух больших функций уходят в свои файлы
-design/EDDAS/js/app/anime-shell.js
-design/EDDAS/js/app/catalog.js
 
 # После части K: решить, поднимать ли cookie и current_user_* из core/functions/sessions.py в core/auth.py
