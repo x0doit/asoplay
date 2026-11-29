@@ -3,7 +3,8 @@
  * просто остановиться»). Видео идёт с 1:40, зритель перематывает на 11:40, и запросы видео к /player/proxy:
  *   обрыв — полсекунды отвечают 500: кадр сам берёт тот же источник и продолжает с 11:40, окно кадра то же;
  *   ссылки мертвы — старому кадру всё время 500: страница пересоздаёт кадр, новый продолжает с 11:40, звук как был;
- *   зависание — запрос не отвечает: через 15 с плашка «Восстанавливаем видео…» (снимок владельцу), потом показ.
+ *   зависание — запрос не отвечает: плашка «Восстанавливаем видео…» (снимок владельцу), потом показ. После перемотки
+ *   кадр ждёт первые данные 45 с (frame/04-recover.js, START_MS), а не 15 с, как в середине показа.
  * Везде — без ошибок страницы. Нужен источник с нашим кадром и mp4 (у «Фрирен» — CVH). Зритель во время сбоя —
  * player-recover-viewer.
  *
@@ -44,6 +45,8 @@ module.exports = {
       });
       armed = true;
       await seek(old, SEEK);
+      // Сразу после перемотки старый кадр уже стоит на 11:40 и «идёт» — ждём сначала новое окно, потом показ в нём
+      for (let waited = 0; waited < 60000 && await sameFrame(t.page); waited += 500) await t.page.waitForTimeout(500);
       const s = await resumedNear(t.page, SEEK, 40000);
       await check(t.page, "rebuild: a new frame continues from 11:40", !!s.frame && s.frame !== old, detail(s));
       await check(t.page, "rebuild: the page made a new frame window", !(await sameFrame(t.page)));
@@ -63,8 +66,8 @@ module.exports = {
       const proxy = await holdProxy(t.page);
       proxy.hold();
       await seek(t.frame, SEEK);
-      const plate = await plateShows(t.page, t.frame, "Восстанавливаем видео…", 30000);
-      await check(t.page, "stall: after 15 s the plate «Восстанавливаем видео…» shows", plate,
+      const plate = await plateShows(t.page, t.frame, "Восстанавливаем видео…", 60000);
+      await check(t.page, "stall: after 45 s the plate «Восстанавливаем видео…» shows", plate,
         detail(await state(t.frame)));
       await t.page.locator(".player-frame")
         .evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));

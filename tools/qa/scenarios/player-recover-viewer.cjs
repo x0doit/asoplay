@@ -28,7 +28,8 @@ module.exports = {
       const proxy = await holdProxy(t.page);
       proxy.hold();
       await seek(t.frame, SEEK);
-      await check(t.page, "viewer pause: the plate shows", await plateShows(t.page, t.frame, PLATE, 30000));
+      // После перемотки кадр ждёт первые данные 45 с (frame/04-recover.js, START_MS) — плашка позже, ждём до 60 с
+      await check(t.page, "viewer pause: the plate shows", await plateShows(t.page, t.frame, PLATE, 60000));
       await t.frame.evaluate(() => document.getElementById("av-toggle").click());  // панель могла спрятаться
       await proxy.release();
       const s = await resumedNear(t.page, SEEK, 60000, true);
