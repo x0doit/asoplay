@@ -68,7 +68,8 @@ GUEST = [
     "/auth/as/start?next=/", "/account/favorites", "/account/lists", "/account/friends", "/src/search",
     "/src/episodes?key=nope", "/player/frame", "/proxy/img", "/proxy/jikan/anime/52991", "/proxy/jikan/anime/1535",
     "/shiki/anime/52991", "/shiki/batch?ids=52991,1535", "/sitemap.xml", "/robots.txt", "/", "/catalog", "/login",
-    "/my/lists", "/top", "/anime/52991", "/anime/1535-death-note/", "/anime/99999999-nope/", f"/@{HANDLE}",
+    "/my/lists", "/top", "/favorites", "/watching", "/history?x=1", "/my/watching", "/my/history",
+    "/anime/52991", "/anime/1535-death-note/", "/anime/99999999-nope/", f"/@{HANDLE}",
     "/@nobody-here-at-all", f"/profile/{HANDLE}/summary", f"/profile/{HANDLE}/activity",
     f"/profile/{HANDLE}/activity/recent", f"/profile/{HANDLE}/lists", "/no-such-page-anywhere",
 ]

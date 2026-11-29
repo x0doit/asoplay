@@ -35,6 +35,13 @@ module.exports = {
     await page.goto(SITE + "/random", { waitUntil: "domcontentloaded" }); await settle(page, 4000);
     await check(page, "random opens a title page", /\/anime\/\d+/.test(page.url()), page.url());
 
+    // Старые закладки: сервер ведёт 301 на новые адреса, гостю дальше — их вход (П12)
+    for (const [old, to] of [["/history?from=qa", "my/continue"], ["/favorites", "my/favorites"]]) {
+      await page.goto(SITE + old, { waitUntil: "domcontentloaded" }); await settle(page, 1500);
+      const path = page.url().replace(SITE, "");
+      await check(page, `old bookmark ${old} lands on /${to}`, path.startsWith(`/${to}`) || path.startsWith(`/login?next=/${to}`), path);
+    }
+
     await check(page, "desktop guest: no JS errors", !errors.length, errors.join(" | "));
     await ctx.close();
   },
