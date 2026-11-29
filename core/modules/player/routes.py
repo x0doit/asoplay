@@ -10,8 +10,8 @@ origin, переписывает адреса ресурсов на /player/prox
 
 Здесь — маршруты /player/… в прежнем порядке. Части пакета снизу вверх: urls (адреса), content (типы содержимого),
 client (клиент httpx), headers (заголовки), frame (кадры из темы), ads (реклама в ответах), rewrite_assets (CSS, m3u8,
-JS), rewrite (страницы), cvh, fetch (запрос к источнику), hosts (Sibnet, VK), kodik (зеркала Kodik). core.py берёт
-отсюда router, kodik_router, startup и shutdown.
+JS), dash (манифесты DASH), rewrite (страницы), cvh, fetch (запрос к источнику), aksor (документ Aksor на /video/<id>),
+hosts (Sibnet, VK), kodik (зеркала Kodik). core.py берёт отсюда router, kodik_router, startup и shutdown.
 """
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ from core.classes.adblock import engine as adblock
 from core.functions import site_settings
 from core.functions.player_hosts import is_disabled_player_url, proxy_url_refusal, vk_video_ref
 from core.modules.player import client as player_client, cvh as player_cvh, fetch as player_fetch
+from core.modules.player.aksor import aksor_video_path
 from core.modules.player.client import _log_refusal
 from core.modules.player.cvh import _is_cvh_iframe_url
 from core.modules.player.frame import _KODIK_SKIN_CSS, _SHIELD_LOGGER_JS
@@ -87,6 +88,10 @@ async def frame(request: Request, url: str = Query(..., min_length=8)):
     if refusal:
         _log_refusal(urlsplit(url).hostname or "", refusal)
         raise HTTPException(403, "player host not allowed")
+    # Плеер Aksor читает номер видео из пути от корня: его документ — на /video/<id> нашего сайта (aksor.py)
+    aksor_path = aksor_video_path(url)
+    if aksor_path:
+        return RedirectResponse(aksor_path, status_code=307)
     return RedirectResponse(_path_proxy_url(url, url, document=True), status_code=307)
 
 

@@ -966,7 +966,7 @@
   "= e6c3dd630428"
  ],
  "PROXY_HOSTS": [
-  "= 02e35801a061"
+  "= d155f479eed9"
  ],
  "PROXY_HOSTS_MAX": [
   "= 310b86e0b62b"
@@ -1724,6 +1724,9 @@
  "_AHEAD": [
   "= 310b86e0b62b"
  ],
+ "_AKSOR_HOST": [
+  "= f56025b86688"
+ ],
  "_ALIAS": [
   "= c3d8b8221b6a"
  ],
@@ -1741,6 +1744,9 @@
  ],
  "_BANNERS": [
   "= 4b866236729d"
+ ],
+ "_BASE_OPEN": [
+  "= 76ee3cbac508"
  ],
  "_BLOCKED_HEADERS": [
   "= cf9816cd6025"
@@ -1778,6 +1784,9 @@
  ],
  "_CSS_URL": [
   "= b1e02c496e0b"
+ ],
+ "_DASH_TYPE": [
+  "= 113ce71a99e6"
  ],
  "_DEADLINE": [
   "= 57eb3a49d9ad"
@@ -1898,6 +1907,9 @@
  "_MAX_REDIRECTS": [
   "= 91032ad7bbcb"
  ],
+ "_MPD_START": [
+  "= cc2085d0a9fd"
+ ],
  "_NAMES_MAX": [
   "= e3cbba8883fe"
  ],
@@ -1919,6 +1931,9 @@
  "_ONCE": [
   "= 522214a1b4b6"
  ],
+ "_OPAQUE": [
+  "= ae55c2b50ce2"
+ ],
  "_PAGE": [
   "= f83a383c0fa8",
   "= f83a383c0fa8"
@@ -1928,6 +1943,9 @@
  ],
  "_PASSTHROUGH_REQUEST_HEADERS": [
   "= a3d98a40aa17"
+ ],
+ "_PERIOD": [
+  "= 78e92fed75e5"
  ],
  "_PLACEHOLDER": [
   "= a5e3780d657c"
@@ -2132,6 +2150,9 @@
  "_VIDEO_HOST_SUFFIXES": [
   "= 7e99ddbda720"
  ],
+ "_VIDEO_ID": [
+  "= a95075b18891"
+ ],
  "_VISIBLE": [
   "= c9a1d6c08bbd"
  ],
@@ -2300,6 +2321,9 @@
  ],
  "_cvh_video_sources": [
   "def(data: dict) -> list[dict[str, str]]"
+ ],
+ "_dash_hint": [
+  "def(content_type: str, url: str) -> bool"
  ],
  "_decode_text": [
   "def(response: httpx.Response) -> str"
@@ -2474,6 +2498,9 @@
  "_is_cvh_iframe_url": [
   "def(url: str) -> bool"
  ],
+ "_is_dash": [
+  "def(content_type: str, url: str, content: bytes) -> bool"
+ ],
  "_is_ip": [
   "def(host: str) -> bool",
   "def(host: str) -> bool"
@@ -2612,6 +2639,9 @@
  ],
  "_mark_previous_episodes_done_if_needed": [
   "def(conn, user_id: int, mal_id: int, episode_num: int, seconds: int, duration: int, updated_at: datetime) -> None"
+ ],
+ "_mask": [
+  "def(text: str) -> str"
  ],
  "_match_first": [
   "def(patterns: tuple[str, ...], text: str) -> str"
@@ -2912,6 +2942,9 @@
  ],
  "_rewrite_m3u8": [
   "def(text: str, base: str, referer: str | None=None) -> str"
+ ],
+ "_rewrite_mpd": [
+  "def(text: str, base: str) -> str"
  ],
  "_rewrite_resource_tag": [
   "def(tag: str, base: str) -> str"
@@ -3227,6 +3260,9 @@
  "_workers": [
   "= 6f8742e0e742"
  ],
+ "_xml_text": [
+  "def(value: str) -> str"
+ ],
  "_xray_proc": [
   "= 6eef6648406c"
  ],
@@ -3289,6 +3325,12 @@
  ],
  "adult": [
   "def(mal_id: Any) -> bool"
+ ],
+ "aksor_document": [
+  "async def(request: Request, rest: str) -> Response"
+ ],
+ "aksor_video_path": [
+  "def(url: str) -> str | None"
  ],
  "all_sources": [
   "def() -> list[str]"
@@ -3897,6 +3939,9 @@
  ],
  "is_active": [
   "def() -> bool"
+ ],
+ "is_aksor_video": [
+  "def(rest: str) -> bool"
  ],
  "is_available": [
   "def(source: str) -> bool"

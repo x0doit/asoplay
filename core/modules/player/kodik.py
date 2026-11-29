@@ -4,13 +4,13 @@
 Автор: Чепела Даниил Максимович.
 
 kodik_router — страницы Kodik /season/, /serial/, /episode/, /seria/, /video/, /uv/ в прежнем порядке, через прокси
-как кадр.
+как кадр. /video/<id> одним сегментом — документ плеера Aksor (aksor.py).
 """
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request
 
-from core.modules.player import fetch as player_fetch
+from core.modules.player import aksor as player_aksor, fetch as player_fetch
 
 kodik_router = APIRouter()
 
@@ -52,7 +52,9 @@ async def kodik_seria(request: Request, rest: str):
 
 @kodik_router.api_route("/video/{rest:path}", methods=["GET", "POST", "HEAD", "OPTIONS"])
 async def kodik_video(request: Request, rest: str):
-    """Зеркало Kodik: /video/…."""
+    """Зеркало Kodik: /video/…; GET и HEAD одного сегмента (/video/<id>) — документ плеера Aksor."""
+    if request.method in {"GET", "HEAD"} and player_aksor.is_aksor_video(rest):
+        return await player_aksor.aksor_document(request, rest)
     return await _kodik_mirror(request, "video", rest)
 
 

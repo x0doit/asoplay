@@ -14,6 +14,7 @@ from html.parser import HTMLParser
 
 from core.config import config
 from core.modules.player.content import _charset_from_content_type, _is_javascript, _is_playlist, _looks_textual
+from core.modules.player.dash import _is_dash, _rewrite_mpd
 from core.modules.player.frame import _bridge_script
 from core.modules.player.rewrite_assets import _rewrite_css_urls, _rewrite_javascript, _rewrite_m3u8
 from core.modules.player.urls import _module_proxy_url, _path_proxy_url, _proxy_url
@@ -100,8 +101,8 @@ def _rewrite_html(text: str, base: str) -> str:
 
 def _rewrite_body(content: bytes, content_type: str, base: str, *, frame: bool = False,
                   referer: str | None = None) -> bytes:
-    """Тело ответа с адресами через прокси — по типу: страница, плейлист, скрипт, стили, прочий текст; больше
-    PLAYER_MAX_TEXT_REWRITE — как есть."""
+    """Тело ответа с адресами через прокси — по типу: страница, плейлист, манифест DASH, скрипт, стили, прочий текст;
+    не текст и больше PLAYER_MAX_TEXT_REWRITE — как есть."""
     if len(content) > config.PLAYER_MAX_TEXT_REWRITE:
         return content
     charset = _charset_from_content_type(content_type)
@@ -111,10 +112,14 @@ def _rewrite_body(content: bytes, content_type: str, base: str, *, frame: bool =
         text = _rewrite_html(text, base)
     elif _is_playlist(ct, base, content):
         text = _rewrite_m3u8(text, base, referer)
+    elif _is_dash(ct, base, content):
+        text = _rewrite_mpd(text, base)
     elif _is_javascript(ct, base):
         text = _rewrite_javascript(text, base)
     elif "css" in ct:
         text = _rewrite_css_urls(text, base)
     elif _looks_textual(ct):
         text = _rewrite_attrs(text, base)
+    else:
+        return content  # не текст — например, .mpd без <MPD> внутри: байты как есть, без перекодировки
     return text.encode(charset, errors="ignore")

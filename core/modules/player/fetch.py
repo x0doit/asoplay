@@ -22,6 +22,7 @@ from core.functions.player_hosts import is_disabled_player_url
 from core.modules.player import client as player_client
 from core.modules.player.ads import _strip_cvh_ads
 from core.modules.player.content import _HLS_TYPE, _is_playlist, _looks_textual
+from core.modules.player.dash import _DASH_TYPE, _dash_hint, _is_dash
 from core.modules.player.headers import _headers_for_upstream, _response_headers, _site_origin
 from core.modules.player.rewrite import _rewrite_body
 from core.modules.player.urls import _ascii_url, _guess_base, _path_proxy_url, _valid_http_url, _without_query
@@ -90,10 +91,12 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
             headers=headers,
         )
 
-    if frame or _looks_textual(content_type) or final_url.lower().endswith((".m3u8", ".m3u")):
+    if (frame or _looks_textual(content_type) or final_url.lower().endswith((".m3u8", ".m3u"))
+            or _dash_hint(content_type, final_url)):
         content = await upstream.aread()
         await upstream.aclose()
         playlist = not frame and _is_playlist(content_type, final_url, content)
+        dash = not frame and not playlist and _is_dash(content_type, final_url, content)
         content = _strip_cvh_ads(content, content_type, final_url)
         content = _rewrite_body(content, content_type, rewrite_base, frame=frame,
                                 referer=base if base and _valid_http_url(base) else None)
@@ -101,12 +104,13 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
         if urlparse(final_url).netloc.lower().endswith("player.cdnvideohub.com"):
             headers["Cache-Control"] = "no-store"
         media_type = content_type.split(";", 1)[0] or None
-        if playlist:
+        if playlist or dash:
             # CDN Kodik отдаёт плейлисты как text/plain. В других местах Safari смотрит на .m3u8 в адресе;
-            # у /player/proxy его нет, и встроенный плеер отказывался («Сервер с видео не отвечает»).
+            # у /player/proxy его нет, и встроенный плеер отказывался («Сервер с видео не отвечает»). Манифест DASH
+            # у Aksor приходит как application/octet-stream — плееру нужен его тип.
             for key in [k for k in headers if k.lower() == "content-type"]:
                 headers.pop(key)
-            media_type = _HLS_TYPE
+            media_type = _HLS_TYPE if playlist else _DASH_TYPE
         return Response(
             content=content,
             status_code=upstream.status_code,

@@ -34,6 +34,7 @@ PROXY_HOSTS = (
     "alloha.yani.tv", "vkvideo.cloud",  # Alloha: плеер и потоки HLS
     "cdn.plyr.io",  # Plyr в плеере Alloha: пустое видео blank.mp4, которым он останавливает загрузку
     "aksor.yani.tv", "aksor.tv",  # Aksor
+    "tut-video.net",  # Aksor: видео — манифесты DASH и куски; CDN сверяет Referer со страницей плеера (её даёт base)
     "cdnvideohub.com",  # CVH: API и плеер
     "okcdn.ru", "mycdn.me", "vkuser.net", "ok.ru",  # видео CVH и чистого кадра VK
     *_VK_DOMAINS,  # встраивание VK читает сам сервер; документы VK — 403 (is_disabled_player_url)
