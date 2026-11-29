@@ -22,6 +22,9 @@ _AD_TEXT_RE = re.compile(
     r"advert|preroll|vast|vpaid|popunder)",
     re.I,
 )
+# Рост переписи плейлиста: строка-сегмент обычного плейлиста вырастает на ~310 Б (адрес через прокси со страницей), так
+# что 5400 сегментов (3 часа по 2 с) — это ~1,6 МБ; крошечные строки при адресе плейлиста в 4 КБ дали бы ×4000
+_M3U8_GROWTH_LIMIT = 4 * 1024 * 1024
 
 
 def _rewrite_css_urls(text: str, base: str) -> str:
@@ -45,7 +48,8 @@ def _rewrite_css_urls(text: str, base: str) -> str:
 def _rewrite_m3u8(text: str, base: str, referer: str | None = None) -> str:
     # Записи разрешаются от плейлиста, а Referer остаётся страничным, как прислал бы браузер:
     # CDN Alloha отвечает 403, если вложенные плейлисты приходят с master-плейлистом в Referer.
-    """Плейлист m3u8: адреса записей — через прокси, строка с признаком рекламы и запись после неё — вон."""
+    """Плейлист m3u8: адреса записей — через прокси, строка с признаком рекламы и запись после неё — вон. Рост больше
+    _M3U8_GROWTH_LIMIT (он считается по ходу, до сборки ответа) — плейлист как есть."""
     def proxied(value: str) -> str:
         """Адрес записи — от плейлиста, Referer — страницы."""
         return _proxy_url(urljoin(base, value), referer or base)
@@ -56,6 +60,7 @@ def _rewrite_m3u8(text: str, base: str, referer: str | None = None) -> str:
 
     out: list[str] = []
     skip_next_uri = False
+    grown = 0
     for line in text.splitlines():
         stripped = line.strip()
         lower = stripped.lower()
@@ -63,12 +68,16 @@ def _rewrite_m3u8(text: str, base: str, referer: str | None = None) -> str:
             skip_next_uri = True
             continue
         if stripped.startswith("#"):
-            out.append(re.sub(r'(URI=)"([^"]+)"', repl_uri, line, flags=re.I))
-            continue
-        if skip_next_uri:
+            entry = re.sub(r'(URI=)"([^"]+)"', repl_uri, line, flags=re.I)
+        elif skip_next_uri:
             skip_next_uri = False
             continue
-        out.append(proxied(stripped) if stripped else stripped)
+        else:
+            entry = proxied(stripped) if stripped else stripped
+        grown += len(entry) - len(line)
+        if grown > _M3U8_GROWTH_LIMIT:
+            return text
+        out.append(entry)
     return "\n".join(out) + ("\n" if text.endswith("\n") else "")
 
 
