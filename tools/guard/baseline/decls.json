@@ -2767,6 +2767,9 @@
  "_pinned": [
   "= 97cdbdc7feff"
  ],
+ "_player_page": [
+  "def(url: str) -> bool"
+ ],
  "_player_proxy_null_origin_cors": [
   "@app.middleware('http') async def(request: Request, call_next)"
  ],

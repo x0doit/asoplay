@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException
 
@@ -21,6 +22,18 @@ from core.functions.player_hosts import iframe_preference_score, is_disabled_pla
 log = logging.getLogger("asoplay")  # тот же журнал, что у core.py до деления
 
 router = APIRouter()
+
+
+def _player_page(url: str) -> bool:
+    """Страница плеера: http(s) с путём. Корень сайта — заглушка источника, а не плеер: у sameband (anicli-api 0.8.6)
+    это «https://sameband.studio», у yummy_anime_org — «https://plapi.cdnvideohub.com»; их видео — из get_videos.
+    Битый адрес — тоже не плеер."""
+    if not url.startswith("http"):
+        return False
+    try:
+        return urlsplit(url).path not in ("", "/")
+    except ValueError:
+        return False
 
 
 @router.get("/src/dubs")
@@ -95,7 +108,7 @@ async def videos(key: str, source: str = "anilibria"):
         if source_filters.unplayable_player_url(iframe_url):
             return []
 
-        if iframe_url.startswith("http"):
+        if _player_page(iframe_url):
             return await source_filters.filter_source_videos([{
                 "url": iframe_url, "quality": None, "type": "iframe",
                 "headers": {}, "source_name": name,
