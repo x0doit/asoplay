@@ -1959,6 +1959,9 @@
  "_PASSTHROUGH_REQUEST_HEADERS": [
   "= a3d98a40aa17"
  ],
+ "_PATH_END": [
+  "= 7858b8a361c4"
+ ],
  "_PERIOD": [
   "= 78e92fed75e5"
  ],
@@ -2050,6 +2053,12 @@
  "_Resources.file_response": [
   "def(self, full_path, stat_result, scope, status_code: int=200) -> Response"
  ],
+ "_SCHEME_CHAR": [
+  "= d94c1b3488b4"
+ ],
+ "_SCHEME_LETTER": [
+  "= a30a0b5f2998"
+ ],
  "_SCRIPT_CLOSE": [
   "= 99eaee595584"
  ],
@@ -2132,6 +2141,9 @@
  "_TAG_OPEN": [
   "= f5734e4eb4a4"
  ],
+ "_TAIL_END": [
+  "= 3a5167d2a301"
+ ],
  "_TEXT_TYPES": [
   "= e5953ddec187"
  ],
@@ -2176,9 +2188,6 @@
  ],
  "_URL_OPEN": [
   "= 3954697a96ce"
- ],
- "_URL_TAIL": [
-  "= bfceba9419c6"
  ],
  "_USER": [
   "= 679e7e187734"

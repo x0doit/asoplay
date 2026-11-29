@@ -14,13 +14,42 @@ from urllib.parse import quote, urljoin, urlparse, urlsplit, urlunsplit
 
 _PROXY_VERSION = "20261029-player39"
 
-# Адрес в тексте ошибки httpx (например, Location в «bad redirect») — до хоста и пути: в query бывают токены плеера
-_URL_TAIL = re.compile(r"([a-z][a-z0-9+.-]*://[^\s'\"?#]*)[?#][^\s'\"]*", re.I)
+# Адрес в тексте ошибки httpx (например, Location в «bad redirect») — до хоста и пути: в query бывают токены плеера.
+# Схема — буква и знаки [a-z0-9+.-] перед «://» (re.I), путь — до пробела, кавычки, ? или #, хвост ?… или #… — до пробела
+# или кавычки. Одиночные знаки проверяются теми же классами re: так регистр Юникода (U+017F — длинное s, U+212A — знак кельвина) тот же, что у выражения
+_SCHEME_CHAR = re.compile(r"[a-z0-9+.-]", re.I)
+_SCHEME_LETTER = re.compile(r"[a-z]", re.I)
+_PATH_END = re.compile(r"[\s'\"?#]")
+_TAIL_END = re.compile(r"[\s'\"]")
 
 
 def _without_query(text: str) -> str:
-    """Текст ошибки для журнала: у адресов в нём срезаны query и фрагмент."""
-    return _URL_TAIL.sub(r"\1", text)
+    """Текст ошибки для журнала: у адресов в нём срезаны query и фрагмент. Ровно как прежнее
+    re.sub(r"([a-z][a-z0-9+.-]*://[^\\s'\\"?#]*)[?#][^\\s'\\"]*", r"\\1", text, flags=re.I), но проходом вперёд: у
+    выражения длинная серия букв без «://» и повтор «a://b://…» без ? и # давали квадратичное время.
+
+    Совпадение возможно, только если «://» стоит сразу за серией знаков схемы; начало — первая буква серии. Путь —
+    вся серия до пробела, кавычки, ? или #: если там не ? и не #, неудача общая для всех «://» до конца пути."""
+    out: list[str] = []
+    last = pos = 0
+    while (sep := text.find("://", pos)) >= 0:
+        start = sep
+        while start > pos and _SCHEME_CHAR.match(text, start - 1):
+            start -= 1
+        if _SCHEME_LETTER.search(text, start, sep) is None:
+            pos = sep + 1                                # у этого «://» нет схемы с буквы
+            continue
+        path = _PATH_END.search(text, sep + 3)
+        if path is None:
+            break                                        # путь до конца текста: ни ?, ни # дальше нет
+        if text[path.start()] not in "?#":
+            pos = path.start()                           # тот же конец пути у всех «://» до него — к нему
+            continue
+        tail = _TAIL_END.search(text, path.start() + 1)
+        out.append(text[last:path.start()])
+        last = pos = tail.start() if tail else len(text)
+    out.append(text[last:])
+    return "".join(out)
 
 
 def _valid_http_url(url: str) -> bool:
