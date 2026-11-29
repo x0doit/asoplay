@@ -85,7 +85,7 @@ def _rewrite_m3u8(text: str, base: str, referer: str | None = None) -> str:
     # Записи разрешаются от плейлиста, а Referer остаётся страничным, как прислал бы браузер:
     # CDN Alloha отвечает 403, если вложенные плейлисты приходят с master-плейлистом в Referer.
     """Плейлист m3u8: адреса записей — через прокси, строка с признаком рекламы и запись после неё — вон. Рост больше
-    _M3U8_GROWTH_LIMIT (он считается по ходу, до сборки ответа) — плейлист как есть."""
+    _M3U8_GROWTH_LIMIT (он считается по ходу, до сборки ответа) — плейлист как есть и строка в журнал."""
     def proxied(value: str) -> str:
         """Адрес записи — от плейлиста, Referer — страницы."""
         return _proxy_url(urljoin(base, value), referer or base)
@@ -112,6 +112,9 @@ def _rewrite_m3u8(text: str, base: str, referer: str | None = None) -> str:
             entry = proxied(stripped) if stripped else stripped
         grown += len(entry) - len(line)
         if grown > _M3U8_GROWTH_LIMIT:
+            # Строка в журнал — хост из base, размер входа и предел; без адреса: в нём бывают токены
+            log.warning("player proxy passed an m3u8 playlist as is: its growth is over the %d limit "
+                        "(host %s, input %d characters)", _M3U8_GROWTH_LIMIT, urlparse(base).hostname, len(text))
             return text
         out.append(entry)
     return "\n".join(out) + ("\n" if text.endswith("\n") else "")

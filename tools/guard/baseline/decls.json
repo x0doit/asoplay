@@ -2753,6 +2753,9 @@
  "_orphans": [
   "def() -> int"
  ],
+ "_over_limit": [
+  "def(text: str, base: str) -> str"
+ ],
  "_owner": [
   "def(token: str) -> tuple[int, str, str] | None"
  ],
@@ -4201,6 +4204,7 @@
   "= d4a1c99740de",
   "= d4a1c99740de",
   "= d4a1c99740de",
+  "= ea77bb90f150",
   "= ea77bb90f150",
   "= ea77bb90f150",
   "= ea77bb90f150",

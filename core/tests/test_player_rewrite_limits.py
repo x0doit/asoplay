@@ -25,8 +25,9 @@ def playlist(segments: int) -> str:
 
 class M3u8Growth(unittest.TestCase):
     def test_a_three_hour_playlist_is_still_rewritten(self):
-        text = playlist(5400)  # 3 часа по 2 с: рост ~1,6 МБ — в пределе
-        rendered = rewrite_assets._rewrite_m3u8(text, PLAYLIST_URL, PAGE)
+        text = playlist(5400)  # 3 часа по 2 с: рост ~1,6 МБ — в пределе, и строки в журнал нет
+        with self.assertNoLogs("asoplay.player_proxy", "WARNING"):
+            rendered = rewrite_assets._rewrite_m3u8(text, PLAYLIST_URL, PAGE)
         self.assertEqual(rendered.count("/player/proxy?"), 5400)
         self.assertLess(len(rendered) - len(text), rewrite_assets._M3U8_GROWTH_LIMIT)
 
@@ -34,8 +35,14 @@ class M3u8Growth(unittest.TestCase):
         # Без предела — ~160 МБ ответа из 200–300 КБ: и записи, и URI="…" в строках-тегах
         for line in ("a", '#EXT-X-KEY:METHOD=AES-128,URI="a"'):
             text = "#EXTM3U\n" + (line + "\n") * 100_000
-            with self.subTest(line=line):
+            with self.subTest(line=line), self.assertLogs("asoplay.player_proxy", "WARNING") as logs:
                 self.assertIs(rewrite_assets._rewrite_m3u8(text, LONG_URL, LONG_URL), text)
+            # Одна строка журнала: хост и предел есть, адреса нет (в нём бывают токены)
+            self.assertEqual(len(logs.records), 1, logs.output)
+            self.assertIn("host cdn.example.test", logs.output[0])
+            self.assertIn(str(rewrite_assets._M3U8_GROWTH_LIMIT), logs.output[0])
+            self.assertNotIn("index.m3u8", logs.output[0])
+            self.assertNotIn("d/d/", logs.output[0])
 
     def test_growth_is_counted_while_rewriting(self):
         # Предел меньше — обрыв на первых строках, а не после переписи всех 20 000
@@ -47,7 +54,8 @@ class M3u8Growth(unittest.TestCase):
             return proxy_url(url, base)
 
         proxy_url = rewrite_assets._proxy_url
-        with patch.object(rewrite_assets, "_M3U8_GROWTH_LIMIT", 64 * 1024), patch.object(rewrite_assets, "_proxy_url", counted):
+        with patch.object(rewrite_assets, "_M3U8_GROWTH_LIMIT", 64 * 1024), patch.object(rewrite_assets, "_proxy_url", counted), \
+             self.assertLogs("asoplay.player_proxy", "WARNING"):
             text = "#EXTM3U\n" + "a\n" * 20_000
             self.assertIs(rewrite_assets._rewrite_m3u8(text, LONG_URL, LONG_URL), text)
         self.assertLess(len(calls), 100)

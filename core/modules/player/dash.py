@@ -11,8 +11,11 @@
 from __future__ import annotations
 
 import html
+import logging
 import re
 from urllib.parse import urljoin, urlsplit
+
+log = logging.getLogger("asoplay.player_proxy")
 
 _DASH_TYPE = "application/dash+xml"
 # Элемент MPD в начале тела: до него бывают объявление XML и комментарии
@@ -61,14 +64,23 @@ def _mask(text: str) -> str:
     return "".join(out)
 
 
+def _over_limit(text: str, base: str) -> str:
+    """Рост больше _GROWTH_LIMIT: строка в журнал — хост из base, размер входа и предел, без адреса (в нём бывают
+    токены), — и манифест как есть."""
+    log.warning("player proxy passed an .mpd manifest as is: its growth is over the %d limit (host %s, input %d characters)",
+                _GROWTH_LIMIT, urlsplit(base).hostname, len(text))
+    return text
+
+
 def _rewrite_mpd(text: str, base: str) -> str:
     """Манифест DASH с абсолютной <BaseURL> на уровне MPD — адресом манифеста у источника.
 
     Нет её — вставляется перед первым <Period>; есть, но относительная, — делается абсолютной от адреса манифеста;
     абсолютная остаётся как есть; пустая <BaseURL/> — это сам адрес манифеста. BaseURL ниже (в Period, AdaptationSet,
     Representation) не трогается: они достраиваются от MPD. Комментарии и CDATA не в счёт. Без <Period>, с незакрытой
-    BaseURL или с ростом больше _GROWTH_LIMIT (он считается по ходу, до сборки ответа) — манифест как есть. Куски затем
-    идут абсолютными адресами, и мост кадра ведёт их через /player/proxy со страницей плеера в base.
+    BaseURL или с ростом больше _GROWTH_LIMIT (он считается по ходу, до сборки ответа; тогда — и строка в журнал) —
+    манифест как есть. Куски затем идут абсолютными адресами, и мост кадра ведёт их через /player/proxy со страницей
+    плеера в base.
 
     Странный вход не чинится: «>» внутри атрибута BaseURL обрывает тег раньше, а CDATA или комментарий в её тексте
     уходят в адрес как есть — адрес выйдет негодным. В настоящих манифестах так не бывает."""
@@ -86,7 +98,7 @@ def _rewrite_mpd(text: str, base: str) -> str:
         if masked[tag_end - 1] == "/":
             grown += len(whole) - (tag_end + 1 - opening.start())
             if grown > _GROWTH_LIMIT:
-                return text
+                return _over_limit(text, base)
             pieces.append(text[last:opening.start()] + whole)
             last = pos = tag_end + 1
             continue
@@ -96,9 +108,9 @@ def _rewrite_mpd(text: str, base: str) -> str:
         absolute = _xml_text(urljoin(base, html.unescape(text[tag_end + 1:close]).strip()))
         grown += len(absolute) - (close - tag_end - 1)
         if grown > _GROWTH_LIMIT:
-            return text
+            return _over_limit(text, base)
         pieces.append(text[last:tag_end + 1] + absolute)
         last = pos = close
     if not found:
-        return text if len(whole) > _GROWTH_LIMIT else text[:top] + whole + text[top:]
+        return _over_limit(text, base) if len(whole) > _GROWTH_LIMIT else text[:top] + whole + text[top:]
     return "".join(pieces) + text[last:]

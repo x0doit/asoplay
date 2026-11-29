@@ -145,15 +145,30 @@ class MpdRewrite(unittest.TestCase):
         # Путь манифеста ~4 КБ: и пустая BaseURL (весь адрес), и относительная (urljoin берёт путь, а не query) станут ~4 КБ
         long_base = "https://old.tut-video.net/" + "d/" * 2000 + "1080.mpd"
         few = MPD.replace("\n<Period", "\n" + "<BaseURL/>" * 3 + "<Period")
-        self.assertEqual(dash._rewrite_mpd(few, long_base).count("<BaseURL>"), 3)
+        with self.assertNoLogs("asoplay.player_proxy", "WARNING"):
+            self.assertEqual(dash._rewrite_mpd(few, long_base).count("<BaseURL>"), 3)
         for tag in ("<BaseURL/>", "<BaseURL>a</BaseURL>"):
             many = MPD.replace("\n<Period", "\n" + tag * 50 + "<Period")
-            with self.subTest(tag=tag):
+            with self.subTest(tag=tag), self.assertLogs("asoplay.player_proxy", "WARNING") as logs:
                 self.assertEqual(dash._rewrite_mpd(many, long_base), many)
+            self.limit_logged(logs, "old.tut-video.net", "1080.mpd", "d/d/")
         huge = "<MPD>" + "<BaseURL/>" * 300_000 + "<Period>"  # 3 МБ: рост оборвётся на первых тегах, не после сборки
         started = time.perf_counter()
-        self.assertIs(dash._rewrite_mpd(huge, long_base), huge)
+        with self.assertLogs("asoplay.player_proxy", "WARNING") as logs:
+            self.assertIs(dash._rewrite_mpd(huge, long_base), huge)
         self.assertLess(time.perf_counter() - started, 1.0)
+        self.limit_logged(logs, "old.tut-video.net", "1080.mpd", "d/d/")
+        # Без своей BaseURL вставка сама длиннее предела (адрес манифеста больше 64 КБ) — тоже как есть и строка в журнал
+        with self.assertLogs("asoplay.player_proxy", "WARNING") as logs:
+            self.assertIs(dash._rewrite_mpd(MPD, "https://cdn.example.test/" + "a" * 70_000 + ".mpd"), MPD)
+        self.limit_logged(logs, "cdn.example.test", "aaaa")
+
+    def limit_logged(self, logs, host, *absent):
+        """Одна строка журнала о пределе: хост есть, кусков адреса (пути, имени манифеста) нет."""
+        self.assertEqual(len(logs.records), 1, logs.output)
+        self.assertIn(f"host {host}", logs.output[0])
+        for piece in absent:
+            self.assertNotIn(piece, logs.output[0])
 
     def test_only_a_real_mpd_is_recognised(self):
         self.assertTrue(dash._is_dash("application/octet-stream", MPD_URL, MPD.encode()))
