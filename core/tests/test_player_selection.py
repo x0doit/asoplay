@@ -16,7 +16,7 @@ from core.api.sections.sources import media
 from core.functions import native_sources, source_filters
 from core.functions import sources as source_registry  # у проверки есть своя переменная sources
 from core.functions.player_hosts import is_disabled_player_url, iframe_preference_score, vk_video_ref
-from core.modules.player import client as player_client, fetch as player_fetch, frame as player_frame
+from core.modules.player import client as player_client, cvh_check, fetch as player_fetch, frame as player_frame
 from core.modules.player import routes as player_proxy
 
 VK = 'https://ru.yummyani.me/iframeVK.html?id=-1_2'
@@ -43,6 +43,7 @@ class Selection(unittest.IsolatedAsyncioTestCase):
         ep = SimpleNamespace(a_get_sources=AsyncMock(return_value=sources))
         with patch.object(source_registry, 'get', return_value=ep), \
              patch.object(source_registry, 'put', side_effect=lambda s: s.url), \
+             patch.object(cvh_check, 'has_video', AsyncMock(return_value=True)), \
              patch.object(media.dub_names, 'note'):  # реестр имён — своя проверка (test_dub_names), без базы
             return await media.dubs_for_episode('episode', 'yummy_anime')
 
@@ -51,8 +52,9 @@ class Selection(unittest.IsolatedAsyncioTestCase):
             {'data': {'dubbing': name}, 'iframe_url': url} for name, url in entries
         ]}
         with patch.object(source_registry, 'get', return_value=ep), \
-             patch.object(source_registry, 'put', side_effect=lambda s: s['iframe_url']):
-            return await native_sources.native_dubs('oldyummy', 'episode')
+             patch.object(source_registry, 'put', side_effect=lambda s: s['iframe_url']), \
+             patch.object(cvh_check, 'has_video', AsyncMock(return_value=True)):  # у CVH есть видео серии
+            return await native_sources.native_dubs('oldyummy', 'episode', cvh_check.first_playable)
 
     async def test_cvh_wins_on_both_paths_regardless_of_input_order(self):
         for urls in itertools.permutations([VK, CVH, KODIK]):

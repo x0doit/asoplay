@@ -6,15 +6,17 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Общие для маршрутов /src/… (core/api/sections/sources) и своих источников (core/functions/native_sources.py). VK —
 последний выбор: такие озвучки идут после всех остальных, а сырые страницы VK без id видео отбрасываются
-(core/functions/player_hosts.py). Видео проходят через фильтр рекламы (core/classes/adblock).
+(core/functions/player_hosts.py). Плеер озвучки — лучший из тех, что сыграют серию (choose_players). Видео проходят
+через фильтр рекламы (core/classes/adblock).
 """
 from __future__ import annotations
 
+import asyncio
 import re as _re
 
 from core.classes.adblock import engine as adblock
 from core.functions import site_settings
-from core.functions.player_hosts import VK_SCORE, is_disabled_player_url, vk_video_ref
+from core.functions.player_hosts import VK_SCORE, iframe_preference_score, is_disabled_player_url, vk_video_ref
 
 
 def filter_by_year(results: list[dict], year: int | None) -> list[dict]:
@@ -56,6 +58,26 @@ def vk_last(identities: list, scores: dict) -> list:
     """Озвучки VK — после всех остальных; порядок внутри групп прежний."""
     # VK is the last resort: its dubs follow every other player, order kept.
     return sorted(identities, key=lambda identity: scores[identity] <= VK_SCORE)
+
+
+async def choose_players(groups: dict, first_playable=None) -> list[tuple]:
+    """Плеер каждой озвучки, который сыграет серию. groups — {озвучка: [(адрес плеера, что угодно), …]} в порядке
+    источника. Плееры озвучки — от лучшей оценки (iframe_preference_score), при равной — в порядке источника;
+    first_playable(адреса) — номер первого, что сыграет, или None (core/modules/player/cvh_check.py: кадр CVH без
+    видео серии пропускается); не задан — первый. Ответ — [(озвучка, оценка, (адрес, что угодно), следующие за ним
+    плееры), …] в порядке озвучек, VK — последними (vk_last); озвучка, у которой не сыграет ни один, выпадает."""
+    ranked = {identity: sorted(players, key=lambda player: -iframe_preference_score(player[0]))
+              for identity, players in groups.items()}
+
+    async def pick(players: list) -> int | None:
+        """Номер плеера озвучки, который сыграет серию; ни одного — None."""
+        return await first_playable([url for url, _payload in players]) if first_playable else 0
+
+    picks = await asyncio.gather(*(pick(players) for players in ranked.values()))
+    chosen = {identity: (players[number], players[number + 1:])
+              for (identity, players), number in zip(ranked.items(), picks) if number is not None}
+    scores = {identity: iframe_preference_score(player[0]) for identity, (player, _later) in chosen.items()}
+    return [(identity, scores[identity], *chosen[identity]) for identity in vk_last(list(chosen), scores)]
 
 
 async def filter_source_videos(videos: list[dict]) -> list[dict]:

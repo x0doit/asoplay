@@ -15,7 +15,7 @@ from fastapi import HTTPException
 from core.classes.sources.animevost import Animevost
 from core.classes.sources.oldyummy import OldYummy
 from core.functions import source_filters, sources
-from core.functions.player_hosts import iframe_preference_score
+from core.functions.player_hosts import player_kind
 
 
 async def native_search(source: str, q: str, mal_id: int | None = None, route: str = "direct"):
@@ -103,11 +103,13 @@ async def native_episodes(source: str, key: str, route: str = "direct"):
     raise HTTPException(400, "bad episode source")
 
 
-async def native_dubs(source: str, key: str):
-    """Озвучки серии oldyummy: одна на имя и вид, с лучшим плеером, VK — последними; у других — пусто."""
+async def native_dubs(source: str, key: str, first_playable=None):
+    """Озвучки серии oldyummy: одна на имя и вид, с лучшим плеером из тех, что сыграют серию (first_playable —
+    source_filters.choose_players), VK — последними; у других — пусто. За ключом озвучки с кадром CVH — её следующие
+    плееры (sources.link_next)."""
     obj = sources.get(key)
     if source == "oldyummy" and obj.get("source") == "oldyummy":
-        seen: dict[tuple[str, str], dict] = {}
+        groups: dict[tuple[str, str], list[tuple[str, str]]] = {}
         for v in obj.get("dubs", []):
             d = v.get("data") or {}
             name = (d.get("dubbing") or d.get("player") or "—").strip()
@@ -118,18 +120,20 @@ async def native_dubs(source: str, key: str):
             if source_filters.unplayable_player_url(iframe_url):
                 continue
             kind = "sub" if "субтитры" in name.lower() else "voice"
-            identity = (norm, kind)
-            score = iframe_preference_score(iframe_url)
-            if identity in seen and score <= seen[identity].get("_score", -1):
-                continue
-            dk = sources.put({"type": "dub", "source": "oldyummy",
-                       "iframe_url": iframe_url, "name": name})
-            seen[identity] = {"name": name, "norm": norm, "kind": kind, "key": dk, "_score": score}
-        scores = {identity: item["_score"] for identity, item in seen.items()}
-        return [
-            {item_key: item_value for item_key, item_value in seen[identity].items() if item_key != "_score"}
-            for identity in source_filters.vk_last(list(seen), scores)
-        ]
+            groups.setdefault((norm, kind), []).append((iframe_url, name))
+
+        def dub(iframe_url: str, name: str) -> dict:
+            """Озвучка oldyummy с плеером iframe_url — то, что лежит под её ключом."""
+            return {"type": "dub", "source": "oldyummy", "iframe_url": iframe_url, "name": name}
+
+        chosen = await source_filters.choose_players(groups, first_playable)
+        out = []
+        for (norm, kind), _score, (iframe_url, name), later in chosen:
+            dk = sources.put(dub(iframe_url, name))
+            if player_kind(iframe_url) == "cvh":
+                sources.link_next(dk, [dub(*other) for other in later])
+            out.append({"name": name, "norm": norm, "kind": kind, "key": dk})
+        return out
     return []
 
 

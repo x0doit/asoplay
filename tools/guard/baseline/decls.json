@@ -200,6 +200,9 @@
  "CHARACTERS": [
   "= 7b52009b64fd"
  ],
+ "CHECK_TIMEOUT": [
+  "= bdc1408a91f1"
+ ],
  "CONFIG_DIR": [
   "= 7ed902dbb12f"
  ],
@@ -742,6 +745,7 @@
  "LIMIT": [
   "= 5b137062d2b0",
   "= b1d5781111d8",
+  "= dd7c1a3d9d56",
   "= e1822db470e6"
  ],
  "LIST_KINDS": [
@@ -1114,6 +1118,9 @@
  ],
  "REFUSALS": [
   "= 77de68daecd8"
+ ],
+ "REFUSAL_TTL": [
+  "= f73e84166931"
  ],
  "REPEAT": [
   "= 743da23f34ee"
@@ -1572,6 +1579,7 @@
   "= 77de68daecd8"
  ],
  "TTL": [
+  "= afea213dc1b7",
   "= df1f005bd0e9"
  ],
  "TTL_FRESH": [
@@ -1821,6 +1829,9 @@
  "_FALLBACK_SNIPPETS": [
   "= 4bd953ce9154"
  ],
+ "_FIELDS": [
+  "= 22657a443c20"
+ ],
  "_FILE": [
   "= 650c83b1d3fd"
  ],
@@ -1930,6 +1941,9 @@
  ],
  "_NAT64": [
   "= b719543b575c"
+ ],
+ "_NEXT": [
+  "= bf21a9e8fbc5"
  ],
  "_NONCE": [
   "= 0ee1b477c91d"
@@ -2355,6 +2369,9 @@
  "_clients": [
   "= bf21a9e8fbc5"
  ],
+ "_clock": [
+  "= 8a5dd1921c57"
+ ],
  "_confirmed": [
   "def(good: list[tuple[int, int]]) -> list[tuple[int, int]]"
  ],
@@ -2369,6 +2386,15 @@
  ],
  "_cvh_frame": [
   "async def(request: Request, iframe_url: str) -> Response"
+ ],
+ "_cvh_item_episode": [
+  "def(item: dict) -> int"
+ ],
+ "_cvh_or_next": [
+  "async def(key: str, source: str, vids: list[dict]) -> list[dict]"
+ ],
+ "_cvh_params": [
+  "def(iframe_url: str) -> tuple[str, str, int]"
  ],
  "_cvh_video_sources": [
   "def(data: dict) -> list[dict[str, str]]"
@@ -2462,6 +2488,9 @@
  ],
  "_flags_for": [
   "def(ids: list[int]) -> dict[int, tuple]"
+ ],
+ "_flight": [
+  "= bf21a9e8fbc5"
  ],
  "_flights": [
   "= bf21a9e8fbc5"
@@ -2631,6 +2660,9 @@
  ],
  "_live_left": [
   "def(user_id: int, tokens: list[str]) -> None"
+ ],
+ "_load": [
+  "async def(anime_id: str, iframe_url: str) -> list[dict] | None"
  ],
  "_load_lock": [
   "= c6d6acc28078"
@@ -2827,6 +2859,9 @@
  "_player_proxy_null_origin_cors": [
   "@app.middleware('http') async def(request: Request, call_next)"
  ],
+ "_playlist": [
+  "async def(anime_id: str, iframe_url: str) -> list[dict] | None"
+ ],
  "_points_lock": [
   "= c6d6acc28078"
  ],
@@ -2933,6 +2968,7 @@
   "def(items: list[dict[str, Any]], q: str) -> tuple[list[dict[str, Any]], bool]"
  ],
  "_remember": [
+  "def(anime_id: str, items: list[dict] | None) -> None",
   "def(cache: OrderedDict, key: Any, value: Any, now: float) -> None"
  ],
  "_render_shell": [
@@ -3044,7 +3080,8 @@
   "def(session: str, tokens: dict[str, Any]) -> tuple[bytes, int, bytes, int]"
  ],
  "_seen": [
-  "= 5af8cc004a97"
+  "= 5af8cc004a97",
+  "= bf21a9e8fbc5"
  ],
  "_send": [
   "async def(method: str, url: str, *, stream: bool=False, **kwargs: Any) -> httpx.Response",
@@ -3588,6 +3625,9 @@
  "characters": [
   "async def(mal_id: int) -> list[str]"
  ],
+ "choose_players": [
+  "async def(groups: dict, first_playable=None) -> list[tuple]"
+ ],
  "chunks": [
   "def(ids: Iterable[int], size: int=_SQL_CHUNK) -> Iterable[list[int]]"
  ],
@@ -3742,6 +3782,9 @@
  "episode_done": [
   "def(conn: Any, user_id: int, mal_id: int, episode: int, at: datetime) -> bool"
  ],
+ "episode_has_video": [
+  "def(items: list[dict], episode: int, voice_code: str) -> bool"
+ ],
  "episode_number": [
   "def(raw: Any) -> int | None"
  ],
@@ -3799,6 +3842,9 @@
  "fetch_entry": [
   "def(conn, user_id: int, mal_id: int) -> dict[str, Any] | None"
  ],
+ "fetch_playlist": [
+  "async def(anime_id: str, iframe_url: str) -> list"
+ ],
  "fetch_recent_paged": [
   "def(user_id: int, *, offset: int, limit: int, group: str | None, day: str | None=None, without: Collection[str]=()) -> dict[str, Any]"
  ],
@@ -3820,6 +3866,9 @@
  "find": [
   "async def(q: str) -> tuple[list[dict[str, Any]], bool]",
   "def(key: str) -> Stored | None"
+ ],
+ "first_playable": [
+  "async def(urls: list[str]) -> int | None"
  ],
  "flows": [
   "= 11e199702906"
@@ -3933,6 +3982,9 @@
  "has_suffix_below": [
   "def(host: str) -> bool"
  ],
+ "has_video": [
+  "async def(iframe_url: str) -> bool"
+ ],
  "health": [
   "@router.get('/health') def()",
   "def() -> dict[str, Any]"
@@ -4018,6 +4070,9 @@
  "is_closed": [
   "def(token: str) -> bool"
  ],
+ "is_cvh_frame": [
+  "def(url: str) -> bool"
+ ],
  "is_disabled_player_url": [
   "def(url: str) -> bool"
  ],
@@ -4094,6 +4149,9 @@
  ],
  "link": [
   "def(session: str, uid: int, tokens: dict[str, Any], user_ip: str='', user_agent: str='') -> None"
+ ],
+ "link_next": [
+  "def(key: str, players: list[Any]) -> None"
  ],
  "link_session": [
   "def(session: str, uid: int, tokens: dict[str, Any], user: dict[str, Any], user_ip: str, user_agent: str) -> None"
@@ -4211,6 +4269,7 @@
   "= ea77bb90f150",
   "= ea77bb90f150",
   "= ea77bb90f150",
+  "= ea77bb90f150",
   "= eae50792383d",
   "= eae50792383d",
   "= eae50792383d",
@@ -4282,7 +4341,7 @@
   "def(source: str, route: str)"
  ],
  "native_dubs": [
-  "async def(source: str, key: str)"
+  "async def(source: str, key: str, first_playable=None)"
  ],
  "native_episodes": [
   "async def(source: str, key: str, route: str='direct')"
@@ -4292,6 +4351,9 @@
  ],
  "native_videos": [
   "async def(source: str, key: str)"
+ ],
+ "next_of": [
+  "def(key: str) -> list[Any]"
  ],
  "night_pass": [
   "async def() -> None"

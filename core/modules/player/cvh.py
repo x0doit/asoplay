@@ -3,7 +3,8 @@
 
 Автор: Чепела Даниил Максимович.
 
-Кадр CVH с сайта Yummy — в чистом кадре: плейлист по anime_id, запись серии и озвучки, адреса видео.
+Кадр CVH с сайта Yummy — в чистом кадре: плейлист по anime_id, запись серии и озвучки, адреса видео. Тот же запрос
+плейлиста (fetch_playlist) и тот же разбор адреса кадра (_cvh_params) берёт выбор плеера озвучки (cvh_check.py).
 """
 from __future__ import annotations
 
@@ -34,20 +35,33 @@ def _is_cvh_iframe_url(url: str) -> bool:
     return parsed.netloc.lower().endswith("yummyani.me") and parsed.path.endswith("/iframeCVH.html")
 
 
+def _cvh_params(iframe_url: str) -> tuple[str, str, int]:
+    """Из адреса кадра CVH: anime_id, код озвучки (dubbing_code) и номер серии; серии нет или не число — 1."""
+    params = parse_qs(urlparse(iframe_url).query)
+    anime_id = (params.get("anime_id") or [""])[0].strip()
+    voice_code = (params.get("dubbing_code") or [""])[0].strip()
+    try:
+        episode = int((params.get("episode") or ["1"])[0] or 1)
+    except ValueError:
+        episode = 1
+    return anime_id, voice_code, episode
+
+
+def _cvh_item_episode(item: dict) -> int:
+    """Номер серии записи плейлиста CVH; нет его (у фильма) или не число — 0."""
+    try:
+        return int(item.get("episode") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _pick_cvh_item(items: list[dict], episode: int, voice_code: str) -> dict | None:
     """Запись плейлиста CVH для серии и озвучки; нет такой озвучки — первая запись серии, нет серии — первая вообще."""
-    def item_episode(item: dict) -> int:
-        """Номер серии записи; не число — 0."""
-        try:
-            return int(item.get("episode") or 0)
-        except (TypeError, ValueError):
-            return 0
-
     def norm(value: str) -> str:
         """Название в нижнем регистре, пробелы схлопнуты."""
         return re.sub(r"\s+", " ", (value or "").strip().lower())
 
-    episode_items = [item for item in items if item_episode(item) == episode] or items
+    episode_items = [item for item in items if _cvh_item_episode(item) == episode] or items
     if voice_code:
         wanted = norm(voice_code)
         for item in episode_items:
@@ -86,46 +100,46 @@ def _cvh_video_sources(data: dict) -> list[dict[str, str]]:
     return out
 
 
+async def fetch_playlist(anime_id: str, iframe_url: str) -> list:
+    """Записи плейлиста CVH по anime_id — от имени страницы, где плеер встроен: Referer — кадр Yummy iframe_url,
+    Origin — ru.yummyani.me. 204 и ответ без списка items — пусто; сбой сети, статус ошибки и не JSON — исключение
+    (httpx.HTTPError, json.JSONDecodeError, UnicodeDecodeError)."""
+    playlist_url = f"https://plapi.cdnvideohub.com/api/v1/player/sv/playlist?pub=745&aggr=mali&id={quote(anime_id)}"
+    playlist_resp = await player_client._send(
+        "GET",
+        playlist_url,
+        headers={
+            "Referer": _ascii_url(iframe_url),
+            "Origin": "https://ru.yummyani.me",
+            "Accept": "application/json",
+        },
+    )
+    if playlist_resp.status_code == 204:
+        return []
+    playlist_resp.raise_for_status()
+    playlist = json.loads(_strip_cvh_ads(
+        playlist_resp.content,
+        playlist_resp.headers.get("content-type", "application/json"),
+        playlist_url,
+    ).decode("utf-8"))
+    items = playlist.get("items") if isinstance(playlist, dict) else []
+    return items if isinstance(items, list) else []
+
+
 async def _cvh_frame(request: Request, iframe_url: str) -> Response:
-    """CVH в чистом кадре: плейлист по anime_id, запись серии и озвучки, затем адреса видео по vkId; сбой — кадр с
-    сообщением."""
-    params = parse_qs(urlparse(iframe_url).query)
-    anime_id = (params.get("anime_id") or [""])[0].strip()
-    voice_code = (params.get("dubbing_code") or [""])[0].strip()
-    try:
-        episode = int((params.get("episode") or ["1"])[0] or 1)
-    except ValueError:
-        episode = 1
+    """CVH в чистом кадре: плейлист по anime_id (fetch_playlist), запись серии и озвучки, затем адреса видео по vkId;
+    сбой — кадр с сообщением."""
+    anime_id, voice_code, episode = _cvh_params(iframe_url)
     if not anime_id:
         return _cvh_error_frame("Видео не найдено")
 
     safe_iframe_url = _ascii_url(iframe_url)
-    playlist_url = f"https://plapi.cdnvideohub.com/api/v1/player/sv/playlist?pub=745&aggr=mali&id={quote(anime_id)}"
     try:
-        playlist_resp = await player_client._send(
-            "GET",
-            playlist_url,
-            headers={
-                "Referer": safe_iframe_url,
-                "Origin": "https://ru.yummyani.me",
-                "Accept": "application/json",
-            },
-        )
-        if playlist_resp.status_code == 204:
-            return _cvh_error_frame("Видео не найдено")
-        playlist_resp.raise_for_status()
-        playlist = json.loads(_strip_cvh_ads(
-            playlist_resp.content,
-            playlist_resp.headers.get("content-type", "application/json"),
-            playlist_url,
-        ).decode("utf-8"))
+        items = await fetch_playlist(anime_id, iframe_url)
     except (httpx.HTTPError, json.JSONDecodeError, UnicodeDecodeError):
         log.exception("cvh playlist failed")
         return _cvh_error_frame("Видео не загрузилось")
 
-    items = playlist.get("items") if isinstance(playlist, dict) else []
-    if not isinstance(items, list):
-        items = []
     item = _pick_cvh_item(items, episode, voice_code)
     vk_id = str((item or {}).get("vkId") or "").strip()
     if not vk_id:

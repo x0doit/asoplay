@@ -39,6 +39,9 @@ _CACHE: dict[str, Any] = {}
 # Тайтл текущего запроса /src/…: поиск ставит mal_id (или сам запрос), шаги по ключу — тайтл ключа
 request_title: ContextVar[str | None] = ContextVar("request_title", default=None)
 _TITLES: dict[str, str] = {}
+# Ключ озвучки с кадром CVH → её следующие плееры по порядку: /src/videos берёт их (и даёт им ключи), если CVH уже не
+# сыграет серию
+_NEXT: dict[str, list[Any]] = {}
 
 
 def put(obj: Any) -> str:
@@ -52,7 +55,19 @@ def put(obj: Any) -> str:
         for old in list(_CACHE.keys())[:1000]:
             _CACHE.pop(old, None)
             _TITLES.pop(old, None)
+            _NEXT.pop(old, None)
     return k
+
+
+def link_next(key: str, players: list[Any]) -> None:
+    """Следующие плееры той же озвучки для ключа key — по порядку; забываются вместе с ключом; пусто — ничего."""
+    if players:
+        _NEXT[key] = list(players)
+
+
+def next_of(key: str) -> list[Any]:
+    """Следующие плееры той же озвучки (link_next); нет — пусто."""
+    return list(_NEXT.get(key, ()))
 
 
 def title_of(key: str) -> str | None:
