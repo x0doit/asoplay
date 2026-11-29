@@ -19,6 +19,7 @@ export const state = {
   backendAvailable: false,
   useProxy: false,
   backendSources: [],
+  backendCooling: [],  // источники, что сейчас остывают и вернутся (cooling в /health и в кадре status)
   user: null,         // set by account.setup/refresh
   current: null,      // currently-mounted Player
   social: {           // AnimeSocial config — refilled by account.setup() from /auth/config

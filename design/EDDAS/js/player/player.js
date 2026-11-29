@@ -26,6 +26,7 @@ import { gateMethods } from "./gates.js";
 import { playbackMethods } from "./playback.js";
 import { frameMethods } from "./frame.js";
 import { fallbackMethods } from "./fallback.js";
+import { statusWatchMethods } from "./status-watch.js";
 
 /** Плеер страницы тайтла: ищет тайтл у источников и строит список серий, выбирает и включает озвучку, держит кадр
  *  плеера (наш или сторонний) и разбирает его сообщения — время, конец серии, громкость, снимок, меню, перемотку;
@@ -59,6 +60,8 @@ export class Player {
     // был последний переход
     this._fallback = null;
     this._fallbackSrc = "";
+    // Состояние сервера по живому соединению (js/player/status-watch.js): источники, которые плеер уже спрашивал
+    this._askedSources = new Set();
     // Кадр просит пересоздать его со свежими ссылками (js/player/frame-reload.js)
     this._frameReload = bindFrameReload(this, { frameUrl: (src, extra) => this._frameReloadUrl(src, extra) });
     this._kodikVolumeSent = false;
@@ -81,9 +84,15 @@ export class Player {
   async init() {
     this.status("Ищем аниме…");
     this._bindReport();
+    this._watchBackendStatus();
     // Скрыт в панели Anime Social по жалобе правообладателя: страница есть, видео нет
     if (site.isHidden(this.malId)) { this.renderTakedown(); return; }
-    if (!state.backendAvailable) { this.renderUnavailable("Бэкенд не запущен"); return; }
+    // Сервер не ответил при старте (/health дольше 1,5 с) — ещё не вывод: ждём ok по живому соединению
+    if (!state.backendAvailable) {
+      this._backendWaiting = true;
+      this._waitForStatus("backend", () => this.renderUnavailable("Бэкенд не запущен"));
+      return;
+    }
     if (this._isNonAnime()) {
       // Late titles must not start a search behind this banner.
       this._gated = true;
@@ -115,6 +124,8 @@ export class Player {
     if (this._adoptAnyReadySource() || this._renderFoundSource()) return;
     if (premiere) { this.renderComingSoon(premiere); return; }
     if (this._matchedNoEps) { this.renderComingSoon({ kind: "noeps" }); return; }
+    // Источников нет или часть остывает — ждём их по живому соединению, а не пишем «не найдено» сразу
+    if (this._sourcesMayCome()) { this._waitForStatus("sources", () => this.renderUnavailable()); return; }
     this.renderUnavailable();
   }
 
@@ -147,6 +158,7 @@ export class Player {
    *  destroyed — асинхронные шаги дальше ничего не рисуют */
   destroy() {
     this.destroyed = true;
+    this._unwatchBackendStatus();
     if (this._fallbackInt) clearInterval(this._fallbackInt);
     if (this._countdownInt) clearInterval(this._countdownInt);
     if (this._shotNoticeTimer) clearTimeout(this._shotNoticeTimer);
@@ -176,4 +188,4 @@ function mixin(target, ...parts) {
 mixin(Player, titleMethods,
   dubMethods, dubMenuMethods, sourceMethods, discoveryMethods, progressMethods, episodeRowMethods, episodeMethods,
   frameMessageMethods, contextMenuMethods, controlMethods, autoNextMethods, gateMethods, playbackMethods,
-  frameMethods, fallbackMethods);
+  frameMethods, fallbackMethods, statusWatchMethods);

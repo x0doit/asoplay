@@ -50,10 +50,11 @@ setRouter(router);
  *  хостов, которые принимает /proxy/img (img_hosts), — через него, пока сервер на месте; списка нет — прежний.
  *  Решения панели Anime Social (site.apply) — плашка, скрытые и 18+ тайтлы, закреплённые в карусели главной,
  *  способы входа, порядок источников; чего нет в ответе — прежнее */
-function applyBackendStatus({ ok, sources, site: panel }) {
+function applyBackendStatus({ ok, sources, cooling, site: panel }) {
   state.backendAvailable = ok;
   state.useProxy = ok;
   state.backendSources = sources || [];
+  state.backendCooling = cooling || [];  // остывающие вернутся — плеер ждёт их (js/player/status-watch.js)
   // Картинки хостов каталога и панели — через /proxy/img, при ошибке — повтор напрямую (js/shared/images.js)
   images.configure({ backend: BACKEND, available: ok, imgHosts: panel?.img_hosts });
   // Плашка, скрытые и 18+ тайтлы, способы входа и порядок источников — из панели Anime Social

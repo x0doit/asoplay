@@ -18,6 +18,7 @@ export const discoveryMethods = {
    *  сбой — false; серий нет — false, а при оценке не ниже 1 — пометка «нашёлся без серий» (_matchedNoEps). Иначе
    *  серии с русскими названиями — в sources; true */
   async discoverBackend(src, { refresh = false } = {}) {
+    this._askedSources?.add(src);  // источник спрошен — status-watch по нему второй раз не ищет
     if (!refresh && this.sources[`backend:${src}`]?.episodes?.length) return true;
     const yr = this.anime?.year;
     const mal = this.malId;

@@ -12,7 +12,7 @@ const vm = require('node:vm');
 // Модули плеера по порядку: settings и части раньше ядра — player.js ставит методы частей на прототип Player
 const PLAYER_MODULES = ['settings', 'titles', 'dubs', 'dub-menu', 'sources', 'discovery', 'progress', 'episode-rows',
   'episodes', 'frame-messages', 'context-menu', 'controls', 'autonext', 'gates', 'playback', 'frame', 'fallback',
-  'player'];
+  'status-watch', 'player'];
 
 // Шапка модуля — от начала файла до первой строки, что не import, не комментарий и не пустая: imports у нас всегда
 // сверху. Import кончается строкой модуля (и «;», если есть), а не первой «;» — import без неё не проглотит код дальше
@@ -95,9 +95,9 @@ function harness(api = {}, globals = {}) {
     ...globals,
   });
   vm.runInContext(playerSource + '\nglobalThis.Player = Player;\nglobalThis.playerVolume = playerVolume;', context);
-  // На прототипе — constructor и 93 метода: часть, которую ядро не поставило, здесь видна сразу
+  // На прототипе — constructor и 98 методов: часть, которую ядро не поставило, здесь видна сразу
   const names = Object.getOwnPropertyNames(context.Player.prototype).length;
-  if (names !== 94) throw new Error(`js/player: ${names} names on the Player prototype, expected 94`);
+  if (names !== 99) throw new Error(`js/player: ${names} names on the Player prototype, expected 99`);
   lastContext = context;
   const p = Object.create(context.Player.prototype);
   Object.assign(p, { sources: {}, episodes: [], currentEp: 0, _reqId: 1,

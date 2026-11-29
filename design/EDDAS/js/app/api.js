@@ -156,12 +156,13 @@ export const api = {
       return j.data?.Media || null;
     } catch { return null; }
   },
-  /** Состояние сервера по /health за 1,5 с: ok, источники, VPN и настройки сайта (site); не ответил — ok: false */
+  /** Состояние сервера по /health за 1,5 с: ok, источники, остывающие (cooling), VPN и настройки сайта (site); не
+   *  ответил — ok: false */
   async pingBackend() {
     try {
       const j = await fetchJson(`${BACKEND}/health`, { timeout: 1500 });
-      return { ok: !!j.ok, sources: j.sources || [], vpn: !!j.vpn, site: j.site };
-    } catch { return { ok: false, sources: [], vpn: false }; }
+      return { ok: !!j.ok, sources: j.sources || [], cooling: j.cooling || [], vpn: !!j.vpn, site: j.site };
+    } catch { return { ok: false, sources: [], cooling: [], vpn: false }; }
   },
   backendSearch: (q, s, yr, mal) => fetchJson(`${BACKEND}/src/search?q=${encodeURIComponent(q)}&source=${s}${yr ? `&year=${yr}` : ""}${mal ? `&mal_id=${mal}` : ""}`, { timeout: 12000 }),
   backendEpisodes: (k, s) => fetchJson(`${BACKEND}/src/episodes?key=${encodeURIComponent(k)}&source=${s}`, { timeout: 12000 }),

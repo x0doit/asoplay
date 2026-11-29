@@ -29,6 +29,7 @@ function harness(a, nodes = {}) {
   const intervals = [];
   const context = vm.createContext({
     console: { warn() {} }, Set, Map, esc: s => s, uniq: list => [...new Set(list)],
+    document: { addEventListener() {}, removeEventListener() {} },  // плеер слушает av:status (status-watch.js)
     state: { backendAvailable: true, backendSources: ['oldyummy'] },
     site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [] },
     NON_ANIME_TYPES: new Set(['Music', 'CM', 'PV']),
