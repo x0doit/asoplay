@@ -3,7 +3,5 @@
 
 # Фронтенд: делится на шагах 7 и 8
 design/EDDAS/js/app.js
-design/EDDAS/js/account/friends-page.js
-design/EDDAS/js/account/profile.js
 
 # После части K: решить, поднимать ли cookie и current_user_* из core/functions/sessions.py в core/auth.py
