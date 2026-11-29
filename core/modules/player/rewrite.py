@@ -28,7 +28,43 @@ class _ResourceTagParser(HTMLParser):
         self.attrs = dict(attrs)
 
 
-_INTEGRITY_ATTR_RE = re.compile(r"""\s+integrity\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)""", re.I)
+# Попытка — только с начала серии пробелов: самое левое совпадение и так начинается там, а \s+ с каждой позиции внутри
+# длинной серии просматривал бы её до конца заново (квадратичное время на одном теге)
+_INTEGRITY_ATTR_RE = re.compile(r"""(?<!\s)\s+integrity\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)""", re.I)
+# Начало тега, который страница переписывает целиком: script (до </script>), link и iframe (до «>»)
+_TAG_OPEN = re.compile(r"<(?:(?P<script>script)|link|iframe)\b", re.I)
+_SCRIPT_CLOSE = re.compile(r"</script\s*>", re.I)
+
+
+def _html_chunks(text: str) -> list[str]:
+    """Куски страницы ровно как re.split(r"(<script\\b[^>]*>.*?</script\\s*>|<(?:link|iframe)\\b[^>]*>)", text,
+    flags=re.I | re.S): теги вперемешку с текстом между ними. Но за один проход вперёд: первая «>» и первый </script>
+    после позиции запоминаются, и незакрытые теги не просматривают остаток текста заново (у re.split это квадратичное
+    время: 8000 незакрытых <script> — 2 с, 3 МБ — около часа)."""
+    chunks: list[str] = []
+    last = pos = 0
+    # Позиции спросов только растут, поэтому хватает последнего ответа: первая «>» после конца имени тега (−1 — дальше
+    # нет) и первый </script> после этой «>» (None — дальше нет); новый поиск — только когда ответ остался позади
+    gt_at, close = text.find(">"), _SCRIPT_CLOSE.search(text)
+    while (opening := _TAG_OPEN.search(text, pos)) is not None:
+        start = opening.start()
+        if 0 <= gt_at < opening.end():
+            gt_at = text.find(">", opening.end())
+        if gt_at < 0:
+            break                                    # дальше нет «>»: ни один такой тег уже не закроется
+        if opening.group("script") is None:
+            end = gt_at + 1                          # link и iframe — до первой «>»
+        else:
+            if close is not None and close.start() <= gt_at:
+                close = _SCRIPT_CLOSE.search(text, gt_at + 1)
+            if close is None:
+                pos = start + 1                      # без </script> это не элемент, а текст — как у re.split
+                continue
+            end = close.end()
+        chunks += [text[last:start], text[start:end]]
+        last = pos = end
+    chunks.append(text[last:])
+    return chunks
 
 
 def _rewrite_resource_tag(tag: str, base: str) -> str:
@@ -79,7 +115,7 @@ def _rewrite_attrs(text: str, base: str, *, module: bool = False, document: bool
 def _rewrite_html(text: str, base: str) -> str:
     """Страница: адреса в script, link, iframe и атрибутах — через прокси, мост — сразу после <head> (нет его — в
     начало)."""
-    chunks = re.split(r"(<script\b[^>]*>.*?</script\s*>|<(?:link|iframe)\b[^>]*>)", text, flags=re.I | re.S)
+    chunks = _html_chunks(text)
     rewritten: list[str] = []
     for chunk in chunks:
         if re.match(r"<script\b", chunk, flags=re.I):
@@ -92,10 +128,16 @@ def _rewrite_html(text: str, base: str) -> str:
             rewritten.append(_rewrite_resource_tag(chunk, base))
         else:
             rewritten.append(_rewrite_attrs(chunk, base))
-    text = "".join(rewritten)
-    bridge = _bridge_script(base)
-    if re.search(r"<head[^>]*>", text, re.I):
-        return re.sub(r"(<head[^>]*>)", lambda m: m.group(1) + bridge, text, count=1, flags=re.I)
+    return _with_bridge("".join(rewritten), _bridge_script(base))
+
+
+def _with_bridge(text: str, bridge: str) -> str:
+    """Мост — сразу после первого <head…> (как re.sub(r"(<head[^>]*>)", …, count=1, flags=re.I)), нет его — в начало.
+    <head закрывается первой «>» после него, поэтому искать можно только до последней «>»: иначе каждый незакрытый <head
+    просматривает остаток текста заново."""
+    head = re.search(r"<head[^>]*>", text[:text.rfind(">") + 1], re.I)
+    if head:
+        return text[:head.end()] + bridge + text[head.end():]
     return bridge + text
 
 

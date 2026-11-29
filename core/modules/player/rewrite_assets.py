@@ -25,15 +25,51 @@ _AD_TEXT_RE = re.compile(
 # Рост переписи плейлиста: строка-сегмент обычного плейлиста вырастает на ~310 Б (адрес через прокси со страницей), так
 # что 5400 сегментов (3 часа по 2 с) — это ~1,6 МБ; крошечные строки при адресе плейлиста в 4 КБ дали бы ×4000
 _M3U8_GROWTH_LIMIT = 4 * 1024 * 1024
+# url(…) в стилях: с кавычкой — до той же кавычки перед «)», без неё — до первой «)»
+_URL_OPEN = re.compile(r"url\(\s*", re.I)
+_QUOTE_CLOSE = re.compile(r"(['\"])\s*\)")
+_SPACES_PAREN = re.compile(r"\s*\)")
+_SPACE = re.compile(r"\s")
+
+
+def _sub_css_urls(text: str, repl) -> str:
+    """То же, что re.sub(r"url\\(\\s*(['\\"]?)(.*?)\\1\\s*\\)", лямбда m: repl(m[1], m[2]), text, flags=re.I | re.S),
+    но за один проход и без перебора назад. У регулярного выражения два квадратичных случая: url(" без пары «")»
+    сначала просматривает весь остаток и лишь потом берёт вариант без кавычки — на каждом url( заново; а серия пробелов,
+    за которой не «)», заново просматривается с каждой своей позиции. Здесь границы находятся прямо: заранее известны
+    последняя «)» и последние «")» и «')», с кавычкой — первая такая же кавычка, за которой пробелы и «)», без неё —
+    первая «)», и значение кончается перед пробелами у неё."""
+    last_paren = text.rfind(")")
+    last_close = {m.group(1): m.start() for m in _QUOTE_CLOSE.finditer(text)}
+    out: list[str] = []
+    last = pos = 0
+    while (opening := _URL_OPEN.search(text, pos)) is not None:
+        inner = opening.end()
+        if inner > last_paren:
+            break                                    # дальше нет «)»: ни один url( уже не закроется
+        quote = text[inner] if text[inner] in "'\"" else ""
+        if quote and last_close.get(quote, -1) > inner:
+            at = text.find(quote, inner + 1)         # такая кавычка с «)» после неё есть — цикл до неё дойдёт
+            while (closing := _SPACES_PAREN.match(text, at + 1)) is None:
+                at = text.find(quote, at + 1)
+            value, end = text[inner + 1:at], closing.end()
+        else:
+            quote, paren = "", text.find(")", inner)
+            stop = paren
+            while stop > inner and _SPACE.match(text, stop - 1):
+                stop -= 1
+            value, end = text[inner:stop], paren + 1
+        out += [text[last:opening.start()], repl(quote, value)]
+        last = pos = end
+    out.append(text[last:])
+    return "".join(out)
 
 
 def _rewrite_css_urls(text: str, base: str) -> str:
     """url(…) и @import в стилях — через прокси."""
-    def repl_url(match: re.Match[str]) -> str:
+    def repl_url(quote_char: str, value: str) -> str:
         """url(…) — через прокси."""
-        quote_char = match.group(1) or ""
-        value = match.group(2).strip()
-        return f"url({quote_char}{_proxy_url(value, base)}{quote_char})"
+        return f"url({quote_char}{_proxy_url(value.strip(), base)}{quote_char})"
 
     def repl_import(match: re.Match[str]) -> str:
         """@import — через прокси."""
@@ -41,7 +77,7 @@ def _rewrite_css_urls(text: str, base: str) -> str:
         value = match.group(2)
         return f"@import {quote_char}{_proxy_url(value, base)}{quote_char}"
 
-    text = re.sub(r"url\(\s*(['\"]?)(.*?)\1\s*\)", repl_url, text, flags=re.I | re.S)
+    text = _sub_css_urls(text, repl_url)
     return re.sub(r"@import\s+(['\"])(.*?)\1", repl_import, text, flags=re.I | re.S)
 
 

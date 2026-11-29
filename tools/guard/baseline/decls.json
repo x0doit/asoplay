@@ -1882,7 +1882,7 @@
   "= dc09fc5da1a2"
  ],
  "_INTEGRITY_ATTR_RE": [
-  "= 12d336816565"
+  "= db8172c02bec"
  ],
  "_KEYS": [
   "= 0b2928c2579a"
@@ -1965,6 +1965,9 @@
  "_PROXY_VERSION": [
   "= 6d9afe2344ba"
  ],
+ "_QUOTE_CLOSE": [
+  "= 2ca9151a1e0d"
+ ],
  "_RATING": [
   "= 1609fa950dae"
  ],
@@ -2035,6 +2038,9 @@
  "_Resources.file_response": [
   "def(self, full_path, stat_result, scope, status_code: int=200) -> Response"
  ],
+ "_SCRIPT_CLOSE": [
+  "= 99eaee595584"
+ ],
  "_SCRIPT_SAFE": [
   "= ba311c6c08f8"
  ],
@@ -2059,6 +2065,12 @@
  ],
  "_SOURCE": [
   "= 5b1ec3a3aac6"
+ ],
+ "_SPACE": [
+  "= 82f2caef2539"
+ ],
+ "_SPACES_PAREN": [
+  "= f0493138c205"
  ],
  "_SQL_CHUNK": [
   "= e3cbba8883fe"
@@ -2098,6 +2110,9 @@
  ],
  "_TAG": [
   "= f660e361d279"
+ ],
+ "_TAG_OPEN": [
+  "= f5734e4eb4a4"
  ],
  "_TEXT_TYPES": [
   "= e5953ddec187"
@@ -2140,6 +2155,9 @@
  ],
  "_UNSUPPORTED_MODIFIERS": [
   "= 288901d6b8f4"
+ ],
+ "_URL_OPEN": [
+  "= 3954697a96ce"
  ],
  "_URL_TAIL": [
   "= bfceba9419c6"
@@ -2471,6 +2489,9 @@
  ],
  "_hls_quality_sources": [
   "def(master_url: str, playlist: str) -> list[dict[str, str]]"
+ ],
+ "_html_chunks": [
+  "def(text: str) -> list[str]"
  ],
  "_http_client": [
   "= 6eef6648406c"
@@ -3087,6 +3108,9 @@
  "_strip_cvh_ads": [
   "def(content: bytes, content_type: str, url: str) -> bytes"
  ],
+ "_sub_css_urls": [
+  "def(text: str, repl) -> str"
+ ],
  "_summary": [
   "def() -> dict[str, Any]"
  ],
@@ -3250,6 +3274,9 @@
  ],
  "_with_as": [
   "def(path: str, outcome: str) -> str"
+ ],
+ "_with_bridge": [
+  "def(text: str, bridge: str) -> str"
  ],
  "_without_kinds": [
   "def(without: Collection[str]) -> tuple[str, tuple[str, ...]]"
