@@ -1,0 +1,144 @@
+/*
+ * Сообщения кадра плеера: плашка поверх плеера, снимок кадра, громкость и хранилище кадра, сообщения нашего кадра
+ * (что он умеет, весь экран).
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+import { $ } from "../app/base.js";
+import { playerVolume } from "./settings.js";
+
+export const frameMessageMethods = {
+  /** Короткая плашка text поверх плеера (#artplayer) на 1,8 с — одна: новая заменяет прежнюю; danger (по умолчанию
+   *  нет) — красная. Без плеера — ничего */
+  _flashPlayerNotice(text, danger = false) {
+    const c = $("#artplayer");
+    if (!c) return;
+    let note = c.querySelector(".player-shot-notice");
+    if (!note) {
+      note = document.createElement("div");
+      note.className = "player-shot-notice";
+      note.setAttribute("role", "status");
+      c.appendChild(note);
+    }
+    note.textContent = text;
+    note.classList.toggle("is-danger", !!danger);
+    clearTimeout(this._shotNoticeTimer);
+    this._shotNoticeTimer = setTimeout(() => note.remove(), 1800);
+  },
+
+  /** Имя файла снимка кадра: AsoPlay-{id тайтла}-ep{серия}-{чч}-{мм}-{сс}.png; время — из payload.time, иначе
+   *  последняя позиция плеера */
+  _screenshotFilename(payload = {}) {
+    const animeId = this.anime?.mal_id || this.anime?.id || "anime";
+    const ep = this.episodes[this.currentEp]?.num || this.currentEp + 1 || "episode";
+    const secs = Math.max(0, Math.floor(Number(payload.time) || this._lastTime || 0));
+    const hh = String(Math.floor(secs / 3600)).padStart(2, "0");
+    const mm = String(Math.floor((secs % 3600) / 60)).padStart(2, "0");
+    const ss = String(secs % 60).padStart(2, "0");
+    return `AsoPlay-${animeId}-ep${ep}-${hh}-${mm}-${ss}.png`;
+  },
+
+  /** Сохранить снимок кадра из payload.dataUrl файлом PNG (имя — _screenshotFilename) и плашка «Скриншот
+   *  сохранён»; не PNG — «Скриншот недоступен для этого источника», сбой — «Не удалось сохранить скриншот» */
+  async _downloadPlayerScreenshot(payload = {}) {
+    const dataUrl = String(payload.dataUrl || "");
+    if (!dataUrl.startsWith("data:image/png")) {
+      this._flashPlayerNotice("Скриншот недоступен для этого источника", true);
+      return;
+    }
+    try {
+      const blob = await (await fetch(dataUrl)).blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = this._screenshotFilename(payload);
+      link.rel = "noopener";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      this._flashPlayerNotice("Скриншот сохранён");
+    } catch (_) {
+      this._flashPlayerNotice("Не удалось сохранить скриншот", true);
+    }
+  },
+
+  /** Сообщение кадра о снимке: asoplay:screenshot — сохранить снимок, asoplay:screenshot-error — красная плашка с
+   *  его текстом (иначе «Скриншот недоступен»). true — если сообщение о снимке, иначе false */
+  _handlePlayerScreenshotMessage(data) {
+    if (data?.type === "asoplay:screenshot") {
+      this._downloadPlayerScreenshot(data);
+      return true;
+    }
+    if (data?.type === "asoplay:screenshot-error") {
+      this._flashPlayerNotice(data.message || "Скриншот недоступен", true);
+      return true;
+    }
+    return false;
+  },
+
+  /** Сообщения кадра о громкости. asoplay:storage — хранилище кадра для его хоста (playerVolume.rememberStorage);
+   *  kodik_player_volume_change (его шлют Kodik и наш кадр) — громкость в хранилище страницы (localStorage
+   *  av_player_volume, playerVolume.save); в обоих случаях true. Kodik громкость не хранит: при его первом play
+   *  или старте видео ему уходит сохранённая громкость и «без звука», если было, — один раз за кадр; возврат false */
+  _handlePlayerVolumeMessage(data) {
+    if (data?.type === "asoplay:storage") {
+      playerVolume.rememberStorage(this._frameHost, data.entries);
+      return true;
+    }
+    if (data?.key === "kodik_player_volume_change") {
+      playerVolume.save(data.value);
+      return true;
+    }
+    // Kodik keeps no volume in its storage; its API takes ours once it plays.
+    if (this._frameIsKodik && !this._kodikVolumeSent
+        && (data?.key === "kodik_player_play" || data?.key === "kodik_player_video_started")) {
+      this._kodikVolumeSent = true;
+      const saved = playerVolume.load();
+      const target = this._iframeEl?.contentWindow;
+      if (saved && target) {
+        target.postMessage({ key: "kodik_player_api", value: { method: "volume", volume: saved.volume } }, "*");
+        if (saved.muted) target.postMessage({ key: "kodik_player_api", value: { method: "mute" } }, "*");
+      }
+    }
+    return false;
+  },
+
+  /** Сообщения нашего кадра. asoplay:frame-ready — что кадр умеет: перематывать (seek), принимать клавиши (keys),
+   *  ↑ и ↓ (volumeKeys: кадр со старым кодом их не берёт, ими листают страницу), просить пересоздания (recover);
+   *  пересозданный по просьбе — перемотка к позиции, а пуск — если зритель хотел показ (_frameReload.ready).
+   *  asoplay:fullscreen — раскрыть на весь экран контейнер видео вместе с полосками, а если что-то уже на весь
+   *  экран — выйти; не вышло (браузер не передал странице нажатие) — кадру ответ failed, и он раскрывается сам,
+   *  без полосок. true — если сообщение из этих, иначе false */
+  _handleChatFrameMessage(data) {
+    if (data?.type === "asoplay:frame-ready") {
+      this._setSeek(data.seek === true ? "frame" : null);
+      this._frameKeys = data.keys === true;
+      this._frameVolumeKeys = data.volumeKeys === true;  // кадр со старым кодом ↑ и ↓ не берёт — им листают страницу
+      this._frameRecover = data.recover === true;
+      this._frameReload.ready();  // пересоздан по просьбе: перемотка к позиции и пуск
+      return true;
+    }
+    if (data?.type !== "asoplay:fullscreen") return false;
+    const box = $(".sp-video");
+    // failed — страница не смогла (браузер не передал ей нажатие): кадр раскрывается сам, без полосок
+    const reply = (on, failed = false) => this._iframeEl?.contentWindow?.postMessage({ type: "asoplay:fullscreen-state", on, failed }, "*");
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    else if (box?.requestFullscreen) box.requestFullscreen().then(() => reply(true)).catch(() => reply(false, true));
+    else reply(false, true);
+    return true;
+  },
+
+  /** Попросить кадр снять снимок (asoplay:capture-screenshot); кадра нет или сбой — плашка «Скриншот недоступен
+   *  для этого плеера» */
+  _requestPlayerScreenshot() {
+    try {
+      if (!this._iframeEl?.contentWindow) throw new Error("iframe unavailable");
+      this._iframeEl.contentWindow.postMessage({ type: "asoplay:capture-screenshot" }, "*");
+    } catch (_) {
+      this._flashPlayerNotice("Скриншот недоступен для этого плеера", true);
+    }
+  },
+};

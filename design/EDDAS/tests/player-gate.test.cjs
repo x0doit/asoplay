@@ -1,5 +1,5 @@
 /*
- * Окна перед плеером в app.js: клипы, скрытые панелью тайтлы, найденный после «не найдено» источник.
+ * Окна перед плеером (js/player/): клипы, скрытые панелью тайтлы, найденный после «не найдено» источник.
  * У тайтла 18+ окна нет: видео ищется сразу.
  *
  * Автор: Чепела Даниил Максимович.
@@ -9,15 +9,11 @@
  *   node --test design/EDDAS/tests/*.test.cjs
  */
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const { join } = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
-const source = readFileSync(join(__dirname, '..', 'js', 'app.js'), 'utf8');
-const playerStart = source.indexOf('class Player {');
-const playerEnd = source.indexOf('// ---------- router ----------');
-assert.ok(playerStart >= 0 && playerEnd > playerStart, 'app.js: class Player, then the router marker');
-const playerSource = source.slice(playerStart, playerEnd);
+// Тот же загрузчик модулей js/player/, что у харнесса: со своими защитами от пустой и неполной склейки
+const { playerModules } = require('./player-harness.cjs');
+const playerSource = playerModules();
 
 function harness(anime, nodes = {}, site = {}) {
   const context = vm.createContext({

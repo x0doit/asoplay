@@ -1,0 +1,162 @@
+/*
+ * Сигналы плеера и автопереход: слушатель сообщений кадра (только от нашего кадра) и клавиш, «играет», автопереход и
+ * сторож досмотра.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+import { bindPlayerKeys } from "./keys.js";
+import { $ } from "../app/base.js";
+import { state } from "../app/state.js";
+
+export const autoNextMethods = {
+  /** Слушатели плеера, один раз на плеер. Сообщения кадров (yummyani, Kodik, Aksor и наш), когда кадр есть,
+   *  принимаются только от него — от его окна или его источника: иначе чужая страница могла бы включить
+   *  автопереход и подделать прогресс. По порядку: пересоздание кадра, меню, снимок, громкость, сообщения нашего
+   *  кадра; остальное — сигналы «Продолжить» и «играет», отметка, что плеер озвучки подаёт сигналы. Первые 5 с
+   *  после пуска серии дальше не считаются. Время — позиция, чат и точка прогресса; длительность — если больше 30
+   *  с; play — был сигнал плеера; конец серии (по ключу или по состоянию) — отметка досмотра и, если она удалась,
+   *  автопереход; позиция за 3 с до конца — отметка досмотра. Клавиши со страницы (js/player/keys.js): ← → и
+   *  пробел — нашему кадру, если он их берёт; ↑ и ↓ — ему же или громкостью Kodik через его API, по правилу как у
+   *  YouTube: играет, во весь экран или последним нажимали по блоку плеера (сам плеер, его кнопки, выбор серии);
+   *  другие плееры клавиш не получают */
+  _setupAutoNext() {
+    if (this._msgBound) return;
+    this._msgBound = true;
+    this._lastTime = 0;
+    this._duration = 0;
+    this._autoFired = false;
+    this._playStartedAt = 0;
+    this._sawPlaybackSignal = false;
+    this._playheadMin = 0;
+    this._onMessage = (e) => {
+      if (this.destroyed) return;
+      const iframe = this._iframeEl;
+      if (iframe) {
+        const fromDirectFrame = e.source === iframe.contentWindow;
+        let fromFrameOrigin = false;
+        try {
+          fromFrameOrigin = !!e.origin && new URL(iframe.src).origin === e.origin;
+        } catch (_) {}
+        if (!fromDirectFrame && !fromFrameOrigin) return;
+      }
+      const d = e.data;
+      if (d && typeof d === "object" && this._frameReload.message(d, e)) return;
+      if (d && typeof d === "object" && this._handlePlayerContextMenuMessage(d)) return;
+      if (d && typeof d === "object" && this._handlePlayerScreenshotMessage(d)) return;
+      if (d && typeof d === "object" && this._handlePlayerVolumeMessage(d)) return;
+      if (d && typeof d === "object" && this._handleChatFrameMessage(d)) return;
+      if (d && typeof d === "object") { this._resumeSignal(d); this._trackPlaying(d); }
+      this._dubSawEvent = true;
+      const since = Date.now() - (this._playStartedAt || 0);
+      if (since < 5000) return;
+      let key = "", val = null;
+      if (typeof d === "string") {
+        try { const p = JSON.parse(d); key = p.key || p.event || p.type || ""; val = p.value ?? p.time ?? p.data; }
+        catch { key = d; }
+      } else if (d && typeof d === "object") {
+        key = d.key || d.event || d.type || "";
+        val = d.value ?? d.time ?? d.data;
+      }
+      if (!key) return;
+      const k = String(key).toLowerCase();
+      const vObj = val && typeof val === "object" ? val : null;
+      const n = typeof val === "number" ? val
+              : (vObj && typeof vObj.current_time === "number") ? vObj.current_time
+              : (vObj && typeof vObj.time === "number") ? vObj.time
+              : null;
+      const vState = (vObj && (vObj.state || vObj.status)) ? String(vObj.state || vObj.status).toLowerCase() : "";
+      if (vObj && typeof vObj.duration === "number" && vObj.duration > 30) this._duration = vObj.duration;
+      if (k.includes("time_update") || k === "timeupdate") {
+        if (n != null) {
+          this._lastTime = n;
+          this._chat?.time(n, this._duration);
+          if (n > 0) this._sawPlaybackSignal = true;
+          if (n > 0 && (!this._playheadMin || n < this._playheadMin)) this._playheadMin = n;
+          const epNum = this.episodes[this.currentEp]?.num;
+          const secs = Math.floor(n);
+          const dur = Math.floor(this._duration || 0);
+          this._recordProgressPoint(epNum, secs, dur);
+        }
+      }
+      else if (k.includes("duration")) { if (n != null && n > 30) this._duration = n; }
+      else if (k === "play" || k === "playing" || k.includes("player_play")) {
+        this._sawPlaybackSignal = true;
+      }
+      else if (k === "end" || k === "ended" || k === "finish" || k === "finished" || k === "complete" || k.includes("video_end") || k.includes("playback_finished")) {
+        if (this._recordCurrentEpisodeComplete({ allowEndedSignal: true })) this._maybeAutoNext("ended");
+      }
+      if (vState === "end" || vState === "ended" || vState === "finished" || vState === "complete") {
+        if (this._recordCurrentEpisodeComplete({ allowEndedSignal: true })) this._maybeAutoNext("ended");
+      }
+      if (this._duration > 30 && this._lastTime >= this._duration - 3) {
+        this._recordCurrentEpisodeComplete();
+      }
+    };
+    window.addEventListener("message", this._onMessage);
+    // Клавиши с фокусом на странице (js/player/keys.js): ← → и пробел — нашему кадру; ↑ и ↓ — ему же или громкостью
+    // Kodik через его API, по правилу как у YouTube: играет, во весь экран или последним нажимали по блоку плеера
+    // (сам плеер, его кнопки, выбор серии); другие плееры клавиш не получают
+    this._unbindKeys = bindPlayerKeys(() => {
+      const win = this._iframeEl?.contentWindow;
+      if (!win) return null;
+      if (this._frameKeys && this._seekKind === "frame") return { frame: win, volumeKeys: this._frameVolumeKeys };
+      return this._frameIsKodik ? { volume: dir => this._kodikVolumeStep(dir) } : null;
+    }, {
+      playing: () => this._playing,
+      fullscreen: () => !!document.fullscreenElement
+        && (document.fullscreenElement === $(".sp-video") || document.fullscreenElement === this._iframeEl),
+      box: "#avPlayerCard, .ep-panel",
+    });
+  },
+
+  /** Играет ли видео — по сигналам play, pause и конца серии от нашего кадра и Kodik (ключи kodik_player_*): нужно
+   *  правилу ↑ и ↓ со страницы */
+  _trackPlaying(d) {
+    const key = String(d.key || "");
+    if (key === "kodik_player_play" || key === "kodik_player_video_started") this._playing = true;
+    else if (key === "kodik_player_pause" || key === "kodik_player_video_ended") this._playing = false;
+  },
+
+  /** Автопереход на следующую серию по концу серии (kind ended, иначе ничего): один раз за серию, с включённым
+   *  автопереходом и не с последней серии. Не идёт, если позиция известна и до конца больше секунды (некоторые
+   *  плееры шлют «complete» раньше). Позиция дошла до конца с более раннего места этой серии — настоящий конец;
+   *  голый сигнал конца ждёт минуту и половину серии от пуска */
+  _maybeAutoNext(kind) {
+    if (kind !== "ended") return;
+    if (this._autoFired || this.destroyed) return;
+    if (!state.autoNext) return;
+    if (this.currentEp >= this.episodes.length - 1) return;
+    // Some embedded players emit broad "complete" messages before the actual
+    // media end. If we still know the playhead is behind the duration, do not
+    // skip the final seconds.
+    if (this._duration > 30 && this._lastTime > 0 && this._lastTime < this._duration - 1) return;
+    // A playhead that reached the end from earlier in this episode is a real
+    // end: watched through, started mid-episode, rewound or seeked there. Only
+    // a bare end signal waits for the clock: a minute and half the episode.
+    const played = this._duration > 30 && this._lastTime - this._playheadMin >= 3;
+    const elapsedMs = Date.now() - (this._playStartedAt || 0);
+    if (!played && (elapsedMs < 60_000 || (this._duration > 30 && elapsedMs < this._duration * 500))) return;
+    this._autoFired = true;
+    this.playEpisode(this.currentEp + 1);
+  },
+
+  /** Сторож досмотра раз в 2 с: с включённым автопереходом и не на последней серии позиция за 3 с до конца
+   *  отмечает серию досмотренной. Только по времени плеера, не по времени на странице; прежний сторож снимается,
+   *  после автоперехода или ухода со страницы — останавливается */
+  _armFallback() {
+    if (this._fallbackInt) { clearInterval(this._fallbackInt); this._fallbackInt = null; }
+    this._fallbackInt = setInterval(() => {
+      if (this.destroyed || this._autoFired) { clearInterval(this._fallbackInt); return; }
+      const d = this._duration, t = this._lastTime;
+      // Watchdog only mirrors real player time. Never estimate watch progress
+      // from wall-clock time spent on the page.
+      if (!state.autoNext) return;
+      if (this.currentEp >= this.episodes.length - 1) return;
+      if (d > 30 && t >= d - 3) {
+        this._recordCurrentEpisodeComplete();
+      }
+    }, 2000);
+  },
+};
