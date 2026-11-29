@@ -32,7 +32,6 @@ export async function fetchJson(url, opts = {}) {
   } finally { clearTimeout(t); }
 }
 const CATALOG_TIMEOUT = 30000; // Includes MAL rate limiting and local parser work.
-const debounce = (fn, ms = 400) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
 export const season = () => { const m = new Date().getMonth() + 1; return m <= 3 ? "winter" : m <= 6 ? "spring" : m <= 9 ? "summer" : "fall"; };
 export const SEASON_RU = { winter: "Зима", spring: "Весна", summer: "Лето", fall: "Осень" };

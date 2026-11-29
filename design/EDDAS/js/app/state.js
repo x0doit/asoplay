@@ -52,12 +52,6 @@ export const prefs = {
 };
 /** Позиция в серии ep — в хранилище аккаунта (account.store.saveProgress) */
 export function saveProgress(id, ep, time, dur) { account.store.saveProgress(id, ep, time, dur); }
-/** Пустая заглушка прежней синхронизации с Shikimori: название и обложку теперь пишут ensureWatchEntry и saveProgress */
-function saveWatchMeta(id, title, cover) {
-  // Kept as a no-op stub for Shiki sync — progress/title sync goes through
-  // ensureWatchEntry + saveProgress now, so we don't need a separate writer.
-  void id; void title; void cover;
-}
 /** Запись тайтла в истории просмотра — название, обложка, серия и всего серий — через хранилище аккаунта */
 export function ensureWatchEntry(id, title, cover, ep, total) { account.store.ensureWatchEntry(id, title, cover, ep, total); }
 /** Запись истории просмотра тайтла id из хранилища аккаунта */
