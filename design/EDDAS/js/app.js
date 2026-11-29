@@ -218,6 +218,9 @@ const playerVolume = {
 };
 
 class Player {
+  /** Плеер тайтла malId: titles — названия для поиска источников, anime — сведения Jikan. Сначала источников,
+   *  серий, озвучек и кадра нет, серия 0; пересоздание кадра со свежими ссылками (js/player/frame-reload.js)
+   *  подключается сразу, адрес нового кадра даёт _frameReloadUrl */
   constructor({ malId, titles, anime }) {
     this.malId = malId;
     this.titles = titles;
@@ -249,10 +252,13 @@ class Player {
     this._onPlayerMenuKeydown = null;
   }
 
+  /** Ключ sessionStorage, где вкладка помнит серию этого тайтла: av:tab-episode:{malId} */
   _tabEpisodeKey() {
     return `av:tab-episode:${this.malId}`;
   }
 
+  /** Номер серии, которую эта вкладка смотрела на тайтле, из sessionStorage. Записи нет — 0; номер пустой или
+   *  запись старше 12 часов — запись удаляется и 0; сбой хранилища или разбора — 0 */
   _readTabEpisodeNum() {
     try {
       const raw = sessionStorage.getItem(this._tabEpisodeKey());
@@ -270,6 +276,8 @@ class Player {
     }
   }
 
+  /** Запомнить во вкладке серию epNum тайтла (sessionStorage, с отметкой времени); пустой номер — ничего, сбой
+   *  хранилища — молча */
   _rememberTabEpisode(epNum) {
     try {
       const ep = Number(epNum || 0);
@@ -278,23 +286,27 @@ class Player {
     } catch (_) {}
   }
 
+  /** Имя озвучки в общем виде для сравнения — dubNames.normDubName */
   _normDubName(name) {
     return dubNames.normDubName(name);
   }
 
+  /** Субтитры ли это, а не озвучка: в подписи dub.label есть «субтитры» */
   _isSubDub(dub) {
     return /субтитры/i.test(dub?.label || "");
   }
 
-  // A team's voice-over and subtitles share a name, so the key keeps them apart.
-  // Keys saved before the split carry no prefix and mean the voice-over.
+  /** Ключ озвучки для запоминания: общий вид имени, у субтитров — с приставкой sub:, не длиннее 128 знаков.
+   *  Озвучка и субтитры одной команды зовутся одинаково — приставка их разводит; ключи, сохранённые до разделения,
+   *  без приставки и значат озвучку */
   _dubKey(dub) {
     const name = this._normDubName(dub?.label);
     return (this._isSubDub(dub) ? `sub:${name}` : name).slice(0, 128);
   }
 
-  // Wanted dub first (picked in this tab, then saved for the title), then the favourite from the settings,
-  // otherwise the first voice-over: subtitles only when nothing is voiced.
+  /** Какую озвучку из dubs включить, номер в списке: сначала нужная — выбранная в этой вкладке, иначе сохранённая
+   *  для тайтла; затем любимая из настроек; иначе первая озвучка, а субтитры — только если озвучек нет. Если во
+   *  вкладке выбора ещё не было, запоминает нужную или выбранную: она переходит на следующие серии */
   _pickDubIndex(dubs) {
     const wanted = this._sessionDubKey || prefs.getDub(this.malId);
     let idx = wanted ? dubs.findIndex(d => this._dubKey(d) === wanted) : -1;
@@ -304,6 +316,9 @@ class Player {
     return idx;
   }
 
+  /** Добавить названия для поиска источников, без повторов и пустых. Плеер за окном (_gated) или новых названий
+   *  нет — ничего. Источники уже есть: если у серий активного источника есть безымянные — заново его ключи
+   *  (_refreshActiveSourceKeys, сбой молча); источников нет — поиск заново (rediscover) */
   async addTitles(newTitles) {
     if (this._gated) return;
     const before = this.titles.length;
@@ -319,16 +334,22 @@ class Player {
     this.rediscover();
   }
 
+  /** Есть ли среди серий безымянные (isGenericEpisodeTitle) — тогда новые названия могут дать им имена */
   _episodeTitlesNeedRefresh() {
     return (this.episodes || []).some(e => isGenericEpisodeTitle(e.name));
   }
 
+  /** Название текущей серии — в строку серии над плеером (#avEpInfo .sp-ep-title), если она есть */
   _syncCurrentEpisodeTitle() {
     const ep = this.episodes?.[this.currentEp];
     const el = $("#avEpInfo .sp-ep-title");
     if (ep && el) el.textContent = ep.name;
   }
 
+  /** Поиск источников заново (discoverWithFallback) — его зовёт addTitles, пока источников нет; прежний поиск, в
+   *  том числе из init, этим вытесняется (_discoverySeq). Кэш озвучек сбрасывается, найденный источник рисуется.
+   *  Плеер за окном (_gated) или прежний rediscover ещё идёт (_red ставит только он) — ничего; ушли со страницы —
+   *  без рисования */
   async rediscover() {
     if (this._gated || this._red) return; this._red = true;
     try {
@@ -338,6 +359,13 @@ class Player {
       this._renderFoundSource();
     } finally { this._red = false; }
   }
+  /** Запуск плеера: строка «Ищем аниме…» и кнопка «Не работает». Тайтл скрыт в панели по жалобе — renderTakedown;
+   *  сервер недоступен — «Бэкенд не запущен»; клип или промо-ролик — своё окно, и поиск закрыт (_gated). По Jikan
+   *  ещё не вышел (статус «not yet aired») — renderComingSoon, и поиск не идёт: дата выхода впереди — с отсчётом,
+   *  даты нет или она прошла — без даты. Иначе поиск источников (discoverWithFallback). Готовый источник
+   *  (_adoptAnyReadySource) или найденный (_renderFoundSource) берётся после поиска, затем 25 раз через 200 мс,
+   *  потом пока идёт поиск заново (_red) и после второго поиска. Ничего: источник узнал тайтл (оценка не ниже 1),
+   *  а серий не дал (_matchedNoEps) — «Скоро» без даты, иначе renderUnavailable. Ушли со страницы — остановка */
   async init() {
     this.status("Ищем аниме…");
     this._bindReport();
@@ -377,6 +405,11 @@ class Player {
     this.renderUnavailable();
   }
 
+  /** Нарисовать найденный активный источник, один раз: серий у него нет — false, уже нарисован — true. Иначе
+   *  строка статуса возвращается на место плашки «не найдено» (источник нашёлся позже), список серий
+   *  (_buildEpisodeList), счётчик «N эп.», кнопки плеера и автопереход; затем прогресс с сервера
+   *  (_fetchEpisodeProgress), список серий, «Продолжить» и серия для продолжения (_resumeIndex) — в плеер.
+   *  Возвращает true */
   _renderFoundSource() {
     const srcData = this._activeSource ? this.sources[`backend:${this._activeSource}`] : null;
     if (!srcData?.episodes?.length) return false;
@@ -403,6 +436,8 @@ class Player {
     return true;
   }
 
+  /** Серии источника в виде плеера: номер, русское название (ruEpisodeTitle), превью, ключ (key и yummyKey) и
+   *  источник _src; без номера и с повтором номера — вон; по возрастанию номера */
   _buildEpisodeList(rawEpisodes = []) {
     const seenNums = new Set();
     return rawEpisodes
@@ -425,10 +460,15 @@ class Player {
       .sort((a, b) => a.num - b.num);
   }
 
+  /** Просрочен ли ключ источника: ошибка со статусом 410 или с текстом «410» */
   _isStaleBackendKeyError(err) {
     return Number(err?.status) === 410 || String(err?.message || "") === "410";
   }
 
+  /** Свежие ключи серий активного источника (discoverBackend с refresh). Нет источника, сбой, ответ устарел
+   *  (сменился запрос reqId или источник, ушли со страницы), серий нет или текущей серии в новом списке нет —
+   *  false. Иначе новый список серий с той же текущей серией, кэш озвучек сброшен, список перерисован с отметкой
+   *  текущей, название серии обновлено; true */
   async _refreshActiveSourceKeys(reqId) {
     const src = this._activeSource;
     if (!src) return false;
@@ -454,6 +494,8 @@ class Player {
     return true;
   }
 
+  /** Озвучки серии ep у источника src (api.backendSources по ключу серии): у каждой — подпись, ключ и источник.
+   *  Нет ключа или источника — пусто; ответ на устаревший запрос (reqId) — пусто */
   async _loadEpisodeDubsFromSource(src, ep, reqId) {
     const epKey = ep?.yummyKey || ep?.key;
     if (!epKey || !src) return [];
@@ -462,6 +504,10 @@ class Player {
     return (list || []).map(s => ({ label: s.name, _sourceKey: s.key, _src: src }));
   }
 
+  /** Озвучки серии ep — у её источника, иначе у активного. Ключ активного источника просрочен (410) и повтор
+   *  разрешён (retryStale, по умолчанию да) — свежие ключи (_refreshActiveSourceKeys) и ещё одна попытка для
+   *  текущей серии, уже без повтора; запрос за это время устарел — пусто. Освежить не вышло и прочие сбои —
+   *  исключение */
   async _loadEpisodeDubs(ep, reqId, { retryStale = true } = {}) {
     const src = ep?._src || this._activeSource;
     try {
@@ -478,6 +524,8 @@ class Player {
     }
   }
 
+  /** Озвучки текущей серии заново, с одним повтором при просроченном ключе: в кэш серии и в currentDubs.
+   *  Устаревший запрос или пусто — null, иначе список; сбой загрузки — исключение, как у _loadEpisodeDubs */
   async _reloadCurrentEpisodeDubs(reqId) {
     const ep = this.episodes[this.currentEp];
     const dubs = await this._loadEpisodeDubs(ep, reqId, { retryStale: true });
@@ -487,17 +535,22 @@ class Player {
     return dubs;
   }
 
-  // The favourite dub's own player (AniLibria, Dream Cast, Studio Band) is searched first while the title has no dub
-  // saved by hand and none was picked in this tab.
+  /** Свой плеер любимой озвучки (AniLibria, Dream Cast, Studio Band — dubNames.ownSource): его ищут первым, пока
+   *  на тайтле нет озвучки, сохранённой вручную, и во вкладке её не выбирали; иначе пусто */
   _favoriteSource() {
     if (this._sessionDubKey || prefs.getDub(this.malId)) return "";
     return dubNames.ownSource(prefs.getFavoriteDub());
   }
 
+  /** Порядок источников для поиска: общий (sourcePriority), но свой плеер любимой озвучки — первым
+   *  (dubNames.sourceFirst) */
   _backendSourcePriority() {
     return dubNames.sourceFirst(sourcePriority(), this._favoriteSource());
   }
 
+  /** Сделать src активным источником со списком серий episodes и текущей серией index: кэш озвучек сброшен,
+   *  счётчик «N эп.», список серий с отметкой текущей, строка серии над плеером (номер и название), «Продолжить» и
+   *  чат — на эту серию, «Предыдущая» и «Следующая» выключены на краях списка. Возвращает серию */
   _activateSourceForEpisode(src, episodes, index) {
     this._activeSource = src;
     this.episodes = episodes;
@@ -516,6 +569,11 @@ class Player {
     return ep;
   }
 
+  /** Другой источник для серии episodeNum, по порядку _backendSourcePriority, кроме активного и тех, что сервер не
+   *  отдаёт: серии ищутся (discoverBackend), если их ещё нет; нужны эта серия и хоть одна озвучка. Ключ просрочен
+   *  (410) — источник ищется заново и ещё одна попытка. Нашёлся — он становится активным
+   *  (_activateSourceForEpisode), озвучки — в кэш, возврат { ep, dubs }. Запрос устарел или ушли — null; сбой
+   *  источника — в консоль и следующий; не подошёл ни один — последний сбой исключением, без сбоев — null */
   async _tryAlternativeSourceForEpisode(episodeNum, reqId) {
     const available = new Set(state.backendSources || []);
     let lastError = null;
@@ -562,6 +620,8 @@ class Player {
     return null;
   }
 
+  /** Прогресс серий тайтла с сервера (GET /account/progress/{id}, 4 с) — в _epProgress: номер → дальняя точка,
+   *  длительность и где остановился. Гостю — пусто; сбой — пусто, просто без подсветки */
   async _fetchEpisodeProgress() {
     this._epProgress = new Map();  // num → { seconds (дальняя точка), duration, last (где остановился) }
     if (!state.user) return;
@@ -578,9 +638,10 @@ class Player {
     } catch (_) { /* не критично — покраска просто не применится */ }
   }
 
-  // Выбор стартовой серии: если последняя просмотренная серия досмотрена
-  // (>=92% или финишный хвост), стартуем со следующей. Иначе — с той же,
-  // чтобы пользователь мог продолжить с места паузы.
+  /** С какой серии начать, номер в списке. ?ep=N в адресе (ссылка ветки комментариев серии) — эта серия, и чат
+   *  откроется сам; ?ep из адреса убирается. Иначе серия, которую смотрела эта вкладка. Иначе по истории:
+   *  последняя серия досмотрена (92% или последние 90 секунд) — следующая, иначе та же, чтобы продолжить с места
+   *  паузы; следующей нет — та же; истории нет или серии нет в списке — первая */
   _resumeIndex() {
     // ?ep=N — ссылка ветки комментариев серии (уведомление об ответе): эта серия и открытый чат
     const params = new URLSearchParams(location.search);
@@ -607,6 +668,8 @@ class Player {
     return idx >= 0 ? idx : 0;
   }
 
+  /** Досмотрена ли серия по записи прогресса: длительность есть и точка (seconds, иначе time) — не меньше 92% или
+   *  в последних 90 секундах */
   _progressDone(entry) {
     const seconds = Number(entry?.seconds ?? entry?.time ?? 0);
     const duration = Number(entry?.duration || 0);
@@ -614,12 +677,17 @@ class Player {
       && (seconds >= duration * 0.92 || seconds >= Math.max(0, duration - 90));
   }
 
+  /** Доля просмотра серии в процентах — точка (seconds, иначе time) от длительности, не больше 100; без
+   *  длительности — 0 */
   _episodeProgressPct(entry) {
     const seconds = Number(entry?.seconds ?? entry?.time ?? 0);
     const duration = Number(entry?.duration || 0);
     return duration > 0 ? Math.min(100, (seconds / duration) * 100) : 0;
   }
 
+  /** До какой серии включительно тайтл досмотрен: наибольший номер досмотренной серии по прогрессу (_epProgress,
+   *  иначе хранилище аккаунта); по записи истории — её серия, если досмотрена, иначе предыдущая, если в её серии
+   *  есть позиция. Ничего — 0 */
   _completedThroughEpisodeNum() {
     let completed = 0;
     for (const e of this.episodes || []) {
@@ -639,6 +707,8 @@ class Player {
     return Math.max(0, completed);
   }
 
+  /** Наибольший номер серии с позицией (seconds или time больше 0) — по прогрессу _epProgress, иначе по хранилищу
+   *  аккаунта; ничего — 0 */
   _lastProgressEpisodeNum() {
     let latestTouched = 0;
     for (const e of this.episodes || []) {
@@ -650,6 +720,8 @@ class Player {
     return latestTouched;
   }
 
+  /** Прогресс серий из строк сервера rows — заново в _epProgress: номер → точка и длительность; строки без номера
+   *  пропускаются */
   _setEpisodeProgressRows(rows = []) {
     this._epProgress = new Map();
     for (const row of rows || []) {
@@ -662,6 +734,9 @@ class Player {
     }
   }
 
+  /** Прогресс в строке серии epNum списка серий: отметка «просмотрено» — больше 90% или серия не дальше
+   *  досмотренных (_completedThroughEpisodeNum); полоска — от 0 до 95%, иначе убирается. Нет списка или строки —
+   *  false, иначе true */
   _updateEpisodeRowProgress(epNum) {
     const list = $("#avEpisodesList");
     if (!list) return false;
@@ -688,6 +763,12 @@ class Player {
     return true;
   }
 
+  /** Новая точка серии epNum в _epProgress: точка и длительность только растут. Серия досмотрена — при каждой её
+   *  точке, не только в момент досмотра, недосмотренные прежние серии отмечаются досмотренными, как в правиле
+   *  сервера: досмотр N значит, что раньше тоже просмотрено. Список серий перерисовывается целиком (окно «Не
+   *  просмотрено» закрывается), если серия только что стала досмотренной, отметилась хоть одна прежняя, у
+   *  вошедшего сменилась последняя серия с позицией или с renderOnAnyChange (по умолчанию нет) точка изменилась;
+   *  иначе — только изменённые строки. Пустой номер — false; возврат — перерисован ли список */
   _applyEpisodeProgress(epNum, seconds, duration, { renderOnAnyChange = false } = {}) {
     epNum = Number(epNum || 0);
     if (!epNum) return false;
@@ -741,6 +822,11 @@ class Player {
     return needsRender;
   }
 
+  /** Точка просмотра серии epNum — сюда сходятся сигналы всех плееров. Без номера или без позиции — ничего. Первый
+   *  сигнал — «смотрит» для друзей (realtime.refreshWatching); вошедшему без записи в истории — запись тайтла
+   *  (название, обложка, всего серий); позиция — в хранилище аккаунта и в прогресс списка (_applyEpisodeProgress,
+   *  renderOnAnyChange — туда же). Вошедшему — событие прогресса на сервер не чаще раза в 30 с, с forceEvent —
+   *  сразу */
   _recordProgressPoint(epNum, seconds, duration, { renderOnAnyChange = false, forceEvent = false } = {}) {
     if (!epNum || seconds <= 0) return;
     // Сюда сходятся сигналы всех плееров: по ним «смотрит» в присутствии на AsoPlay
@@ -772,6 +858,11 @@ class Player {
     }
   }
 
+  /** Отметить текущую серию досмотренной. Длительность больше 30 с и позиция известны — только у конца (92% или
+   *  последние 90 с), точка — до конца серии; иначе с allowEndedSignal (по умолчанию нет) и после сигнала плеера —
+   *  по длительности плеера, а без неё — по длительности серии из сведений, если позиция была. Иначе и без номера
+   *  серии — false. Повтор для той же серии — true без записи; запись — с перерисовкой списка и событием сразу;
+   *  true */
   _recordCurrentEpisodeComplete({ allowEndedSignal = false } = {}) {
     const epNum = this.episodes[this.currentEp]?.num;
     if (!epNum) return false;
@@ -803,6 +894,8 @@ class Player {
     return true;
   }
 
+  /** Короткая плашка text поверх плеера (#artplayer) на 1,8 с — одна: новая заменяет прежнюю; danger (по умолчанию
+   *  нет) — красная. Без плеера — ничего */
   _flashPlayerNotice(text, danger = false) {
     const c = $("#artplayer");
     if (!c) return;
@@ -819,6 +912,8 @@ class Player {
     this._shotNoticeTimer = setTimeout(() => note.remove(), 1800);
   }
 
+  /** Имя файла снимка кадра: AsoPlay-{id тайтла}-ep{серия}-{чч}-{мм}-{сс}.png; время — из payload.time, иначе
+   *  последняя позиция плеера */
   _screenshotFilename(payload = {}) {
     const animeId = this.anime?.mal_id || this.anime?.id || "anime";
     const ep = this.episodes[this.currentEp]?.num || this.currentEp + 1 || "episode";
@@ -829,6 +924,8 @@ class Player {
     return `AsoPlay-${animeId}-ep${ep}-${hh}-${mm}-${ss}.png`;
   }
 
+  /** Сохранить снимок кадра из payload.dataUrl файлом PNG (имя — _screenshotFilename) и плашка «Скриншот
+   *  сохранён»; не PNG — «Скриншот недоступен для этого источника», сбой — «Не удалось сохранить скриншот» */
   async _downloadPlayerScreenshot(payload = {}) {
     const dataUrl = String(payload.dataUrl || "");
     if (!dataUrl.startsWith("data:image/png")) {
@@ -852,6 +949,8 @@ class Player {
     }
   }
 
+  /** Сообщение кадра о снимке: asoplay:screenshot — сохранить снимок, asoplay:screenshot-error — красная плашка с
+   *  его текстом (иначе «Скриншот недоступен»). true — если сообщение о снимке, иначе false */
   _handlePlayerScreenshotMessage(data) {
     if (data?.type === "asoplay:screenshot") {
       this._downloadPlayerScreenshot(data);
@@ -864,6 +963,10 @@ class Player {
     return false;
   }
 
+  /** Сообщения кадра о громкости. asoplay:storage — хранилище кадра для его хоста (playerVolume.rememberStorage);
+   *  kodik_player_volume_change (его шлют Kodik и наш кадр) — громкость в хранилище страницы (localStorage
+   *  av_player_volume, playerVolume.save); в обоих случаях true. Kodik громкость не хранит: при его первом play
+   *  или старте видео ему уходит сохранённая громкость и «без звука», если было, — один раз за кадр; возврат false */
   _handlePlayerVolumeMessage(data) {
     if (data?.type === "asoplay:storage") {
       playerVolume.rememberStorage(this._frameHost, data.entries);
@@ -887,7 +990,10 @@ class Player {
     return false;
   }
 
-  // Чат серии (js/chat/episode-chat.js): значок у «Эпизод N», комментарии этой серии, полоски поверх видео
+  /** Чат серии (js/chat/episode-chat.js) — на серию num: значок у «Эпизод N», комментарии этой серии, полоски
+   *  поверх видео. Чат создаётся один раз, с перемоткой, входом, окнами и подписками на комментарии; с ним —
+   *  слушатель полноэкранного режима: кадру уходит, раскрыт ли контейнер видео. Открыли по ссылке с ?ep= — чат
+   *  показывается сам, один раз. Ушли со страницы или нет номера — ничего */
   _chatEpisode(num) {
     if (this.destroyed || !num) return;
     if (!this._chat) {
@@ -908,7 +1014,11 @@ class Player {
     if (this._openChatOnce) { this._openChatOnce = false; this._chat.show(); }
   }
 
-  // Перемотка: наш кадр — asoplay:seek, Kodik — его API; другие плееры не умеют, минуты в чате — простой текст
+  /** Как перематывать в этом кадре: frame — наш кадр (asoplay:seek), kodik — API Kodik, пусто — никак, и минуты в
+   *  чате — простой текст. Отметка recover снимается: пока кадр не скажет recover в frame-ready, просьбы
+   *  пересоздать кадр и проверить сервер (asoplay:frame-reload, asoplay:frame-check — js/player/frame-reload.js)
+   *  не принимаются; начатую просьбу это не отменяет. Не наш кадр — клавиши кадру не уходят. Чату — можно ли
+   *  перематывать, «Продолжить» — только для frame и kodik */
   _setSeek(kind) {
     this._seekKind = kind;
     this._frameRecover = false;  // кадр сам скажет recover в frame-ready (js/player/frame-reload.js)
@@ -917,8 +1027,9 @@ class Player {
     this._resume?.setCan(kind === "frame" || kind === "kodik");
   }
 
-  // Вход закрыт, а видео играет (rerender в boot): своё прежнего входа — список и избранное (state уже гостя), оценка,
-  // прогресс серий, «Продолжить с» — убрать сразу, не дожидаясь перестройки страницы
+  /** Вход закрыт, а видео играет (rerender в boot): своё прежнего входа убрать сразу, не дожидаясь перестройки
+   *  страницы, — списки и избранное (событие av:list-updated, state уже гостя), оценку, прогресс в строках серий и
+   *  «Продолжить с» */
   clearPersonal() {
     window.dispatchEvent(new CustomEvent("av:list-updated", { detail: { mal_id: this.malId } }));
     renderRatingStars(this.malId);
@@ -927,16 +1038,19 @@ class Player {
     this._resume?.set(null, null);
   }
 
-  // «Продолжить с m:ss» (js/player/resume.js) — у вошедшего, в серии, которую открыли как «где остановился»
+  /** «Продолжить с m:ss» (js/player/resume.js) для серии idx — у вошедшего, в серии, которую открыли как «где
+   *  остановился»: кнопка создаётся один раз, точка — по прогрессу серии; у гостя точки нет */
   _offerResume(idx) {
     const num = Number(this.episodes[idx]?.num);
     this._resume ??= new ResumeButton(at => this._resumePlay(at));
     this._resume.set(num, state.user ? resumePoint(this._epProgress?.get(num)) : null);
   }
 
-  // Нажали «Продолжить»: перемотка и пуск. Kodik до своего старта перемотку теряет — она ждёт его пуска: нашего
-  // {method:"play"} или ▶ зрителя, если браузер не дал запустить видео без нажатия
-  // play: false — только перемотка: пересозданный кадр, где зритель стоял на паузе (js/player/frame-reload.js)
+  /** Нажали «Продолжить»: перемотка на at и пуск. Наш кадр — asoplay:seek и, если play (по умолчанию да),
+   *  asoplay:play; play: false — только перемотка, для пересозданного кадра, где зритель стоял на паузе
+   *  (js/player/frame-reload.js). Kodik уже играл — только перемотка, без пуска (_seekPlayer); до своего старта он
+   *  перемотку теряет, и она ждёт его пуска: нашего {method:"play"} или ▶ зрителя, если браузер не дал запустить
+   *  видео без нажатия. Нет кадра или перемотки — ничего */
   _resumePlay(at, { play = true } = {}) {
     const target = this._iframeEl?.contentWindow;
     if (!target) return;
@@ -951,12 +1065,14 @@ class Player {
     }
   }
 
-  // Адрес пересоздаваемого кадра: тот же до #, после # — нынешняя громкость, качество и скорость прежнего кадра
+  /** Адрес пересоздаваемого кадра: src до #, после # — нынешняя громкость, хранилище кадра и extra (качество и
+   *  скорость прежнего кадра), playerVolume.fragment */
   _frameReloadUrl(src, extra) {
     return src.split("#")[0] + playerVolume.fragment(this._frameHost, extra);
   }
 
-  // Сигналы плеера для «Продолжить» — до отсечки первых секунд: старт Kodik (отложенная перемотка) и время плеера
+  /** Сигналы плеера для «Продолжить» — до отсечки первых секунд: play, duration_update или time_update от Kodik —
+   *  его старт, и отложенная перемотка выполняется; time_update — время для кнопки */
   _resumeSignal(d) {
     const key = String(d.key || "");
     if (this._frameIsKodik && /^kodik_player_(play|duration_update|time_update)$/.test(key)) {
@@ -970,6 +1086,8 @@ class Player {
     if (key === "kodik_player_time_update" && typeof d.value === "number") this._resume?.time(d.value);
   }
 
+  /** Перемотать плеер на t секунд (целых, не меньше 0): наш кадр — asoplay:seek, иначе — API Kodik (seek). Нет
+   *  кадра или перемотки — ничего */
   _seekPlayer(t) {
     const target = this._iframeEl?.contentWindow;
     if (!target || !this._seekKind) return;
