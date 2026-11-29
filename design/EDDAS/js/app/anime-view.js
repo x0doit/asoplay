@@ -31,7 +31,7 @@ export async function viewAnime(malId) {
   setActiveNav(null);
   $("#outlet").innerHTML = loadingBlock("Загружаем аниме…");
 
-  const preload = _consumeSSRPreload(malId);
+  _consumeSSRPreload(malId);  // только убрать #av-preload со страницы: данные SSR страница пока не берёт
   const jikanP = api.details(malId);
   const shikiP = api.shiki(malId).catch(() => null);
   const anilistP = api.anilistByMal(malId).catch(() => null);

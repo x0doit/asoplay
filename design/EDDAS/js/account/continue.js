@@ -1,5 +1,5 @@
 /*
- * Страницы «Избранное», «Продолжить просмотр», «Смотрю» и «История».
+ * Страницы «Избранное» и «Продолжить просмотр» (прежние /watching и /history роутер ведёт сюда).
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -146,7 +146,3 @@ export async function viewMyContinue() {
     });
   });
 }
-
-// Старые имена на случай прямого вызова из app.js legacy-путей.
-export const viewMyWatching = viewMyContinue;
-export const viewMyHistory  = viewMyContinue;

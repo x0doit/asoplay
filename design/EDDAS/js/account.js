@@ -21,7 +21,7 @@ export { openGate, closeGate } from "./account/gate.js";
 export { openVideoReport } from "./account/report.js";
 export { viewLogin } from "./account/login-page.js";
 export { LIST_LABELS } from "./account/lists-common.js";
-export { viewMyFavorites, viewMyContinue, viewMyWatching, viewMyHistory } from "./account/continue.js";
+export { viewMyFavorites, viewMyContinue } from "./account/continue.js";
 export { confirmWithCountdown } from "./account/ui.js";
 export { viewMyLists } from "./account/my-lists.js";
 export { viewMySettings } from "./account/settings.js";
