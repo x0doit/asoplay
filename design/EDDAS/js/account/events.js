@@ -1,0 +1,81 @@
+/*
+ * Подписки слоя аккаунта на события страницы и живого соединения — все десять, в порядке прежнего
+ * account.js.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+import { ctx } from "./context.js";
+import { _storeListEntry, onListUpdated } from "./live-lists.js";
+import { _progressQueues } from "./progress.js";
+import { _titleFriends } from "./title-friends.js";
+import { renderHeader } from "./header.js";
+import { _accountKv } from "./settings.js";
+import { _profileShown, viewProfile } from "./profile.js";
+import { _sessionEnded } from "./session.js";
+
+document.addEventListener("av:session-ended", (e) => _sessionEnded(e.detail?.reason || ""));
+document.addEventListener("av:hello", (e) => { if (e.detail?.user_id === null) _sessionEnded(""); });
+
+// Имя, адрес страницы или аватар сменились в соцсети (кадр me): шапка и «Настройки → Аккаунт» — сразу
+document.addEventListener("av:me", (e) => {
+  const user = e.detail?.user;
+  if (!ctx?.state.user || !user || user.id !== ctx.state.user.id) return;
+  ctx.state.user = user;
+  renderHeader();
+  const kv = document.querySelector("#avSetAccountKv");
+  if (kv) kv.innerHTML = _accountKv(user);
+});
+window.addEventListener("av:list-updated", onListUpdated);
+
+// Сервер перенёс тайтлы (кадр «lists» по /ws: правило 30 дней, досмотр по каталогу): store обновляется, а страница
+// тайтла перекрашивает список так же, как после события плеера
+document.addEventListener("av:lists", (e) => {
+  if (!ctx?.state.user) return;
+  ctx.state.lists = ctx.state.lists || {};
+  for (const entry of e.detail?.items || []) {
+    if (!entry?.mal_id) continue;
+    const key = String(entry.mal_id);
+    ctx.state.lists[key] = _storeListEntry(entry, ctx.state.lists[key]);
+    window.dispatchEvent(new CustomEvent("av:list-updated", {
+      detail: { mal_id: Number(entry.mal_id), applied: [entry.status], entry: ctx.state.lists[key] },
+    }));
+  }
+});
+
+// Flush on tab close so the last 0-8 s of progress doesn't vanish.
+window.addEventListener("beforeunload", () => {
+  for (const [key, q] of _progressQueues.entries()) {
+    clearTimeout(q.timer);
+    // We can't await in beforeunload — fire-and-forget via keepalive.
+    try {
+      const w = ctx?.state?.watch?.[key];
+      if (!w) continue;
+      fetch(`${ctx.backendUrl}/account/progress/${key}`, {
+        method: "PUT",
+        credentials: "include",
+        keepalive: true,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          episode_num: w.ep,
+          seconds: w.time,
+          duration: w.duration,
+          title: w.title || "",
+          poster_url: w.cover || "",
+          episodes_total: w.total || 0,
+        }),
+      });
+    } catch (_) {}
+  }
+});
+
+document.addEventListener("av:presence", (e) => _titleFriends?.presence(e.detail));
+document.addEventListener("av:friend-deleted", (e) => _titleFriends?.deleted(e.detail?.user_id));
+document.addEventListener("visibilitychange", () => _titleFriends?.visible());
+document.addEventListener("av:friend-deleted", (e) => {
+  const shown = _profileShown;
+  if (shown && shown.id === e.detail?.user_id && document.querySelector(".profile-page")) {
+    viewProfile(shown.handle, { lists: shown.lists });
+  }
+});

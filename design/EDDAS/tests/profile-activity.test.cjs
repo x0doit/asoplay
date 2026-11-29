@@ -110,7 +110,7 @@ test('grouping across pagination boundaries neither duplicates nor loses actions
 });
 
 test('feed opens the complete diary before painting without resetting filters or pages', () => {
-  const account = readFileSync(join(__dirname, '../js/account.js'), 'utf8');
+  const account = readFileSync(join(__dirname, '../js/account/activity.js'), 'utf8').replace(/^export /gm, '');
   const setter = account.slice(account.indexOf('function _setActivityView('),
     account.indexOf('function renderActivityGraph('));
   for (const storageAvailable of [true, false]) {
@@ -140,7 +140,7 @@ test('feed opens the complete diary before painting without resetting filters or
 });
 
 function periodHarness(fetch) {
-  const account = readFileSync(join(__dirname, '../js/account.js'), 'utf8');
+  const account = readFileSync(join(__dirname, '../js/account/activity.js'), 'utf8').replace(/^export /gm, '');
   const code = account.slice(account.indexOf('function _setActivityView('),
     account.indexOf('function renderActivityGraph('));
   const activity = days => ({ period_days: days, days: [] });
