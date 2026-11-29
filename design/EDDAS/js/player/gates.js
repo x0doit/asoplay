@@ -1,64 +1,77 @@
 /*
- * Окна вместо видео: «Скоро» с отсчётом, «Видео недоступно» по требованию правообладателя, кнопка «Не работает» и
- * «Видео пока не найдено».
+ * Окна вместо видео: «Скоро» с отсчётом (до премьеры, после неё без серий, без даты), «Видео недоступно» по
+ * требованию правообладателя, кнопка «Не работает» и «Видео пока не найдено».
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
 import * as account from "../account.js";
+import { _plural } from "../account/ui.js";
 import * as site from "../shared/site.js";
 import { $, esc, uniq, errorPage } from "../app/base.js";
 
+// Подписи клеток отсчёта — по числу в клетке (_plural): 1 день, 2–4 дня, 5 и больше, а также 11–19 — дней
+const UNITS = { d: ["день", "дня", "дней"], h: ["час", "часа", "часов"], m: ["минута", "минуты", "минут"],
+                s: ["секунда", "секунды", "секунд"] };
+
 export const gateMethods = {
-  /** «Скоро» на месте плеера. Есть дата (Date) — отсчёт «До выхода осталось» по секундам и дата по-русски; дошёл
-   *  до нуля — init заново, но сведения Jikan те же («not yet aired», дата уже прошла): снова «Скоро» без даты,
-   *  источники не ищутся; ушли со страницы — отсчёт останавливается. Без даты — «Аниме анонсировано», премьера не
-   *  объявлена. Список серий — «Серий пока нет». Нет места плеера — ничего */
-  renderComingSoon(releaseAt) {
+  /** Окно вместо плеера по премьере (_premiere) или { kind: "noeps" }. Нет места плеера — ничего.
+   *  - ahead со временем эфира — «До выхода осталось» по секундам и дата со временем в поясе зрителя; без часа —
+   *    отсчёт в днях и дата по Токио. Подпись клетки — по её числу (UNITS). Дошёл до нуля — снова слой статуса и
+   *    init: дата уже прошла, и он ищет серии («Ищем серии…»); ушли со страницы — отсчёт останавливается;
+   *  - passed (серий не нашлось) — «Премьера была {дата}» и «Серий пока нет»;
+   *  - noeps (источник узнал тайтл, а серий не дал) — «Серий пока нет»;
+   *  - none — «Аниме анонсировано», дата премьеры не объявлена.
+   *  Список серий — «Серий пока нет», до премьеры (ahead, none) — с «Аниме ещё не вышло» */
+  renderComingSoon(premiere) {
     const ov = $("#avPlayerOverlay");
     if (!ov) return;
-    const hasDate = releaseAt instanceof Date;
-    ov.innerHTML = hasDate ? `
-      <div class="coming-soon">
-        <div class="coming-title">До выхода осталось</div>
-        <div class="coming-timer" id="avCountdown">
-          <div class="ct-cell"><span class="ct-num" data-k="d">—</span><span class="ct-lbl">дней</span></div>
-          <div class="ct-sep">:</div>
-          <div class="ct-cell"><span class="ct-num" data-k="h">—</span><span class="ct-lbl">часов</span></div>
-          <div class="ct-sep">:</div>
-          <div class="ct-cell"><span class="ct-num" data-k="m">—</span><span class="ct-lbl">минут</span></div>
-          <div class="ct-sep">:</div>
-          <div class="ct-cell"><span class="ct-num" data-k="s">—</span><span class="ct-lbl">секунд</span></div>
-        </div>
-        <div class="coming-date">${releaseAt.toLocaleString("ru-RU", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}</div>
-      </div>` : `
-      <div class="coming-soon">
-        <div class="coming-title">Аниме анонсировано</div>
-        <div class="coming-date">Дата премьеры пока не объявлена. Серии появятся здесь, когда аниме начнёт выходить.</div>
-      </div>`;
+    const kind = premiere?.kind || "none";
+    const day = at => at.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Tokyo" });
+    const cell = k => `<div class="ct-cell"><span class="ct-num" data-k="${k}">—</span>`
+      + `<span class="ct-lbl" data-l="${k}">${UNITS[k][2]}</span></div>`;
+    const timer = () => premiere.timed ? ["d", "h", "m", "s"].map(cell).join('<div class="ct-sep">:</div>') : cell("d");
+    const when = () => premiere.timed
+      ? premiere.at.toLocaleString("ru-RU", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })
+      : day(premiere.at);
+    const body = {
+      ahead: () => `<div class="coming-title">До выхода осталось</div>
+        <div class="coming-timer" id="avCountdown">${timer()}</div><div class="coming-date">${when()}</div>`,
+      passed: () => `<div class="coming-title">Премьера была ${day(premiere.at)}</div><div class="coming-date">Серий пока нет</div>`,
+      noeps: () => `<div class="coming-title">Серий пока нет</div>`,
+      none: () => `<div class="coming-title">Аниме анонсировано</div>
+        <div class="coming-date">Дата премьеры пока не объявлена. Серии появятся здесь, когда аниме начнёт выходить.</div>`,
+    }[kind];
+    ov.innerHTML = `<div class="coming-soon">${body()}</div>`;
     ov.classList.remove("hide");
-    $("#avEpisodesList").innerHTML = errorPage({ title: "Серий пока нет", message: "Аниме ещё не вышло.", icon: "fas fa-hourglass-half" });
-    if (!hasDate) return;
+    const before = kind === "ahead" || kind === "none";
+    $("#avEpisodesList").innerHTML = errorPage({ title: "Серий пока нет", message: before ? "Аниме ещё не вышло." : "",
+                                                 icon: "fas fa-hourglass-half" });
+    if (kind !== "ahead") return;
     const tick = () => {
       if (this.destroyed) { clearInterval(this._countdownInt); return; }
-      const diff = releaseAt.getTime() - Date.now();
+      const diff = premiere.at.getTime() - Date.now();
       if (diff <= 0) {
         clearInterval(this._countdownInt);
+        // Премьера наступила: снова слой статуса — init увидит прошедшую дату и станет искать серии
+        ov.innerHTML = `<span class="ed-spinner spinner" aria-hidden="true"></span><div id="avPlayerStatus"></div>`;
         this.init();
         return;
       }
-      const d = Math.floor(diff / 86400000);
-      const h = Math.floor((diff % 86400000) / 3600000);
-      const m = Math.floor((diff % 3600000) / 60000);
-      const s = Math.floor((diff % 60000) / 1000);
       const c = $("#avCountdown");
       if (!c) return;
-      const pad = n => String(n).padStart(2, "0");
-      c.querySelector('[data-k="d"]').textContent = d;
-      c.querySelector('[data-k="h"]').textContent = pad(h);
-      c.querySelector('[data-k="m"]').textContent = pad(m);
-      c.querySelector('[data-k="s"]').textContent = pad(s);
+      // Число клетки k (часы, минуты и секунды — двумя цифрами) и подпись по нему; клетки нет — ничего
+      const put = (k, n) => {
+        const num = c.querySelector(`[data-k="${k}"]`), label = c.querySelector(`[data-l="${k}"]`);
+        if (num) num.textContent = k === "d" ? String(n) : String(n).padStart(2, "0");
+        if (label) label.textContent = _plural(n, UNITS[k]);
+      };
+      // Без часа — целые дни до начала дня премьеры по Токио: «0 дней» накануне было бы неправдой
+      put("d", premiere.timed ? Math.floor(diff / 86400000) : Math.ceil(diff / 86400000));
+      put("h", Math.floor((diff % 86400000) / 3600000));
+      put("m", Math.floor((diff % 3600000) / 60000));
+      put("s", Math.floor((diff % 60000) / 1000));
     };
     tick();
     this._countdownInt = setInterval(tick, 1000);

@@ -1,6 +1,6 @@
 /*
  * Серии и названия плеера: серия, которую смотрела вкладка, новые названия для поиска и поиск заново, список серий
- * источника, клип ли тайтл, дата выхода и запросы для поиска.
+ * источника, клип ли тайтл, премьера (дата и время эфира) и запросы для поиска.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -9,6 +9,21 @@
 import { $, uniq } from "../app/base.js";
 import { ruEpisodeTitle, isGenericEpisodeTitle } from "../app/text.js";
 import { NON_ANIME_TYPES } from "../app/cards.js";
+
+const WEEKDAYS = ["sundays", "mondays", "tuesdays", "wednesdays", "thursdays", "fridays", "saturdays"];
+
+/** Слот эфира из broadcast Jikan — строки «Sundays at 01:30 (JST)» или объекта с ней (string): { weekday, hour,
+ *  minute } по Токио, weekday — как у getUTCDay (0 — воскресенье). Часа нет («Mondays at Unknown», «Unknown»), пояс не
+ *  JST или строка не разбирается — null */
+function airingSlot(broadcast) {
+  const text = String((broadcast && typeof broadcast === "object" ? broadcast.string : broadcast) || "").trim();
+  const m = /^([A-Za-z]+) at (\d{1,2}):(\d{2}) \(JST\)$/.exec(text);
+  if (!m) return null;
+  const weekday = WEEKDAYS.indexOf(m[1].toLowerCase());
+  const hour = Number(m[2]), minute = Number(m[3]);
+  if (weekday < 0 || hour > 23 || minute > 59) return null;
+  return { weekday, hour, minute };
+}
 
 export const titleMethods = {
   /** Ключ sessionStorage, где вкладка помнит серию этого тайтла: av:tab-episode:{malId} */
@@ -121,17 +136,25 @@ export const titleMethods = {
     return NON_ANIME_TYPES.has(this.anime?.type);
   },
 
-  /** Когда тайтл выйдет: не анонс (в статусе нет «not yet») — null; дата начала показа в будущем — она; даты нет,
-   *  она не разбирается или уже прошла — unknown */
-  _nextAiringDate() {
+  /** Премьера по сведениям Jikan. Тайтл вышел (в статусе нет «not yet») — null. Иначе по дате начала показа:
+   *  - точной даты нет — { kind: "none" }: даты нет, она не разбирается или известны только месяц и год (у
+   *    aired.prop.from нет дня — тогда aired.from стоит на первом числе);
+   *  - дата впереди — { kind: "ahead", at, timed }; прошла, а статус ещё старый, — { kind: "passed", at, timed }.
+   *    timed — at со временем эфира по Токио: broadcast «Sundays at 01:30 (JST)» и тот же день недели, что у даты
+   *    (ночные слоты MAL ставит на календарный день); иначе at — начало этого дня по Токио */
+  _premiere() {
     const a = this.anime;
-    const status = (a?.status || "").toLowerCase();
-    if (!status.includes("not yet")) return null;
-    const iso = a?.aired?.from;
-    if (!iso) return "unknown";
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return "unknown";
-    return d > new Date() ? d : "unknown";
+    if (!String(a?.status || "").toLowerCase().includes("not yet")) return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(a?.aired?.from || ""));
+    const prop = a?.aired?.prop?.from;
+    if (!m || (prop && !prop.day)) return { kind: "none" };
+    const [y, mo, d] = [Number(m[1]), Number(m[2]) - 1, Number(m[3])];
+    const slot = airingSlot(a.broadcast);
+    const timed = !!slot && slot.weekday === new Date(Date.UTC(y, mo, d)).getUTCDay();
+    // Токио — UTC+9, без летнего времени
+    const at = new Date(Date.UTC(y, mo, d, (timed ? slot.hour : 0) - 9, timed ? slot.minute : 0));
+    if (isNaN(at.getTime())) return { kind: "none" };
+    return { kind: at > new Date() ? "ahead" : "passed", at, timed };
   },
 
   /** Запросы для поиска источников из названий titles: само название; в нём три значимых слова и больше (длиннее 4

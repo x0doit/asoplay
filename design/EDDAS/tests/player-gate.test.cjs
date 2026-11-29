@@ -82,8 +82,14 @@ test('an 18+ title looks for video at once, with nothing asked before the player
   assert.equal(calls.discovered, 1);
 });
 
+// Слой плеера: querySelector по классу или списку классов через запятую — как у браузера, хоть один есть в разметке
 function overlay(html) {
-  return { innerHTML: html, querySelector(selector) { return selector === '.unavail' && this.innerHTML.includes('unavail') ? {} : null; } };
+  return {
+    innerHTML: html,
+    querySelector(selector) {
+      return selector.split(',').some(s => this.innerHTML.includes(`class="${s.trim().replace(/^\./, '')}"`)) ? {} : null;
+    },
+  };
 }
 
 function renderFound(overlayNode) {
@@ -100,6 +106,13 @@ test('a source found after the "not found" banner restores the status area', () 
   assert.equal(renderFound(node), true);
   assert.match(node.innerHTML, /id="avPlayerStatus"/);
   assert.doesNotMatch(node.innerHTML, /unavail/);
+});
+
+test('a source found behind «Премьера была …» restores the status area', () => {
+  const node = overlay('<div class="coming-soon"><div class="coming-title">Премьера была 9 января 2030 г.</div></div>');
+  assert.equal(renderFound(node), true);
+  assert.match(node.innerHTML, /id="avPlayerStatus"/);
+  assert.doesNotMatch(node.innerHTML, /coming-soon/);
 });
 
 test('a normal overlay is left untouched', () => {

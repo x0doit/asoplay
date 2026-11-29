@@ -10,8 +10,8 @@ import { state } from "../app/state.js";
 
 export const sourceMethods = {
   /** Нарисовать найденный активный источник, один раз: серий у него нет — false, уже нарисован — true. Иначе
-   *  строка статуса возвращается на место плашки «не найдено» (источник нашёлся позже), список серий
-   *  (_buildEpisodeList), счётчик «N эп.», кнопки плеера и автопереход; затем прогресс с сервера
+   *  строка статуса возвращается на место плашки «не найдено» или «Премьера была …» (источник нашёлся позже), список
+   *  серий (_buildEpisodeList), счётчик «N эп.», кнопки плеера и автопереход; затем прогресс с сервера
    *  (_fetchEpisodeProgress), список серий, «Продолжить» и серия для продолжения (_resumeIndex) — в плеер.
    *  Возвращает true */
   _renderFoundSource() {
@@ -19,9 +19,9 @@ export const sourceMethods = {
     if (!srcData?.episodes?.length) return false;
     if (this._rendered) return true;
     this._rendered = true;
-    // A source found after "not found" (late titles) needs the status area back.
+    // A source found after "not found" or after the premiere with no episodes (late titles) needs the status area back.
     const overlay = $("#avPlayerOverlay");
-    if (overlay?.querySelector(".unavail")) overlay.innerHTML = `<span class="ed-spinner spinner" aria-hidden="true"></span><div id="avPlayerStatus"></div>`;
+    if (overlay?.querySelector(".unavail, .coming-soon")) overlay.innerHTML = `<span class="ed-spinner spinner" aria-hidden="true"></span><div id="avPlayerStatus"></div>`;
     this.episodes = this._buildEpisodeList(srcData.episodes);
 
     $("#avEpCount").textContent = `${this.episodes.length} эп.`;

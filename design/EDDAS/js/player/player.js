@@ -67,11 +67,12 @@ export class Player {
 
   /** Запуск плеера: строка «Ищем аниме…» и кнопка «Не работает». Тайтл скрыт в панели по жалобе — renderTakedown;
    *  сервер недоступен — «Бэкенд не запущен»; клип или промо-ролик — своё окно, и поиск закрыт (_gated). По Jikan
-   *  ещё не вышел (статус «not yet aired») — renderComingSoon, и поиск не идёт: дата выхода впереди — с отсчётом,
-   *  даты нет или она прошла — без даты. Иначе поиск источников (discoverWithFallback). Готовый источник
-   *  (_adoptAnyReadySource) или найденный (_renderFoundSource) берётся после поиска, затем 25 раз через 200 мс,
-   *  потом пока идёт поиск заново (_red) и после второго поиска. Ничего: источник узнал тайтл (оценка не ниже 1),
-   *  а серий не дал (_matchedNoEps) — «Скоро» без даты, иначе renderUnavailable. Ушли со страницы — остановка */
+   *  ещё не вышел (_premiere): дата впереди или её нет — renderComingSoon, и поиск закрыт (_gated), в том числе для
+   *  поздних названий (addTitles → rediscover); дата прошла, а статус старый, — «Ищем серии…» и обычный поиск. Иначе
+   *  поиск источников (discoverWithFallback). Готовый источник (_adoptAnyReadySource) или найденный
+   *  (_renderFoundSource) берётся после поиска, затем 25 раз через 200 мс, потом пока идёт поиск заново (_red) и
+   *  после второго поиска. Ничего: дата прошла — «Премьера была …»; источник узнал тайтл (оценка не ниже 1), а
+   *  серий не дал (_matchedNoEps), — «Серий пока нет»; иначе renderUnavailable. Ушли со страницы — остановка */
   async init() {
     this.status("Ищем аниме…");
     this._bindReport();
@@ -85,11 +86,11 @@ export class Player {
         "Плеер показывает сериалы, фильмы и спешлы. Если вы хотите посмотреть конкретно этот ролик, воспользуйтесь поиском.");
       return;
     }
-    const releaseAt = this._nextAiringDate();
-    if (releaseAt === "unknown" || (releaseAt instanceof Date && releaseAt > new Date())) {
-      this.renderComingSoon(releaseAt);
-      return;
-    }
+    const premiere = this._premiere();
+    // Дата впереди или её нет: «Скоро» без поиска — и поздние названия (addTitles → rediscover) не ищут
+    this._gated = !!premiere && premiere.kind !== "passed";
+    if (this._gated) { this.renderComingSoon(premiere); return; }
+    if (premiere) this.status("Ищем серии…");
     await this.discoverWithFallback();
     if (this.destroyed) return;
     if (this._adoptAnyReadySource() || this._renderFoundSource()) return;
@@ -107,7 +108,8 @@ export class Player {
     await this.discoverWithFallback();
     if (this.destroyed) return;
     if (this._adoptAnyReadySource() || this._renderFoundSource()) return;
-    if (this._matchedNoEps) { this.renderComingSoon("unknown"); return; }
+    if (premiere) { this.renderComingSoon(premiere); return; }
+    if (this._matchedNoEps) { this.renderComingSoon({ kind: "noeps" }); return; }
     this.renderUnavailable();
   }
 
