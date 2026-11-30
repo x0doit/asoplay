@@ -7,6 +7,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 from __future__ import annotations
 
+import asyncio
 import time
 from datetime import datetime
 from typing import Any, Callable
@@ -86,6 +87,25 @@ def row(id_: int, kind: str = "episode", *, user: int = 20, mal: int = 52991, ep
         score: int | None = None, at: datetime = AT) -> as_events.Row:
     """Строка очереди."""
     return as_events.Row(id_, user, kind, mal, episode if kind == "episode" else 0, score, at)
+
+
+class Waiting:
+    """asyncio для as_events_sender: sleep и wait_for записаны по порядку в log — («sleep», срок) и («wait_for»,
+    срок) — и ждут по-настоящему; остальное — настоящий asyncio. Признак «отправитель ждёт так-то» вместо часов."""
+
+    def __init__(self):
+        self.log: list[tuple] = []
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(asyncio, name)
+
+    async def sleep(self, delay: float, result: Any = None) -> Any:
+        self.log.append(("sleep", delay))
+        return await asyncio.sleep(delay, result)
+
+    def wait_for(self, aw: Any, timeout: float | None) -> Any:
+        self.log.append(("wait_for", timeout))
+        return asyncio.wait_for(aw, timeout)
 
 
 class FakeLink:

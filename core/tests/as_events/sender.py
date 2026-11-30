@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import patch
 
 from core.functions import as_events, as_events_sender
-from core.tests.as_events.lib import FakeLink, row
+from core.tests.as_events.lib import FakeLink, Waiting, row
 
 
 class SenderCase(unittest.IsolatedAsyncioTestCase):
@@ -28,6 +28,10 @@ class SenderCase(unittest.IsolatedAsyncioTestCase):
             p = patch.object(as_events_sender, name, value)
             p.start()
             self.addCleanup(p.stop)
+        self.waits = Waiting()  # sleep и wait_for отправителя по порядку — признаки вместо часов (З19.3)
+        p = patch.object(as_events_sender, "asyncio", self.waits)
+        p.start()
+        self.addCleanup(p.stop)
         self.queue = [row(n, episode=n) for n in range(1, self.ROWS + 1)]
         self.link = FakeLink()
         self.sender = as_events_sender.Sender(self.link, take=self.take, drop=self.drop)
@@ -44,6 +48,14 @@ class SenderCase(unittest.IsolatedAsyncioTestCase):
         before = len(self.queue)
         self.queue = [r for r in self.queue if r.id not in ids]
         return before - len(self.queue)
+
+    async def until(self, sign, why, limit=5.0):
+        """Ждать признак sign() не дольше limit секунд: под нагрузкой потоки и шаги приходят позже часов проверки."""
+        deadline = time.monotonic() + limit
+        while not sign():
+            if time.monotonic() > deadline:
+                self.fail(f"no sign in {limit} s: {why()}")
+            await asyncio.sleep(0.01)
 
     async def frames(self, n, wait=2.0):
         """Ждать, пока уйдёт n кадров."""
@@ -99,13 +111,13 @@ class FullLink(SenderCase):
     PACE = 0.1
 
     async def test_a_link_that_takes_no_frame_does_not_make_the_queue_spin(self):
-        takes = []
-        self.sender._take = lambda: takes.append(time.monotonic()) or self.take()
+        log = self.waits.log
+        self.sender._take = lambda: log.append(("take",)) or self.take()
         self.link.send = lambda frame: False  # соединение готово, но его очередь полна
-        await asyncio.sleep(0.55)
-        gaps = [round(b - a, 3) for a, b in zip(takes, takes[1:])]
-        self.assertLessEqual(len(takes), 7, f"{len(takes)} reads in 0.55 s")  # не чаще раза в PACE (0.1 с)
-        self.assertTrue(all(gap >= 0.09 for gap in gaps), gaps[:10])
+        await self.until(lambda: log.count(("take",)) >= 4, lambda: f"{log.count(('take',))} reads")
+        reads = [i for i, entry in enumerate(log) if entry == ("take",)]
+        for a, b in zip(reads, reads[1:4]):  # не чаще раза в PACE: перед следующим чтением — пауза после отказа
+            self.assertIn(("sleep", self.PACE), log[a:b], log[a:b])
         self.assertEqual(len(self.queue), 3)  # ничего не удалено
 
 
@@ -151,8 +163,11 @@ class Answers(SenderCase):
 
     async def test_client_forbidden_waits_for_a_new_connection(self):
         first = await self.frames(1)
+        mark = len(self.waits.log)
         self.error(first, "client_forbidden")
-        await asyncio.sleep(0.4)
+        # два отдыха после ответа: первый прошёл целиком, и шаг заново посмотрел запрет — он не забыт
+        rests = lambda: self.waits.log[mark:].count(("wait_for", as_events_sender.IDLE))  # noqa: E731
+        await self.until(lambda: rests() >= 2, lambda: f"{rests()} rests after client_forbidden")
         self.assertEqual(len(self.link.sent), 1)
         self.link.reconnect()
         await self.frames(2)
@@ -162,10 +177,9 @@ class Answers(SenderCase):
         await self.frames(1)
         with self.assertLogs("asoplay.as_events", "CRITICAL"):
             self.error(None, "validation_failed")
-            await asyncio.sleep(0.1)
+            await self.until(self.sender._task.done, lambda: "the stopped sender's loop still runs")
         self.assertTrue(self.sender.stopped)
-        self.link.reconnect()
-        await asyncio.sleep(0.3)
+        self.link.reconnect()  # цикл отправителя кончился: слать после переподключения некому
         self.assertEqual((len(self.link.sent), len(self.queue)), (1, 3))
 
 
@@ -173,9 +187,9 @@ class Waking(SenderCase):
     async def test_a_new_event_from_a_request_thread_goes_at_once(self):
         first = await self.frames(1)
         self.ok(first)
-        await asyncio.sleep(0.05)
         with patch.object(as_events_sender, "IDLE", 30.0):
-            await asyncio.sleep(0.3)                  # отправитель ждёт IDLE — уже 30 секунд
+            # отправитель ждёт со сроком 30 с: новый кадр за секунду придёт только от пробуждения, а не от его чтения
+            await self.until(lambda: ("wait_for", 30.0) in self.waits.log, lambda: "the sender never rested 30 s")
             self.queue.append(row(9, "rating", score=8))
             threading.Thread(target=as_events.wake).start()
             frame = await self.frames(2, wait=1.0)
