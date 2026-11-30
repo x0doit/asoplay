@@ -1,6 +1,6 @@
 /*
  * Чат серии, полоски поверх видео: небольшие полоски с текстом корневых комментариев справа в кадре, пока включён
- * чат и идёт видео. Когда и какие — решает StripScheduler (js/chat/logic.js), здесь — только разметка и дорожки.
+ * чат и идёт видео. Когда и какие — решает StripScheduler (js/chat/strips-logic.js), здесь — только разметка и дорожки.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -10,7 +10,7 @@
  * скрыты — те же комментарии есть в списке.
  */
 import { h } from "./dom.js";
-import { STRIP, StripScheduler, cutStrip, lanesFor } from "./logic.js";
+import { STRIP, StripScheduler, cutStrip, lanesFor } from "./strips-logic.js";
 
 const PHONE = "(max-width: 767px)";
 const TOP = 64;
