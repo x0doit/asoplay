@@ -19,24 +19,10 @@ import httpx
 
 from core.classes.adblock import engine as E, lists as L
 from core.config import config
+from core.tests.async_waits import Waits
 
 A = "https://lists.example/a.txt"
 B = "https://lists.example/b.txt"
-
-
-class _Waits:
-    """asyncio для core/classes/adblock/engine.py: wait_for записывает срок в asked и ждёт по-настоящему, остальное —
-    настоящий asyncio."""
-
-    def __init__(self):
-        self.asked = []
-
-    def __getattr__(self, name):
-        return getattr(asyncio, name)
-
-    def wait_for(self, aw, timeout):
-        self.asked.append(timeout)
-        return asyncio.wait_for(aw, timeout)
 
 
 class EngineTests(unittest.IsolatedAsyncioTestCase):
@@ -127,13 +113,35 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         # Признаки, а не часы (З19.3): после неудачного первого прохода wait_ready кончает за один шаг цикла и не просит
         # ни одного wait_for, даже на уже наступившем событии. asked растёт только от wait_ready: E.asyncio.wait_for
         # зовёт только она, фоновый цикл обновления живёт в lists.py со своим asyncio
-        waits = _Waits()
+        waits = Waits()
         with mock.patch.object(E, "asyncio", waits):
             ready = asyncio.ensure_future(self.e.wait_ready())
             await asyncio.sleep(0)                           # один шаг цикла: кто не ждёт, кончает за него
             done = ready.done()
             await asyncio.wait_for(ready, 5)                 # страховка: ждущий без срока код падает, а не висит
         self.assertEqual((done, waits.asked), (True, []))
+
+    async def test_wait_ready_waits_for_the_first_pass_while_it_runs(self):
+        # З28, признаками: проход ещё идёт — wait_ready ждёт его событие одним wait_for со сроком 1.5 и выходит, как
+        # только событие поставлено: ему на это нужен 1 шаг цикла, даём 20
+        self.e._first_pass, waits = asyncio.Event(), Waits()
+        with mock.patch.object(E, "asyncio", waits):
+            ready = asyncio.ensure_future(self.e.wait_ready())
+            await asyncio.sleep(0)
+            waiting = not ready.done()
+            self.e._first_pass.set()
+            for _ in range(20):
+                await asyncio.sleep(0)
+            returned = ready.done()
+            await asyncio.wait_for(ready, 5)                 # страховка: не вышедший код падает, а не висит
+        self.assertEqual((waiting, returned, waits.asked), (True, True, [1.5]))
+
+    async def test_wait_ready_gives_up_quietly_when_the_pass_outlasts_its_limit(self):
+        # З28: проход не кончился за срок — wait_ready выходит молча, поиск видео идёт без свежих списков
+        self.e._first_pass, waits = asyncio.Event(), Waits(expire=True)
+        with mock.patch.object(E, "asyncio", waits):
+            await asyncio.wait_for(self.e.wait_ready(), 5)   # TimeoutError наружу — провал, а не тихий выход
+        self.assertEqual(waits.asked, [1.5])
 
     async def test_refreshing_is_true_only_while_a_pass_runs(self):
         seen = []
