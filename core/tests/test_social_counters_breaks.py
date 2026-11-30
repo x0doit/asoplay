@@ -122,12 +122,12 @@ class Refusals(Base):
         self.answers = [session_me.Refused(403)]
         with patch.object(session_counters, "REASK", 0.3):
             await self.hub.join(7, 1)
-            await asyncio.sleep(0.05)
+            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)  # отказ: ждёт ровно один переспрос
             self.assertEqual((len(self.calls), session_me._paused, counters._retrying[0]), (1, {}, False))
             counters.changed(self.hub, [7])  # событие до срока: эту сессию ещё не спрашивают
-            await asyncio.sleep(0.05)
+            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)  # событие разобрано, переспрос — один
             self.assertEqual(len(self.calls), 1)
-            await self.hub.settle(0.4)  # срок вышел — спросили снова и получили числа
+            await self.idle()  # срок вышел — спросили снова и получили числа
         self.assertEqual((len(self.calls), self.frames(1)[-1]["notifications"]), (2, 5))
         self.assertEqual(counters._reask, {})
 
