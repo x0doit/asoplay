@@ -2898,7 +2898,7 @@
   "def(url: str) -> bool"
  ],
  "_player_proxy_null_origin_cors": [
-  "@app.middleware('http') async def(request: Request, call_next)"
+  "async def(request: Request, call_next)"
  ],
  "_playlist": [
   "async def(anime_id: str, iframe_url: str) -> list[dict] | None"

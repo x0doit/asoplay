@@ -45,12 +45,11 @@ from core.functions import (
     realtime, realtime_social, sessions, site_settings, sources, title_completion,
 )
 from core.modules import profile_pages, seo, title_cache, title_pages
-from core.modules.player import routes as player_proxy
+from core.modules.player import cors as player_cors, routes as player_proxy
 
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
 
 
 # ---------- app ----------
@@ -66,32 +65,7 @@ app.add_middleware(
 )
 
 
-@app.middleware("http")
-async def _player_proxy_null_origin_cors(request: Request, call_next):
-    """CORS для плееров в песочнице: их запросы идут с Origin: null — разрешено только /player/proxy и
-    /player/cvh-api."""
-    # Proxied players run inside a sandbox without allow-same-origin. Browser
-    # fetch/XHR requests from that frame therefore use Origin: null. Keep this
-    # exception scoped to /player/proxy so account/auth APIs are not exposed to
-    # arbitrary opaque-origin documents.
-    if (
-        (request.url.path.startswith("/player/proxy") or request.url.path.startswith("/player/cvh-api"))
-        and request.headers.get("origin") == "null"
-    ):
-        if request.method == "OPTIONS":
-            return Response(headers={
-                "Access-Control-Allow-Origin": "null",
-                "Access-Control-Allow-Methods": "GET, POST, HEAD, OPTIONS",
-                "Access-Control-Allow-Headers": request.headers.get("access-control-request-headers", "*"),
-                "Access-Control-Allow-Credentials": "true",
-                "Access-Control-Max-Age": "600",
-            })
-        response = await call_next(request)
-        response.headers["Access-Control-Allow-Origin"] = "null"
-        response.headers["Access-Control-Allow-Credentials"] = "true"
-        response.headers["Vary"] = "Origin"
-        return response
-    return await call_next(request)
+app.middleware("http")(player_cors._player_proxy_null_origin_cors)  # Origin: null плееров в песочнице
 
 
 # ---------- lifecycle ----------
