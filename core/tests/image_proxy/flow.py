@@ -31,6 +31,24 @@ class Gate:
         return image(self.body)
 
 
+class Joins:
+    """asyncio для image_proxy: shield записан — запрос ждёт общую выборку; create_task — кто её начал."""
+
+    def __init__(self):
+        self.shields, self.starter = 0, None
+
+    def __getattr__(self, name):
+        return getattr(asyncio, name)
+
+    def shield(self, aw):
+        self.shields += 1
+        return asyncio.shield(aw)
+
+    def create_task(self, coro):
+        self.starter = asyncio.current_task()
+        return asyncio.create_task(coro)
+
+
 class Flow(ProxyCase):
     async def slow_host(self, body=PNG) -> Gate:
         """Прямой путь — хост, который отвечает по команде."""
@@ -49,13 +67,19 @@ class Flow(ProxyCase):
         self.assertEqual([path.name for path in stored_files(self.cache)], [f"{key}.png"])
 
     async def test_one_fetch_for_everyone_and_the_first_waiter_dropping_out_does_not_stop_it(self):
-        gate = await self.slow_host()
-        waiting = [asyncio.create_task(self.get()) for _ in range(5)]
-        await asyncio.sleep(0.05)
-        waiting[0].cancel()
-        gate.open.set()
-        self.assertEqual([r.body for r in await asyncio.gather(*waiting[1:])], [PNG] * 4)
-        self.assertTrue(waiting[0].cancelled())
+        gate, joins = await self.slow_host(), Joins()
+        with patch.object(image_proxy, "asyncio", joins):
+            waiting = [asyncio.create_task(self.get()) for _ in range(5)]
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + 5  # признак, а не часы (З19.3): все пятеро ждут одну выборку, она у хоста
+            while not (joins.shields == 5 and gate.seen == [MAL]):
+                self.assertLess(loop.time(), deadline, f"joined {joins.shields} of 5, upstream {gate.seen}")
+                await asyncio.sleep(0.01)
+            joins.starter.cancel()  # отваливается начавший выборку, кто бы из пятерых им ни был
+            gate.open.set()
+            rest = [task for task in waiting if task is not joins.starter]
+            self.assertEqual([r.body for r in await asyncio.gather(*rest)], [PNG] * 4)
+        self.assertTrue(joins.starter.cancelled())
         self.assertEqual((gate.seen, image_proxy._pending), ([MAL], {}))
         self.assertEqual(len(stored_files(self.cache)), 1)
 
