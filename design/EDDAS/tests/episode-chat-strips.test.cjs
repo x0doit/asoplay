@@ -87,6 +87,15 @@ test('when strips compete for lanes, the most liked go first', async () => {
   assert.deepEqual([...run(s, 4, 20)].sort((a, b) => a - b), [2, 4, 5, 6]);
 });
 
+test('two lanes for four strips at once: the most liked get them, the rest give up after 3 s', async () => {
+  const { StripScheduler } = await logic;
+  const s = new StripScheduler();
+  s.configure({ phone: false, lanes: 2 });
+  // Четыре корневых в одну секунду: _pick берёт все (норма — 4 за 10 с), дорожки две — кому они, решает очередь
+  s.setRoots([[1, 1], [2, 9], [3, 3], [4, 7]].map(([id, likes]) => root(id, 5, likes)));
+  assert.deepEqual([...run(s, 4, 20)].sort((a, b) => a - b), [2, 4]);
+});
+
 test('in a busy few seconds the four most liked win, even if a weaker one came a moment earlier', async () => {
   const { StripScheduler } = await logic;
   const s = new StripScheduler();
@@ -103,6 +112,17 @@ test('after a seek strips start from the new place, the skipped part does not bu
   assert.deepEqual(s.tick(100.4).map(x => x.id), [2], 'the comment at the landing point is already the new place');
   assert.deepEqual(s.tick(101.2).map(x => x.id), [2, 3]);
   assert.equal(run(s, 101.2, 110).has(1), false);
+});
+
+test('a seek forward past the jump limit starts anew, though a skipped comment could still wait', async () => {
+  const { StripScheduler } = await logic;
+  const s = new StripScheduler();
+  // 10 → 13.6: прыжок больше seekJump (2.5 с); комментарий на 11 — раньше точки приземления больше чем на 2 с, но ещё
+  // в сроке ожидания (3 с): без нового места он бы встал в очередь и показался
+  s.setRoots([root(1, 11)]);
+  s.tick(10);
+  assert.deepEqual(s.tick(13.6).map(x => x.id), []);
+  assert.deepEqual([...run(s, 13.6, 20)], [], 'nothing at all on the screen up to 0:20');
 });
 
 test('after a seek back whatever lies ahead of the new place waits for its minute again, as in chat replays', async () => {
