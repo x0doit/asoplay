@@ -49,7 +49,7 @@ class Breaks(Base):
     async def test_an_answer_after_the_last_tab_closed_is_not_kept_and_two_restored_tabs_ask_again(self):
         self.gate, self.answers = threading.Event(), [STALE, FRESH]
         await self.hub.join(7, 1)
-        await asyncio.sleep(0.03)  # запрос в пути
+        await self.until(lambda: len(self.calls) == 1)  # запрос в пути: его держат ворота
         self.hub.close(1)  # последняя вкладка закрылась, пока он шёл
         self.gate.set()
         await self.idle()
@@ -62,7 +62,7 @@ class Breaks(Base):
     async def test_a_request_started_before_the_break_does_not_count(self):
         self.gate, self.answers = threading.Event(), [STALE, FRESH]
         await self.hub.join(7, 1)
-        await asyncio.sleep(0.03)  # запрос в пути
+        await self.until(lambda: len(self.calls) == 1)  # запрос в пути: его держат ворота
         self.hub.close(1)
         await self.hub.join(7, 2), await self.hub.join(7, 3)  # вернулся двумя вкладками, а старый запрос ещё идёт
         self.gate.set()
@@ -86,14 +86,15 @@ class Breaks(Base):
         self.assertEqual((len(self.calls), messages(self.frames(2))), (2, [0]))  # запрос после перерыва — верен
 
     async def test_a_break_while_the_frame_goes_out_still_ends_with_fresh_numbers(self):
-        release, send = asyncio.Event(), self.hub._to_people
+        release, send, sending = asyncio.Event(), self.hub._to_people, []
 
         async def slow(user_ids, frame):
+            sending.append(frame)
             await release.wait()
             await send(user_ids, frame)
         self.hub._to_people = slow
         await self.hub.join(7, 1)
-        await asyncio.sleep(0.05)  # ответ пришёл, кадр уходит
+        await self.until(lambda: sending)  # ответ пришёл, кадр уходит: его держит медленная отправка
         self.answers = [FRESH]
         self.hub.close(1)
         await self.hub.join(7, 2)
