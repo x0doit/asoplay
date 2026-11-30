@@ -124,7 +124,9 @@ export function renderAnimeShell({ a, banner, poster, titleMain, titleOrig, syno
       const fitsBelow = r.bottom + gap + h <= window.innerHeight - edge;
       const fitsAbove = r.top - gap - h >= edge;
       pickerPop.style.top = `${fitsBelow || !fitsAbove ? r.bottom + gap : r.top - gap - h}px`;
-      pickerPop.style.left = `${Math.max(edge, Math.min(r.left, window.innerWidth - w - edge))}px`;
+      // Видимая ширина: прямоугольник корня — без жёлоба полосы прокрутки (у html нет полей и ширины)
+      const vw = document.documentElement.getBoundingClientRect().width;
+      pickerPop.style.left = `${Math.max(edge, Math.min(r.left, vw - w - edge))}px`;
     };
     const setOpen = (on) => {
       pickerPop.hidden = !on;

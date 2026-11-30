@@ -123,15 +123,17 @@ export function _listCardWithActions(v, currentStatus) {
 export function _fitMenu(pop) {
   pop.style.left = pop.style.right = "";
   const gap = 8;
+  // Видимая ширина: прямоугольник корня — без жёлоба полосы прокрутки (у html нет полей и ширины)
+  const edge = document.documentElement.getBoundingClientRect().width;
   const r = pop.getBoundingClientRect();
   // Read the offset before touching the styles: right: auto alone sends the menu to its static position.
   const left = pop.offsetLeft;
   if (r.left < gap) {
     pop.style.right = "auto";
     pop.style.left = `${left + gap - r.left}px`;
-  } else if (r.right > window.innerWidth - gap) {
+  } else if (r.right > edge - gap) {
     pop.style.right = "auto";
-    pop.style.left = `${left - (r.right - window.innerWidth + gap)}px`;
+    pop.style.left = `${left - (r.right - edge + gap)}px`;
   }
 }
 

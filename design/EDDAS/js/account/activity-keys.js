@@ -29,8 +29,8 @@ export function _bindGhInteractions(container) {
       if (tip.hidden || !tip.isConnected) return;
       let top = r.top - tr.height - 8;
       let left = r.left + r.width / 2 - tr.width / 2;
-      // Не даём вылезать за viewport
-      left = Math.max(8, Math.min(window.innerWidth - tr.width - 8, left));
+      // Не за видимую ширину: прямоугольник корня — без жёлоба полосы прокрутки (у html нет полей и ширины)
+      left = Math.max(8, Math.min(document.documentElement.getBoundingClientRect().width - tr.width - 8, left));
       if (top < 8) top = r.bottom + 8;
       tip.style.top = `${top}px`;
       tip.style.left = `${left}px`;

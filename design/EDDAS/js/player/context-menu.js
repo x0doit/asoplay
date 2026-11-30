@@ -67,7 +67,7 @@ export const contextMenuMethods = {
     else if (action === "animesocial") window.open("https://AnimeSocial.online", "_blank", "noopener,noreferrer");
   },
 
-  /** Меню кадра у точки (clientX, clientY), в пределах окна с отступом 8 px: «Сделать скриншот», «Копировать
+  /** Меню кадра у точки (clientX, clientY), в видимой ширине с отступом 8 px: «Сделать скриншот», «Копировать
    *  ссылку на аниме», «Открыть AnimeSocial» и подпись «AsoPlayer 0.0.1»; прежнее закрывается. Закрывают меню клик
    *  мимо и Esc — их слушатели ставятся со следующего тика */
   _showPlayerContextMenu(clientX, clientY) {
@@ -90,7 +90,8 @@ export const contextMenuMethods = {
     document.body.appendChild(menu);
     const gap = 8;
     const rect = menu.getBoundingClientRect();
-    const maxX = Math.max(gap, window.innerWidth - rect.width - gap);
+    // Видимая ширина: прямоугольник корня — без жёлоба полосы прокрутки (у html нет полей и ширины)
+    const maxX = Math.max(gap, document.documentElement.getBoundingClientRect().width - rect.width - gap);
     const maxY = Math.max(gap, window.innerHeight - rect.height - gap);
     menu.style.left = `${Math.min(Math.max(gap, clientX), maxX)}px`;
     menu.style.top = `${Math.min(Math.max(gap, clientY), maxY)}px`;
