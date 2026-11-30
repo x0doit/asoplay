@@ -93,7 +93,8 @@ class Counters(Base):
         self.answers = [RuntimeError("database is down")]  # например, база в access_token: не Gone и не Unavailable
         with self.assertLogs("asoplay.realtime", "WARNING"):
             counters.changed(self.hub, [7])
-            await self.hub.settle(0.1)
+            await self.until(lambda: self.frames(1))  # догон — по признаку: под нагрузкой он позже 0,1 с
+            await self.hub.settle()
         self.assertEqual(len(self.calls), 2)  # сбой, потом догон
         self.assertEqual(self.frames(1)[-1]["notifications"], 5)
 
@@ -102,27 +103,30 @@ class Counters(Base):
         answers = [RuntimeError("broken round"), ({"messages": 1, "notifications": 0, "friend_requests": 0}, [], [])]
         with patch.object(session_counters, "fetch", side_effect=answers), self.assertLogs("asoplay.realtime", "ERROR"):
             counters.changed(self.hub, [7])
-            await self.hub.settle(0.1)
+            await self.until(lambda: self.frames(1))
+            await self.hub.settle()
         self.assertEqual(self.frames(1), [{"type": "counters", "messages": 1, "notifications": 0, "friend_requests": 0}])
 
     async def test_a_failing_method_is_asked_after_a_growing_wait_and_events_do_not_hurry_it(self):
         self.hub.tab(7, 1)
         down = session_me.Unavailable(0, "500 server_error")
         self.answers = [down, down]
-        with self.assertLogs("asoplay.realtime", "WARNING") as logs, patch.object(session_counters, "BACKOFF", 0.1), \
-                patch.object(session_counters, "BACKOFF_MAX", 0.4):
+        with self.assertLogs("asoplay.realtime", "WARNING") as logs, patch.object(session_counters, "BACKOFF", 0.25), \
+                patch.object(session_counters, "BACKOFF_MAX", 1.0):
             counters.changed(self.hub, [7])
-            await asyncio.sleep(0.16)  # сбой, отступ 0.1, ещё сбой — теперь отступ 0.2
+            # Сбой, отступ 0.25, ещё сбой — теперь отступ 0.5: ждём, что второй запрос кончился и отступ идёт
+            await self.until(lambda: len(self.calls) == 2 and 7 not in counters._running and session_counters.wait(7))
             for _ in range(5):
                 counters.changed(self.hub, [7])  # события в отступе — только отметка, запрос не раньше срока
                 await asyncio.sleep(0.01)
             counters.catch_up(self.hub)  # и догон после снимка, и новая вкладка без памяти — тоже не раньше срока
             await self.hub.join(7, 2)
-            await self.hub.settle(0.4)
+            await self.until(lambda: self.frames(1))  # ответ — по признаку, а не за фиксированное время
+            await self.hub.settle(0.1)  # и после ответа лишнего запроса нет
         gaps = [later - earlier for earlier, later in zip(self.times, self.times[1:])]
         self.assertEqual(len(self.calls), 3)  # сбой, сбой, ответ — пять событий запросов не добавили
-        self.assertGreater(gaps[0], 0.08)
-        self.assertGreater(gaps[1], 0.15)
+        self.assertGreater(gaps[0], 0.2)
+        self.assertGreater(gaps[1], 0.4)
         self.assertEqual(len(logs.records), 1)  # первая строка серии
         self.assertEqual((session_counters._failing, self.frames(1)[-1]["notifications"]), ({}, 5))  # ответ — сброс
 

@@ -88,7 +88,9 @@ class BigQueue(SenderCase):
         self.ok(first)
         second = await self.frames(2)
         self.assertEqual([e["episode"] for e in second["events"]], [501])
-        self.assertGreaterEqual(time.monotonic() - answered, 0.15)  # PACE от отправки первого, 0.1 с уже прошло
+        # PACE — от отправки первого, по меткам соединения, а не по sleep проверки: под нагрузкой он длиннее (З19)
+        self.assertGreaterEqual(self.link.sent_at[1] - self.link.sent_at[0], self.PACE - 0.02)  # шаг часов Windows
+        self.assertGreaterEqual(self.link.sent_at[1], answered)  # и не раньше ответа
 
 
 class FullLink(SenderCase):
@@ -184,16 +186,20 @@ class NoLink(SenderCase):
     async def test_waking_without_a_link_does_not_spin_and_lets_the_loop_run(self):
         # Обрыв 02.11 на проде: сохранение прогресса будило отправителя, пока соединения не было, — ожидание
         # возвращалось сразу, цикл событий вставал (ни /health, ни переподключения), память росла до OOM
-        takes, beats, rests = [], [], []
+        takes, beats, rests, steps = [], [], [], []
         self.sender._take = lambda: takes.append(1) or self.take()
         self.link.ready = False
-        rest = self.sender._rest
+        rest, step = self.sender._rest, self.sender._step
 
         async def counted_rest():  # заходы в ожидание: без холостого круга — около одного на пробуждение
             rests.append(1)
             await rest()
-        self.sender._rest = counted_rest
-        wakes = 5
+
+        async def counted_step():  # шаги отправителя: холостой круг — тысячи, даже если он уступает ход
+            steps.append(1)
+            await step()
+        self.sender._rest, self.sender._step = counted_rest, counted_step
+        wakes, windows = 5, []
 
         async def heartbeat():
             while True:
@@ -205,13 +211,14 @@ class NoLink(SenderCase):
             for _ in range(wakes):
                 threading.Thread(target=as_events.wake).start()
                 await asyncio.sleep(0.05)
+                windows.append(len(beats))
         finally:
             task.cancel()
-        # Цикл событий жив: соседняя задача шла всё окно без пауз дольше 0,1 с. По времени, а не по числу тактов:
-        # шаг таймера Windows около 15,6 мс, и sleep(0.01) за 0,25 с даёт лишь около 16 тактов
         edges = [start, *beats, time.monotonic()]
-        self.assertLess(max(b - a for a, b in zip(edges, edges[1:])), 0.1)
+        # Признаки, а не часы (под нагрузкой паузы цикла обычны, З19): цикл жив — соседняя задача шла в каждом окне,
+        # не стоит — нет паузы дольше секунды; не крутится — на пробуждение до двух шагов и заходов в ожидание
+        self.assertTrue(all(b > a for a, b in zip([0, *windows], windows)), windows)
+        self.assertLess(max(b - a for a, b in zip(edges, edges[1:])), 1.0)
         self.assertEqual(takes, [])         # без соединения очередь не читается
-        # Не крутится вхолостую: флаг пробуждения гасится, и на пробуждение — не больше двух заходов в ожидание
-        # (без гашения их тысячи, хотя sleep(0) в run и уступает ход — на проде это 100 % процессора)
         self.assertLessEqual(len(rests), 2 * wakes, len(rests))
+        self.assertLessEqual(len(steps), 2 * wakes, len(steps))

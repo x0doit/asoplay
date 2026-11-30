@@ -113,3 +113,12 @@ class Base(unittest.IsolatedAsyncioTestCase):
 
     def frames(self, cid=None):
         return [frame for to, frame in self.hub.sent if cid is None or to == cid]
+
+    async def until(self, sign, limit=5.0):
+        """Ждать признак sign() не дольше limit секунд, отдавая ход циклу: под нагрузкой машины догон и отступ приходят
+        позже, чем по часам проверки (З19). Не дождались — провал с тем, что видно сейчас."""
+        deadline = time.monotonic() + limit
+        while not sign():
+            if time.monotonic() > deadline:
+                self.fail(f"no sign in {limit} s: calls {len(self.calls)}, frames {self.frames()}")
+            await asyncio.sleep(0.01)

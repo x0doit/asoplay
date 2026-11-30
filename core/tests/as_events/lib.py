@@ -7,6 +7,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 from __future__ import annotations
 
+import time
 from datetime import datetime
 from typing import Any, Callable
 
@@ -88,18 +89,21 @@ def row(id_: int, kind: str = "episode", *, user: int = 20, mal: int = 52991, ep
 
 
 class FakeLink:
-    """Соединение сервер–сервер: кадры — в sent; answer() — ответ соцсети отправителю."""
+    """Соединение сервер–сервер: кадры — в sent, когда ушли (monotonic) — в sent_at; answer() — ответ соцсети
+    отправителю."""
 
     def __init__(self):
         self.ready = True
         self.generation = 1
         self.sent: list[dict[str, Any]] = []
+        self.sent_at: list[float] = []
         self.on_events: Callable[[dict[str, Any]], None] | None = None
 
     def send(self, frame: dict[str, Any]) -> bool:
         if not self.ready:
             return False
         self.sent.append(frame)
+        self.sent_at.append(time.monotonic())
         return True
 
     def answer(self, frame: dict[str, Any]) -> None:
