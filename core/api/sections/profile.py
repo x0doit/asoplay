@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from core.classes import accounts
 from core.classes.accounts import resolve_handle
-from core.functions import lists
+from core.functions import lists, lists_public
 from core.functions.activity import LIST_KINDS
 from core.functions.activity_feed import fetch_recent_paged, graph_for_user_public
 from core.functions.privacy import read_privacy
@@ -76,7 +76,7 @@ def profile_summary(
         "activity": None,
     }
     if not privacy["hide_lists"] or is_owner:
-        out["counts"] = lists.counts_for(target["id"])
+        out["counts"] = lists_public.counts_for(target["id"])
     if not privacy["hide_activity"] or is_owner:
         out["activity"] = graph_for_user_public(target["id"], days=days, without=_hidden_kinds(privacy, is_owner))
     return out
@@ -132,4 +132,4 @@ def profile_lists(
         return {"hidden": True, "items": []}
     if status not in lists.STATUSES and status != "favorite":
         raise HTTPException(400, "unknown status")
-    return {"hidden": False, "items": lists.items_for(target["id"], status), "is_owner": is_owner}
+    return {"hidden": False, "items": lists_public.items_for(target["id"], status), "is_owner": is_owner}

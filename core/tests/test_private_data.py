@@ -74,7 +74,7 @@ class PublicProfile(Social):
         evil = "</script><script>alert(1)</script> " + slash + "1"
         self.answers["/users/7"] = dict(LEAKY, first_name=evil)
         with patch.object(profile_pages, "read_privacy", return_value={"hide_lists": False, "hide_activity": False}), \
-                patch.object(profile_pages.lists, "counts_for", return_value={}):
+                patch.object(profile_pages.lists_public, "counts_for", return_value={}):
             page = profile_pages.profile_page("profile7").body.decode()
         self.assertNotIn("<script>alert(1)", page)  # ни в JSON-LD, ни в заголовках, ни в noscript
         self.assertIn(f"{slash}u003c/script{slash}u003e{slash}u003cscript{slash}u003ealert(1)", page)

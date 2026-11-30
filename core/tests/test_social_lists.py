@@ -136,7 +136,7 @@ class ListsPageTests(unittest.TestCase):
         with patch.object(main.profile_pages, "resolve_handle", side_effect=lambda h: person if h == "sakura_chan" else None), \
 \
                 patch.object(main.profile_pages, "read_privacy", return_value={"hide_lists": False, "hide_activity": False}), \
-                patch.object(main.profile_pages.lists, "counts_for", return_value={}):
+                patch.object(main.profile_pages.lists_public, "counts_for", return_value={}):
             client = TestClient(main.app)
             page = client.get("/@sakura_chan/lists")
             missing = client.get("/@nobody/lists")

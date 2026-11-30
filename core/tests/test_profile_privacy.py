@@ -31,7 +31,7 @@ class HiddenListsTests(unittest.TestCase):
         with patch.object(profile, "resolve_handle", return_value=TARGET), \
 \
                 patch.object(profile, "read_privacy", return_value=privacy), \
-                patch.object(profile.lists, "counts_for", return_value={}), \
+                patch.object(profile.lists_public, "counts_for", return_value={}), \
                 patch.object(profile, "graph_for_user_public", side_effect=lambda uid, days, without: seen.append(without)), \
                 patch.object(profile, "fetch_recent_paged", side_effect=lambda uid, **kw: seen.append(kw["without"])):
             profile.profile_summary("naruto", days=30, viewer=viewer)

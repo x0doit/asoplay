@@ -26,7 +26,7 @@ from fastapi.responses import HTMLResponse
 from core.classes import accounts
 from core.classes.accounts import resolve_handle
 from core.config.config import SITE_NAME, SITE_URL
-from core.functions import lists
+from core.functions import lists_public
 from core.functions.privacy import read_privacy
 from core.modules import title_render
 
@@ -124,7 +124,7 @@ def profile_page(handle: str):
 
     noscript_parts = [f'<h1>{html.escape(name)}</h1>']
     if show_lists:
-        counts = lists.counts_for(target["id"])
+        counts = lists_public.counts_for(target["id"])
         bits = [f'{k}: {v}' for k, v in counts.items() if v]
         if bits:
             noscript_parts.append(f"<p>{' · '.join(html.escape(b) for b in bits)}</p>")

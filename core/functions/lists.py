@@ -22,8 +22,8 @@ core/functions/lists_dropped.py, по расписанию его запуска
 досмотра. Автоперенос через 30 дней в активность не пишется: график профиля — о том, что человек делал сам; в списке
 перенос виден по status_source='auto'.
 
-Публичный профиль (раздел /profile/… и страница /@handle) берёт отсюда счётчики и записи человека — counts_for
-и items_for; соединение с базой они открывают сами.
+Публичный профиль (раздел /profile/… и страница /@handle) берёт счётчики и записи человека из
+core/functions/lists_public.py (counts_for и items_for), список статусов — отсюда (STATUSES).
 
 Любое изменение статусов — здесь (upsert_status, remove_entry) и в правиле 30 дней (lists_dropped.py) — и «Скрыть мои
 списки» зовут одну точку changed(): блок «Аниме» в профиле соцсети узнаёт, что пора перечитать списки
@@ -35,7 +35,6 @@ from datetime import datetime
 from typing import Any
 
 from core.classes.clock import utc_now
-from core.classes.db import connect
 from core.classes.jikan import catalog as jikan_catalog
 from core.functions import lists_signal
 from core.functions.activity import record_event
@@ -149,66 +148,3 @@ def auto_complete(conn, user_id: int, mal_id: int, *, at: datetime | None = None
     upsert_status(conn, user_id, mal_id, status="completed", source="auto", title=title, poster_url=poster_url)
     record_event(conn, user_id, kind="complete", mal_id=mal_id, meta="auto", at=at)
     return fetch_entry(conn, user_id, mal_id)
-
-
-# ---------- публичный профиль ----------
-def counts_for(user_id: int) -> dict[str, int]:
-    """Сколько тайтлов у человека в каждом статусе и в избранном — для публичного профиля."""
-    out = {s: 0 for s in STATUSES}
-    out["favorite"] = 0
-    with connect() as conn:
-        cur = conn.cursor()
-        cur.execute(
-            """SELECT status, COUNT(*) FROM aviev_user_lists
-                WHERE user_id=%s AND status IS NOT NULL GROUP BY status""",
-            (user_id,),
-        )
-        for status, n in cur.fetchall():
-            if status in out:
-                out[status] = int(n)
-        cur.execute(
-            "SELECT COUNT(*) FROM aviev_user_lists WHERE user_id=%s AND is_favorite=1",
-            (user_id,),
-        )
-        out["favorite"] = int(cur.fetchone()[0] or 0)
-    return out
-
-
-def items_for(user_id: int, status: str | None) -> list[dict[str, Any]]:
-    """Записи одного статуса или избранного (status="favorite"), до 200, свежие сверху — для публичного профиля;
-    другой status — пусто."""
-    with connect() as conn:
-        cur = conn.cursor()
-        if status == "favorite":
-            cur.execute(
-                """SELECT mal_id, status, status_source, is_favorite,
-                          title, poster_url, updated_at
-                    FROM aviev_user_lists
-                    WHERE user_id=%s AND is_favorite=1
-                    ORDER BY updated_at DESC LIMIT 200""",
-                (user_id,),
-            )
-        elif status in STATUSES:
-            cur.execute(
-                """SELECT mal_id, status, status_source, is_favorite,
-                          title, poster_url, updated_at
-                    FROM aviev_user_lists
-                    WHERE user_id=%s AND status=%s
-                    ORDER BY updated_at DESC LIMIT 200""",
-                (user_id, status),
-            )
-        else:
-            return []
-        rows = cur.fetchall()
-    return [
-        {
-            "mal_id": int(r[0]),
-            "status": r[1],
-            "status_source": r[2],
-            "is_favorite": bool(r[3]),
-            "title": r[4] or "",
-            "poster_url": r[5] or "",
-            "updated_at": r[6].isoformat() if r[6] else None,
-        }
-        for r in rows
-    ]
