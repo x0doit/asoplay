@@ -80,11 +80,12 @@ class Counters(Base):
         self.hub.tab(7, 1)
         as_health._down_until[0] = float("inf")
         counters.changed(self.hub, [7])
-        await asyncio.sleep(0.08)
+        await self.until(lambda: self.timers.slept.count(counters.RETRY) >= 3,  # догон дважды посмотрел на окно
+                         why=lambda: f"the retry slept {self.timers.slept.count(counters.RETRY)} of 3 times")
         self.assertEqual(self.calls, [])
         self.assertIn(7, counters._pending)  # событие не потеряно
         as_health._down_until[0] = 0.0
-        await self.hub.settle(0.1)
+        await self.idle()
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(len(self.frames(1)), 1)
 
