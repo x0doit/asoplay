@@ -52,7 +52,7 @@ class Counters(Base):
             at = time.monotonic()
             counters.changed(self.hub, [7])  # вкладка на экране: соцсеть ещё принимает «здесь»
             self.gate.set()  # первый ответ — задолго до DELAY
-            await self.hub.settle(0.35)
+            await self.idle()  # второй запрос — через DELAY после события: ждём, пока всё поставленное сработает
         self.assertEqual(len(self.calls), 2)
         self.assertGreater(self.times[1] - at, 0.15)  # не сразу после первого ответа (часы Windows — шаг ~16 мс)
 
