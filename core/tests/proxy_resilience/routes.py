@@ -26,6 +26,7 @@ from core.classes import http
 from core.classes.sources import oldyummy
 from core.classes.vpn import xray as vpn_xray
 from core.functions import source_health
+from core.tests.proxy_resilience.lib import Steps
 
 
 class VpnBridgeConfigTests(unittest.TestCase):
@@ -173,14 +174,21 @@ class SourceRouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(source_health._STATES[self.SOURCE].consecutive_failures, 0)
 
     async def test_hung_direct_route_leaves_time_for_the_vpn(self):
+        # Признаки, а не часы (З19.3): прямой путь висит, мост отвечает сразу; срок пути истекает подменой и сдвигает
+        # часы source_routing. Прямому — половина срока, мосту — весь остаток, и мост его получает
+        steps, calls = Steps(), []
+
         async def run(route):
+            calls.append(route)
             if route == "direct":
-                await asyncio.sleep(5)
+                await asyncio.Event().wait()
             return ["hit"]
 
-        start = time.monotonic()
-        self.assertEqual(await routing.source_call(self.SOURCE, "search", run, timeout=0.8), ["hit"])
-        self.assertLess(time.monotonic() - start, 0.8)
+        with patch.object(routing, "time", steps.time), patch.object(routing, "asyncio", steps.asyncio):
+            self.assertIs(routing.time.perf_counter, time.perf_counter)  # задержка для здоровья — на настоящих часах
+            found = await asyncio.wait_for(routing.source_call(self.SOURCE, "search", run, timeout=0.8), 5)  # страховка
+        self.assertEqual((found, calls), (["hit"], ["direct", "vpn"]))
+        self.assertEqual(steps.waits, [0.4, 0.4])                  # wait_for на этом пути — только сроки путей
 
     async def test_with_the_bridge_kept_for_panel_images_a_source_keeps_its_whole_wait_direct(self):
         calls = []
