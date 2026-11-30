@@ -76,9 +76,10 @@ class Hanging(Tunnel):
 
     def __init__(self, written):
         super().__init__([], written)
-        self.closed = False
+        self.closed, self.reading = False, False
 
     async def read(self, max_bytes, timeout=None):
+        self.reading = True  # мост ждёт ответа на CONNECT
         await asyncio.sleep(3600)
 
     async def aclose(self):
@@ -109,7 +110,8 @@ class Safety(BridgeCase):
         with self.assertRaises(httpcore.ConnectTimeout):
             await backend.connect_tcp("cdn.myanimelist.net", 443, timeout=0.2)
         task = asyncio.create_task(backend.connect_tcp("cdn.myanimelist.net", 443, timeout=30))
-        await asyncio.sleep(0.1)
+        # признак, а не часы: второе подключение открыло поток и висит на CONNECT
+        await self.until(lambda: len(streams) == 2 and streams[1].reading)
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):
             await task
