@@ -123,6 +123,9 @@ class Base(unittest.IsolatedAsyncioTestCase):
                      patch.object(session_me, "get", side_effect=get)):
             item.start()
             self.addCleanup(item.stop)
+        # Ворота открыть до снятия подмен (очистка идёт в обратном порядке): иначе запрос, упавшей проверкой
+        # оставленный в gate.wait(5), держит пул потоков, и закрытие цикла ждёт его до 5 с
+        self.addCleanup(lambda: self.gate and self.gate.set())
 
     def frames(self, cid=None):
         return [frame for to, frame in self.hub.sent if cid is None or to == cid]
