@@ -40,7 +40,7 @@ os.environ["AV_DB_PORT"] = "1"
 sys.path.insert(0, ROOT_DIR)
 logging.disable(logging.CRITICAL)
 from core.classes import db
-from core.functions import lists, lists_sweep
+from core.functions import lists_dropped, lists_sweep
 
 NOW, FINISHED = datetime(2026, 10, 31, 4, 30, 15), datetime(2026, 10, 31, 4, 31)
 ADDED = datetime(2026, 9, 1, 12, 0)
@@ -110,7 +110,7 @@ for case, answers, rowcounts in CASES:
     out.append({"case": case, "result": result, "trace": list(trace)})
 trace.clear()
 person = Conn(Cursor({"FROM aviev_user_lists l": [rows((5, 1), (5, 2)), []]}, [1, 1]))
-result = lists.sweep_dropped_after_30_days(person, NOW, user_id=5, batch=2, on_batch=frames)
+result = lists_dropped.sweep_dropped_after_30_days(person, NOW, user_id=5, batch=2, on_batch=frames)
 out.append({"case": "person", "result": result, "trace": list(trace)})
 from core.classes import as_api
 from core.functions import erasures

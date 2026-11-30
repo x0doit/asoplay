@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from core.api.sections import lists as lists_section
 from core.api.sections.lists import progress_event
-from core.functions import daily_slots, lists, lists_sweep, realtime, sessions
+from core.functions import daily_slots, lists_dropped, lists_sweep, realtime, sessions
 
 NOW = datetime(2026, 10, 31, 4, 30, 15, 123456)
 SECONDS = NOW.replace(microsecond=0)
@@ -79,7 +79,7 @@ class SweepTests(unittest.TestCase):
     def sweep(self, batches, rowcounts, **kw):
         cur = SeqCursor({"FROM aviev_user_lists l": batches}, rowcounts)
         conn, calls = FakeConn(cur), []
-        moved = lists.sweep_dropped_after_30_days(conn, NOW, on_batch=calls.append, **kw)
+        moved = lists_dropped.sweep_dropped_after_30_days(conn, NOW, on_batch=calls.append, **kw)
         return moved, cur, conn, calls
 
     def test_batches_follow_the_key_cursor_and_are_committed_one_by_one(self):
@@ -151,7 +151,7 @@ class RunOnceTests(unittest.TestCase):
         cur = SeqCursor(answers)
         conn = FakeConn(cur)
         with patch.object(lists_sweep, "connect", return_value=conn), \
-                patch.object(lists, "sweep_dropped_after_30_days", return_value=3) as called:
+                patch.object(lists_dropped, "sweep_dropped_after_30_days", return_value=3) as called:
             result = lists_sweep.run_once(NOW)
         return result, cur, conn, called
 
@@ -164,7 +164,7 @@ class RunOnceTests(unittest.TestCase):
         finished = cur.sql("UPDATE aviev_task_runs")[0][1]
         self.assertEqual((finished[1:], conn.commits), ((3, "lists_sweep"), 2))
         self.assertEqual(cur.queries[-1], ("SELECT RELEASE_LOCK(%s)", ("asoplay:lists_sweep",)))
-        self.assertEqual((called.call_args.args[1], called.call_args.kwargs["batch"]), (NOW, lists.SWEEP_BATCH))
+        self.assertEqual((called.call_args.args[1], called.call_args.kwargs["batch"]), (NOW, lists_dropped.SWEEP_BATCH))
 
     def test_the_first_pass_ever_runs_at_once(self):
         self.assertEqual(self.run_once({"GET_LOCK": [[(1,)]]})[0], 3)
@@ -192,7 +192,7 @@ class RunOnceTests(unittest.TestCase):
     def test_a_failed_pass_releases_the_lock_and_stays_unfinished(self):
         cur = SeqCursor({"GET_LOCK": [[(1,)]]})
         with patch.object(lists_sweep, "connect", return_value=FakeConn(cur)), \
-                patch.object(lists, "sweep_dropped_after_30_days", side_effect=RuntimeError("db down")):
+                patch.object(lists_dropped, "sweep_dropped_after_30_days", side_effect=RuntimeError("db down")):
             with self.assertRaises(RuntimeError):
                 lists_sweep.run_once(NOW)
         self.assertEqual(cur.queries[-1][0], "SELECT RELEASE_LOCK(%s)")

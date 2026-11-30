@@ -4825,7 +4825,7 @@
  ],
  "run_once": [
   "def(now: datetime | None=None) -> dict[str, int] | str | None",
-  "def(now: datetime | None=None, *, name: str=NAME, at: tuple[int, int]=DEFAULT_AT, batch: int=lists.SWEEP_BATCH, on_batch: Callable[[list[tuple[int, dict[str, Any]]]], None] | None=None) -> int | str | None"
+  "def(now: datetime | None=None, *, name: str=NAME, at: tuple[int, int]=DEFAULT_AT, batch: int=lists_dropped.SWEEP_BATCH, on_batch: Callable[[list[tuple[int, dict[str, Any]]]], None] | None=None) -> int | str | None"
  ],
  "run_pass": [
   "def(full: bool=False) -> dict[str, Any] | str"

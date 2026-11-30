@@ -4,7 +4,7 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Сам проход — sweep_dropped_after_30_days в core/functions/lists.py. Здесь — когда он идёт:
+Сам проход — sweep_dropped_after_30_days в core/functions/lists_dropped.py. Здесь — когда он идёт:
     - раз в сутки в AV_LISTS_SWEEP_AT: время UTC «ЧЧ:ММ», по умолчанию 04:00; off — не по расписанию;
     - при старте сервера — сразу, если назначенный проход пропущен (сервер лежал) или оборвался;
     - под замком GET_LOCK — два процесса не идут одновременно; отметка в aviev_task_runs — не дважды за срок,
@@ -24,7 +24,7 @@ from typing import Any, Callable
 from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.config import config
-from core.functions import daily_slots, lists, realtime
+from core.functions import daily_slots, lists_dropped, realtime
 from core.functions.daily_slots import BUSY
 
 log = logging.getLogger("asoplay.lists_sweep")
@@ -70,7 +70,7 @@ def announce(entries: list[tuple[int, dict[str, Any]]]) -> None:
 
 
 def run_once(now: datetime | None = None, *, name: str = NAME, at: tuple[int, int] = DEFAULT_AT,
-             batch: int = lists.SWEEP_BATCH,
+             batch: int = lists_dropped.SWEEP_BATCH,
              on_batch: Callable[[list[tuple[int, dict[str, Any]]]], None] | None = None) -> int | str | None:
     """Проход, если он нужен; вернёт, сколько перенесено. None — за последний слот проход уже был; BUSY — он идёт в
     другом процессе. Пропуск — строка в журнал со временем слота."""
@@ -93,7 +93,8 @@ def run_once(now: datetime | None = None, *, name: str = NAME, at: tuple[int, in
                         " VALUES (%s, %s, NULL, 0) ON DUPLICATE KEY UPDATE"
                         " started_at = VALUES(started_at), finished_at = NULL, processed = 0", (name, now))
             conn.commit()
-            moved = lists.sweep_dropped_after_30_days(conn, now, batch=batch, on_batch=on_batch, stop=_stop.is_set)
+            moved = lists_dropped.sweep_dropped_after_30_days(conn, now, batch=batch, on_batch=on_batch,
+                                                              stop=_stop.is_set)
             if _stop.is_set():
                 log.info("Проход %s прерван остановкой сервера: перенесено %s, остальное — при старте", name, moved)
                 return moved

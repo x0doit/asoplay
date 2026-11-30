@@ -20,9 +20,8 @@ from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.functions import as_events, lists_sweep, title_completion
 from core.functions.activity import record_event
-from core.functions.lists import (
-    auto_add_enabled, auto_complete, fetch_entry, sweep_dropped_after_30_days, upsert_status,
-)
+from core.functions.lists import auto_add_enabled, auto_complete, fetch_entry, upsert_status
+from core.functions.lists_dropped import sweep_dropped_after_30_days
 from core.functions.progress import auto_watching_qualified, history_qualified, upsert_episode_progress
 from core.functions.sessions import current_user_required
 from core.functions.watch_time import watched_seconds

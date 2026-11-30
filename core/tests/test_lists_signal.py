@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from core.api.sections.account import settings as settings_section
-from core.functions import lists, lists_signal, realtime, watch_history
+from core.functions import lists, lists_dropped, lists_signal, realtime, watch_history
 from core.tests.as_events.lib import AT, FakeConn
 
 
@@ -70,7 +70,7 @@ class ChangePathTests(unittest.TestCase):
         def reply(sql, params):
             return (next(selects, []), 1) if sql.startswith("SELECT") else ([], 1)
 
-        lists.sweep_dropped_after_30_days(FakeConn(reply), AT, batch=10)
+        lists_dropped.sweep_dropped_after_30_days(FakeConn(reply), AT, batch=10)
         self.assertEqual(sorted(self.signals), [20, 21])
 
     def test_unwatch_signals_when_it_moves_an_auto_status(self):
