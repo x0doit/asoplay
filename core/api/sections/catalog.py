@@ -7,21 +7,22 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Ответы апстримов идут через кеш на диске (core/classes/http_cache.py, cached_fetch — через модуль). Тайтлы, скрытые
 в панели Anime Social по жалобе правообладателя, не находятся и поиском (catalog_ru). Картинки /proxy/img —
-в core/api/sections/images.py.
+в core/api/sections/images.py. Заявленный краулер получает 403 до обработчика (З22.1, core/functions/crawlers.py):
+robots.txt эти пути закрывает, а каждый его запрос — запрос нашего адреса к Shikimori, Jikan и AniList с их пределами.
 """
 from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 
 from core.classes import http_cache
 from core.classes.http_cache import SHIKI_HEADERS, SHIKI_ORIGIN
 from core.classes.jikan import catalog as jikan_catalog
-from core.functions import catalog_ru
+from core.functions import catalog_ru, crawlers
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(crawlers.refuse)])
 STALE_MAX_AGE = 300  # карточку, отданную устаревшей, браузер держит столько секунд
 
 @router.get("/shiki/anime/{mal_id}")

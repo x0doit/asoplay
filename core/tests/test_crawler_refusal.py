@@ -1,9 +1,10 @@
 """
 Отказ заявленным краулерам (З22, core/functions/crawlers.py): правило UA — отказ обоим агентам Meta, Googlebot,
 bingbot, YandexBot и HeadlessChrome со ссылкой «+http…»; пропуск браузеров людей, встроенных браузеров, CUBOT, наших
-проб на HeadlessChrome, пустого и отсутствующего UA. Каждый маршрут приложения на /src/, /player/ и шести путях Kodik
-несёт отказ; краулер получает 403 до обработчика, человек доходит до проверки параметров. Журнал — строка на имя в
-час, у «other» — кусок UA до 80 печатных знаков. robots.txt закрывает /player/ и пути Kodik, /season без «/» открыт.
+проб на HeadlessChrome, пустого и отсутствующего UA. Каждый маршрут приложения на /src/, /player/, шести путях Kodik,
+/proxy/ (кроме /proxy/img) и /shiki/ (З22.1) несёт отказ; краулер получает 403 до обработчика, человек доходит до
+проверки параметров. Журнал — строка на имя в час, у «other» — кусок UA до 80 печатных знаков. robots.txt закрывает
+эти пути, /season без «/» открыт. Каталог подробнее — test_crawler_refusal_catalog.py.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -56,11 +57,12 @@ PEOPLE = {
               "Chrome/131.0.0.0 Mobile Safari/537.36"),
     "HeadlessChrome (our probes)": HEADLESS,
 }
-GUARDED = ("/src/", "/player/", "/season/", "/serial/", "/episode/", "/seria/", "/video/", "/uv/")
+GUARDED = ("/src/", "/player/", "/season/", "/serial/", "/episode/", "/seria/", "/video/", "/uv/", "/proxy/", "/shiki/")
+OPEN = "/proxy/img"  # картинки robots.txt разрешает — отказа нет (З22.1)
 
 
 def boom(*args, **kwargs):
-    raise AssertionError("the request reached a source or a player host")
+    raise AssertionError("the request reached a source, a player host or a catalog")
 
 
 async def stub_fetch(request, *args, **kwargs):
@@ -92,14 +94,15 @@ def app_routes(routes):
 
 
 def guarded_routes():
-    """Маршруты на /src/, /player/ и шести путях Kodik — из любого роутера приложения."""
-    return [r for r in app_routes(main.app.routes) if str(getattr(r, "path", "")).startswith(GUARDED)]
+    """Маршруты на путях GUARDED, кроме OPEN, — из любого роутера приложения."""
+    paths = [(str(getattr(r, "path", "")), r) for r in app_routes(main.app.routes)]
+    return [r for path, r in paths if path.startswith(GUARDED) and not path.startswith(OPEN)]
 
 
 class Routes(unittest.TestCase):
-    def test_every_src_player_and_kodik_route_carries_the_refusal(self):
+    def test_every_guarded_route_carries_the_refusal(self):
         guarded = guarded_routes()
-        self.assertGreaterEqual(len(guarded), 20)  # 5 /src, 9 /player, 6 Kodik
+        self.assertGreaterEqual(len(guarded), 25)  # 5 /src, 9 /player, 6 Kodik, 5 каталога (З22.1)
         for route in guarded:
             with self.subTest(route.path):
                 self.assertIn(crawlers.refuse, [d.dependency for d in getattr(route, "dependencies", [])])
@@ -107,7 +110,8 @@ class Routes(unittest.TestCase):
     def test_every_such_route_answers_a_crawler_with_403(self):
         client = TestClient(main.app)
         with patch.object(player_fetch, "_fetch", boom), patch.object(sources, "source_call", boom), \
-                patch.object(sources, "get_extractor", boom):
+                patch.object(sources, "get_extractor", boom), patch("core.classes.http_cache.cached_fetch", boom), \
+                patch("core.functions.catalog_ru.search", boom), patch("core.classes.jikan.catalog.fetch", boom):
             for route in guarded_routes():
                 path = re.sub(r"\{[^}]+\}", "x", route.path)
                 method = "GET" if "GET" in route.methods else sorted(route.methods)[0]
@@ -182,7 +186,7 @@ class Journal(unittest.TestCase):
 
 
 class Robots(unittest.TestCase):
-    def test_player_and_kodik_paths_are_disallowed_and_season_page_stays_open(self):
+    def test_guarded_paths_are_disallowed_and_season_page_stays_open(self):
         lines = seo.robots().body.decode("utf-8").splitlines()
         for path in GUARDED:
             with self.subTest(path):

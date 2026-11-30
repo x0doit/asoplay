@@ -1,6 +1,7 @@
 """
 Заявленные краулеры — отказ 403 на /src/…, /player/… и страницах Kodik через прокси (З22): рендер краулера исполняет
-скрипты страницы, ищет тайтлы у источников и тянет видео через наш прокси.
+скрипты страницы, ищет тайтлы у источников и тянет видео через наш прокси. Так же — /proxy/… (кроме /proxy/img) и
+/shiki/… (З22.1): robots.txt их закрывает, а запрос краулера — наш запрос к Shikimori, Jikan и AniList с их пределами.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -8,9 +9,10 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Правило по UA строгое — людей не задевает. Заявленный краулер: в UA ссылка «+http://…» или «+https://…» (так
 подписаны Googlebot, bingbot, YandexBot, Meta) или имя из NAMES целым словом. Пустой UA или его нет — человек. Голое
 «bot» не признак (оно есть у телефонов CUBOT), HeadlessChrome без ссылки — тоже (на нём наши пробы). Отказ ставят сами
-роутеры (dependencies=[Depends(refuse)]) — до обработчика, то есть до любого запроса к источникам, CVH и Kodik. Журнал:
-одна строка INFO на имя в час, у «other» (поймала только ссылка) — кусок UA до 80 печатных знаков; память строк
-сбрасывается раз в час и больше NAMES + 1 не бывает.
+роутеры (dependencies=[Depends(refuse)]) — до обработчика, то есть до любого запроса к источникам, CVH, Kodik и
+каталогам; /proxy/img — в своём роутере (core/api/sections/images.py), без отказа: картинки robots.txt разрешает.
+Журнал: одна строка INFO на имя в час, у «other» (поймала только ссылка) — кусок UA до 80 печатных знаков; память
+строк сбрасывается раз в час и больше NAMES + 1 не бывает.
 """
 from __future__ import annotations
 
@@ -48,8 +50,8 @@ def crawler_name(ua: str | None) -> str | None:
 
 
 def _family(path: str) -> str:
-    """Раздел адреса для журнала: /src, /player или kodik."""
-    return "/src" if path.startswith("/src/") else "/player" if path.startswith("/player/") else "kodik"
+    """Раздел адреса для журнала: /src, /player, /proxy, /shiki или kodik."""
+    return next((f for f in ("/src", "/player", "/proxy", "/shiki") if path.startswith(f + "/")), "kodik")
 
 
 def _note(name: str, ua: str, path: str) -> None:
@@ -70,7 +72,8 @@ def _note(name: str, ua: str, path: str) -> None:
 
 
 async def refuse(request: Request) -> None:
-    """Зависимость роутеров /src, /player и страниц Kodik: заявленный краулер — 403 crawler, человек — дальше."""
+    """Зависимость роутеров /src, /player, страниц Kodik и каталога (/proxy/jikan, /proxy/anilist, /shiki): заявленный
+    краулер — 403 crawler, человек — дальше."""
     ua = request.headers.get("user-agent") or ""
     name = crawler_name(ua)
     if name is None:
