@@ -10,6 +10,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import time
 import unittest
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -133,13 +134,15 @@ class MpdRewrite(unittest.TestCase):
                 self.assertEqual(dash._rewrite_mpd(text, MPD_URL), text)
 
     def test_unclosed_tags_take_linear_time(self):
+        # 750 КБ и предел 0,25 с. Замер 2026-11-30: разбор только вперёд тратит на такой вход ~0,7 мс (запас ~350×,
+        # нагрузка столько не съест), а квадратичный — поиск закрывающей метки заново от каждой незакрытой — ~7–16 с
         for chunk in ("<!--", "<![CDATA[", "<BaseURL>", "<BaseURL "):
             for tail in ("", "<Period>"):
-                text = "<MPD>" + chunk * (3_000_000 // len(chunk)) + tail
+                text = "<MPD>" + chunk * (750_000 // len(chunk)) + tail
                 with self.subTest(chunk=chunk, tail=tail):
                     started = time.perf_counter()
                     dash._rewrite_mpd(text, MPD_URL)
-                    self.assertLess(time.perf_counter() - started, 1.0)
+                    self.assertLess(time.perf_counter() - started, 0.25)
 
     def test_growth_is_capped_while_rewriting(self):
         # Путь манифеста ~4 КБ: и пустая BaseURL (весь адрес), и относительная (urljoin берёт путь, а не query) станут ~4 КБ
@@ -153,10 +156,15 @@ class MpdRewrite(unittest.TestCase):
                 self.assertEqual(dash._rewrite_mpd(many, long_base), many)
             self.limit_logged(logs, "old.tut-video.net", "1080.mpd", "d/d/")
         huge = "<MPD>" + "<BaseURL/>" * 300_000 + "<Period>"  # 3 МБ: рост оборвётся на первых тегах, не после сборки
+        searched, regex = [], dash._BASE_OPEN
+        counting = SimpleNamespace(search=lambda *args: searched.append(args[1:]) or regex.search(*args))
         started = time.perf_counter()
-        with self.assertLogs("asoplay.player_proxy", "WARNING") as logs:
+        with self.assertLogs("asoplay.player_proxy", "WARNING") as logs, patch.object(dash, "_BASE_OPEN", counting):
             self.assertIs(dash._rewrite_mpd(huge, long_base), huge)
         self.assertLess(time.perf_counter() - started, 1.0)
+        # Обрыв — признак работы, а не ответа: полная BaseURL на 4043 знака длиннее пустой <BaseURL/>, и
+        # 16 × 4043 = 64 688 < 65 536 < 17 × 4043 — предел перейдён на 17-м теге, дальше теги не ищутся
+        self.assertEqual(len(searched), 17)
         self.limit_logged(logs, "old.tut-video.net", "1080.mpd", "d/d/")
         # Без своей BaseURL вставка сама длиннее предела (адрес манифеста больше 64 КБ) — тоже как есть и строка в журнал
         with self.assertLogs("asoplay.player_proxy", "WARNING") as logs:
