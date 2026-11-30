@@ -22,8 +22,10 @@ from core.tests.thread_waits import Waits
 
 class Races(unittest.TestCase):
     def setUp(self):
-        self.calls = []
+        self.calls, self.waits = [], Waits()  # ожидания session_people по потокам — признак «ждёт /me в пути»
         for item in (patch.object(session_people, "_memory", OrderedDict()), patch.object(session_people, "_flights", {}),
+                     patch.object(session_people, "threading", self.waits.threading),
+                     patch.object(session_people, "time", self.waits.time),
                      patch.object(session_people, "readable", return_value=True),
                      patch.object(as_health, "_down_until", [0.0]), patch.object(as_health, "_keys", [None, float("-inf")]),
                      patch.object(session_me, "_paused", {}), patch.object(session_me, "_locked_logged", [float("-inf")]),
@@ -33,6 +35,15 @@ class Races(unittest.TestCase):
                      patch.object(as_tokens, "delete", side_effect=AssertionError("the link must stay"))):
             item.start()
             self.addCleanup(item.stop)
+
+    def until_waiting(self, *names, limit=5.0):
+        """Ждать, пока потоки names не начнут ждать в session_people, не дольше limit секунд: под нагрузкой потоки
+        приходят позже часов проверки (З19.3)."""
+        deadline = time.monotonic() + limit
+        while not set(names) <= (seen := {thread for thread, _ in self.waits.asked}):
+            if time.monotonic() > deadline:
+                self.fail(f"no sign in {limit} s: waiting {sorted(seen & set(names))} of {sorted(names)}")
+            time.sleep(0.01)
 
     def slow_me(self):
         """/me, который отвечает, только когда тест отпустит: (started, release, call)."""
@@ -89,12 +100,13 @@ class Races(unittest.TestCase):
         started, release, slow = self.slow_me()
         answers = []
         with patch.object(as_sessions, "access_token", return_value="t1"), patch.object(as_api, "call", side_effect=slow):
-            tabs = [threading.Thread(target=lambda: answers.append(session_people.get("n", 7)["name"])) for _ in range(3)]
+            tabs = [threading.Thread(target=lambda: answers.append(session_people.get("n", 7)["name"]), name=f"tab{n}")
+                    for n in range(3)]
             tabs[0].start()
             started.wait(5)
             for tab in tabs[1:]:
                 tab.start()
-            time.sleep(0.1)
+            self.until_waiting("tab1", "tab2")  # обе вкладки ждут /me первой, а не пришли к готовой памяти
             release.set()
             for tab in tabs:
                 tab.join(5)
@@ -117,12 +129,12 @@ class Races(unittest.TestCase):
                 outcomes.append((gone.banned, gone.deleted))
         with patch.object(as_sessions, "access_token", return_value="t1"), \
                 patch.object(as_api, "call", side_effect=deleted):
-            tabs = [threading.Thread(target=tab) for _ in range(3)]
+            tabs = [threading.Thread(target=tab, name=f"tab{n}") for n in range(3)]
             tabs[0].start()
             started.wait(5)
             for t in tabs[1:]:
                 t.start()
-            time.sleep(0.1)
+            self.until_waiting("tab1", "tab2")
             release.set()
             for t in tabs:
                 t.join(5)
@@ -136,9 +148,10 @@ class Races(unittest.TestCase):
             leader = threading.Thread(target=lambda: session_people.get("s" * 64, 7))
             leader.start()
             started.wait(5)  # этот /me ушёл до изменения
-            refresh = threading.Thread(target=lambda: answers.append(sessions.refresh_person(7, ["s" * 64])))
+            refresh = threading.Thread(target=lambda: answers.append(sessions.refresh_person(7, ["s" * 64])),
+                                       name="refresh")
             refresh.start()
-            time.sleep(0.1)
+            self.until_waiting("refresh")  # ждёт /me в пути, а не пришёл после него
             release.set()
             leader.join(5)
             refresh.join(5)
