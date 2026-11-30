@@ -28,7 +28,7 @@ def messages(frames):
 class Breaks(Base):
     async def test_a_new_tab_gets_memory_at_once_but_the_first_tab_after_a_break_asks_first(self):
         await self.hub.join(7, 1)
-        await self.hub.settle()
+        await self.idle()
         await self.hub.join(7, 2)
         self.assertEqual(len(self.calls), 1)  # вкладки были всё время — числа из памяти, без запроса
         self.assertEqual(self.frames(2)[-1]["notifications"], 5)
@@ -36,14 +36,14 @@ class Breaks(Base):
         self.assertNotIn(7, counters._memory)  # перерыв: событий о нём больше не будет
         self.answers = [N2]
         await self.hub.join(7, 3)
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual((len(self.calls), self.frames(3)[-1]["messages"]), (2, 0))
 
     async def test_memory_left_without_tabs_is_never_given_to_the_first_tab(self):
         counters._memory[7] = STALE  # как ни осталась бы — у человека без вкладок она уже не верна
         self.answers = [FRESH]
         await self.hub.join(7, 1)
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual(messages(self.frames(1)), [0])
 
     async def test_an_answer_after_the_last_tab_closed_is_not_kept_and_two_restored_tabs_ask_again(self):
@@ -52,10 +52,10 @@ class Breaks(Base):
         await asyncio.sleep(0.03)  # запрос в пути
         self.hub.close(1)  # последняя вкладка закрылась, пока он шёл
         self.gate.set()
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual((counters._memory, self.frames()), ({}, []))  # ответ без вкладок — ни в память, ни в кадр
         await self.hub.join(7, 2), await self.hub.join(7, 3)  # браузер восстановил две вкладки разом
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual(len(self.calls), 2)
         self.assertEqual((messages(self.frames(2)), messages(self.frames(3))), ([0], [0]))
 
@@ -66,7 +66,7 @@ class Breaks(Base):
         self.hub.close(1)
         await self.hub.join(7, 2), await self.hub.join(7, 3)  # вернулся двумя вкладками, а старый запрос ещё идёт
         self.gate.set()
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual(len(self.calls), 2)  # после старого — ещё один
         self.assertEqual((messages(self.frames(2)), messages(self.frames(3))), ([0], [0]))
 
@@ -98,20 +98,20 @@ class Breaks(Base):
         self.hub.close(1)
         await self.hub.join(7, 2)
         release.set()
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual((len(self.calls), messages(self.frames(2))[-1]), (2, 0))
 
     async def test_a_tab_without_memory_and_without_a_request_asks(self):
         await self.hub.join(7, 1)
-        await self.hub.settle()
+        await self.idle()
         counters._memory.clear()  # вытеснена сверх CACHE_MAX
         await self.hub.join(7, 2)
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual((len(self.calls), self.frames(2)[-1]["notifications"]), (2, 5))
 
     async def test_an_event_about_a_person_without_tabs_forgets_the_memory(self):
         await self.hub.join(7, 1)
-        await self.hub.settle()
+        await self.idle()
         del self.hub.by_user[7]  # пауза GRACE: вкладок нет, а соцсеть ещё шлёт о нём события
         counters.changed(self.hub, [7])
         self.assertNotIn(7, counters._memory)
@@ -122,10 +122,12 @@ class Refusals(Base):
         self.answers = [session_me.Refused(403)]
         with patch.object(session_counters, "REASK", 0.3):
             await self.hub.join(7, 1)
-            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)  # отказ: ждёт ровно один переспрос
+            # отказ: ждёт ровно один переспрос
+            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)
             self.assertEqual((len(self.calls), session_me._paused, counters._retrying[0]), (1, {}, False))
             counters.changed(self.hub, [7])  # событие до срока: эту сессию ещё не спрашивают
-            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)  # событие разобрано, переспрос — один
+            # событие разобрано, переспрос — один
+            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)
             self.assertEqual(len(self.calls), 1)
             await self.idle()  # срок вышел — спросили снова и получили числа
         self.assertEqual((len(self.calls), self.frames(1)[-1]["notifications"]), (2, 5))
@@ -133,13 +135,15 @@ class Refusals(Base):
 
     async def test_when_every_session_refuses_the_old_numbers_go_and_tabs_get_a_frame_without_them(self):
         await self.hub.join(7, 1)
-        await self.hub.settle()
+        await self.idle()
         self.answers = [session_me.Refused(403)]
         with patch.object(session_counters, "REASK", 5.0):
             counters.changed(self.hub, [7])
-            await self.hub.settle()
+            # все отказали: ждёт ровно переспрос (REASK 5.0)
+            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)
             await self.hub.join(7, 2)  # новая вкладка того же визита — без старой памяти
-            await self.hub.settle()
+            # новая вкладка: переспрос снят и поставлен снова — один
+            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)
             self.assertEqual(self.frames(1), [counters.frame({"messages": 2, "notifications": 5, "friend_requests": 1}),
                                               {"type": "counters"}])
             self.assertEqual((self.frames(2), counters._memory, len(self.calls)), ([], {}, 2))
@@ -150,14 +154,17 @@ class Refusals(Base):
         self.answers = [session_me.Refused(403)]
         with patch.object(session_counters, "REASK", 5.0):
             await self.hub.join(7, 1, session="unconfirmed")
-            await self.hub.settle()
+            # «unconfirmed» отказала: ждёт ровно её переспрос
+            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)
             await self.hub.join(7, 2, session="phone")  # вход с другого устройства
-            await self.hub.settle()
+            # «phone» ответила: переспроса нет
+            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 0)
             self.assertEqual([call[0] for call in self.calls], ["unconfirmed", "phone"])
             self.hub.close(1), self.hub.close(2)
             self.answers = [session_me.Refused(403)]
             await self.hub.join(7, 3, session="unconfirmed")  # новый визит — один раз снова
-            await self.hub.settle()
+            # новый визит: «unconfirmed» снова отказала — один переспрос
+            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)
             self.hub.close(3)
         self.assertEqual([call[0] for call in self.calls], ["unconfirmed", "phone", "unconfirmed"])
 
