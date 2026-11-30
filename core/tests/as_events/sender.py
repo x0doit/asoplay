@@ -96,8 +96,10 @@ class BigQueue(SenderCase):
     async def test_a_batch_has_at_most_500_events_and_the_next_goes_after_the_answer_at_its_pace(self):
         first = await self.frames(1)
         self.assertEqual(len(first["events"]), 500)
-        await asyncio.sleep(0.1)
-        self.assertEqual(len(self.link.sent), 1)  # в полёте один пакет
+        # отправитель ждёт ответа на этот пакет (срок — ANSWER_WAIT) и второго не шлёт: в полёте один пакет
+        waits = lambda: [limit for kind, limit in self.waits.log if kind == "wait_for"]  # noqa: E731
+        await self.until(lambda: any(limit > self.ANSWER_WAIT - 1 for limit in waits()), lambda: f"waits {waits()}")
+        self.assertEqual(len(self.link.sent), 1)
         answered = time.monotonic()
         self.ok(first)
         second = await self.frames(2)
@@ -153,9 +155,12 @@ class Answers(SenderCase):
     async def test_a_break_sends_the_same_events_after_reconnecting(self):
         first = await self.frames(1)
         self.link.ready = False
+        mark = len(self.waits.log)
         self.link.answer({"type": "closed", "generation": 1})
-        await asyncio.sleep(0.4)
-        self.assertEqual(len(self.link.sent), 1)      # без соединения не шлёт
+        # два отдыха после обрыва: шаг дважды увидел, что соединения нет, — и ни разу не пробовал слать
+        rests = lambda: self.waits.log[mark:].count(("wait_for", as_events_sender.IDLE))  # noqa: E731
+        await self.until(lambda: rests() >= 2, lambda: f"{rests()} rests after the break")
+        self.assertEqual((len(self.link.sent), self.link.refused), (1, []))  # без соединения не шлёт и не пробует
         self.link.generation, self.link.ready = 2, True
         self.link.answer({"type": "ready", "generation": 2})
         second = await self.frames(2)

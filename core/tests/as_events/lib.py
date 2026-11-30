@@ -109,18 +109,20 @@ class Waiting:
 
 
 class FakeLink:
-    """Соединение сервер–сервер: кадры — в sent, когда ушли (monotonic) — в sent_at; answer() — ответ соцсети
-    отправителю."""
+    """Соединение сервер–сервер: кадры — в sent, когда ушли (monotonic) — в sent_at; попытки в закрытое — в refused;
+    answer() — ответ соцсети отправителю."""
 
     def __init__(self):
         self.ready = True
         self.generation = 1
         self.sent: list[dict[str, Any]] = []
         self.sent_at: list[float] = []
+        self.refused: list[dict[str, Any]] = []
         self.on_events: Callable[[dict[str, Any]], None] | None = None
 
     def send(self, frame: dict[str, Any]) -> bool:
         if not self.ready:
+            self.refused.append(frame)
             return False
         self.sent.append(frame)
         self.sent_at.append(time.monotonic())
