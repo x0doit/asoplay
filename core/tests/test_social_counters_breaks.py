@@ -74,14 +74,15 @@ class Breaks(Base):
         self.gate = threading.Event()
         with patch.object(counters, "DELAY", 0.3):
             await self.hub.join(7, 1)
-            await asyncio.sleep(0.03)  # запрос первой вкладки в пути
+            await self.until(lambda: len(self.calls) == 1)  # запрос первой вкладки в пути
             counters.changed(self.hub, [7])  # visible: следующий — не раньше DELAY
             self.gate.set()
-            await asyncio.sleep(0.05)  # ответ пришёл, круг спит до _due
-            self.answers = [FRESH]
+            await self.until(lambda: len(self.timers.slept) == 1,  # круг уснул до _due — других снов тут нет
+                             why=lambda: f"the module slept {len(self.timers.slept)} times, not once till _due")
+            self.answers = [FRESH]  # ответ пришёл, круг спит до _due
             self.hub.close(1)  # F5 во время сна
             await self.hub.join(7, 2)
-            await self.hub.settle(0.5)
+            await self.idle()
         self.assertEqual((len(self.calls), messages(self.frames(2))), (2, [0]))  # запрос после перерыва — верен
 
     async def test_a_break_while_the_frame_goes_out_still_ends_with_fresh_numbers(self):
