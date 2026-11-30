@@ -14,7 +14,7 @@ from fastapi import HTTPException
 
 from core.classes.sources.animevost import Animevost
 from core.classes.sources.oldyummy import OldYummy
-from core.functions import source_filters, sources
+from core.functions import source_filters, source_routing as routing, sources
 from core.functions.player_hosts import player_kind
 
 
@@ -22,7 +22,7 @@ async def native_search(source: str, q: str, mal_id: int | None = None, route: s
     """Поиск у своего источника — результаты в виде /src/search с ключами; у oldyummy совпавшие по mal_id —
     вперёд."""
     if source == "animevost":
-        vost: Animevost = sources.native("animevost", route)
+        vost: Animevost = routing.native("animevost", route)
         results = await vost.search(q, limit=20)
         out = []
         for item in results:
@@ -41,7 +41,7 @@ async def native_search(source: str, q: str, mal_id: int | None = None, route: s
         return out
 
     if source == "oldyummy":
-        oy: OldYummy = sources.native("oldyummy", route)
+        oy: OldYummy = routing.native("oldyummy", route)
         results = await oy.search(q, limit=20)
         if mal_id:
             exact = [r for r in results if r.get("mal_id") == mal_id]
@@ -73,7 +73,7 @@ async def native_episodes(source: str, key: str, route: str = "direct"):
     obj = sources.get(key)
 
     if source == "animevost" and obj.get("source") == "animevost":
-        vost: Animevost = sources.native("animevost", route)
+        vost: Animevost = routing.native("animevost", route)
         eps = await vost.episodes(obj["vost_id"])
         out = []
         for e in eps:
@@ -82,7 +82,7 @@ async def native_episodes(source: str, key: str, route: str = "direct"):
         return out
 
     if source == "oldyummy" and obj.get("source") == "oldyummy":
-        oy: OldYummy = sources.native("oldyummy", route)
+        oy: OldYummy = routing.native("oldyummy", route)
         raw = await oy.videos(obj["anime_id"])
         by_num: dict[int, list[dict]] = {}
         for v in raw:

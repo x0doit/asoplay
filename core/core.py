@@ -42,7 +42,7 @@ from core.classes.jikan import catalog as jikan_catalog
 from core.classes.vpn import bridge as vpn_bridge
 from core.functions import (
     as_events_sender, erasure_schedule, image_cleanup, image_schedule, image_upkeep, lists_sweep, presence_batch,
-    realtime, realtime_social, sessions, site_settings, sources, title_completion,
+    realtime, realtime_social, sessions, site_settings, source_routing as routing, sources, title_completion,
 )
 from core.modules import profile_pages, seo, title_cache, title_pages
 from core.modules.player import cors as player_cors, routes as player_proxy
@@ -105,7 +105,7 @@ async def _startup() -> None:
 
 @app.on_event("shutdown")
 async def _shutdown() -> None:
-    """Остановка в обратном порядке; клиенты источников через мост VPN закрывает sources.shutdown()."""
+    """Остановка в обратном порядке; клиенты источников через мост VPN закрывает source_routing.shutdown()."""
     await image_schedule.shutdown()
     await image_cleanup.shutdown()
     await image_upkeep.shutdown()
@@ -120,7 +120,7 @@ async def _shutdown() -> None:
     await image_proxy.shutdown()
     await http_cache.shutdown()
     await http.shutdown()
-    await sources.shutdown()
+    await routing.shutdown()
     vpn_bridge.shutdown()
 
 

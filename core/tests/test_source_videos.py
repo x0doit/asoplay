@@ -14,7 +14,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from core.api.sections.sources import media
 from core.functions import source_filters
-from core.functions import sources as source_registry
+from core.functions import source_routing as routing, sources as source_registry
 
 KODIK = "https://kodikplayer.com/serial/123/abc/720p"
 STREAMS = [SimpleNamespace(url="https://sameband.studio/v/1/1080.m3u8", quality=1080, type="m3u8", headers=None),
@@ -31,7 +31,7 @@ class SourceVideos(unittest.IsolatedAsyncioTestCase):
         """Видео озвучки с адресом url; get_videos отдаёт потоки STREAMS."""
         dub = SimpleNamespace(url=url, title="sameband.studio", get_videos=Mock(return_value=STREAMS))
         with patch.object(source_registry, "get", return_value=dub), \
-             patch.object(source_registry, "source_call", AsyncMock(side_effect=direct)), \
+             patch.object(routing, "source_call", AsyncMock(side_effect=direct)), \
              patch.object(source_filters.adblock, "filter_videos", AsyncMock(side_effect=lambda v: v)):
             return await media.videos("key", "sameband"), dub.get_videos
 

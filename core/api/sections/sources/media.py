@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException
 
-from core.functions import dub_names, native_sources, site_settings, source_filters, sources
+from core.functions import dub_names, native_sources, site_settings, source_filters, source_routing as routing, sources
 from core.functions.player_hosts import is_disabled_player_url
 from core.modules.player import cvh_check
 
@@ -74,11 +74,11 @@ async def dubs_for_episode(key: str, source: str = "anilibria"):
 
     def run_dubs(route):
         """Озвучки серии у источника по маршруту route."""
-        found = sources.on_route(source, episode, route)
+        found = routing.on_route(source, episode, route)
         return sources.call(getattr(found, "a_get_sources", None) or found.get_sources)
 
     try:
-        sources_list = await sources.source_call(source, "dubs", run_dubs, timeout=12.0)
+        sources_list = await routing.source_call(source, "dubs", run_dubs, timeout=12.0)
     except HTTPException:
         raise
     except Exception as exc:
@@ -139,11 +139,11 @@ async def videos(key: str, source: str = "anilibria"):
 
         def run_videos(route):
             """Видео озвучки у источника по маршруту route."""
-            found = sources.on_route(source, obj, route)
+            found = routing.on_route(source, obj, route)
             return sources.call(getattr(found, "a_get_videos", None) or found.get_videos)
 
         try:
-            vids = await sources.source_call(source, "videos", run_videos, timeout=15.0)
+            vids = await routing.source_call(source, "videos", run_videos, timeout=15.0)
             for v in vids:
                 url = getattr(v, "url", None) or str(v)
                 if not url:
@@ -163,11 +163,11 @@ async def videos(key: str, source: str = "anilibria"):
 
     def run_video_sources(route):
         """Озвучки серии у источника по маршруту route — для старой ветки «серия → все видео»."""
-        found = sources.on_route(source, episode, route)
+        found = routing.on_route(source, episode, route)
         return sources.call(getattr(found, "a_get_sources", None) or found.get_sources)
 
     try:
-        sources_list = await sources.source_call(source, "video sources", run_video_sources, timeout=12.0)
+        sources_list = await routing.source_call(source, "video sources", run_video_sources, timeout=12.0)
 
         sem = asyncio.Semaphore(8)
 

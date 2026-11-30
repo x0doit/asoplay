@@ -18,7 +18,7 @@ from fastapi.responses import Response
 from fastapi.testclient import TestClient
 
 from core import core as main
-from core.functions import crawlers, sources
+from core.functions import crawlers, source_routing as routing, sources
 from core.modules import seo
 from core.modules.player import fetch as player_fetch
 
@@ -109,7 +109,7 @@ class Routes(unittest.TestCase):
 
     def test_every_such_route_answers_a_crawler_with_403(self):
         client = TestClient(main.app)
-        with patch.object(player_fetch, "_fetch", boom), patch.object(sources, "source_call", boom), \
+        with patch.object(player_fetch, "_fetch", boom), patch.object(routing, "source_call", boom), \
                 patch.object(sources, "get_extractor", boom), patch("core.classes.http_cache.cached_fetch", boom), \
                 patch("core.functions.catalog_ru.search", boom), patch("core.classes.jikan.catalog.fetch", boom):
             for route in guarded_routes():
@@ -130,7 +130,7 @@ class Requests(unittest.TestCase):
         paths = ("/src/search?q=frieren", "/src/videos?key=k&source=yummy_anime",
                  "/player/proxy?url=https://example.test/a", "/player/frame?url=https://example.test/frame",
                  "/season/abc/720p", "/uv/abc")
-        with patch.object(player_fetch, "_fetch", boom), patch.object(sources, "source_call", boom), \
+        with patch.object(player_fetch, "_fetch", boom), patch.object(routing, "source_call", boom), \
                 patch.object(sources, "get_extractor", boom), self.assertLogs("asoplay", "INFO"):
             for path in paths:
                 with self.subTest(path):
