@@ -9,7 +9,6 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import asyncio
 import json
-import time
 from datetime import datetime
 from unittest.mock import patch
 from urllib.parse import quote
@@ -22,6 +21,28 @@ from core.functions import site_settings
 from core.modules import title_cache
 
 from core.tests.admin_api.lib import PanelCase
+
+
+class _Waits:
+    """asyncio для core/admin/titles.py: wait_for записывает срок в asked и ждёт по-настоящему, остальное — asyncio."""
+
+    def __init__(self):
+        self.asked = []
+
+    def __getattr__(self, name):
+        return getattr(asyncio, name)
+
+    def wait_for(self, aw, timeout):
+        self.asked.append(timeout)
+        return asyncio.wait_for(aw, timeout)
+
+
+async def _until(cond, steps=50):
+    """Отдать ход циклу событий, пока cond() не станет верным, — не больше steps раз; часов не смотрит."""
+    for _ in range(steps):
+        if cond():
+            return
+        await asyncio.sleep(0)
 
 
 class TitleTests(PanelCase):
@@ -87,20 +108,30 @@ class TitleTests(PanelCase):
         self.assertEqual((same.json()["data"]["pinned"], same.json()["data"]["updated_by"]), (True, 3))
 
     def test_a_slow_catalog_does_not_hold_the_panel(self):
+        # Признаки, а не часы (З19.3): каталог держит ответ, пока его не отпустят. Панель отвечает раньше, спросив
+        # каталог ровно на CATALOG_WAIT, а запрос к каталогу доходит до конца в фоне (он кладёт тайтл в кеш)
+        waits, release, finished = _Waits(), asyncio.Event(), []
+
         async def slow(mal_id):
-            await asyncio.sleep(0.3)
+            await release.wait()
+            finished.append(mal_id)
             return {"title_ru": "Тетрадь смерти"}
 
         async def scenario():
-            started = time.monotonic()
-            name = await admin_titles._title_name(1535)
-            elapsed = time.monotonic() - started
-            await asyncio.sleep(0.4)                                               # фоновый запрос доходит до конца
-            return name, elapsed
-        with patch.object(admin_titles, "CATALOG_WAIT", 0.05), patch.object(title_cache, "lookup", side_effect=slow):
-            name, elapsed = asyncio.run(scenario())
+            # страховка 5 с: код, который ждёт каталог, падает, а не висит
+            name = await asyncio.wait_for(admin_titles._title_name(1535), 5)
+            answered_first = not finished
+            release.set()
+            await _until(lambda: finished)                         # фоновый запрос доходит до конца сам
+            return name, answered_first
+        with patch.object(admin_titles, "CATALOG_WAIT", 0.05), patch.object(admin_titles, "asyncio", waits), \
+                patch.object(title_cache, "lookup", side_effect=slow):
+            name, answered_first = asyncio.run(scenario())
         self.assertEqual(name, "")
-        self.assertLess(elapsed, 0.25)
+        self.assertTrue(answered_first)                        # панель ответила, пока каталог ещё держал ответ
+        self.assertEqual(waits.asked, [0.05])                  # и ждала его ровно CATALOG_WAIT
+        self.assertEqual(finished, [1535])                     # а запрос к каталогу не отменён: досчитался в фоне
+        self.assertIs(waits.shield, asyncio.shield)            # shield — настоящий: подменён только wait_for
 
     def test_a_title_that_is_not_in_mal_cannot_be_flagged(self):
         async def lookup(mal_id):
