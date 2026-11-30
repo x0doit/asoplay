@@ -15,7 +15,8 @@ const { OUT, SITE, STATUS, foreign, quietSocialSession, report } = require("./li
 
 // Сценарии по порядку: файл scenarios/<имя>.cjs отдаёт свой сценарий под ключом (lists-live.cjs → listsLive)
 const FILES = ["desktop-guest", "desktop-account", "phone", "as-login", "friends", "friends-paths", "realtime", "lists-live", "admin",
-  "admin-report", "landscape", "embedded", "narrow", "images", "autonext", "chat", "chat-more", "player-keys", "player-tip", "player-recover", "player-recover-viewer", "resume", "chat-replay",
+  "admin-report", "landscape", "embedded", "narrow", "images", "autonext", "chat", "chat-more", "chat-overlays",
+  "player-keys", "player-tip", "player-recover", "player-recover-viewer", "resume", "chat-replay",
   "fav-dub", "bell", "search-ru", "back-button", "account-deleted",
   "account-deleted-login", "premiere", "fallback", "status-recover"];
 const scenarios = {}, byName = {};
