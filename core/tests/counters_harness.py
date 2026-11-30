@@ -27,6 +27,7 @@ class Hub:
     """Хаб без сети: вкладки, отправленные кадры, фоновые задачи."""
 
     def __init__(self):
+        # tasks — сильные ссылки на задачи spawn: цикл держит задачи слабыми, без них задача может пропасть до конца
         self.by_user, self.conns, self.sent, self.tasks = {}, {}, [], []
 
     def tab(self, user_id, cid, session=None):
@@ -64,13 +65,6 @@ class Hub:
         Имя задачи — имя корутины: в отказе idle видно, что висит."""
         self.tasks.append(asyncio.ensure_future(asyncio.wait_for(coro, limit)))
         self.tasks[-1].set_name(coro.__qualname__)
-
-    async def settle(self, wait=0.05, limit=5.0):
-        """Подождать и дождаться фоновых задач, но не дольше limit: круг без конца падает за секунды, а не вешает прогон."""
-        await asyncio.sleep(wait)
-        while any(not task.done() for task in self.tasks):
-            await asyncio.wait_for(asyncio.gather(*self.tasks), limit)
-            await asyncio.sleep(0)
 
 
 class Base(unittest.IsolatedAsyncioTestCase):
