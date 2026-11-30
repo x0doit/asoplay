@@ -21,20 +21,7 @@ from core.functions import site_settings
 from core.modules import title_cache
 
 from core.tests.admin_api.lib import PanelCase
-
-
-class _Waits:
-    """asyncio для core/admin/titles.py: wait_for записывает срок в asked и ждёт по-настоящему, остальное — asyncio."""
-
-    def __init__(self):
-        self.asked = []
-
-    def __getattr__(self, name):
-        return getattr(asyncio, name)
-
-    def wait_for(self, aw, timeout):
-        self.asked.append(timeout)
-        return asyncio.wait_for(aw, timeout)
+from core.tests.async_waits import Waits
 
 
 async def _until(cond, steps=50):
@@ -110,7 +97,7 @@ class TitleTests(PanelCase):
     def test_a_slow_catalog_does_not_hold_the_panel(self):
         # Признаки, а не часы (З19.3): каталог держит ответ, пока его не отпустят. Панель отвечает раньше, спросив
         # каталог ровно на CATALOG_WAIT, а запрос к каталогу доходит до конца в фоне (он кладёт тайтл в кеш)
-        waits, release, finished = _Waits(), asyncio.Event(), []
+        waits, release, finished = Waits(), asyncio.Event(), []
 
         async def slow(mal_id):
             await release.wait()
