@@ -11,8 +11,9 @@
 и помечает всё, что разошлось. Так шаги проверяет и движок Anime Social (сверка ответов «до/после»).
 
 Пользователь — временный аккаунт проверки с заранее заданными данными (core/tests/temp_account.py): создаётся прямо
-в базе и удаляется после прогона. Админ — несуществующий id 999999999: панель проверяет только подпись, а запросы — одно
-чтение. От имени настоящих людей проверка не действует, запросов на запись нет.
+в базе и удаляется после прогона; первый вопрос о нём — не раньше ALIAS_TTL + 1 с (core/classes/accounts.py), иначе
+сервер отдал бы по alias аккаунт прошлого прогона. Админ — несуществующий id 999999999: панель проверяет только подпись,
+а запросы — одно чтение. От имени настоящих людей проверка не действует, запросов на запись нет.
 База снимается в начале шага и сравнивается в тот же день: календарь активности в профиле считается от сегодня.
 
     python -B tools/guard/responses.py --save   записать базу (baseline/responses.json); сервер должен работать
@@ -35,6 +36,7 @@ from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))  # только для инструмента: временный аккаунт и подключение к базе — из кода приложения
+from core.classes.accounts import ALIAS_TTL  # noqa: E402
 from core.tests.temp_account import HANDLE, TempAccount  # noqa: E402
 
 BASE = Path(__file__).with_name("baseline") / "responses.json"
@@ -161,6 +163,7 @@ def run() -> dict[str, dict]:
     secret = (dotenv_values(ROOT / ".env").get("AV_ADMIN_SECRET") or "").strip().encode("utf-8")
     out: dict[str, dict] = {}
     with httpx.Client(base_url=SITE, follow_redirects=False, timeout=60) as client, TempAccount(_SEED) as token:
+        time.sleep(ALIAS_TTL + 1)  # alias прошлого прогона в памяти сервера устарел: профиль спросится заново
         for path in GUEST:
             out[f"guest GET {path}"] = _record(client.get(path), f"guest GET {path}")
         for path in USER:

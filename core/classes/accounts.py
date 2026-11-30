@@ -7,8 +7,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Таблиц соцсети AsoPlay не читает (АП-Л5.3). Открытый профиль — с ключами клиента, без токена человека (clients.md,
 раздел 10): /@profile{id} — сразу id, /@alias — GET /resolve?alias= (сообщество — «не найдено»), дальше
 GET /users/{id}: имя, alias, аватар, deactivated (banned, deleted — профиля нет) и deleted (сам удалил аккаунт:
-12 месяцев профиль на месте, с пометкой «Профиль удалён пользователем»). Ответы и «не найдено» помнятся
-TTL секунд, не больше CACHE_MAX; соцсеть не ответила — прошлый ответ, а без него Unavailable (профиль — 503).
+12 месяцев профиль на месте, с пометкой «Профиль удалён пользователем»). Ответы и «не найдено» помнятся, не больше
+CACHE_MAX: человек по id — TTL секунд, alias → id — ALIAS_TTL (З23: alias сменил владельца, а события соцсети не
+было — чужой профиль не дольше ALIAS_TTL); соцсеть не ответила — прошлый ответ, а без него Unavailable (профиль — 503).
 Ждём её недолго (as_api.FAST). Общий сбой (сеть, тайм-аут, обслуживание) открывает окно core/classes/as_health.py —
 в нём никого не спрашивают; отказ по одному адресу (5xx, лимит, испорченный ответ) — пауза только ему, RETRY секунд:
 какие профили спрашивать, выбирают и гости. Почты и логина в открытом профиле нет. Вошедший человек — из GET /me
@@ -30,6 +31,7 @@ from core.config import animesocial
 log = logging.getLogger("asoplay.profile")
 
 TTL = 60.0
+ALIAS_TTL = 5.0     # alias → id: всплеск одной страницы профиля (сводка, лента, списки) — одним вопросом
 CACHE_MAX = 10_000  # записей в каждой памяти; сверх — сначала просроченные, потом самые давние
 RETRY = 30.0        # отказ по одному адресу — столько секунд прошлый ответ или 503, без запроса
 ALIAS = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}")
@@ -93,14 +95,15 @@ def _remember(cache: OrderedDict, key: Any, value: Any, now: float) -> None:
         cache.popitem(last=False)
 
 
-def _ask(cache: OrderedDict, key: Any, path: str, parse: Callable[[Any], Any]) -> Any:
-    """Ответ соцсети на GET path через память: моложе TTL — из неё, «нет» помнится так же. Соцсеть не ответила —
-    прошлый ответ, а без него Unavailable; общий сбой — окно as_health, отказ по этому адресу — его пауза RETRY."""
+def _ask(cache: OrderedDict, key: Any, path: str, parse: Callable[[Any], Any], ttl: float = TTL) -> Any:
+    """Ответ соцсети на GET path через память: моложе ttl — из неё, «нет» помнится так же. Соцсеть не ответила —
+    прошлый ответ любой давности, а без него Unavailable; общий сбой — окно as_health, отказ по этому адресу — его
+    пауза RETRY."""
     now = time.monotonic()
     with _lock:
         known = cache.get(key)
         paused = _retry.get(path, 0.0) > now
-    if known and now - known[1] < TTL:
+    if known and now - known[1] < ttl:
         return known[0]
     if not (as_health.down() or paused):
         try:
@@ -153,13 +156,13 @@ def by_id(user_id: int) -> dict[str, Any] | None:
 
 def resolve_handle(handle: str) -> dict[str, Any] | None:
     """@alias или @profile{id} → человек открытого профиля (без почты и логина, с deactivated) или None — такого нет.
-    Соцсеть не ответила, а прошлого ответа нет, — Unavailable."""
+    alias → id помнится ALIAS_TTL, человек по id — TTL. Соцсеть не ответила, а прошлого ответа нет, — Unavailable."""
     handle = (handle or "").strip().lstrip("@")
     found = _PROFILE_ID.fullmatch(handle)
     if found:
         user_id: int | None = int(found.group(1))
     elif ALIAS.fullmatch(handle):
-        user_id = _ask(_ids, handle, "/resolve?alias=" + quote(handle, safe=""), _user_id)
+        user_id = _ask(_ids, handle, "/resolve?alias=" + quote(handle, safe=""), _user_id, ALIAS_TTL)
     else:
         return None
     return by_id(user_id) if user_id else None

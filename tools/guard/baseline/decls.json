@@ -11,6 +11,9 @@
  "ALIAS": [
   "= 91f03e72c916"
  ],
+ "ALIAS_TTL": [
+  "= 743da23f34ee"
+ ],
  "ALLOWED_DAYS": [
   "= 3e614fd36757"
  ],
@@ -2317,7 +2320,7 @@
  ],
  "_ask": [
   "async def(server: str, name: str, code: int, kind: str) -> tuple[list[str], int]",
-  "def(cache: OrderedDict, key: Any, path: str, parse: Callable[[Any], Any]) -> Any",
+  "def(cache: OrderedDict, key: Any, path: str, parse: Callable[[Any], Any], ttl: float=TTL) -> Any",
   "def(hub: Any, user_id: int) -> None"
  ],
  "_attach_redirect": [
