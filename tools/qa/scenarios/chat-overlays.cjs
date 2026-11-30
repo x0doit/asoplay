@@ -1,17 +1,19 @@
 /*
  * Сценарий QA «chat-overlays» — то, что задаёт css/chat/04-chat-overlays.css, по вычисленным стилям: полоски поверх
  * видео, открытое меню «Ещё» у комментария, форма жалобы из него и во весь экран. Компьютер 1600 px, колонка 1280 px
- * и лист на телефоне; во весь экран — только на 1600, как в chat.cjs. Утверждения от раскладки не зависят: ширину
- * полосок (75 % и 85 % на телефоне) не сверяют. Chrome сам растягивает элемент во весь экран своими стилями, поэтому
- * правило проверяется по вычисленному aspect-ratio, а размер — по всему окну, innerWidth × innerHeight (жёлоб полосы
- * прокрутки во весь экран снимает css/base/01-layout.css). Жалобу только открывают и закрывают: запроса /report в мок
- * не уходит.
+ * и лист на телефоне; во весь экран — на 1600, как в chat.cjs, а то, что после выхода из него страница и список чата
+ * стоят, где стояли перед входом, — на 1600 и 1280 (на телефоне headless ведёт себя во весь экран иначе): страница
+ * заранее встаёт так, что кнопка кадра видна, иначе Playwright докрутит её сам. Утверждения от раскладки не зависят:
+ * ширину полосок (75 % и 85 % на телефоне) не сверяют. Chrome сам растягивает элемент во весь экран своими стилями,
+ * поэтому правило проверяется по вычисленному aspect-ratio, а размер — по всему окну, innerWidth × innerHeight (жёлоб
+ * полосы прокрутки во весь экран снимает css/base/01-layout.css). Жалобу только открывают и закрывают: запроса /report
+ * в мок не уходит.
  *
  * Автор: Чепела Даниил Максимович.
  */
 const { USER, check } = require("../lib.cjs");
 const { chatDb } = require("../chat-mock.cjs");
-const { playAt, pause, until, openTitle, fullscreenOf } = require("../chat-page.cjs");
+const { playAt, pause, until, openTitle } = require("../chat-page.cjs");
 
 // Полоски: контейнер — absolute поверх всего видео, в стеке на 3 (под кнопкой снимка, над панелью плеера) и не ловит
 // нажатий; каждая видимая — absolute, 0.7, у его правого края
@@ -67,6 +69,47 @@ const reportForm = page => page.evaluate(() => {
 const reportOk = f => f.display === "flex" && f.direction === "column" && f.wide && f.resize === "vertical"
   && f.sent === 0;
 
+// Два кадра отрисовки: всё, что страница сделала по событию, уже на экране
+const frames = page => page.evaluate(() => new Promise(done => {
+  requestAnimationFrame(() => requestAnimationFrame(done));
+}));
+
+// Перед входом во весь экран страница встаёт так, чтобы кнопка кадра «во весь экран» была видна у нижнего края: тогда
+// Playwright при клике сам ничего не докручивает, а колонка чата ещё не прилипла и двигается вместе со страницей.
+// Точка отсчёта — scrollY и верх списка чата перед кликом; события fullscreenchange — в журнал (вошли ли)
+async function beforeFullscreen({ page, frame }) {
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  const inFrame = await frame.$eval("#av-fullscreen", b => b.getBoundingClientRect().bottom);
+  await page.evaluate(inFrame => {
+    const f = document.querySelector(".player-frame").getBoundingClientRect();
+    window.scrollTo({ top: Math.max(0, f.top + inFrame - innerHeight + 24), behavior: "instant" });
+  }, inFrame);
+  await frames(page);
+  return page.evaluate(() => {
+    window.__chatFs = [];
+    document.addEventListener("fullscreenchange", () => window.__chatFs.push(!!document.fullscreenElement));
+    return { y: scrollY, list: document.querySelector(".chat-list").getBoundingClientRect().top };
+  });
+}
+
+// Вход — клик по кнопке кадра и само событие входа: выйти раньше, чем страница его получит, — значит, оба события
+// придут уже после выхода
+async function enterFullscreen({ page, frame }) {
+  await frame.click("#av-fullscreen");
+  await until(page, () => window.__chatFs.includes(true));
+}
+
+/** Выход, событие выхода и два кадра: страница и список чата стоят, где стояли перед входом, ±1 px. */
+async function stays(page, name, at) {
+  await page.evaluate(() => document.exitFullscreen());
+  await until(page, () => window.__chatFs.includes(false));
+  await frames(page);
+  const s = await page.evaluate(() => ({ events: window.__chatFs, y: scrollY,
+    list: document.querySelector(".chat-list").getBoundingClientRect().top }));
+  await check(page, `chat overlays ${name}: after leaving full screen the page and the chat list are where they were `
+    + "before", Math.abs(s.y - at.y) <= 1 && Math.abs(s.list - at.list) <= 1, JSON.stringify({ at, ...s }));
+}
+
 /** Страница с открытым чатом и полосками, видео на паузе; полоски проявились (opacity дошла до 0.7). */
 async function withStrips(browser, size, least) {
   const db = chatDb({ me: USER });
@@ -108,8 +151,8 @@ module.exports = {
   async chatOverlays(browser) {
     const desk = await withStrips(browser, { width: 1600, height: 900 }, 3);
     await stripsMenuReport(desk, "1600");
-    await desk.frame.click("#av-fullscreen");
-    await until(desk.page, () => !!document.fullscreenElement);
+    const at = await beforeFullscreen(desk);
+    await enterFullscreen(desk);
     const full = await desk.page.evaluate(() => {
       const el = document.fullscreenElement, b = el.getBoundingClientRect();
       return { cls: el.className, ratio: getComputedStyle(el).aspectRatio, size: [b.width, b.height],
@@ -118,12 +161,17 @@ module.exports = {
     });
     await check(desk.page, "chat overlays 1600: full screen opens the video container to the whole screen with no "
       + "aspect ratio", full.cls === "sp-video" && full.ratio === "auto" && full.whole, JSON.stringify(full));
-    if (await fullscreenOf(desk.page)) await desk.page.evaluate(() => document.exitFullscreen());
+    await stays(desk.page, "1600", at);
     await desk.ctx.close();
     const others = [[{ width: 1280, height: 860 }, "1280", 3], [{ width: 375, height: 812, phone: true }, "phone", 2]];
     for (const [size, name, least] of others) {
       const run = await withStrips(browser, size, least);
       await stripsMenuReport(run, name);
+      if (name === "1280") {
+        const at = await beforeFullscreen(run);
+        await enterFullscreen(run);
+        await stays(run.page, name, at);
+      }
       await run.ctx.close();
     }
   },
