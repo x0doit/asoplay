@@ -3,8 +3,9 @@
  * видео, открытое меню «Ещё» у комментария, форма жалобы из него и во весь экран. Компьютер 1600 px, колонка 1280 px
  * и лист на телефоне; во весь экран — только на 1600, как в chat.cjs. Утверждения от раскладки не зависят: ширину
  * полосок (75 % и 85 % на телефоне) не сверяют. Chrome сам растягивает элемент во весь экран своими стилями, поэтому
- * правило проверяется по вычисленному aspect-ratio, а не по размеру. Жалобу только открывают и закрывают: запроса
- * /report в мок не уходит.
+ * правило проверяется по вычисленному aspect-ratio, а размер — по всему окну, innerWidth × innerHeight (жёлоб полосы
+ * прокрутки во весь экран снимает css/base/01-layout.css). Жалобу только открывают и закрывают: запроса /report в мок
+ * не уходит.
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -29,8 +30,8 @@ const strips = page => page.evaluate(() => {
 const stripsOk = s => s.pos === "absolute" && s.z === "3" && s.events === "none" && s.cover && s.items.length > 0
   && s.items.every(x => x.pos === "absolute" && x.opacity === "0.7" && x.inside && x.gap > 0);
 
-// Прямоугольник, от которого браузер отсчитывает fixed: у страницы может быть зарезервирован жёлоб полосы прокрутки,
-// и тогда он уже innerWidth (на 1600 — 1585 px), а clientWidth этого не показывает. Меряется пробой fixed, inset 0
+// Видимая область для fixed: справа у страницы жёлоб полосы прокрутки (app.css: scrollbar-gutter: stable), и она уже
+// innerWidth (на 1600 — 1585 px), а clientWidth этого не показывает. Меряется пробой fixed, inset 0
 const fixedBox = page => page.evaluate(() => {
   const p = document.createElement("div");
   p.style.cssText = "position:fixed;inset:0;visibility:hidden;pointer-events:none";
@@ -40,15 +41,13 @@ const fixedBox = page => page.evaluate(() => {
   return { width: b.width, height: b.height };
 });
 
-// Открытое меню «Ещё»: fixed, 1100, не уже 200 px, поверх страницы, у своей кнопки и внутри экрана. Место — как его
-// ставит actions.js: top — под кнопкой, right — от правого края по innerWidth, а браузер отсчитывает right от fixedBox
+// Открытое меню «Ещё»: fixed, 1100, не уже 200 px, поверх страницы, у своей кнопки и внутри видимой области. Место —
+// как его ставит actions.js: top — под кнопкой, правый край — у правого края кнопки
 const menu = (page, cb) => page.evaluate(cb => {
   const m = document.querySelector(".chat-menu"), c = getComputedStyle(m), b = m.getBoundingClientRect();
   const btn = document.querySelector('.comment__menu-btn[aria-expanded="true"]').getBoundingClientRect();
   const center = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2);
-  // want сейчас принимает сдвиг на жёлоб полосы прокрутки (app.css: scrollbar-gutter: stable) — З31; починка вернёт
-  // отсчёт к кнопке и к innerWidth
-  const want = [Math.min(btn.bottom + 4, innerHeight - 120), cb.width - Math.max(8, innerWidth - btn.right)];
+  const want = [Math.min(btn.bottom + 4, innerHeight - 120), btn.right];
   return { pos: c.position, z: c.zIndex, width: Math.round(b.width), top: m.contains(center),
     near: Math.abs(b.top - want[0]) <= 2 && Math.abs(b.right - want[1]) <= 2,
     box: [Math.round(b.top), Math.round(b.right)], want: want.map(Math.round),
@@ -111,14 +110,12 @@ module.exports = {
     await stripsMenuReport(desk, "1600");
     await desk.frame.click("#av-fullscreen");
     await until(desk.page, () => !!document.fullscreenElement);
-    // whole сейчас принимает сдвиг на жёлоб полосы прокрутки (app.css: scrollbar-gutter: stable) — З31; починка вернёт
-    // отсчёт к кнопке и к innerWidth
-    const cb = await fixedBox(desk.page);
-    const full = await desk.page.evaluate(cb => {
+    const full = await desk.page.evaluate(() => {
       const el = document.fullscreenElement, b = el.getBoundingClientRect();
-      return { cls: el.className, ratio: getComputedStyle(el).aspectRatio, size: [b.width, b.height], cb,
-        whole: Math.abs(b.width - cb.width) <= 1 && Math.abs(b.height - cb.height) <= 1 };
-    }, cb);
+      return { cls: el.className, ratio: getComputedStyle(el).aspectRatio, size: [b.width, b.height],
+        screen: [innerWidth, innerHeight],
+        whole: Math.abs(b.width - innerWidth) <= 1 && Math.abs(b.height - innerHeight) <= 1 };
+    });
     await check(desk.page, "chat overlays 1600: full screen opens the video container to the whole screen with no "
       + "aspect ratio", full.cls === "sp-video" && full.ratio === "auto" && full.whole, JSON.stringify(full));
     if (await fullscreenOf(desk.page)) await desk.page.evaluate(() => document.exitFullscreen());

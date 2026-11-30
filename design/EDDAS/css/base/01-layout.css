@@ -123,3 +123,9 @@
 a.ed-tabs__item {
   text-decoration: none;
 }
+
+/* Во весь экран — без жёлоба полосы прокрутки: Chrome сам прячет прокрутку страницы (overflow: hidden у корня),
+   а scrollbar-gutter: stable из app.css оставлял бы справа полосу шириной жёлоба — у плеера и у трейлера */
+:root:has(:fullscreen) {
+  scrollbar-gutter: auto;
+}

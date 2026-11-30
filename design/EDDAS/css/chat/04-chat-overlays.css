@@ -20,11 +20,6 @@
 	margin: var(--space-3) 0;
 }
 
-.chat-report__note {
-	width: 100%;
-	resize: vertical;
-}
-
 /* Полоски поверх видео: справа, под кнопкой снимка и над панелью плеера; обрезанное — жирным «…» */
 .chat-strips {
 	position: absolute;

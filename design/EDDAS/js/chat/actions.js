@@ -167,7 +167,7 @@ export class ChatActions {
     } finally { this._liking.delete(c.id); }
   }
 
-  /** Меню «Ещё» у комментария: удалить свой, пожаловаться. */
+  /** Меню «Ещё» у комментария: удалить свой, пожаловаться. Правый край — у края кнопки (по left: справа жёлоб). */
   openMenu(c, button, root) {
     this.closeMenu();
     const menu = h("div", "ed-menu chat-menu");
@@ -186,8 +186,8 @@ export class ChatActions {
     if (c.can?.report) item("Пожаловаться", "", () => this.report(c));
     const r = button.getBoundingClientRect();
     menu.style.top = `${Math.min(r.bottom + 4, innerHeight - 120)}px`;
-    menu.style.right = `${Math.max(8, innerWidth - r.right)}px`;
     document.body.append(menu);
+    menu.style.left = `${Math.max(8, r.right - menu.offsetWidth)}px`;
     button.setAttribute("aria-expanded", "true");
     const outside = e => { if (!menu.contains(e.target) && e.target !== button) this.closeMenu(); };
     const key = e => { if (e.key === "Escape") { this.closeMenu(); button.focus({ preventScroll: true }); } };
