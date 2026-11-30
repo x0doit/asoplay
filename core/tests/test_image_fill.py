@@ -162,7 +162,11 @@ class Queue(Base):
             for mal_id in (1, 2, 3):
                 image_queue.add(Job(mal_id, MAL))
             image_fill.start()
-            await asyncio.sleep(0.05)
+            for _ in range(100):  # признак, а не часы: работник взял все три работы (ни take, ни _title тут не ждут)
+                if calls == [1, 2, 3]:
+                    break
+                await asyncio.sleep(0)
+            self.assertEqual(calls, [1, 2, 3])
             self.assertFalse(image_fill._worker_task.done())
             await image_fill.stop()
         self.assertEqual(calls, [1, 2, 3])
