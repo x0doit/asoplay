@@ -17,6 +17,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import httpx
 from fastapi import HTTPException
 from core.classes import disk_cache, http, http_cache
+from core.tests.proxy_resilience.lib import Budget, silent
 
 
 class ProxyResilienceTests(unittest.IsolatedAsyncioTestCase):
@@ -71,14 +72,18 @@ class ProxyResilienceTests(unittest.IsolatedAsyncioTestCase):
         self.client.aclose.assert_not_awaited()
 
     async def test_cold_failure_has_a_total_deadline(self):
-        async def slow(*args, **kwargs):
-            await asyncio.sleep(5)
-        self.client.request.side_effect = slow
-        start = time.monotonic()
-        with self.assertRaises(HTTPException) as error:
-            await self.fetch(timeout=0.03)
+        # Признаки, а не часы (З19.3): апстрим молчит, срок попытки истекает сразу и сдвигает часы http_cache на себя.
+        # Бюджет каталога 0.03 — одна попытка на весь бюджет, 504 без повтора и без паузы хоста
+        budget = Budget()
+        self.client.request.side_effect = silent
+        with patch.object(http_cache, "time", budget.time), patch.object(http_cache, "asyncio", budget.asyncio):
+            # паузы хоста (_paused) считают на настоящих часах: перенос их в http_cache сделал бы проверку неверной
+            self.assertIs(http_cache._paused.__globals__["time"], time)
+            with self.assertRaises(HTTPException) as error:
+                await asyncio.wait_for(self.fetch(timeout=0.03), 5)   # страховка: код без срока падает, а не висит
         self.assertEqual(error.exception.status_code, 504)
-        self.assertLess(time.monotonic() - start, 0.5)
+        # waits — только сроки попыток к апстриму: другого wait_for (замка, семафора) на этом пути нет
+        self.assertEqual((budget.waits, budget.sleeps), ([0.03], []))
         self.assertNotIn("graphql.anilist.co", http_cache._upstream_retry_after)
         self.client.request.side_effect = None
         self.assertEqual((await self.fetch())[2], 200)
