@@ -76,21 +76,37 @@ class Pauses(unittest.TestCase):
 
     def test_one_key_probe_at_a_time(self):
         import threading
-        release = threading.Event()
+        release, entered = threading.Event(), []
+
+        class Probe:
+            """as_health._probe: настоящий замок, вход записан до захвата — признак «проба ждёт очереди»."""
+            lock = threading.Lock()
+
+            def __enter__(self):
+                entered.append(threading.current_thread().name)
+                self.lock.acquire()
+
+            def __exit__(self, *exc):
+                self.lock.release()
 
         def slow(method, path, **kw):
             self.calls.append((path,))
             release.wait(5)
             return {"items": []}
-        with patch.object(as_api, "call", side_effect=slow):
+        with patch.object(as_api, "call", side_effect=slow), patch.object(as_health, "_probe", Probe()):
             answers = []
             probes = [threading.Thread(target=lambda: answers.append(as_health.keys_work())) for _ in range(4)]
             for probe in probes:
                 probe.start()
-            time.sleep(0.1)
-            release.set()
-            for probe in probes:
-                probe.join(5)
+            try:
+                deadline = time.monotonic() + 5  # признак, а не часы (З19.3): все четыре у замка, первая — в пробе
+                while not (len(entered) == 4 and len(self.calls) == 1):
+                    self.assertLess(time.monotonic(), deadline, f"at the lock {len(entered)}, calls {len(self.calls)}")
+                    time.sleep(0.01)
+            finally:  # и без признака: иначе пробы проснутся в следующей проверке и запишут в её as_health._keys
+                release.set()
+                for probe in probes:
+                    probe.join(5)
         self.assertEqual((len(self.calls), answers), (1, [True] * 4))
 
     def test_a_profile_refused_for_the_keys_checks_them_and_opens_the_window(self):
