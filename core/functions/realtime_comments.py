@@ -26,7 +26,11 @@ def _int_or_none(value: Any, top: int) -> bool:
 
 
 class HubComments:
-    """Подписки вкладок на ветки комментариев и рассылка событий соцсети по ним."""
+    """Подписки вкладок на ветки комментариев и рассылка событий соцсети по ним.
+
+    Миксин Hub (core/functions/realtime.py): своего состояния нет. Берёт у Hub:
+    - атрибуты из Hub.__init__: by_object, conns;
+    - методы Hub: send."""
 
     def watch_comments(self, conn: Any, objects: Any) -> None:
         """Кадр comments.watch: до MAX_WATCH ключей объектов AsoPlay; неверные отбрасываются, прежние заменяются."""

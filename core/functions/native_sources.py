@@ -4,9 +4,9 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Клиенты — core/classes/sources; маршрут (напрямую или через мост VPN) и ключи найденного — core/functions/sources.py.
-Маршруты /src/… (core/api/sections/sources) зовут эти функции для своих источников и дальше работают с ключами так же,
-как у источников anicli-api.
+Клиенты — core/classes/sources; маршрут (напрямую или через мост VPN) — core/functions/source_routing.py, ключи
+найденного — core/functions/sources.py. Маршруты /src/… (core/api/sections/sources) зовут эти функции для своих
+источников и дальше работают с ключами так же, как у источников anicli-api.
 """
 from __future__ import annotations
 
