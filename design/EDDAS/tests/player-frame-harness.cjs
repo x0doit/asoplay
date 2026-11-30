@@ -1,9 +1,9 @@
 /*
- * Песочница нашего кадра плеера для проверок показа после сбоя: скрипт кадра из частей player/frame/01–05, как его
- * собирает core/modules/player/frame.py, в vm с подменённым окном. Видео ведёт себя как в Chrome: load() — пауза без
- * события, скорость по умолчанию, позиция 0 без timeupdate (у Firefox — с timeupdate: frame({ firefox: true })), сброс
- * ошибки и длительности; сбой — пауза, error и сразу pause (если шло); перемотка до метаданных только запоминает
- * точку, после — seeking и seeked.
+ * Песочница нашего кадра плеера для проверок показа после сбоя: скрипт кадра из частей player/frame в составе и
+ * порядке кортежа frame_js из core/modules/player/frame.py (glued() — та же склейка для теста подсказки), в vm с
+ * подменённым окном. Видео ведёт себя как в Chrome: load() — пауза без события, скорость по умолчанию, позиция 0 без
+ * timeupdate (у Firefox — с timeupdate: frame({ firefox: true })), сброс ошибки и длительности; сбой — пауза, error и
+ * сразу pause (если шло); перемотка до метаданных только запоминает точку, после — seeking и seeked.
  * Часы, таймеры (с отменой), сторож и сеть — вручную.
  *
  * Автор: Чепела Даниил Максимович.
@@ -14,6 +14,7 @@ const { join } = require("node:path");
 const vm = require("node:vm");
 
 const DIR = join(__dirname, "..", "player", "frame");
+const FRAME_PY = join(__dirname, "..", "..", "..", "core", "modules", "player", "frame.py");
 const ORIGIN = "https://asoplay.test";
 const SOURCES = [{ label: "720p", url: "/player/proxy?url=v720" }, { label: "360p", url: "/player/proxy?url=v360" }];
 const HIDE_MS = 4000;  // скрытие панели после пуска (часть 2) — к восстановлению не относится
@@ -21,8 +22,19 @@ const part = (name) => {
   const raw = readFileSync(join(DIR, name), "utf8");
   return raw.slice(raw.indexOf("*/\n") + 3);
 };
-const PARTS = ["01-player.js", "02-controls.js", "03-tip.js", "04-recover.js", "05-page.js"];
-const SCRIPT = PARTS.map(part).join("").replace("@@safe_id@@", "av-test-video")
+/** Части кадра в составе и порядке сервера — кортеж frame_js из core/modules/player/frame.py, копия списка одна.
+ *  Кортежа нет или в нём что-то кроме имён частей — ошибка, а не другой кадр. */
+function frameParts() {
+  const tuple = /frame_js=\(([^)]*)\)/.exec(readFileSync(FRAME_PY, "utf8"));
+  const names = tuple ? [...tuple[1].matchAll(/"frame\/(0\d-[\w-]+\.js)"/g)].map((m) => m[1]) : [];
+  if (!names.length || tuple[1].replace(/"frame\/0\d-[\w-]+\.js"/g, "").replace(/[\s,]/g, "")) {
+    throw new Error("core/modules/player/frame.py: frame_js — не кортеж имён частей кадра");
+  }
+  return names;
+}
+/** Скрипт кадра до подстановок: части без шапок с автором, склеенные, как _text() в frame.py. */
+const glued = () => frameParts().map(part).join("");
+const SCRIPT = glued().replace("@@safe_id@@", "av-test-video")
   .replace("@@sources_json@@", JSON.stringify(SOURCES)).replace("@@page_origins@@", JSON.stringify([ORIGIN]))
   .replace("@@hls_only@@", "false");
 
@@ -133,4 +145,4 @@ function frame({ firefox = false, hash = "" } = {}) {
     reloads: () => posted.filter((m) => m.type === "asoplay:frame-reload") };
 }
 
-module.exports = { ORIGIN, SOURCES, frame };
+module.exports = { ORIGIN, SOURCES, frame, glued };

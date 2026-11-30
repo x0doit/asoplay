@@ -1,26 +1,19 @@
 /*
  * Наш кадр плеера (design/EDDAS/player/frame*): время над полосой при наведении и перетаскивании, время словами для
  * чтецов экрана, громкость стрелками ↑ и ↓ (шаг 5 %, пределы, включение звука, показ уровня, исключения). Скрипт кадра
- * собирается из частей так же, как его собирает core/modules/player/frame.py, и выполняется на подделанных DOM и video.
+ * — склейка из player-frame-harness.cjs (состав и порядок частей — из core/modules/player/frame.py), выполняется на
+ * подделанных DOM и video.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const { join } = require("node:path");
 const vm = require("node:vm");
+const { glued } = require("./player-frame-harness.cjs");
 
-const DIR = join(__dirname, "..", "player", "frame");
-const PARTS = ["01-player.js", "02-controls.js", "03-tip.js", "04-recover.js", "05-page.js"];
 const ORIGIN = "https://asoplay.test";
-// Часть кадра без шапки с автором, как _text() в core/modules/player/frame.py
-const part = (name) => {
-  const raw = readFileSync(join(DIR, name), "utf8");
-  return raw.slice(raw.indexOf("*/\n") + 3);
-};
-const SCRIPT = PARTS.map(part).join("").replace("@@safe_id@@", "av-test-video")
+const SCRIPT = glued().replace("@@safe_id@@", "av-test-video")
   .replace("@@sources_json@@", "[]").replace("@@page_origins@@", JSON.stringify([ORIGIN]))
   .replace("@@hls_only@@", "false");
 
