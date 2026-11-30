@@ -191,16 +191,19 @@ class SourceRouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(steps.waits, [0.4, 0.4])                  # wait_for на этом пути — только сроки путей
 
     async def test_with_the_bridge_kept_for_panel_images_a_source_keeps_its_whole_wait_direct(self):
-        calls = []
+        # Признаки, а не часы (З19.3): мост держат только для картинок панели — у источника один путь, прямой, и срок
+        # ему весь, а не половина, как при двух путях
+        steps, calls = Steps(), []
 
         async def run(route):
             calls.append(route)
-            await asyncio.sleep(0.5)  # дольше половины срока: с мостом прямой путь получил бы только половину
             return ["hit"]
 
-        with patch.object(http.config, "vpn_scope", return_value="images"):
-            self.assertEqual(await routing.source_call(self.SOURCE, "search", run, timeout=0.8), ["hit"])
-        self.assertEqual(calls, ["direct"])
+        with patch.object(http.config, "vpn_scope", return_value="images"), \
+                patch.object(routing, "time", steps.time), patch.object(routing, "asyncio", steps.asyncio):
+            found = await asyncio.wait_for(routing.source_call(self.SOURCE, "search", run, timeout=0.8), 5)  # страховка
+        self.assertEqual((found, calls), (["hit"], ["direct"]))
+        self.assertEqual(steps.waits, [0.8])                       # wait_for на этом пути — только сроки путей
 
     async def test_both_routes_failing_is_a_502_and_counts_once(self):
         async def run(route):
