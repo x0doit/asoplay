@@ -132,14 +132,17 @@ class Counters(Base):
 
     async def test_when_everyone_has_left_nothing_is_kept(self):
         self.answers = [N2, session_me.Refused(403), session_me.Unavailable(0, "500 server_error")]
-        with self.assertLogs("asoplay.realtime", "WARNING"):
+        # REASK 5.0: отказ сессии 8 и её переспрос к close ещё на месте — forget обязан снять и то, и другое
+        with self.assertLogs("asoplay.realtime", "WARNING"), patch.object(session_counters, "REASK", 5.0):
             await self.hub.join(7, 1), await self.hub.join(8, 2), await self.hub.join(9, 3)
             await self.hub.settle()
-            counters.changed(self.hub, [7, 8, 9])
-            await asyncio.sleep(0.005)
+            counters.changed(self.hub, [7, 8, 9])  # до close — ни шага цикла: его таймеры ещё ждут
+            waiting = [c for c in self.timers.calls if not c.fired and not c.handle.cancelled()]
             for cid in (1, 2, 3):
                 self.hub.close(cid)
-            await self.hub.settle(0.3)
+            self.assertTrue(waiting)  # было что снимать: иначе «все сняты» прошло бы пусто
+            self.assertEqual([c.cb.__name__ for c in waiting if not c.handle.cancelled()], [])  # снят каждый
+            await self.idle()
         kept = (counters._memory, counters._pending, counters._running, counters._epoch, counters._timers, counters._reask,
                 counters._due, session_counters._refused, session_counters._failing, counters._retrying[0])
         self.assertEqual(kept, ({}, set(), set(), {}, {}, {}, {}, {}, {}, False))
