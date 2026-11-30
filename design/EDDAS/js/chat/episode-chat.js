@@ -6,8 +6,9 @@
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  * Плеер (js/player/: чат заводит controls.js) сообщает время видео (time), умеет ли он перематывать (setSeek) и смену
- * серии (setEpisode). Данные — js/chat/data.js, список — js/chat/view.js, действия — js/chat/actions.js, полоски —
- * js/chat/strips.js, разметка значка и панели — js/chat/panel.js; раскладка и события — методы класса из
+ * серии (setEpisode). Данные — js/chat/data.js (запросы к серверу — js/chat/api.js, ветки и живые изменения —
+ * js/chat/store-live.js), список — js/chat/view.js, действия — js/chat/actions.js, полоски — js/chat/strips.js,
+ * разметка значка и панели — js/chat/panel.js; раскладка и события — методы класса из
  * js/chat/place.js и js/chat/events.js (js/shared/mixin.js). Открытие, закрытие и новая высота колонки
  * объявляются событием av:chat на document: по нему кнопка «Наверх» (app/router.js) не ложится поверх чата.
  * Раскладка: от 1024 px чат стоит в колонке справа от плеера (на 1024–1311 колонка встаёт туда только с чатом),

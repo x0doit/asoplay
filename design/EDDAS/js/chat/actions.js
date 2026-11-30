@@ -10,7 +10,7 @@
  * комментарий публикуется корневым и так остаётся в чате на той же минуте. Гостю: «Ответить» нет, вместо поля —
  * «Войдите, чтобы написать», у сердца — «Войдите, чтобы отметить».
  */
-import { request } from "./data.js";
+import { request } from "./api.js";
 import { actButton, h, icon } from "./dom.js";
 import { authorName, fmtMoment, isRoot } from "./logic.js";
 

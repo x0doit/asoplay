@@ -10,36 +10,13 @@
  * по нему список и полоски обновляются: reset, before, after, insert, remove, update, thread, count.
  * После отказа окна не просятся до конца паузы (Backoff: 5 с, вдвое до 60 с, Retry-After важнее): соцсеть легла —
  * сотни открытых чатов не долбят сервер на каждом такте видео.
+ * Запросы к серверу и его отказы — js/chat/api.js; ветки и живые изменения хранилища — методы из
+ * js/chat/store-live.js, на прототип ChatStore их кладёт js/shared/mixin.js.
  */
+import { mixin } from "../shared/mixin.js";
+import { ChatApiError, request } from "./api.js";
 import { Backoff, WINDOW, insertSorted, isRoot, windowAfter, windowAround, windowBefore } from "./logic.js";
-
-/** Отказ сервера: status, код из detail (as_link_required, rate_limited, own_content…), Retry-After. */
-export class ChatApiError extends Error {
-  /** Ошибка запроса к /comments. */
-  constructor(status, code, retryAfter = 0) {
-    super(`${status} ${code}`);
-    this.status = status;
-    this.code = code;
-    this.retryAfter = retryAfter;
-  }
-}
-
-/** Запрос к своему серверу: JSON, cookie сессии; отказ — ChatApiError, обрыв сети — status 0. */
-export async function request(backend, path, { method = "GET", body } = {}) {
-  const init = { method, credentials: "include", headers: {} };
-  if (body !== undefined) {
-    init.headers["content-type"] = "application/json";
-    init.body = JSON.stringify(body);
-  }
-  let r;
-  try { r = await fetch(backend + path, init); } catch (_) { throw new ChatApiError(0, "network"); }
-  if (!r.ok) {
-    let code = "";
-    try { const j = await r.json(); code = typeof j?.detail === "string" ? j.detail : ""; } catch (_) {}
-    throw new ChatApiError(r.status, code, Number(r.headers.get("retry-after")) || 0);
-  }
-  return (r.headers.get("content-type") || "").includes("json") ? r.json() : null;
-}
+import { liveMethods } from "./store-live.js";
 
 /** Комментарии одной серии: корневые с минутой окнами, ветки, события, число у значка. */
 export class ChatStore {
@@ -196,101 +173,6 @@ export class ChatStore {
       }
     } finally { this._busyBefore = false; }
   }
-
-  /** Ответы ветки по 20, старые сверху; more — следующая страница. */
-  async loadThread(rootId, more = false) {
-    const prev = this.threads.get(rootId);
-    if (more && !prev?.cursor) return;
-    const data = await request(this.backend, this._query({ thread: rootId, sort: "old", limit: 20,
-      cursor: more ? prev.cursor : null }));
-    if (!this.alive) return;
-    const thread = more ? prev : { items: [], cursor: null };
-    for (const c of data?.items || []) if (!thread.items.some(x => x.id === c.id)) thread.items.push(c);
-    thread.cursor = data?.next_cursor || null;
-    this.threads.set(rootId, thread);
-    this.onChange({ type: "thread", rootId });
-  }
-
-  /** Свёрнутая ветка больше не держится в памяти. */
-  dropThread(rootId) {
-    this.threads.delete(rootId);
-  }
-
-  /** Комментарий по id среди корневых и открытых веток. */
-  find(id) {
-    if (this.byId.has(id)) return this.byId.get(id);
-    for (const t of this.threads.values()) {
-      const c = t.items.find(x => x.id === id);
-      if (c) return c;
-    }
-    return null;
-  }
-
-  /** Свой новый комментарий или ответ из ответа сервера (и из события added). */
-  add(c) {
-    if (!c || !Number.isInteger(c.id) || this.find(c.id)) return;
-    if (isRoot(c)) {
-      const inside = c.moment !== null && c.moment !== undefined && this.lo !== null
-        && c.moment >= this.lo && c.moment <= this.covered;
-      if (inside && this._take([c]).length) this.onChange({ type: "insert", item: c });
-    } else {
-      const root = this.byId.get(c.thread);
-      if (root) root.replies_count = (root.replies_count || 0) + 1;
-      const thread = this.threads.get(c.thread);
-      if (thread && !thread.items.some(x => x.id === c.id)) thread.items.push(c);
-      if (root) this.onChange({ type: "thread", rootId: root.id });
-    }
-    if (this.count !== null) { this.count += 1; this.onChange({ type: "count" }); }
-  }
-
-  /** Удалённый комментарий: корневой уходит с веткой, ответ — из ветки; thread — корневой ответа (из события). */
-  remove(id, thread = null) {
-    const root = this.byId.get(id);
-    if (root) {
-      this.roots.splice(this.roots.indexOf(root), 1);
-      this.byId.delete(id);
-      this.threads.delete(id);
-      if (this.count !== null) this.count = Math.max(0, this.count - 1 - (root.replies_count || 0));
-      this.onChange({ type: "remove", id });
-    } else {
-      for (const [rootId, t] of this.threads) {
-        const i = t.items.findIndex(x => x.id === id);
-        if (i < 0) continue;
-        t.items.splice(i, 1);
-        const parent = this.byId.get(rootId);
-        if (parent) parent.replies_count = Math.max(0, (parent.replies_count || 0) - 1);
-        this.onChange({ type: "thread", rootId });
-        thread = null;
-        break;
-      }
-      const parent = thread && thread !== id ? this.byId.get(thread) : null;
-      if (parent) {  // ответ в свёрнутой ветке: её нет в памяти, но число у корневого — меньше
-        parent.replies_count = Math.max(0, (parent.replies_count || 0) - 1);
-        this.onChange({ type: "thread", rootId: parent.id });
-      }
-      if (this.count !== null) this.count = Math.max(0, this.count - 1);
-    }
-    this.onChange({ type: "count" });
-  }
-
-  /** «Нравится» из события или своего нажатия. */
-  setLikes(id, count, liked) {
-    const c = this.find(id);
-    if (!c) return;
-    if (Number.isInteger(count)) c.likes_count = count;
-    if (typeof liked === "boolean") c.liked = liked;
-    this.onChange({ type: "update", item: c });
-  }
-
-  /** Кадр «comment» живого соединения; новый комментарий читается с сервера. */
-  async event(frame) {
-    if (!Number.isInteger(frame.comment_id) || frame.comment_id <= 0) return;
-    if (frame.action === "liked") { this.setLikes(frame.comment_id, frame.likes_count); return; }
-    if (frame.action === "deleted") { this.remove(frame.comment_id, Number.isInteger(frame.thread) ? frame.thread : null); return; }
-    if (frame.action !== "added" || this.find(frame.comment_id)) return;
-    try {
-      const c = await request(this.backend, `/comments/item/${frame.comment_id}`);
-      if (this.alive) this.add(c);
-    } catch (_) { /* удалён, пока читали, или нет связи — после переподключения окно перечитается */ }
-  }
 }
+
+mixin(ChatStore, liveMethods);
