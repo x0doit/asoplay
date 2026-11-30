@@ -21,9 +21,10 @@ from core.tests.as_events.lib import FakeLink, row
 class SenderCase(unittest.IsolatedAsyncioTestCase):
     ROWS = 3    # сколько серий в очереди до старта отправителя
     PACE = 0.0
+    ANSWER_WAIT = 0.3  # столько отправитель ждёт ответа на пакет, потом шлёт тот же набор с новым id
 
     async def asyncSetUp(self):
-        for name, value in (("PACE", self.PACE), ("ANSWER_WAIT", 0.3), ("IDLE", 0.2)):
+        for name, value in (("PACE", self.PACE), ("ANSWER_WAIT", self.ANSWER_WAIT), ("IDLE", 0.2)):
             p = patch.object(as_events_sender, name, value)
             p.start()
             self.addCleanup(p.stop)
@@ -78,6 +79,7 @@ class Batches(SenderCase):
 class BigQueue(SenderCase):
     ROWS = 501
     PACE = 0.3
+    ANSWER_WAIT = 5.0  # про размер пакета и темп, не про ожидание: 0,3 с под нагрузкой истекали до ответа (З19.1)
 
     async def test_a_batch_has_at_most_500_events_and_the_next_goes_after_the_answer_at_its_pace(self):
         first = await self.frames(1)
