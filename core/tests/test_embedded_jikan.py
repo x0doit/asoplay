@@ -131,7 +131,11 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
              patch.object(pages, "_fetch_native", new=AsyncMock(side_effect=native)) as fetch:
             first = asyncio.create_task(pages._native("anime", {}))
             second = asyncio.create_task(pages._native("anime", {}))
-            await asyncio.sleep(0.01)
+            for _ in range(100):  # признак, а не часы: общая загрузка у источника — оба вызова уже к ней присоединились
+                if fetch.await_count:
+                    break
+                await asyncio.sleep(0)
+            self.assertEqual(fetch.await_count, 1)
             first.cancel()
             with self.assertRaises(asyncio.CancelledError):
                 await first
