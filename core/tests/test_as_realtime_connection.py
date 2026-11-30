@@ -1,7 +1,8 @@
 """
 Связь хаба с realtime соцсети — переподключение (core/classes/as_realtime_connection.py): срок попытки, пауза после
 обрыва и после чистого закрытия, адрес в своём потоке и с памятью, ERROR о простое не чаще раза в минуту. Сроки и
-повторы подменяются в as_realtime_connection. Сам realtime соцсети подменён; живую базу не трогают.
+повторы подменяются в as_realtime_connection; паузы переподключения — признаком, а не часами: их asyncio.sleep
+записывает просимую паузу и проходит сразу (З19.2). Сам realtime соцсети подменён; живую базу не трогают.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -59,6 +60,22 @@ class _Connect:
         return Context()
 
 
+class _Pauses:
+    """asyncio для as_realtime_connection: паузы цикла (sleep с задержкой) записываются в asked и проходят сразу,
+    остальное — настоящий asyncio."""
+
+    def __init__(self):
+        self.asked = []
+
+    def __getattr__(self, name):
+        return getattr(asyncio, name)
+
+    async def sleep(self, delay, *args):
+        if delay:
+            self.asked.append(delay)
+        await asyncio.sleep(0)
+
+
 class ReconnectTests(unittest.IsolatedAsyncioTestCase):
     """Переподключение после обрыва: срок попытки, пауза, адрес в своём потоке и с памятью."""
 
@@ -96,10 +113,12 @@ class ReconnectTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_an_abrupt_close_connects_again_at_once_and_reuses_the_address(self):
         connect = _Connect(([{"type": "ready"}], False), ([{"type": "ready"}], True))
-        link = self.link(connect)
-        link.start()
-        self.assertTrue(await self.until(lambda: len(connect.opened) == 2 and link.ready))
-        self.assertLess(connect.opened[1] - connect.opened[0], 0.5)
+        link, pauses = self.link(connect), _Pauses()
+        with patch.object(as_realtime_connection, "asyncio", pauses), \
+                patch.object(as_realtime_connection, "BACKOFF_MAX", 5):
+            link.start()
+            self.assertTrue(await self.until(lambda: len(connect.opened) == 2 and link.ready))
+        self.assertEqual(pauses.asked, [1])  # первая ступень: min(BACKOFF_MAX, 1), не BACKOFF_MAX и не следующая
         self.assertEqual(self.config_calls, ["/system/config"])  # адрес запомнен: /system/config — один раз
 
     async def test_a_hanging_config_request_does_not_hold_the_attempt(self):
@@ -144,13 +163,16 @@ class ReconnectTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_clean_close_connects_again_after_the_first_pause(self):
         connect = _Connect(([{"type": "ready"}, {"type": "error", "code": "restart"}], True), ([{"type": "ready"}], True))
-        link = self.link(connect)
+        link, pauses = self.link(connect), _Pauses()
         # кадр error (перезапуск соцсети) — конец соединения без обрыва: failures = 0. BACKOFF_MAX больше порога, чтобы
         # пауза FIRST_RETRY отличалась и от неё: на проде это 1 с против 30 с без связи
-        with patch.object(as_realtime_connection, "BACKOFF_MAX", 1.0), self.assertLogs("asoplay.as_realtime", "ERROR"):
+        with patch.object(as_realtime_connection, "BACKOFF_MAX", 1.0), \
+                patch.object(as_realtime_connection, "asyncio", pauses), \
+                self.assertLogs("asoplay.as_realtime", "ERROR"):
             link.start()
             self.assertTrue(await self.until(lambda: len(connect.opened) == 2 and link.ready, wait=2.0))
-        self.assertLess(connect.opened[1] - connect.opened[0], 0.5)  # через FIRST_RETRY (0.05), не BACKOFF_MAX и не 1 с
+        # FIRST_RETRY (0.05), не ступень отступа и не BACKOFF_MAX
+        self.assertEqual(pauses.asked, [as_realtime_connection.FIRST_RETRY])
 
 
 if __name__ == "__main__":
