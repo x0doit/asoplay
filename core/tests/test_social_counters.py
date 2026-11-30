@@ -25,7 +25,7 @@ class Counters(Base):
         self.hub.tab(7, 1), self.hub.tab(7, 2), self.hub.tab(8, 3)
         for _ in range(3):
             counters.changed(self.hub, [7])
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual(self.calls, [("s7", "/me/counters", "203.0.113.7", "Firefox")])
         expected = {"type": "counters", "messages": 2, "notifications": 5, "friend_requests": 1}
         self.assertEqual(self.hub.sent, [(1, expected), (2, expected)])  # человеку 8 — ничего, баланса нет
@@ -37,11 +37,11 @@ class Counters(Base):
         await asyncio.sleep(0.05)  # первый запрос в пути
         counters.changed(self.hub, [7])  # к нему не присоединяется: ответ мог собраться до изменения
         self.gate.set()
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual(len(self.calls), 2)
         self.assertEqual([f["messages"] for f in self.frames()], [2, 0])
         counters.changed(self.hub, [7])
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual((len(self.calls), len(self.frames())), (3, 2))  # те же числа — кадра нет
 
     async def test_an_event_during_the_request_still_waits_delay_after_itself(self):
@@ -64,7 +64,7 @@ class Counters(Base):
         await asyncio.sleep(0.1)
         self.assertEqual((len(self.calls), self.most[0]), (4, 4))  # пятый и шестой ждут места
         self.gate.set()
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual((len(self.calls), self.most[0]), (6, 4))
 
     async def test_a_taken_timer_is_cancelled(self):
@@ -73,7 +73,7 @@ class Counters(Base):
         timer = counters._timers[7]
         counters.catch_up(self.hub)  # запрос сразу: отложенный снят — и отменён, а не брошен
         self.assertTrue(timer.cancelled())
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual(len(self.calls), 1)
 
     async def test_the_window_holds_requests_and_they_catch_up_when_it_closes(self):
@@ -95,7 +95,7 @@ class Counters(Base):
         with self.assertLogs("asoplay.realtime", "WARNING"):
             counters.changed(self.hub, [7])
             await self.until(lambda: self.frames(1))  # догон — по признаку: под нагрузкой он позже 0,1 с
-            await self.hub.settle()
+            await self.idle()
         self.assertEqual(len(self.calls), 2)  # сбой, потом догон
         self.assertEqual(self.frames(1)[-1]["notifications"], 5)
 
@@ -105,7 +105,7 @@ class Counters(Base):
         with patch.object(session_counters, "fetch", side_effect=answers), self.assertLogs("asoplay.realtime", "ERROR"):
             counters.changed(self.hub, [7])
             await self.until(lambda: self.frames(1))
-            await self.hub.settle()
+            await self.idle()
         self.assertEqual(self.frames(1), [{"type": "counters", "messages": 1, "notifications": 0, "friend_requests": 0}])
 
     async def test_a_failing_method_is_asked_after_a_growing_wait_and_events_do_not_hurry_it(self):
@@ -136,7 +136,7 @@ class Counters(Base):
         # REASK 5.0: отказ сессии 8 и её переспрос к close ещё на месте — forget обязан снять и то, и другое
         with self.assertLogs("asoplay.realtime", "WARNING"), patch.object(session_counters, "REASK", 5.0):
             await self.hub.join(7, 1), await self.hub.join(8, 2), await self.hub.join(9, 3)
-            await self.hub.settle()
+            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)  # ждёт ровно переспрос 8 (REASK 5.0)
             counters.changed(self.hub, [7, 8, 9])  # до close — ни шага цикла: его таймеры ещё ждут
             waiting = [c for c in self.timers.calls if not c.fired and not c.handle.cancelled()]
             for cid in (1, 2, 3):
@@ -152,14 +152,14 @@ class Counters(Base):
         self.hub.tab(7, 1, session="paused"), self.hub.tab(7, 2, session="ok")
         session_me._paused["paused"] = float("inf")
         counters.changed(self.hub, [7])
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual([call[0] for call in self.calls], ["ok"])
 
     async def test_a_reconnect_catches_up_everyone_with_tabs(self):
         for uid, cid in ((7, 1), (8, 2), (9, 3)):
             self.hub.tab(uid, cid)
         counters.catch_up(self.hub)
-        await self.hub.settle()
+        await self.idle()
         self.assertEqual(sorted(call[0] for call in self.calls), ["s7", "s8", "s9"])
         self.assertEqual(sorted(cid for cid, _ in self.hub.sent), [1, 2, 3])
 
@@ -174,7 +174,7 @@ class Counters(Base):
         with patch.object(session_people, "forget", side_effect=touched.append), \
                 patch.object(sessions, "touch_session", side_effect=touch):
             counters.changed(self.hub, [7])
-            await self.hub.settle(0.05)
+            await self.idle()
         self.assertEqual(touched[:2], ["s7", ("touch", "s7")])  # /me заново — touch_session закроет сессию
         self.assertEqual(self.frames(), [])
 
@@ -184,7 +184,7 @@ class Counters(Base):
             counters.changed(self.hub, [7])
             counters.catch_up(self.hub)
             await self.hub.join(8, 2)
-            await self.hub.settle()
+            await self.idle()
         self.assertEqual((self.calls, self.hub.sent, counters._pending), ([], [], set()))
 
 
