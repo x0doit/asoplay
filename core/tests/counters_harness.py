@@ -16,6 +16,7 @@ from unittest.mock import patch
 
 from core.classes import as_health, as_sessions
 from core.functions import session_counters, session_me, social_counters as counters
+from core.tests.async_waits import Timers
 
 LIMIT = 15  # секунд на одну проверку: дольше — значит зависла
 N1 = {"messages": 2, "notifications": 5, "friend_requests": 1, "balance": 900}
@@ -59,8 +60,10 @@ class Hub:
                 self.sent.append((cid, frame))
 
     def spawn(self, coro, limit=5.0):
-        """Фоновая задача со своим сроком: круг без конца (потерянный return) падает за секунды, а не вешает прогон."""
+        """Фоновая задача со своим сроком: круг без конца (потерянный return) падает за секунды, а не вешает прогон.
+        Имя задачи — имя корутины: в отказе idle видно, что висит."""
         self.tasks.append(asyncio.ensure_future(asyncio.wait_for(coro, limit)))
+        self.tasks[-1].set_name(coro.__qualname__)
 
     async def settle(self, wait=0.05, limit=5.0):
         """Подождать и дождаться фоновых задач, но не дольше limit: круг без конца падает за секунды, а не вешает прогон."""
@@ -77,6 +80,7 @@ class Base(unittest.IsolatedAsyncioTestCase):
         faulthandler.dump_traceback_later(LIMIT, exit=True)
         self.addCleanup(faulthandler.cancel_dump_traceback_later)
         self.hub, self.calls, self.answers, self.times = Hub(), [], [], []
+        self.timers = Timers()  # отложенные вызовы и сон social_counters — для idle
         self.gate = None  # threading.Event: запрос ждёт, пока проверка не отпустит
         self.inside, self.most = [0], [0]  # запросов в пути сейчас и больше всего разом
         lock = threading.Lock()
@@ -97,7 +101,8 @@ class Base(unittest.IsolatedAsyncioTestCase):
             finally:
                 with lock:
                     self.inside[0] -= 1
-        for item in (patch.object(counters, "_memory", OrderedDict()), patch.object(counters, "_pending", set()),
+        for item in (patch.object(counters, "asyncio", self.timers),
+                     patch.object(counters, "_memory", OrderedDict()), patch.object(counters, "_pending", set()),
                      patch.object(counters, "_running", set()), patch.object(counters, "_epoch", {}),
                      patch.object(session_counters, "_refused", {}), patch.object(counters, "_timers", {}),
                      patch.object(counters, "_reask", {}), patch.object(counters, "_due", {}),
@@ -121,4 +126,26 @@ class Base(unittest.IsolatedAsyncioTestCase):
         while not sign():
             if time.monotonic() > deadline:
                 self.fail(f"no sign in {limit} s: calls {len(self.calls)}, frames {self.frames()}")
+            await asyncio.sleep(0.01)
+
+    async def idle(self, pending_ok=None, limit=5.0):
+        """Ждать, пока social_counters затихнет: каждый его отложенный вызов сработал или отменён, у цикла нет задач,
+        кроме самой проверки, и догон не идёт. Ответ — ещё ждущие вызовы pending_ok: им можно (нарочный переспрос),
+        их число проверяет место. Задачи модуль ставит только через hub.spawn, а видно все задачи цикла — и сырые.
+        Не видит: потоки, которых не ждёт ни одна задача, таймеры других модулей и вызовы мимо counters.asyncio.
+        Не затих за limit секунд — провал со списком того, что ждёт: вызовы (cb и срок), задачи, догон."""
+        loop, me, deadline = asyncio.get_running_loop(), asyncio.current_task(), time.monotonic() + limit
+        while True:
+            allowed, busy = [], []
+            for call in self.timers.calls:
+                if not call.fired and not call.handle.cancelled():
+                    (allowed if pending_ok is not None and call.cb is pending_ok else busy).append(call)
+            tasks = [task for task in asyncio.all_tasks() if task is not me]
+            if not busy and not tasks and not counters._retrying[0]:
+                return allowed
+            if time.monotonic() > deadline:
+                due = [(getattr(c.cb, "__name__", repr(c.cb)),
+                        round(c.handle.when() - loop.time(), 2) if hasattr(c.handle, "when") else "soon") for c in busy]
+                self.fail(f"not idle in {limit} s: calls {due}, tasks {[t.get_name() for t in tasks]}, "
+                          f"retrying {counters._retrying[0]}")
             await asyncio.sleep(0.01)
