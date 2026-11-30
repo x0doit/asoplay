@@ -17,6 +17,7 @@ from unittest.mock import patch
 from core.classes import accounts, as_api, as_health, as_sessions, as_tokens
 from core.functions import session_me, session_people, sessions
 from core.tests.test_session_people import ME
+from core.tests.thread_waits import Waits
 
 
 class Races(unittest.TestCase):
@@ -63,16 +64,25 @@ class Races(unittest.TestCase):
         found, at = session_people._memory["s"]
         session_people._memory["s"] = (found, at - session_people.FRESH - 1)
         started, release, slow = self.slow_me()
-        answers = []
-        with patch.object(as_sessions, "access_token", return_value="t1"), patch.object(as_api, "call", side_effect=slow):
+        answers, seen, waits = [], [], Waits()
+        with patch.object(as_sessions, "access_token", return_value="t1"), \
+                patch.object(as_api, "call", side_effect=slow), \
+                patch.object(session_people, "threading", waits.threading), \
+                patch.object(session_people, "time", waits.time):
             leader = threading.Thread(target=lambda: answers.append(session_people.get("s", 7)["name"]))
             leader.start()
             started.wait(5)
-            t0 = time.monotonic()
-            self.assertEqual(session_people.get("s", 7)["name"], "Сакура Харуно")  # память — сразу, без ожидания
-            self.assertLess(time.monotonic() - t0, 0.5)
+            # Признаки, а не часы (З19.3): вкладка с памятью отвечает, пока /me ещё держит ответ, и не ждёт ни на чём
+            tab = threading.Thread(target=lambda: seen.append(session_people.get("s", 7)["name"]), name="tab")
+            tab.start()
+            tab.join(5)                                         # страховка: вкладка, которая ждёт /me, не висит
+            answered_first = not tab.is_alive()
             release.set()
             leader.join(5)
+            tab.join(5)
+        self.assertTrue(answered_first)                         # ответила, пока /me ещё в пути
+        tab_waits = [limit for thread, limit in waits.asked if thread == "tab"]
+        self.assertEqual((seen, tab_waits), (["Сакура Харуно"], []))  # из памяти, без событий, условий и sleep
         self.assertEqual((self.calls, answers), (["/me"], ["Новое1 Харуно"]))
 
     def test_tabs_without_memory_wait_for_the_one_me_in_flight(self):
