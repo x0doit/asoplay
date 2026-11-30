@@ -109,6 +109,16 @@ class SweepTests(unittest.TestCase):
         self.assertTrue(update[0].endswith(f"AND {CANDIDATE}"), update[0])
         self.assertEqual(update[1], (SECONDS, 5, 1, CUTOFF, CUTOFF))
 
+    def test_the_pass_sets_auto_dropped_and_nothing_else(self):
+        # З27: UPDATE целиком — строка по человеку и тайтлу, «Брошено» и время и больше ничего (источник статуса
+        # остаётся auto), при условии кандидата; параметры сверяет соседняя проверка. Кадр — о том же
+        _, cur, _, calls = self.sweep([[row(5, 1)]], [1])
+        update = cur.sql("UPDATE aviev_user_lists")[0][0]
+        want = ("UPDATE aviev_user_lists l SET l.status = 'dropped', l.updated_at = %s "
+                f"WHERE l.user_id = %s AND l.mal_id = %s AND {CANDIDATE}")
+        self.assertEqual(update, want)
+        self.assertEqual([(uid, e["status"], e["status_source"]) for uid, e in calls[0]], [(5, "dropped", "auto")])
+
     def test_the_activity_graph_gets_nothing(self):
         _, cur, _, _ = self.sweep([[row(5, 1)]], [1])
         self.assertEqual([q for q, _ in cur.queries if "aviev_activity" in q], [])
