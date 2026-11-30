@@ -189,7 +189,11 @@ class ProxyResilienceTests(unittest.IsolatedAsyncioTestCase):
         self.client.request.side_effect = delayed
         first = asyncio.create_task(self.fetch())
         second = asyncio.create_task(self.fetch())
-        await asyncio.sleep(0.01)
+        for _ in range(100):  # признак, а не часы: общая выборка у источника — оба вызова уже к ней присоединились
+            if self.client.request.await_count:
+                break
+            await asyncio.sleep(0)
+        self.assertEqual(self.client.request.await_count, 1)
         first.cancel()
         with self.assertRaises(asyncio.CancelledError):
             await first
