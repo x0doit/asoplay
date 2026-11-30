@@ -122,7 +122,7 @@ class Counters(Base):
             counters.catch_up(self.hub)  # и догон после снимка, и новая вкладка без памяти — тоже не раньше срока
             await self.hub.join(7, 2)
             await self.until(lambda: self.frames(1))  # ответ — по признаку, а не за фиксированное время
-            await self.hub.settle(0.1)  # и после ответа лишнего запроса нет
+            await self.idle()  # и после ответа лишнего запроса нет: всё, что модуль поставил, сработало или снято
         gaps = [later - earlier for earlier, later in zip(self.times, self.times[1:])]
         self.assertEqual(len(self.calls), 3)  # сбой, сбой, ответ — пять событий запросов не добавили
         self.assertGreater(gaps[0], 0.2)
