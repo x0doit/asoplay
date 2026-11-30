@@ -229,10 +229,15 @@ class NoLink(SenderCase):
         start = time.monotonic()
         task = asyncio.create_task(heartbeat())
         try:
-            for _ in range(wakes):
-                threading.Thread(target=as_events.wake).start()
-                await asyncio.sleep(0.05)
-                windows.append(len(beats))
+            with patch.object(as_events_sender, "IDLE", 30.0):  # отдых кончается только от пробуждения
+                await self.until(lambda: ("wait_for", 30.0) in self.waits.log, lambda: "the sender never rested 30 s")
+                for _ in range(wakes):
+                    taken, ticked = len(rests), len(beats)
+                    threading.Thread(target=as_events.wake).start()
+                    # признаки, а не окно в 0,05 с: это пробуждение взято (отдых кончился им) и цикл жив (тик соседа)
+                    await self.until(lambda: len(rests) > taken and len(beats) > ticked,
+                                     lambda: f"rests {len(rests)}, beats {len(beats)}")
+                    windows.append(len(beats))
         finally:
             task.cancel()
         edges = [start, *beats, time.monotonic()]
