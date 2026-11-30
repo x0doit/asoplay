@@ -11,7 +11,8 @@ origin, переписывает адреса ресурсов на /player/prox
 Здесь — маршруты /player/… в прежнем порядке. Части пакета снизу вверх: urls (адреса), content (типы содержимого),
 client (клиент httpx), headers (заголовки), frame (кадры из темы), ads (реклама в ответах), rewrite_assets (CSS, m3u8,
 JS), dash (манифесты DASH), rewrite (страницы), cvh, fetch (запрос к источнику), aksor (документ Aksor на /video/<id>),
-hosts (Sibnet, VK), kodik (зеркала Kodik). core.py берёт отсюда router, kodik_router, startup и shutdown.
+hosts (Sibnet, VK), kodik (зеркала Kodik). core.py берёт отсюда router, kodik_router, startup и shutdown. Заявленный
+краулер — 403 на всём /player/… до обработчика (core/functions/crawlers.py).
 """
 from __future__ import annotations
 
@@ -20,11 +21,11 @@ import re
 from urllib.parse import urlparse, urlsplit
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from core.classes.adblock import engine as adblock
-from core.functions import site_settings
+from core.functions import crawlers, site_settings
 from core.functions.player_hosts import is_disabled_player_url, proxy_url_refusal, vk_video_ref
 from core.modules.player import client as player_client, cvh as player_cvh, fetch as player_fetch
 from core.modules.player.aksor import aksor_video_path
@@ -40,7 +41,7 @@ from core.modules.player.kodik import kodik_router  # noqa: F401
 
 log = logging.getLogger("asoplay.player_proxy")
 
-router = APIRouter(prefix="/player")
+router = APIRouter(prefix="/player", dependencies=[Depends(crawlers.refuse)])
 
 _YUMMY_SITE = "https://ru.yummyani.me/"
 

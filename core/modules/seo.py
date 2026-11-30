@@ -60,7 +60,8 @@ def sitemap() -> Response:
 
 @router.get("/robots.txt", response_class=PlainTextResponse)
 def robots() -> PlainTextResponse:
-    """robots.txt: что закрыто от поисковиков и где карта сайта."""
+    """robots.txt: что закрыто от поисковиков и где карта сайта. Плеер (/player/ и страницы Kodik через прокси) закрыт:
+    там кадры и видео, а не страницы; страница каталога /season без «/» открыта."""
     lines = [
         f"# {SITE_NAME} — (c) {AUTHOR_NAME} ({AUTHOR_URL})",
         "User-agent: *",
@@ -73,6 +74,13 @@ def robots() -> PlainTextResponse:
         "Disallow: /proxy/",
         "Disallow: /shiki/",
         "Disallow: /src/",
+        "Disallow: /player/",
+        "Disallow: /season/",
+        "Disallow: /serial/",
+        "Disallow: /episode/",
+        "Disallow: /seria/",
+        "Disallow: /video/",
+        "Disallow: /uv/",
         "Disallow: /random",
         "Disallow: /health",
         "Disallow: /sources",

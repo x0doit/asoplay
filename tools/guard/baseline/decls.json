@@ -504,6 +504,9 @@
  "Gone.__init__": [
   "def(self, banned: bool=False, deleted: bool=False)"
  ],
+ "HOUR": [
+  "= f694530210a6"
+ ],
  "HidePeople": [
   "class(logging.Filter)"
  ],
@@ -858,6 +861,9 @@
   "= 31fab459dabf",
   "= a73094449e34",
   "= c6e6cd80a786"
+ ],
+ "NAMES": [
+  "= 5fea1fe5f091"
  ],
  "NAME_MAX": [
   "= 9f9af029585b"
@@ -1230,6 +1236,9 @@
  ],
  "Row.user_id": [
   "int = da39a3ee5e6b"
+ ],
+ "SAMPLE": [
+  "= b888b29826bb"
  ],
  "SEED": [
   "= 1190c80eed01"
@@ -1919,6 +1928,9 @@
  "_LEGACY_PATHS": [
   "= 5ba758654a48"
  ],
+ "_LINK": [
+  "= deb36ff4356a"
+ ],
  "_LOOPBACK": [
   "= 6aa6c39ae4ae",
   "= 7d56bf911333",
@@ -1941,6 +1953,9 @@
  ],
  "_MPD_START": [
   "= cc2085d0a9fd"
+ ],
+ "_NAME": [
+  "= a314981df09b"
  ],
  "_NAMES_MAX": [
   "= e3cbba8883fe"
@@ -2203,6 +2218,9 @@
  "_UNKNOWN": [
   "= c2c91668c34d"
  ],
+ "_UNPRINTABLE": [
+  "= 88d8d820dded"
+ ],
  "_UNSUPPORTED_MODIFIERS": [
   "= 288901d6b8f4"
  ],
@@ -2379,6 +2397,7 @@
   "= bf21a9e8fbc5"
  ],
  "_clock": [
+  "= 8a5dd1921c57",
   "= 8a5dd1921c57"
  ],
  "_confirmed": [
@@ -2464,6 +2483,9 @@
  ],
  "_fails": [
   "= bf21a9e8fbc5"
+ ],
+ "_family": [
+  "def(path: str) -> str"
  ],
  "_fetch": [
   "async def(request: Request, url: str, base: str | None, *, frame: bool=False, referer: str | None=None) -> Response"
@@ -2554,6 +2576,9 @@
  ],
  "_hls_quality_sources": [
   "def(master_url: str, playlist: str) -> list[dict[str, str]]"
+ ],
+ "_hour_started": [
+  "= 6eef6648406c"
  ],
  "_html_chunks": [
   "def(text: str) -> list[str]"
@@ -2715,6 +2740,9 @@
  "_log_upstream_failure": [
   "= 3b9359d87b84"
  ],
+ "_logged": [
+  "= 9aadf8ef192d"
+ ],
  "_login_by_identity": [
   "= d5b13a078488"
  ],
@@ -2773,7 +2801,8 @@
   "def(scope, current: str) -> bool"
  ],
  "_note": [
-  "def(key: str, route: str, status: int | None, ok: bool) -> None"
+  "def(key: str, route: str, status: int | None, ok: bool) -> None",
+  "def(name: str, ua: str, path: str) -> None"
  ],
  "_number": [
   "def(value: Any) -> float"
@@ -3709,6 +3738,9 @@
  "cover_url": [
   "def(user_id: int | str | None, cover: str | None) -> str"
  ],
+ "crawler_name": [
+  "def(ua: str | None) -> str | None"
+ ],
  "create_session": [
   "def(user_id: int, request: Request) -> str"
  ],
@@ -4119,7 +4151,7 @@
   "@kodik_router.api_route('/episode/{rest:path}', methods=['GET', 'POST', 'HEAD', 'OPTIONS']) async def(request: Request, rest: str)"
  ],
  "kodik_router": [
-  "= 82e1a4f1c862"
+  "= 95a3df0ba2a9"
  ],
  "kodik_season": [
   "@kodik_router.api_route('/season/{rest:path}', methods=['GET', 'POST', 'HEAD', 'OPTIONS']) async def(request: Request, rest: str)"
@@ -4246,6 +4278,7 @@
   "= 9a6a5b08b0f5",
   "= 9a6a5b08b0f5",
   "= 9d8fc02d77ae",
+  "= a4c65cd75c4e",
   "= a4c65cd75c4e",
   "= a4c65cd75c4e",
   "= a4c65cd75c4e",
@@ -4649,6 +4682,9 @@
  "refresh_soon": [
   "def(mal_id: int) -> None"
  ],
+ "refuse": [
+  "async def(request: Request) -> None"
+ ],
  "refused": [
   "def(host: str, url: str) -> Wait | None",
   "def(user_id: int, new: list[str] | tuple[str, ...]=()) -> float | None"
@@ -4734,7 +4770,6 @@
  "router": [
   "= 01621af1b1f4",
   "= 1173cb0fcdfa",
-  "= 2350873edac3",
   "= 38a8009d6ab6",
   "= 603dd6e11367",
   "= 60402b34e88b",
@@ -4765,8 +4800,9 @@
   "= 82e1a4f1c862",
   "= 82e1a4f1c862",
   "= 82e1a4f1c862",
-  "= 82e1a4f1c862",
+  "= 95a3df0ba2a9",
   "= cd03d15b99a8",
+  "= e82ecfd5179f",
   "= f115762622b1",
   "= f115762622b1",
   "= f115762622b1",

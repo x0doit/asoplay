@@ -12,13 +12,15 @@ core/functions/source_filters.py.
     search.py   /src/search, /src/episodes
     media.py    /src/dubs, /src/videos
     names.py    /src/dub-names
+Заявленный краулер на любом из них — 403 до обработчика (core/functions/crawlers.py), и на новых частях тоже.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from core.api.sections.sources import media, names, search
+from core.functions import crawlers
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(crawlers.refuse)])
 for _part in (search, media, names):  # порядок — как до деления, новые части — в конце
     router.include_router(_part.router)

@@ -4,15 +4,17 @@
 Автор: Чепела Даниил Максимович.
 
 kodik_router — страницы Kodik /season/, /serial/, /episode/, /seria/, /video/, /uv/ в прежнем порядке, через прокси
-как кадр. /video/<id> одним сегментом — документ плеера Aksor (aksor.py).
+как кадр. /video/<id> одним сегментом — документ плеера Aksor (aksor.py). Заявленный краулер — 403 до запроса к Kodik
+(core/functions/crawlers.py): страница тайтла открывает эти кадры прямо по этим адресам.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
+from core.functions import crawlers
 from core.modules.player import aksor as player_aksor, fetch as player_fetch
 
-kodik_router = APIRouter()
+kodik_router = APIRouter(dependencies=[Depends(crawlers.refuse)])
 
 
 async def _kodik_mirror(request: Request, kind: str, rest: str):
