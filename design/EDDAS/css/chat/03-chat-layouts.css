@@ -1,0 +1,74 @@
+/*
+ * Чат серии, панель — раскладки по ширине: колонка 1024–1311 px и лист снизу на узком экране; размытый спойлер.
+ * Только токены EDDAS; продолжение css/chat/02-chat.css, в наборе — сразу за ним.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* 1024–1311 px «Эпизоды» стоят под плеером; чат встаёт колонкой справа, иначе он ниже экрана */
+@media (min-width: 1024px) and (max-width: 1311.98px) {
+	.title-layout.is-chat {
+		grid-template-columns: minmax(0, 1fr) var(--layout-side);
+		grid-template-areas:
+			"watch side"
+			"details side";
+	}
+
+	.title-layout.is-chat .ep-sidebar {
+		position: sticky;
+		top: calc(var(--header-h) + var(--space-6));
+	}
+}
+
+/* Узкий экран: лист снизу под видео, без затемнения — видео над ним остаётся на экране */
+.chat-panel.is-sheet {
+	position: fixed;
+	right: 0;
+	left: 0;
+	z-index: 1050;
+	min-height: 0;
+	padding: var(--space-2) var(--space-2) env(safe-area-inset-bottom);
+	border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+	background: var(--overlay);
+	box-shadow: var(--shadow-modal);
+	overscroll-behavior: contain;
+}
+
+.chat-panel.is-sheet .chat-grip {
+	display: block;
+}
+
+.chat-panel.is-sheet .ed-panel__head {
+	padding: 0 var(--space-2) var(--space-2);
+}
+
+.chat-panel.is-sheet .chat-close {
+	display: inline-flex;
+}
+
+.chat-panel.is-sheet .ed-panel__body {
+	padding: 0 var(--space-2) var(--space-2);
+}
+
+html.chat-sheet-open,
+html.chat-sheet-open body {
+	overflow: hidden;
+}
+
+/* Спойлер: текст к ещё не просмотренной части серии размыт до нажатия (решение владельца) */
+.comment__text.is-spoiler {
+	filter: blur(5px);
+	cursor: pointer;
+	user-select: none;
+}
+
+.comment__text.is-spoiler a {
+	pointer-events: none;
+}
+
+.comment__text.is-spoiler:focus-visible {
+	border-radius: var(--radius-xs);
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}

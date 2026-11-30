@@ -36,7 +36,9 @@
       "css/devices/06-pointer.css",
       "css/social/01-panel.css",
       {"file": "css/chat/01-comments.css", "optional": true},
-      "css/chat/02-chat.css"
+      "css/chat/02-chat.css",
+      "css/chat/03-chat-layouts.css",
+      "css/chat/04-chat-overlays.css"
     ]
   },
   "js": {
