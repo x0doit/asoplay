@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 from core.classes import as_health, as_sessions
 from core.functions import session_counters, session_me, session_people, sessions, social_counters as counters
-from core.tests.counters_harness import N2, Base
+from core.tests.counters_harness import N2, Base, Limit
 
 
 class Counters(Base):
@@ -34,7 +34,7 @@ class Counters(Base):
         self.hub.tab(7, 1)
         self.gate, self.answers = threading.Event(), [{"messages": 2, "notifications": 5, "friend_requests": 1}, N2, N2]
         counters.changed(self.hub, [7])
-        await asyncio.sleep(0.05)  # первый запрос в пути
+        await self.until(lambda: len(self.calls) == 1)  # первый запрос в пути: его держат ворота
         counters.changed(self.hub, [7])  # к нему не присоединяется: ответ мог собраться до изменения
         self.gate.set()
         await self.idle()
@@ -48,7 +48,7 @@ class Counters(Base):
         self.gate = threading.Event()
         with patch.object(counters, "DELAY", 0.2):
             await self.hub.join(7, 1)  # первая вкладка: запрос сразу
-            await asyncio.sleep(0.02)
+            await self.until(lambda: len(self.calls) == 1)  # запрос первой вкладки в пути: его держат ворота
             at = time.monotonic()
             counters.changed(self.hub, [7])  # вкладка на экране: соцсеть ещё принимает «здесь»
             self.gate.set()  # первый ответ — задолго до DELAY
@@ -59,12 +59,15 @@ class Counters(Base):
     async def test_no_more_than_parallel_requests_at_once(self):
         for uid in range(1, 7):
             self.hub.tab(uid, uid)
-        self.gate = threading.Event()
-        counters.catch_up(self.hub)
-        await asyncio.sleep(0.1)
-        self.assertEqual((len(self.calls), self.most[0]), (4, 4))  # пятый и шестой ждут места
-        self.gate.set()
-        await self.idle()
+        self.gate, limit = threading.Event(), Limit(counters.PARALLEL)
+        with patch.object(counters, "_limit", limit):
+            counters.catch_up(self.hub)
+            # все шесть у предела, четыре — в get за воротами: поздние потоки иначе скрыли бы отсутствие предела
+            await self.until(lambda: limit.entered == 6 and len(self.calls) == 4,
+                             why=lambda: f"{limit.entered} of 6 at the limit")
+            self.assertEqual((len(self.calls), self.most[0]), (4, 4))  # пятый и шестой ждут места
+            self.gate.set()
+            await self.idle()
         self.assertEqual((len(self.calls), self.most[0]), (6, 4))
 
     async def test_a_taken_timer_is_cancelled(self):

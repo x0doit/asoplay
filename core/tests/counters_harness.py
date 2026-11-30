@@ -67,6 +67,20 @@ class Hub:
         self.tasks[-1].set_name(coro.__qualname__)
 
 
+class Limit:
+    """counters._limit для проверки предела: настоящий asyncio.Semaphore, вход записан до захвата места."""
+
+    def __init__(self, places):
+        self.places, self.entered = asyncio.Semaphore(places), 0
+
+    async def __aenter__(self):
+        self.entered += 1
+        await self.places.acquire()
+
+    async def __aexit__(self, *exc):
+        self.places.release()
+
+
 class Base(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         # Сторож вне цикла событий: зависшая проверка (круг без конца глушит и таймеры asyncio) печатает стек и роняет
