@@ -36,14 +36,20 @@ class Races(unittest.TestCase):
             item.start()
             self.addCleanup(item.stop)
 
-    def until_waiting(self, *names, limit=5.0):
-        """Ждать, пока потоки names не начнут ждать в session_people, не дольше limit секунд: под нагрузкой потоки
-        приходят позже часов проверки (З19.3)."""
+    def wait_then_release(self, names, release, threads, limit=5.0):
+        """Ждать, пока потоки names не начнут ждать в session_people, не дольше limit секунд (под нагрузкой потоки
+        приходят позже часов проверки, З19.3), затем отпустить release и дождаться threads — и когда признак не
+        пришёл: иначе потоки проснутся в следующей проверке и запишут в её память."""
         deadline = time.monotonic() + limit
-        while not set(names) <= (seen := {thread for thread, _ in self.waits.asked}):
-            if time.monotonic() > deadline:
-                self.fail(f"no sign in {limit} s: waiting {sorted(seen & set(names))} of {sorted(names)}")
-            time.sleep(0.01)
+        try:
+            while not set(names) <= (seen := {thread for thread, _ in self.waits.asked}):
+                if time.monotonic() > deadline:
+                    self.fail(f"no sign in {limit} s: waiting {sorted(seen & set(names))} of {sorted(names)}")
+                time.sleep(0.01)
+        finally:
+            release.set()
+            for thread in threads:
+                thread.join(5)
 
     def slow_me(self):
         """/me, который отвечает, только когда тест отпустит: (started, release, call)."""
@@ -106,10 +112,7 @@ class Races(unittest.TestCase):
             started.wait(5)
             for tab in tabs[1:]:
                 tab.start()
-            self.until_waiting("tab1", "tab2")  # обе вкладки ждут /me первой, а не пришли к готовой памяти
-            release.set()
-            for tab in tabs:
-                tab.join(5)
+            self.wait_then_release(("tab1", "tab2"), release, tabs)  # обе ждут /me первой, а не пришли к готовой памяти
         self.assertEqual((self.calls, answers), (["/me"], ["Новое1 Харуно"] * 3))  # один запрос на всех
 
     def test_tabs_waiting_for_the_me_in_flight_hear_that_the_account_was_deleted(self):
@@ -134,10 +137,7 @@ class Races(unittest.TestCase):
             started.wait(5)
             for t in tabs[1:]:
                 t.start()
-            self.until_waiting("tab1", "tab2")
-            release.set()
-            for t in tabs:
-                t.join(5)
+            self.wait_then_release(("tab1", "tab2"), release, tabs)
         self.assertEqual((self.calls, outcomes), (["/me"], [(False, True)] * 3))  # ждавшие узнают то же, что спросивший
 
     def test_profile_info_waits_for_the_me_in_flight_and_asks_again(self):
@@ -151,10 +151,7 @@ class Races(unittest.TestCase):
             refresh = threading.Thread(target=lambda: answers.append(sessions.refresh_person(7, ["s" * 64])),
                                        name="refresh")
             refresh.start()
-            self.until_waiting("refresh")  # ждёт /me в пути, а не пришёл после него
-            release.set()
-            leader.join(5)
-            refresh.join(5)
+            self.wait_then_release(("refresh",), release, [leader, refresh])  # ждёт /me в пути, а не пришёл после
         self.assertEqual(self.calls, ["/me", "/me"])  # дождался чужого и спросил сам
         self.assertEqual(answers[0]["name"], "Новое2 Харуно")  # разослан ответ после изменения, а не прежний
 
