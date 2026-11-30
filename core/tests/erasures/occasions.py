@@ -7,13 +7,28 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import threading
-import time
 from unittest.mock import patch
 
 from core.classes import as_api
 from core.functions import daily_slots, erasure_schedule as schedule, erasures
 from core.tests.as_events.lib import FakeConn
 from core.tests.erasures.lib import DONE, NOW, Started, wait_until
+
+
+class Threads:
+    """threading для erasure_schedule: каждый Thread записан в made, остальное — настоящий threading. Пишется только
+    Thread: Timer у модуля — лишь в ветке BUSY (повтор через RETRY), в проверке ниже его нет."""
+
+    def __init__(self):
+        self.made = []
+
+    def __getattr__(self, name):
+        return getattr(threading, name)
+
+    def Thread(self, *args, **kwargs):
+        thread = threading.Thread(*args, **kwargs)
+        self.made.append(thread)
+        return thread
 
 
 class Occasions(Started):
@@ -30,14 +45,17 @@ class Occasions(Started):
         return patch.object(erasures, "run_pass", side_effect=run_pass)
 
     def test_one_pass_at_a_time_and_occasions_during_it_bring_one_more(self):
-        with self.slow(lambda full: not self.passes[1:]):
+        threads = Threads()
+        with self.slow(lambda full: not self.passes[1:]), patch.object(schedule, "threading", threads):
             schedule.soon()
             self.assertTrue(self.started.wait(5))
             schedule.soon()  # проход идёт — повод не теряется и не множится
             schedule.soon()
             self.release.set()
             wait_until(lambda: len(self.passes) == 2 and not schedule._running.locked())
-            time.sleep(0.05)
+            # признак, а не часы: каждый поднятый поток прохода запущен и кончился, замок свободен — третьему неоткуда
+            wait_until(lambda: all(thread.ident is not None and not thread.is_alive() for thread in threads.made)
+                       and not schedule._running.locked())
         self.assertEqual(self.passes, [False, False])
 
     def test_an_occasion_during_the_daily_pass_brings_a_cursor_pass_after_it(self):
