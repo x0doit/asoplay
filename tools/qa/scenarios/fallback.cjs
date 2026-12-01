@@ -11,6 +11,7 @@
  * Автор: Чепела Даниил Максимович.
  */
 const { SITE, check, shot, liveSocket, settle, watchConsole } = require("../lib.cjs");
+const { routeFetch } = require("../local-names.cjs");
 
 const TITLE = "/anime/4224-toradora/";
 // Кадр CVH без видео: у «Торадоры» плейлист CVH пуст, сервер отвечает кадром ошибки not_found
@@ -34,7 +35,7 @@ async function open(browser, { viewport, colorScheme, allDead }) {
   await liveSocket(page, null);
   const deadKeys = new Map();  // ключ озвучки → номер её «мёртвого» кадра
   await page.route(/\/src\/dubs\?/, async route => {
-    const resp = await route.fetch();
+    const resp = await routeFetch(route);
     const list = await resp.json().catch(() => []);
     const voices = (list || []).filter(d => !/субтитры/i.test(d.name || ""));
     for (const d of allDead ? list || [] : voices.slice(0, 1)) deadKeys.set(d.key, deadKeys.size + 1);

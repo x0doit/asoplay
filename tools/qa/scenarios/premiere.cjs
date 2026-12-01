@@ -8,6 +8,7 @@
  * Автор: Чепела Даниил Максимович.
  */
 const { SITE, check, shot, watchConsole } = require("../lib.cjs");
+const { routeFetch } = require("../local-names.cjs");
 
 const MAL = 63139;  // Sakamoto Days 2nd Season: анонс, «Tuesdays at 00:00 (JST)», 19.01.2027
 const DAY = 86400000;
@@ -28,7 +29,7 @@ async function openTitle(browser, { patch = null, episodes = null } = {}) {
   watchConsole(page, errors, "premiere");
   if (patch) {
     await ctx.route(new RegExp(`/proxy/jikan/anime/${MAL}/full`), async route => {
-      const res = await route.fetch();
+      const res = await routeFetch(route);
       const body = await res.json();
       Object.assign(body.data || body, patch);
       return route.fulfill({ response: res, body: JSON.stringify(body) });

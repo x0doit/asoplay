@@ -7,6 +7,7 @@
  * Автор: Чепела Даниил Максимович.
  */
 const { SITE, check, shot, settle } = require("../lib.cjs");
+const { routeFetch } = require("../local-names.cjs");
 
 const PROXY = "/proxy/img?url=";
 const CATALOG_HOST = /^https:\/\/(cdn\.myanimelist\.net|s4\.anilist\.co|img\.anili\.st|shikimori\.(io|one))\//;
@@ -102,7 +103,7 @@ module.exports = {
     const odd = "https://cdn.myanimelist.net:8443/images/anime/1/1.jpg";
     let broken = "";
     await page.route(/\/proxy\/jikan\//, async route => {
-      const resp = await route.fetch();
+      const resp = await routeFetch(route);
       const json = await resp.json();
       if (json.data?.[1]) json.data[1].images = { jpg: { image_url: odd, large_image_url: odd } };
       broken = json.data?.[0]?.images?.jpg?.large_image_url || json.data?.[0]?.images?.jpg?.image_url || "";

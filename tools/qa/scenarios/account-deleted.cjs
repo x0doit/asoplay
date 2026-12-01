@@ -8,6 +8,7 @@
  * Автор: Чепела Даниил Максимович.
  */
 const { SITE, USER, accountMocks, check, liveSocket, overflowing, settle, shot, watchConsole } = require("../lib.cjs");
+const { routeFetch } = require("../local-names.cjs");
 
 const F = (id, name, extra = {}) => ({ id, name, avatar: null, sex: 1, profile_path: `/@friend${id}`,
   social_url: `https://social.test/profile${id}`, verified: false, elite: false, on_asoplay: false, watching: null,
@@ -28,7 +29,7 @@ async function friendsPage(browser, vp, tag) {
     pending: { incoming: [], outgoing: [] } };
   await accountMocks(state)(page);
   await page.route("**/auth/config", async route => {
-    const resp = await route.fetch();
+    const resp = await routeFetch(route);
     await route.fulfill({ response: resp, json: { ...(await resp.json()), as_login: true, as_api_url: "https://social.test/api/v2" } });
   });
   // После 4001 вход закрыт: /auth/me — гость (маршрут позже accountMocks — срабатывает первым)

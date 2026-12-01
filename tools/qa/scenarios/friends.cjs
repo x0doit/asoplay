@@ -5,6 +5,7 @@
  * Автор: Чепела Даниил Максимович.
  */
 const { SITE, USER, accountMocks, check, liveSocket, overflowing, seenTexts, settle, shot, watchConsole } = require("../lib.cjs");
+const { routeFetch } = require("../local-names.cjs");
 
 module.exports = {
   // Friends from AnimeSocial: /my/friends with presence, the filter and every empty state, the «?as=» notice,
@@ -31,7 +32,7 @@ module.exports = {
       await accountMocks(state)(page);
       const json = (route, body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
       await page.route("**/auth/config", async route => {
-        const resp = await route.fetch();
+        const resp = await routeFetch(route);
         await route.fulfill({ response: resp, json: { ...(await resp.json()), as_login: true, as_api_url: "https://social.test/api/v2" } });
       });
       await page.route(/\/account\/friends(\?|$)/, route => { state.calls.push("GET /account/friends"); return json(route, state.friends, state.friendsStatus); });

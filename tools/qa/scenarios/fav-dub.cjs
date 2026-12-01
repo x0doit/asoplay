@@ -8,6 +8,7 @@
  * Автор: Чепела Даниил Максимович.
  */
 const { SITE, accountMocks, check, shot, overflowing, settle, watchConsole } = require("../lib.cjs");
+const { routeFetch } = require("../local-names.cjs");
 
 const XSS = "<img src=x onerror=alert(1)>";
 const NAMES = ["AniLibria", "AniDub", "JAM", "Jam Club", "SHIZA Project", "Studio Band", "Dream Cast", XSS,
@@ -147,7 +148,7 @@ async function player(browser, opts) {
     page.on("request", r => { if (r.url().includes("/src/search?")) state.searches.push({ src: new URL(r.url()).searchParams.get("source"), at: Date.now() }); });
     page.on("requestfinished", r => { if (r.url().includes("/src/search?") && r.url().includes("source=anilibria")) state.anilibriaDone = Date.now(); });
     await page.route(/\/src\/dubs\?/, async route => {
-      const real = await (await route.fetch()).json().catch(() => []);
+      const real = await (await routeFetch(route)).json().catch(() => []);
       const key = Array.isArray(real) && real[0]?.key;
       return route.fulfill({ json: key ? DUBS(key) : real });
     });

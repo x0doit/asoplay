@@ -6,6 +6,7 @@
  * Автор: Чепела Даниил Максимович.
  */
 const { SITE, USER, check, liveSocket, settle, shot, watchConsole } = require("../lib.cjs");
+const { routeFetch } = require("../local-names.cjs");
 
 const json = (route, body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 const UNTIL = Date.UTC(2027, 10, 24, 12) / 1000;  // полдень по UTC: 24 ноября в любом часовом поясе страны
@@ -18,7 +19,7 @@ module.exports = {
     watchConsole(page, errors, "account-deleted login");
     let socialUser = null, loginAnswer = null, signedIn = false, asked = 0;
     await page.route("**/auth/config", async route => {
-      const resp = await route.fetch();
+      const resp = await routeFetch(route);
       await route.fulfill({ response: resp, json: { ...(await resp.json()), as_login: true, as_api_url: "https://social.test/api/v2" } });
     });
     await page.route(/\/auth\/me(\?|$)/, route => json(route, signedIn ? { authenticated: true, user: USER } : { authenticated: false, user: null }));

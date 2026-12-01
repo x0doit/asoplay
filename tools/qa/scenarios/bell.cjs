@@ -10,6 +10,7 @@
  * Автор: Чепела Даниил Максимович.
  */
 const { SITE, USER, accountMocks, check, liveSocket, settle, shot } = require("../lib.cjs");
+const { routeFetch } = require("../local-names.cjs");
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: "ru-RU" };
 const DESKTOP = { viewport: { width: 1360, height: 860 }, locale: "ru-RU" };
@@ -21,7 +22,7 @@ async function run(browser, phone) {
   const page = await ctx.newPage();
   await accountMocks({ calls: [] })(page);
   await page.route("**/auth/config", async route => {  // вход через соцсеть включён и её адрес известен, как friends.cjs
-    const resp = await route.fetch();
+    const resp = await routeFetch(route);
     const body = await resp.json();
     await route.fulfill({ response: resp, json: { ...body, as_login: true, social: { ...body.social, site_url: SOCIAL } } });
   });

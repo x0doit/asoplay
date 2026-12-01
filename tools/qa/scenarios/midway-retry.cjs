@@ -10,12 +10,13 @@
  * Автор: Чепела Даниил Максимович.
  */
 const { STATUS, check } = require("../lib.cjs");
+const { routeFetch } = require("../local-names.cjs");
 const { base, open, look, frameOf, ask, rebuilt } = require("../midway-page.cjs");
 
 // Одна озвучка — первая не субтитры; тайтл — только у источника, чей поиск первым ответил непусто
 async function nowhere(page) {
   await page.route(/\/src\/dubs\?/, async route => {
-    const resp = await route.fetch();
+    const resp = await routeFetch(route);
     const list = await resp.json().catch(() => []);
     const voice = (list || []).find(d => !/субтитры/i.test(d.name || ""));
     await route.fulfill({ response: resp, json: voice ? [voice] : [] });
@@ -24,7 +25,7 @@ async function nowhere(page) {
   await page.route(/\/src\/search\?/, async route => {
     const source = new URL(route.request().url()).searchParams.get("source");
     if (only && source !== only) return route.fulfill({ json: [] });
-    const resp = await route.fetch();
+    const resp = await routeFetch(route);
     const list = await resp.json().catch(() => []);
     if (list?.length) only ||= source;
     await route.fulfill({ response: resp, json: only === source ? list : [] });
