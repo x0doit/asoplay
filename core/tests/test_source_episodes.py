@@ -8,8 +8,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 запись "1168.5" (AniStar, длительность 0), которую anicli-api 0.8.6 не может превратить в int — и терял весь список.
 Плюс видео плеера alloha: его библиотека пропускает, адаптер тоже. Сбой, который клиент библиотеки прячет в ответ
 (код 0, 5xx, 429), — сбой источника, другой код — быстрый отказ. Через раздел /src/episodes: «Ван-Пис» с кривым
-ответом источник не остужает, сломанный разбор у разных тайтлов — остужает. Там же — None вместо тайтла (так у
-dreamcast.Search в anicli-api 0.8.6) у любого источника: 502 source_gave_no_anime, одна строка WARNING без трассировки.
+ответом источник не остужает, сломанный разбор у разных тайтлов — остужает. Там же — None вместо тайтла (так отдаёт
+скрейпер anicli-api 0.8.6 без своего a_get_anime) у любого источника: 502 source_gave_no_anime, одна строка WARNING
+без трассировки.
 """
 import unittest
 from types import SimpleNamespace
@@ -146,7 +147,7 @@ class YummyEpisodes(unittest.IsolatedAsyncioTestCase):
 
 
 class NoAnime(unittest.IsolatedAsyncioTestCase):
-    SOURCES = ("dreamcast", "animego", "yummy_anime")  # yummy — со своей веткой серий после a_get_anime
+    SOURCES = ("anilibria", "sameband", "yummy_anime")  # yummy — со своей веткой серий после a_get_anime
 
     def setUp(self):
         for source in self.SOURCES:
@@ -175,12 +176,12 @@ class NoAnime(unittest.IsolatedAsyncioTestCase):
     async def test_it_is_a_parse_failure_counted_by_title(self):
         self.assertEqual(source_health.kind(source_health.SourceEmpty("x")), "parse")
         for _ in range(3):  # один тайтл трижды — источник работает дальше
-            await self.no_anime("dreamcast", "mal:21")
-        self.assertTrue(source_health.is_available("dreamcast"))
+            await self.no_anime("anilibria", "mal:21")
+        self.assertTrue(source_health.is_available("anilibria"))
         for title in ("mal:1", "mal:2"):  # ещё два разных тайтла, у всех пусто — остывает
-            await self.no_anime("dreamcast", title)
-        self.assertFalse(source_health.is_available("dreamcast"))
-        self.assertEqual(source_health._state("dreamcast").consecutive_failures, 0)  # не сбой связи
+            await self.no_anime("anilibria", title)
+        self.assertFalse(source_health.is_available("anilibria"))
+        self.assertEqual(source_health._state("anilibria").consecutive_failures, 0)  # не сбой связи
 
 
 if __name__ == "__main__":

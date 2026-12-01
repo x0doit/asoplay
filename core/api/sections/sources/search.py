@@ -62,12 +62,11 @@ async def search(
     try:
         results = await routing.source_call(source, "search", run_search, timeout=10.0)
     except Exception as exc:
-        # Source-скрейперы anicli-api (animego, dreamcast, yummy_anime_org…)
-        # регулярно падают: у них сайт-цель или блокирует запрос, или сменил
-        # вёрстку, или rate-limit'ит. Плеер перебирает источники в цепочку и
-        # уже обрабатывает «пусто» как «иду дальше» — ему не нужен 502.
-        # Возвращаем [] вместо throw, чтобы browser-консоль не пестрила
-        # красным. Причину по-прежнему видно в server-логе.
+        # Скрейперы anicli-api регулярно падают: у них сайт-цель или блокирует
+        # запрос, или сменил вёрстку, или rate-limit'ит. Плеер перебирает
+        # источники в цепочку и уже обрабатывает «пусто» как «иду дальше» — ему
+        # не нужен 502. Возвращаем [] вместо throw, чтобы browser-консоль не
+        # пестрила красным. Причину по-прежнему видно в server-логе.
         log.info("search failed on %s: %s (returning empty)", source, exc)
         return []
 
@@ -139,7 +138,7 @@ async def episodes(key: str, source: str = "anilibria"):
         found = routing.on_route(source, search_result, route)
         get_anime = getattr(found, "a_get_anime", None) or found.get_anime
         anime = await sources.call(get_anime)
-        if anime is None:  # так у dreamcast.Search в anicli-api 0.8.6: своего a_get_anime нет, у основы — pass
+        if anime is None:  # у основы Search в anicli-api 0.8.6 a_get_anime — pass: скрейпер без своего отдаёт None
             raise source_health.SourceEmpty(f"{source}: no anime for the key")
         if source == "yummy_anime":  # библиотека роняет весь список на одной дробной серии
             return await source_episodes.yummy_anime(anime)

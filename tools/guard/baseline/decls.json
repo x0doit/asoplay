@@ -24,7 +24,7 @@
   "= 90b6dc87bf8d"
  ],
  "ANICLI": [
-  "= 6575c8cf68a0"
+  "= 1bce639ad1b2"
  ],
  "ANILIST": [
   "= 89f8a418f503"
@@ -93,30 +93,6 @@
  "AdminError.__init__": [
   "def(self, status: int, code: str, message: str='')"
  ],
- "Animevost": [
-  "class()"
- ],
- "Animevost.__init__": [
-  "def(self, proxy: str | None=None) -> None"
- ],
- "Animevost._format_item": [
-  "@staticmethod def(raw: dict) -> dict"
- ],
- "Animevost._parse_episode_num": [
-  "@staticmethod def(name: str) -> int | None"
- ],
- "Animevost._split_title": [
-  "@staticmethod def(full: str) -> tuple[str, str, str]"
- ],
- "Animevost.close": [
-  "async def(self) -> None"
- ],
- "Animevost.episodes": [
-  "async def(self, vost_id: int | str) -> list[dict]"
- ],
- "Animevost.search": [
-  "async def(self, query: str, limit: int=20) -> list[dict]"
- ],
  "BACKOFF": [
   "= 19c716d9c153"
  ],
@@ -128,7 +104,6 @@
   "= e26973e6ee8a"
  ],
  "BASE": [
-  "= 2cbc373a1a5c",
   "= d5d5d1b100b9"
  ],
  "BATCH": [
@@ -871,6 +846,9 @@
  "NAME_MAX": [
   "= 9f9af029585b"
  ],
+ "NATIVE": [
+  "= 636633912419"
+ ],
  "NATIVE_SOURCES": [
   "= bf21a9e8fbc5"
  ],
@@ -1286,7 +1264,7 @@
   "= 62ef6f2f9e34"
  ],
  "SOURCES": [
-  "= 1dd7ccd9a2f5",
+  "= 4ca415060ab4",
   "= bf21a9e8fbc5"
  ],
  "SOURCE_NAMES": [
@@ -1577,7 +1555,6 @@
  ],
  "TIMEOUT": [
   "= 4fde6b87a266",
-  "= 4fde6b87a266",
   "= 908c75757e0e",
   "= db63fca62705"
  ],
@@ -1645,8 +1622,7 @@
   "bool | None = 6eef6648406c"
  ],
  "UA": [
-  "= 243042ee209b",
-  "= d6b3ee3cf2c5"
+  "= 243042ee209b"
  ],
  "UNAVAILABLE": [
   "= 5e788bec4caf"
@@ -4277,7 +4253,6 @@
   "= b868a9c74338",
   "= bd836eb04249",
   "= bd836eb04249",
-  "= c37b55460f21",
   "= cc6e10537509",
   "= cc6e10537509",
   "= d4a1c99740de",

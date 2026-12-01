@@ -1,18 +1,17 @@
 """
-Свои источники — old.yummyani.me и animevost: поиск, серии, озвучки и видео в том же виде, что у anicli-api.
+Свой источник — old.yummyani.me (oldyummy): поиск, серии, озвучки и видео в том же виде, что у anicli-api.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Клиенты — core/classes/sources; маршрут (напрямую или через мост VPN) — core/functions/source_routing.py, ключи
-найденного — core/functions/sources.py. Маршруты /src/… (core/api/sections/sources) зовут эти функции для своих
-источников и дальше работают с ключами так же, как у источников anicli-api.
+Клиент — core/classes/sources/oldyummy.py; маршрут (напрямую или через мост VPN) — core/functions/source_routing.py,
+ключи найденного — core/functions/sources.py. Маршруты /src/… (core/api/sections/sources) зовут эти функции для
+своего источника и дальше работают с ключами так же, как у источников anicli-api.
 """
 from __future__ import annotations
 
 from fastapi import HTTPException
 
-from core.classes.sources.animevost import Animevost
 from core.classes.sources.oldyummy import OldYummy
 from core.functions import source_filters, source_routing as routing, sources
 from core.functions.player_hosts import player_kind
@@ -21,25 +20,6 @@ from core.functions.player_hosts import player_kind
 async def native_search(source: str, q: str, mal_id: int | None = None, route: str = "direct"):
     """Поиск у своего источника — результаты в виде /src/search с ключами; у oldyummy совпавшие по mal_id —
     вперёд."""
-    if source == "animevost":
-        vost: Animevost = routing.native("animevost", route)
-        results = await vost.search(q, limit=20)
-        out = []
-        for item in results:
-            k = sources.put({
-                "type": "anime", "source": "animevost",
-                "vost_id": item["id"], "title": item["title_ru"] or item["title"],
-            })
-            out.append({
-                "title": item["title_ru"] or item["title"],
-                "title_en": item.get("title_en"),
-                "thumbnail": item.get("image"),
-                "url": f"https://animevost.org/tip/tv/{item['id']}-x.html",
-                "key": k, "source": "animevost",
-                "year": item.get("year"), "note": item.get("note"),
-            })
-        return out
-
     if source == "oldyummy":
         oy: OldYummy = routing.native("oldyummy", route)
         results = await oy.search(q, limit=20)
@@ -69,17 +49,8 @@ async def native_search(source: str, q: str, mal_id: int | None = None, route: s
 
 
 async def native_episodes(source: str, key: str, route: str = "direct"):
-    """Серии по ключу тайтла: у animevost — с качествами, у oldyummy — собранные по номерам из списка видео."""
+    """Серии oldyummy по ключу тайтла — собранные по номерам из списка видео."""
     obj = sources.get(key)
-
-    if source == "animevost" and obj.get("source") == "animevost":
-        vost: Animevost = routing.native("animevost", route)
-        eps = await vost.episodes(obj["vost_id"])
-        out = []
-        for e in eps:
-            ek = sources.put({"type": "episode", "source": "animevost", "qualities": e["qualities"]})
-            out.append({"num": e["num"], "title": e["name"], "key": ek, "preview": e.get("preview")})
-        return out
 
     if source == "oldyummy" and obj.get("source") == "oldyummy":
         oy: OldYummy = routing.native("oldyummy", route)
@@ -138,15 +109,8 @@ async def native_dubs(source: str, key: str, first_playable=None):
 
 
 async def native_videos(source: str, key: str):
-    """Видео по ключу: у animevost — файлы серии по качествам, у oldyummy — фрейм плеера озвучки."""
+    """Видео oldyummy по ключу озвучки — фрейм её плеера."""
     obj = sources.get(key)
-
-    if source == "animevost" and obj.get("source") == "animevost":
-        return [
-            {"url": q["url"], "quality": q.get("quality"), "type": q.get("type", "mp4"),
-             "headers": {}, "source_name": "Animevost"}
-            for q in obj.get("qualities", [])
-        ]
 
     if source == "oldyummy" and obj.get("source") == "oldyummy":
         iframe = obj.get("iframe_url") or ""

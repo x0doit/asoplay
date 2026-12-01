@@ -22,7 +22,7 @@ export function favDubRow() {
         <button type="button" class="ed-btn ed-btn--secondary fav-dub__pick" id="avFavDubPick" aria-haspopup="dialog" aria-labelledby="avFavDubLabel avFavDubValue"><span class="fav-dub__value" id="avFavDubValue"></span><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
         <button type="button" class="ed-btn ed-btn--ghost" id="avFavDubReset" hidden>Сбросить</button>
       </div>
-      <p class="settings-help">Плеер включит её сам, если она есть у серии. AniLibria, Dream Cast и Studio Band он сначала ищет в их собственных плеерах. Если для тайтла вы выбрали другую озвучку, останется ваш выбор.</p>
+      <p class="settings-help">Плеер включит её сам, если она есть у серии. AniLibria и Studio Band он сначала ищет в их собственных плеерах. Если для тайтла вы выбрали другую озвучку, останется ваш выбор.</p>
       <div class="ed-field__note is-error" id="avFavDubNote" role="alert"></div>
     </div>`;
 }

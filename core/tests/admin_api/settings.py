@@ -64,7 +64,7 @@ class SettingsTests(PanelCase):
     def test_all_sources_are_shown_in_order_with_what_can_be_switched_on(self):
         with patch.object(as_sessions, "enabled", return_value=False), patch.object(vpn_bridge, "is_active", return_value=True):
             data = self.panel.call("GET", "/api/admin/settings").json()["data"]
-        self.assertEqual([s["id"] for s in data["sources"]][:3], ["yummy_anime", "oldyummy", "animego"])
+        self.assertEqual([s["id"] for s in data["sources"]][:3], ["yummy_anime", "oldyummy", "anilibria"])
         self.assertEqual(data["sources"][0], {"id": "yummy_anime", "name": "YummyAnime", "enabled": True, "order": 1})
         self.assertEqual(data["available"], {"as_login": False, "password_login": True, "comments": False, "vpn": True,
                                              "players": ["alloha", "kodik", "cvh", "vk"]})
@@ -129,7 +129,9 @@ class SettingsTests(PanelCase):
         self.assertEqual((resp.status_code, resp.json()["error"]["code"]), (422, "no_sign_in_left"))
 
     def test_an_unknown_source_is_refused(self):
-        resp = self.panel.call("PUT", "/api/admin/settings", {"sources": [{"id": "animevost", "enabled": True, "order": 0}]})
+        # Снятый источник: его может прислать страница панели, открытая до выкладки
+        resp = self.panel.call("PUT", "/api/admin/settings",
+                               {"sources": [{"id": "animego", "enabled": True, "order": 0}]})
         self.assertEqual((resp.status_code, resp.json()["error"]["code"]), (422, "unknown_source"))
 
     def test_a_change_is_stored_audited_and_announced_to_the_tabs(self):

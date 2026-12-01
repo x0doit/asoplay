@@ -5,8 +5,8 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 У sameband (anicli-api 0.8.6) url озвучки — «https://sameband.studio», корень сайта; кадром он давал в плеере
-сырой отказ хоста. То же правило задевает yummy_anime_org: его заглушка — «https://plapi.cdnvideohub.com», и вместо
-кадра теперь идут его потоки из get_videos. Источник и фильтр рекламы подменены: сеть не трогается.
+сырой отказ хоста. Правило общее: корень любого сайта (и «https://plapi.cdnvideohub.com») — не кадр, вместо него идут
+потоки из get_videos. Источник и фильтр рекламы подменены: сеть не трогается.
 """
 import unittest
 from types import SimpleNamespace
@@ -36,7 +36,7 @@ class SourceVideos(unittest.IsolatedAsyncioTestCase):
             return await media.videos("key", "sameband"), dub.get_videos
 
     async def test_site_root_is_a_stub_and_its_streams_are_returned(self):
-        # Корень sameband и заглушка yummy_anime_org (CVH API) — не плееры; битый адрес — тоже, и без 500
+        # Корень sameband и корень API CVH — не плееры; битый адрес — тоже, и без 500
         for url in ("https://sameband.studio", "https://sameband.studio/", "https://sameband.studio?x=1",
                     "https://plapi.cdnvideohub.com", "https://[bad/x"):
             with self.subTest(url=url):

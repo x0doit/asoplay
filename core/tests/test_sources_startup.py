@@ -55,10 +55,10 @@ class SourcesStartup(unittest.TestCase):
         with self.assertLogs("asoplay", "INFO") as logs:
             sources.startup()
         self.assertEqual(set(anicli), set(sources.ANICLI))
-        self.assertEqual(set(native), {"oldyummy", "animevost"})
+        self.assertEqual(set(native), {"oldyummy"})
         self.assertIs(sources.SOURCES, anicli)  # тот же словарь: подмены в проверках его видят
         loaded = [line for line in logs.output if "source loaded" in line]
-        self.assertEqual(len(loaded), len(sources.ANICLI) + 2)
+        self.assertEqual(len(loaded), len(sources.ANICLI) + 1)
         first = dict(sources.SOURCES)
         with self.assertNoLogs("asoplay", "INFO"):
             sources.startup()  # второй раз — ничего

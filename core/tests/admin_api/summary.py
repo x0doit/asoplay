@@ -42,8 +42,8 @@ class SummaryTests(PanelCase):
                                                  {"mal_id": 52991, "title": "", "viewers": 7, "hidden": False}])
         anilibria = next(s for s in data["health"]["sources"] if s["id"] == "anilibria")
         self.assertEqual((anilibria["ok"], anilibria["fail_rate_24h"], anilibria["latency_ms"]), (True, 0.5, 300))
-        dreamcast = next(s for s in data["health"]["sources"] if s["id"] == "dreamcast")
-        self.assertFalse(dreamcast["ok"])                                    # не загрузился в этом процессе
+        sameband = next(s for s in data["health"]["sources"] if s["id"] == "sameband")
+        self.assertFalse(sameband["ok"])                                     # не загрузился в этом процессе
         self.assertTrue(data["health"]["ok"])
         self.assertEqual(data["reports_open"], 4)
         self.assertEqual(set(data), {"version", "started_at", "health", "users", "watch", "top_titles_7d", "online",

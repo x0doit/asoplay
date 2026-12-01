@@ -7,15 +7,14 @@
  *
  * Любимая — имя, выбранное в настройках (/account/settings, favorite_dub). Среди озвучек серии она ищется так: сначала
  * то же имя после приведения; по началу слов («AniLibria» и «AniLibria.TV») — только если так подходит ровно одна
- * озвучка, иначе «Jam» нашёл бы и «Jam Club». Субтитры с тем же именем не подходят. У AniLibria, Dream Cast и Studio
- * Band свой плеер: плеер ищет его первым (sourceFirst). Имена из списка — чужой текст: на страницу только textContent.
+ * озвучка, иначе «Jam» нашёл бы и «Jam Club». Субтитры с тем же именем не подходят. У AniLibria и Studio Band свой
+ * плеер: плеер ищет его первым (sourceFirst). Имена из списка — чужой текст: на страницу только textContent.
  */
 
 const PREFIXES = ["озвучка ", "субтитры ", "оригинал ", "original ", "voice ", "sub ", "дубляж "];
 // Команды со своим источником: слова имени после приведения → id источника
 const OWN_SOURCES = [
   [["anilibria"], "anilibria"],
-  [["dream", "cast"], "dreamcast"], [["dreamcast"], "dreamcast"],
   [["studio", "band"], "sameband"], [["sameband"], "sameband"],
 ];
 

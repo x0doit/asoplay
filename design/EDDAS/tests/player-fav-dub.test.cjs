@@ -51,7 +51,7 @@ test('the name for comparison did not change: titles keep the dubs saved before'
 
 test('teams with a player of their own map to their sources', () => {
   assert.equal(names.ownSource('AniLibria.TV'), 'anilibria');
-  assert.equal(names.ownSource('Dream Cast'), 'dreamcast');
+  assert.equal(names.ownSource('SameBand'), 'sameband');
   assert.equal(names.ownSource('Studio Band'), 'sameband');
   assert.equal(names.ownSource('SHIZA Project'), '');
   assert.equal(names.ownSource(''), '');
@@ -68,7 +68,9 @@ test('the favourite own player is searched first only while nothing was chosen',
   const tab = harness({}, with_(null, 'AniLibria', { site }));
   tab._sessionDubKey = 'shiza project';
   assert.deepEqual([...tab._backendSourcePriority()], order);
-  assert.deepEqual([...harness({}, with_(null, 'Dream Cast', { site }))._backendSourcePriority()], order);  // нет в порядке
+  const off = order.filter(s => s !== 'sameband');  // свой источник выключен в панели: его нет в порядке
+  const siteOff = { ...site, sourceOrder: () => off };
+  assert.deepEqual([...harness({}, with_(null, 'Studio Band', { site: siteOff }))._backendSourcePriority()], off);
 });
 
 async function discovery(favorite, found) {

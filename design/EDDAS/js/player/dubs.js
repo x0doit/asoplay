@@ -90,7 +90,7 @@ export const dubMethods = {
     return dubs;
   },
 
-  /** Свой плеер любимой озвучки (AniLibria, Dream Cast, Studio Band — dubNames.ownSource): его ищут первым, пока
+  /** Свой плеер любимой озвучки (AniLibria, Studio Band — dubNames.ownSource): его ищут первым, пока
    *  на тайтле нет озвучки, сохранённой вручную, и во вкладке её не выбирали; иначе пусто */
   _favoriteSource() {
     if (this._sessionDubKey || prefs.getDub(this.malId)) return "";

@@ -35,15 +35,10 @@ log = logging.getLogger("asoplay.site_settings")
 NOTICE_MAX = 500
 
 # Источники видео, которые перебирает плеер, и порядок по умолчанию — тот, что был зашит в app.js.
-# animevost сюда не входит: плееру он не отдаёт озвучек.
 SOURCES = (
     ("yummy_anime", "YummyAnime"),
     ("oldyummy", "OldYummy"),
-    ("animego", "AnimeGO"),
-    ("yummy_anime_org", "YummyAnime.org"),
-    ("dreamcast", "DreamCast"),
     ("anilibria", "AniLibria"),
-    ("anilibme", "AniLib"),
     ("sameband", "SameBand"),
 )
 SOURCE_NAMES = dict(SOURCES)

@@ -29,8 +29,7 @@ router = APIRouter()
 
 def _player_page(url: str) -> bool:
     """Страница плеера: http(s) с путём. Корень сайта — заглушка источника, а не плеер: у sameband (anicli-api 0.8.6)
-    это «https://sameband.studio», у yummy_anime_org — «https://plapi.cdnvideohub.com»; их видео — из get_videos.
-    Битый адрес — тоже не плеер."""
+    это «https://sameband.studio»; его видео — из get_videos. Битый адрес — тоже не плеер."""
     if not url.startswith("http"):
         return False
     try:

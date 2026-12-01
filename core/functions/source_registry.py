@@ -17,7 +17,6 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from core.classes.sources.animevost import Animevost
 from core.classes.sources.oldyummy import OldYummy
 
 log = logging.getLogger("asoplay")  # тот же журнал, что у sources.py и core.py
@@ -44,22 +43,26 @@ def _register(name: str, import_paths: list[str]) -> None:
     log.warning("source not available: %s", name)
 
 
-ANICLI = ("yummy_anime", "animego", "yummy_anime_org", "dreamcast", "anilibria", "anilibme", "sameband")
+# Что грузит startup(): скрейперы anicli-api по имени модуля и свои клиенты (id → класс). Те же id — в панели
+# (site_settings.SOURCES) и в порядке плеера по умолчанию (design/EDDAS/js/player/settings.js): сверяет
+# core/tests/test_source_parity.py
+ANICLI = ("yummy_anime", "anilibria", "sameband")
+NATIVE = {"oldyummy": OldYummy}
 _load_lock = threading.Lock()
 _loaded = False
 
 
 def startup() -> None:
-    """Загрузить реестр: скрейперы anicli-api и свои клиенты. Зовёт core.py при запуске сервера (в потоке), до приёма
-    соединений; повторный и одновременный вызов ничего не делает. SOURCES и NATIVE_SOURCES заполняются на месте —
-    на это опираются подмены в проверках."""
+    """Загрузить реестр: скрейперы anicli-api (ANICLI) и свои клиенты (NATIVE). Зовёт core.py при запуске сервера
+    (в потоке), до приёма соединений; повторный и одновременный вызов ничего не делает. SOURCES и NATIVE_SOURCES
+    заполняются на месте — на это опираются подмены в проверках."""
     global _loaded
     with _load_lock:
         if _loaded:
             return
         for name in ANICLI:
             _register(name, [f"anicli_api.source.{name}"])
-        for name, cls in (("oldyummy", OldYummy), ("animevost", Animevost)):
+        for name, cls in NATIVE.items():
             try:
                 NATIVE_SOURCES[name] = cls()
                 log.info("source loaded: %s (native)", name)

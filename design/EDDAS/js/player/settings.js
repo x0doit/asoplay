@@ -9,8 +9,7 @@
 import * as site from "../shared/site.js";
 
 // Порядок, в котором плеер перебирает источники: из панели Anime Social, а пока он не пришёл — прежний
-const DEFAULT_SOURCE_ORDER = ["yummy_anime", "oldyummy", "animego", "yummy_anime_org",
-                              "dreamcast", "anilibria", "anilibme", "sameband"];
+const DEFAULT_SOURCE_ORDER = ["yummy_anime", "oldyummy", "anilibria", "sameband"];
 
 /** Порядок, в котором плеер перебирает источники: из панели Anime Social (site.sourceOrder), а пока он не пришёл —
  *  прежний DEFAULT_SOURCE_ORDER */

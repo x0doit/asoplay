@@ -141,16 +141,16 @@ test('a status that comes while a search runs gets its own pass when the search 
   let release;
   const slow = w.p.discoverBackend;
   w.p.discoverBackend = async src => {
-    if (src === 'animego') await new Promise(r => { release = r; });
+    if (src === 'anilibria') await new Promise(r => { release = r; });
     return slow(src);
   };
-  const first = w.send({ ...OK, backendSources: ['yummy_anime', 'animego'] });  // поиск у animego ждёт
+  const first = w.send({ ...OK, backendSources: ['yummy_anime', 'anilibria'] });  // поиск у anilibria ждёт
   await new Promise(r => setImmediate(r));
-  await w.send({ ...OK, backendSources: ['yummy_anime', 'animego', 'oldyummy'] });  // пришёл, пока поиск идёт
+  await w.send({ ...OK, backendSources: ['yummy_anime', 'anilibria', 'oldyummy'] });  // пришёл, пока поиск идёт
   release();
   await first;
   await w.send({ type: 'none' });
-  assert.deepEqual([times(w.log, 'animego'), times(w.log, 'oldyummy'), w.log.rendered], [1, 1, 1]);
+  assert.deepEqual([times(w.log, 'anilibria'), times(w.log, 'oldyummy'), w.log.rendered], [1, 1, 1]);
 });
 
 test('the player listener may come before the app one: the status is read after every listener ran', async () => {
