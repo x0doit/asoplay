@@ -876,6 +876,15 @@
  "NoticeIn.until": [
   "int | None = b084b11a4f87"
  ],
+ "NullOriginCors": [
+  "class()"
+ ],
+ "NullOriginCors.__call__": [
+  "async def(self, scope, receive, send) -> None"
+ ],
+ "NullOriginCors.__init__": [
+  "def(self, app)"
+ ],
  "OBJECT": [
   "= 69c81bb224ef"
  ],
@@ -949,6 +958,9 @@
  ],
  "PLAYER_MAX_TEXT_REWRITE": [
   "= 1f132d14ed70"
+ ],
+ "PLAYER_PATHS": [
+  "= d23cf52494dc"
  ],
  "POLL": [
   "= 9351b61c4edb"
@@ -2874,9 +2886,6 @@
  ],
  "_player_page": [
   "def(url: str) -> bool"
- ],
- "_player_proxy_null_origin_cors": [
-  "async def(request: Request, call_next)"
  ],
  "_playlist": [
   "async def(anime_id: str, iframe_url: str) -> list[dict] | None"

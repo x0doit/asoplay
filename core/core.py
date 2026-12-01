@@ -65,7 +65,7 @@ app.add_middleware(
 )
 
 
-app.middleware("http")(player_cors._player_proxy_null_origin_cors)  # Origin: null плееров в песочнице
+app.add_middleware(player_cors.NullOriginCors)  # Origin: null плееров в песочнице; внешний, как и прежде
 
 
 # ---------- lifecycle ----------
