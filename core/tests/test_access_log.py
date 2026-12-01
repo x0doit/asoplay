@@ -84,6 +84,9 @@ class AccessLog(unittest.TestCase):
             self.assertFalse(unknown, f"нет решения: {unknown} в {template} — человек или нет?")
             path = urllib.parse.quote(PARAM.sub(lambda m: PERSON.get(m.group(1)) or NOT_PERSON[m.group(1)], template))
             line = access_line(methods[0], path + QUERY)
+            if path.startswith(access_log.THEME_FILES):  # файл темы с 200 в журнал не идёт
+                self.assertEqual(line, "", template)
+                continue
             self.assertNotIn("qa-hidden-person", line, template)
             self.assertNotIn("999999901", line, template)
             if set(names) & set(PERSON):  # начало пути — до человека — остаётся
@@ -104,6 +107,21 @@ class AccessLog(unittest.TestCase):
         record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, "%s %s", ("a", "/@qa"), None)
         self.assertTrue(access_log.HidePeople().filter(record))
         self.assertEqual(record.args, ("a", "/@qa"))  # запись другого вида — как есть
+
+    def test_theme_files_with_200_and_304_are_not_written_and_their_404_and_500_are(self):
+        out = io.StringIO()
+        with patch("sys.stdout", out):
+            logging.config.dictConfig(LOGGING_CONFIG)
+            for path, status in (("/design/EDDAS/js/app.js?v=1", 200), ("/design/EDDAS/css/site.css", 304),
+                                 ("/design/EDDAS/js/nosuch.js", 404), ("/design/EDDAS/bundles/site.x.css", 500),
+                                 ("/health", 200), ("/@qa", 304)):
+                logging.getLogger("uvicorn.access").info('%s - "%s %s HTTP/%s" %d', "127.0.0.1:50000", "GET", path,
+                                                         "1.1", status)
+        lines = out.getvalue().strip().splitlines()
+        self.assertEqual(len(lines), 4, lines)
+        for kept in ('"GET /design/EDDAS/js/nosuch.js HTTP/1.1" 404', '"GET /design/EDDAS/bundles/site.x.css HTTP/1.1" 500',
+                     '"GET /health HTTP/1.1" 200', '"GET /@… HTTP/1.1" 304'):
+            self.assertTrue(any(kept in line for line in lines), kept)
 
     def test_the_release_scripts_still_find_their_lines(self):
         for method, path in (("GET", "/player/proxy?url=https%3A%2F%2Fcdn.example.test%2Fv.m3u8"),

@@ -1550,6 +1550,9 @@
  "THEME": [
   "= a2aa5af3ba8e"
  ],
+ "THEME_FILES": [
+  "= c5ef639ed641"
+ ],
  "TICK": [
   "= afea213dc1b7"
  ],
@@ -2055,8 +2058,14 @@
  "_Resources.__init__": [
   "def(self, folder: str)"
  ],
+ "_Resources._respond": [
+  "def(self, full_path, stat_result, scope, status_code: int=200) -> Response"
+ ],
  "_Resources.file_response": [
   "def(self, full_path, stat_result, scope, status_code: int=200) -> Response"
+ ],
+ "_Resources.get_response": [
+  "async def(self, path: str, scope) -> Response"
  ],
  "_SCHEME_CHAR": [
   "= d94c1b3488b4"
@@ -2284,6 +2293,9 @@
   "def(cache: OrderedDict, key: Any, path: str, parse: Callable[[Any], Any], ttl: float=TTL) -> Any",
   "def(hub: Any, user_id: int) -> None"
  ],
+ "_asked": [
+  "def(scope) -> str"
+ ],
  "_attach_redirect": [
   "def(app, path: str, target: str) -> None"
  ],
@@ -2361,6 +2373,7 @@
   "= bf21a9e8fbc5"
  ],
  "_clock": [
+  "= 8a5dd1921c57",
   "= 8a5dd1921c57",
   "= 8a5dd1921c57"
  ],
@@ -4333,7 +4346,10 @@
  "module_graph": [
   "def(root: Path, entry: str) -> tuple[list[str], list[str]]"
  ],
- "mount": [
+ "mount_shell": [
+  "def(app: FastAPI) -> None"
+ ],
+ "mount_theme": [
   "def(app: FastAPI) -> None"
  ],
  "native": [

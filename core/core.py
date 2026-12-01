@@ -144,6 +144,11 @@ admin_summary.loaded_sources = sources.all_sources
 jikan_catalog.register_title_filter(hidden=site_settings.hidden, visible=site_settings.visible)
 
 
+# ---------- theme files first ----------
+# Файлы темы (~100 на заход) — до маршрутов API: их адреса /design/EDDAS/… у API не заняты (core/static.py)
+static.mount_theme(app)
+
+
 # ---------- register sibling routers ----------
 # Разделы, чьи маршруты до деления core.py висели прямо на app, — первыми и в прежнем порядке
 app.include_router(health.router)
@@ -172,5 +177,5 @@ app.include_router(admin_social.router)  # блок «Аниме» в профи
 api_http.register(app)  # ответы об ошибках: админ-API в обёртке API v2 (core/api/http.py)
 
 
-# Статика и оболочка SPA — последними: маршруты оболочки не перехватят API (core/static.py)
-static.mount(app)
+# Оболочка SPA — последней: её маршруты не перехватят API (core/static.py)
+static.mount_shell(app)
