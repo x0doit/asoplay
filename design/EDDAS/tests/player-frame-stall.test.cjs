@@ -3,7 +3,7 @@
  * показ, а позиция 15 с не идёт и данные не приходят — попытка; данные (progress) и идущая позиция его отодвигают;
  * до первого показа после загрузки и до первых данных после перемотки — 45 с; повисший повтор и повисшая
  * перемотка — тоже зависание; пауза, конец и ▶, которую браузер не пустил, — нет, и после паузы часы идут сначала;
- * пошло само до попытки — попытки нет.
+ * пошло само до попытки — попытки нет. Тихое зависание после попытки и пересозданный кадр — player-frame-silent.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -75,17 +75,23 @@ test("a reload or a seek that hangs is a stall too", () => {
   const f = frame();
   f.playAt(40);
   f.fail(2);
-  f.run(1000);  // повтор: ни метаданных, ни ошибки; до первого показа — 45 с, данные их продлевают
-  f.tick(30000);
+  f.run(1000);  // повтор: ни метаданных, ни ошибки; кадр уже показывал — 20 с, данные их продлевают
+  f.tick(18000);
   f.video.fire("progress");
-  f.tick(40000);
-  assert.deepEqual(f.pending(), []);
-  f.tick(6000);
-  assert.deepEqual(f.pending(), [3000]);
-  f.posted.length = 0;
-  f.run(3000);
-  f.meta();
-  assert.deepEqual(f.times(), [40], "the hung reload's listeners are gone: one return");
+  f.tick(18000);
+  assert.deepEqual([f.pending(), f.reloads()], [[], []]);
+  f.tick(2000);
+  assert.deepEqual(f.reloads().map((m) => [m.time, m.why]), [[40, "retries"]]);
+  const e = frame();
+  e.playAt(40);
+  e.fail(2);
+  e.run(1000);
+  e.tick(10000);
+  e.fail(2);  // повисший повтор упал ошибкой: попытка 2
+  e.posted.length = 0;
+  e.run(3000);
+  e.meta();
+  assert.deepEqual(e.times(), [40], "the hung reload's listeners are gone: one return");
   const g = frame();
   g.playAt(40);
   g.tick(10000);

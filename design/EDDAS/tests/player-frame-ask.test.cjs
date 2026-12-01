@@ -63,15 +63,16 @@ test("the viewer's new wish follows a waiting request; without a request nothing
   assert.deepEqual(sent(g, "asoplay:frame-reload-wish"), []);
 });
 
-test("a hung reload that answers during the next attempt's delay leaves no second reload", () => {
+test("a hung reload that answers while the page decides takes the request back and leaves no second reload", () => {
   const f = frame();
   f.playAt(40);
   f.fail(2);
   f.run(1000);
-  f.tick(46000);
-  assert.deepEqual(f.pending(), [3000]);
+  f.tick(22000);  // повтор повис: кадр уже показывал — 20 с, потом просьба странице, без попытки 2
+  assert.deepEqual([f.reloads().length, f.pending()], [1, [10000]]);
   f.meta();
-  assert.deepEqual([f.pending(), f.video.loads, f.video.currentTime], [[], 2, 40]);
+  assert.deepEqual([sent(f, "asoplay:frame-reload-cancel").length, f.pending(), f.video.loads, f.video.currentTime],
+    [1, [], 2, 40]);
 });
 
 test("the ▶/pause icon follows the wish: an attempt, a refusal, «Продолжить», a play the browser blocks", () => {

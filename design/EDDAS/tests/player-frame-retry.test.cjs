@@ -50,6 +50,8 @@ for (const [name, page, prefix] of PAGES) {
       assert.deepEqual([p._playing, p._seekKind, p._kodikStarted, p._kodikVolumeSent, p._kodikPendingSeek],
         [false, null, false, false, null]);
       assert.deepEqual([forgot.length, forgot[0] === fresh], [1, true], 'forgotten with the new window in place');
+      const handoff = JSON.parse(decodeURIComponent(fresh.src.split('#asoplay=')[1]));
+      assert.equal(handoff.rebuilt, undefined, "the viewer's «Повторить» is no rebuild: the frame keeps its attempt 1");
     });
 
   test(`${name}: another address — src of the same window, the state reset`, () => {

@@ -1,14 +1,14 @@
 /*
  * Кадр плеера, часть 4: показ после сбоя возвращается сам. Сеть (MediaError 2) или зависание — зритель хочет показ (не
  * пауза и не конец), а позиция 15 с не идёт и данные не приходят, или перемотка столько же не кончается; до первого
- * показа после загрузки, до первых данных после перемотки и для первой попытки — 45 с, бюджет прокси, — тот же источник
- * заново с позиции: до трёх попыток через 1, 3 и 6 с с плашкой «Восстанавливаем видео…», с первой — странице проверить
- * сервер (часть 5). Разбор (3) — одна такая попытка; источник не годится (4) или попытки кончились — просьба странице.
- * Ошибка 1 — наши же смены источника, не сбой; без сети попытки не тратятся — ждём online. Позиция — последняя секунда
- * показа или точка перемотки зрителя и страницы, и во время восстановления (часть 2, seekVideo); зависшее видео пошло
- * само, пока ждём попытку или страницу, — попытки и просьбы нет. Пауза зрителя остаётся паузой, пауза браузера после
- * сбоя — нет. Пока показ не вернулся, время странице не идёт; звук, скорость и качество остаются, смена качества идёт
- * тем же путём.
+ * показа после загрузки, до первых данных после перемотки и для первой попытки — 45 с, бюджет прокси, а у кадра, что
+ * уже показывал видео, первой попытке — 20 с. Тогда тот же источник заново с позиции через 1, 3 и 6 с с плашкой
+ * «Восстанавливаем видео…», с первой попытки — странице проверить сервер (часть 5): ошибкам до трёх попыток, тихому
+ * зависанию одна, а пересозданный кадр, ещё не показавший видео, сразу просит страницу. Разбор (3) — одна попытка;
+ * источник не годится (4) или попытки кончились — просьба странице. Ошибка 1 — наши же смены источника; без сети
+ * попытки не тратятся — ждём online. Позиция — последняя секунда показа или точка перемотки, и во время восстановления
+ * (часть 2, seekVideo); пошло само, пока ждём попытку или страницу, — их нет. Пауза зрителя остаётся паузой, пауза
+ * браузера после сбоя — нет. Пока показ не вернулся, время странице не идёт; звук, скорость и качество остаются.
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -16,8 +16,11 @@
   const RETRY_DELAYS = [1000, 3000, 6000];
   const STALL_MS = 15000;
   const START_MS = 45000;  // до первого показа: соединение прокси 2 × 6 с и чтение до 30 с
+  const SHOWN_RETRY_MS = 20000;  // попытке 1 у кадра, что показывал: источник только что отдавал — 2 × 6 с и 8 с
   const HEALTHY_MS = 60000;
-  let attempts = 0, decodeRetried = false, pending = null, started = false;
+  // Пересозданный кадр: страница отметила его в #asoplay (js/player/frame-reload.js); «Повторить» зрителя — нет
+  const rebuilt = !!handoff && handoff.rebuilt === true;
+  let attempts = 0, decodeRetried = false, pending = null, started = false, shown = false;
   let progressAt = performance.now(), restoreStarted = 0, healthySince = 0, retryTimer = 0, rate = video.playbackRate;
   let waitingOnline = false, waitingServer = false, reloadAsked = false, refused = false;
   const plate = (text) => { recoverPlate.textContent = text; recoverPlate.hidden = !text; };
@@ -38,7 +41,7 @@
     lastTime = video.currentTime;
     if (restoring && moved && !video.paused) healed();
     if (restoring) return;
-    if (moved) started = true;  // видео пошло после перемотки — снова 15 с
+    if (moved) started = shown = true;  // видео пошло после перемотки — снова 15 с
     if (!healthySince) healthySince = now;
     if (attempts && now - healthySince >= HEALTHY_MS) {
       attempts = 0;
@@ -56,7 +59,7 @@
   video.addEventListener("play", () => { wantPlay = true; });
   // Пауза браузера после сбоя (у Chrome — сразу за error) и при загрузке не в счёт; паузу зрителя ставит togglePlay
   video.addEventListener("pause", () => { if (!restoring && !video.error) wantPlay = false; });  // и конец серии
-  video.addEventListener("playing", () => { started = true; });
+  video.addEventListener("playing", () => { started = shown = true; });
   video.addEventListener("ratechange", () => { if (!restoring) rate = video.playbackRate; });
   video.addEventListener("durationchange", () => {
     if (Number.isFinite(video.duration) && video.duration > 0) knownLength = video.duration;
@@ -128,10 +131,14 @@
     }
     return true;
   };
-  const retry = () => {
+  // Попытка. Тихо (silent: ни данных, ни ошибки) та же ссылка ещё раз не поможет: после попытки 1 — странице за
+  // свежими, а пересозданный кадр, ещё не показавший видео, просит её сразу; ошибки показа приходят сразу — им три
+  const retry = (silent) => {
     clearTimeout(retryTimer);
     if (reloadAsked || refused || waitingServer || offline()) return;
-    if (attempts >= RETRY_DELAYS.length) return askPage("retries");
+    if (attempts >= RETRY_DELAYS.length || (silent && (attempts > 0 || (rebuilt && !shown)))) {
+      return askPage("retries");
+    }
     askCheck();
     restoring = true;
     restoreStarted = performance.now();
@@ -154,17 +161,20 @@
     return true;
   };
   // Зависание меряем отметками времени: в фоновой вкладке таймеры прореживаются, а отметки — нет. Попытка, которая сама
-  // не вернула показ за то же время, — следующая попытка (retry сам молчит, пока ждём страницу, сеть или после отказа)
+  // не вернула показ за то же время, — тоже тихое зависание (retry молчит, пока ждём страницу, сеть или после отказа)
   setInterval(() => {
-    // 45 с — показу после загрузки и перемотки до первых данных и первой попытке; дальше 15 с: сервер жив, видео стоит
-    const now = performance.now(), limit = started || (restoring && attempts > 1) ? STALL_MS : START_MS;
+    // 45 с — показу после загрузки и перемотки до первых данных и первой попытке кадра, что видео ещё не показывал;
+    // 20 с — первой попытке после показа; дальше 15 с: сервер жив, видео стоит
+    const now = performance.now();
+    const limit = started || (restoring && attempts > 1) ? STALL_MS
+      : restoring && attempts === 1 && shown ? SHOWN_RETRY_MS : START_MS;
     if (restoring) {
-      if (now - restoreStarted >= limit) retry();
+      if (now - restoreStarted >= limit) retry(true);
       return;
     }
     if (!wantPlay || video.paused) {  // пауза — и конец серии, и ▶, которую браузер не пустил
       progressAt = now;
       return;
     }
-    if (now - progressAt >= limit) retry();
+    if (now - progressAt >= limit) retry(true);
   }, 2000);

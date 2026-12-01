@@ -68,7 +68,7 @@ test("only our frame's request that said recover, with a finite position ≥ 0; 
     "ten minutes ago no longer counts");
 });
 
-test("the server answers: a new window at the same address, quality and speed after #, seek, play only if it did",
+test("the server answers: a new window at the same address, quality, speed and the mark after #, seek, play if it did",
   async () => {
     const { bindFrameReload } = await reload;
     const { p, box, calls, iframe } = player();
@@ -80,7 +80,7 @@ test("the server answers: a new window at the same address, quality and speed af
     const fresh = p._iframeEl;
     assert.deepEqual([probed, fresh !== iframe, box[0] === fresh], [[SRC], true, true]);
     assert.deepEqual([fresh.src, fresh.attrs],
-      ['https://asoplay.test/player/frame?url=x#{"quality":"360p","rate":1.5}', iframe.attrs]);
+      ['https://asoplay.test/player/frame?url=x#{"quality":"360p","rate":1.5,"rebuilt":true}', iframe.attrs]);
     assert.deepEqual([p._playing, calls], [false, [["seek", null]]]);
     binding.ready();
     binding.ready();

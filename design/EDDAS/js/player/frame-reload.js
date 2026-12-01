@@ -57,8 +57,9 @@ export async function reachable(frameSrc, { fetchImpl = fetch, timeoutMs = PROBE
  *  снятие, проверка сервера; принято, отказано или не от нашего кадра); ready() — новый кадр сказал frame-ready:
  *  перемотка, и пуск, если зритель хотел показ; forget() — зритель сам открыл кадр заново («Повторить»,
  *  js/player/frame.js): отметки серии и адреса кадра стёрты, счёт пересозданий — с нуля. frameUrl(src, { quality,
- *  rate }) — адрес нового кадра со свежей громкостью; now, probe и later — часы, проверка сервера и таймер (их
- *  подменяют проверки). */
+ *  rate, rebuilt }) — адрес нового кадра со свежей громкостью (rebuilt — кадр знает, что его пересоздали: без показа
+ *  он сразу просит страницу, part 04-recover.js); now, probe и later — часы, проверка сервера и таймер (их подменяют
+ *  проверки). */
 export function bindFrameReload(player, { frameUrl = (src) => src, now = () => Date.now(), probe = reachable,
   later = (fn, ms) => setTimeout(fn, ms) } = {}) {
   const history = new Map();
@@ -75,7 +76,7 @@ export function bindFrameReload(player, { frameUrl = (src) => src, now = () => D
     player._playing = false;
     player._setSeek(null);
     const fresh = iframe.cloneNode(false);  // те же sandbox, allow, referrerpolicy и класс
-    fresh.src = frameUrl(src, { quality: answer.quality, rate: answer.rate });
+    fresh.src = frameUrl(src, { quality: answer.quality, rate: answer.rate, rebuilt: true });
     iframe.replaceWith(fresh);
     player._iframeEl = fresh;
     resume = { at: answer.time, play: answer.play, frame: fresh, src: fresh.src };

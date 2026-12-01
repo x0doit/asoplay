@@ -3,7 +3,7 @@
  * восстановление и со сроком; «Нет связи с сервером» — без попыток; страница сказала «жив» — сразу заново; кадр ждёт
  * её на 10 с дольше срока, потом отказ, и поздний «жив» после отказа ничего не меняет; frame-down вместо пересоздания
  * (ошибка 4 при перезапуске сервера) — тот же путь, и во время просьбы; ▶ во время ожидания — проверить сразу; поздние
- * ответы после возврата показа — ничто; повторы после первого — по 15 с.
+ * ответы после возврата показа — ничто; повисший повтор второй попытки — 15 с, потом просьба странице.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -99,16 +99,17 @@ test("late answers after the show is back are nothing; a source error while wait
   assert.deepEqual([g.reloads(), g.plate.textContent], [[], "Нет связи с сервером"]);
 });
 
-test("after the first attempt a hanging reload has 15 s, not the proxy's 45 s", () => {
+test("a hanging reload of the second attempt has 15 s, not the proxy's 45 s, and then asks the page", () => {
   const f = frame();
   f.playAt(40);
   f.fail(2);
   f.run(1000);
-  f.tick(46000);
+  f.fail(2);  // повтор упал ошибкой сразу: попытка 2
   assert.deepEqual(f.pending(), [3000]);
   f.run(3000);
   f.tick(14000);
-  assert.deepEqual(f.pending(), []);
+  assert.deepEqual([f.pending(), f.posted.filter((m) => m.type === "asoplay:frame-reload")], [[], []]);
   f.tick(2000);
-  assert.deepEqual(f.pending(), [6000]);
+  assert.deepEqual(f.posted.filter((m) => m.type === "asoplay:frame-reload").map((m) => m.why), ["retries"],
+    "silent: no third attempt with the same links");
 });
