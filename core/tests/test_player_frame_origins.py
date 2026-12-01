@@ -44,8 +44,10 @@ class PageOrigins(unittest.TestCase):
 
 class FrameCarriesOrigins(unittest.TestCase):
     def frame(self, origins):
-        body = player_frame._clean_video_frame("https://video.sibnet.ru/v/a.mp4", "https://video.sibnet.ru/shell.php",
-                                         page_origins=origins).body.decode("utf-8")
+        # Чистый кадр CVH: MP4 с okcdn.ru, страница плеера CVH
+        body = player_frame._clean_video_frame("https://vd1.okcdn.ru/v/720.mp4",
+                                               "https://player.cdnvideohub.com/s2/stable/video.html",
+                                               page_origins=origins).body.decode("utf-8")
         return re.search(r"const pageOrigins = (.*?);\n", body).group(1), body
 
     def test_origins_are_a_json_array_in_the_frame(self):

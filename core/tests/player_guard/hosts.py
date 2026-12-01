@@ -35,8 +35,14 @@ class HostList(unittest.TestCase):
         for url in (KODIK, AKSOR, "https://KODIKPLAYER.COM./x", "https://p12.solodcdn.com/f/x.ts",
                     "https://alloha.yani.tv/?token_movie=1", "https://aksor.yani.tv/v/1", "https://iv.okcdn.ru/preview",
                     "https://plapi.cdnvideohub.com/api/v1", "https://fonts.gstatic.com/s/a.woff2",
-                    "https://cdn.vkvideo.cloud/0/abc/master.m3u8", "https://dv97.sibnet.ru/v.mp4"):
+                    "https://cdn.vkvideo.cloud/0/abc/master.m3u8"):
             self.assertIsNone(proxy_url_refusal(url), url)
+
+    def test_a_retired_host_is_off_the_list(self):
+        # Sibnet снят с сайта (RETIRED_HOSTS): ни страница его плеера, ни MP4 с его CDN через прокси не идут
+        for url in ("https://dv97.sibnet.ru/v.mp4", "https://video.sibnet.ru/shell.php?videoid=1",
+                    "https://sibnet.ru/"):
+            self.assertEqual(proxy_url_refusal(url), "host not allowed", url)
 
     def test_plyr_only_by_its_cdn_name(self):
         # Заглушка Plyr в плеере Alloha; plyr.io целиком и похожие имена в список не входят

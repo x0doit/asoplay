@@ -1,6 +1,6 @@
 """
 Кадр ошибки плеера говорит странице, почему не играет (asoplay:frame-error с reason): видео нет (not_found), не
-загрузилось (load_failed), плеер не поддерживается (unsupported) — у каждого места CVH, VK, Sibnet и входа кадра своя
+загрузилось (load_failed), плеер не поддерживается (unsupported) — у каждого места CVH, VK и входа кадра своя
 причина; чужая кодировка в плейлисте CVH и любое исключение у ответа видео — «не загрузилось», а не 500.
 
 Автор: Чепела Даниил Максимович.
@@ -81,7 +81,7 @@ class Frames(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(reason_of(response), reason)
         self.assertIsNone(reason_of(await self.cvh(answer(json=ITEMS), answer(json=SOURCES))))  # играет — не ошибка
 
-    async def test_vk_and_sibnet_say_why(self):
+    async def test_vk_says_why(self):
         async def down(method, target, **kwargs):
             raise httpx.ConnectError("down", request=httpx.Request(method, target))
 
@@ -90,11 +90,9 @@ class Frames(unittest.IsolatedAsyncioTestCase):
 
         with patch.object(player_client, "_send", AsyncMock(side_effect=down)):
             vk_down = await player_hosts._vk_frame(page(), {"oid": "-1", "id": "2", "hash": ""})
-            sibnet_down = await player_hosts._sibnet_frame(page(), "https://video.sibnet.ru/shell.php?videoid=1")
         with patch.object(player_client, "_send", AsyncMock(side_effect=no_stream)):
             vk_gone = await player_hosts._vk_frame(page(), {"oid": "-1", "id": "2", "hash": ""})
-        self.assertEqual([reason_of(vk_down), reason_of(sibnet_down), reason_of(vk_gone)],
-                         ["load_failed", "load_failed", "not_found"])
+        self.assertEqual([reason_of(vk_down), reason_of(vk_gone)], ["load_failed", "not_found"])
         self.assertIn("Видео недоступно", vk_gone.body.decode("utf-8"))
 
     async def test_a_refused_host_is_unsupported_with_403(self):

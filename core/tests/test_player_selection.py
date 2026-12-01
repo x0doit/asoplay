@@ -129,8 +129,7 @@ class Policy(unittest.TestCase):
                     'https://m.vk.ru/video_embed.php', 'https://vkvideo.ru/video_ext.php',
                     'https://vkvideo.com/video_ext.php', 'https://vk.com./video_ext.php'):
             self.assertTrue(is_disabled_player_url(url), url)
-        for url in (CVH, KODIK, 'https://video.sibnet.ru/shell.php?videoid=1',
-                    'https://vk.com.example.test/embed', 'https://okcdn.ru/stream.mp4',
+        for url in (CVH, KODIK, 'https://vk.com.example.test/embed', 'https://okcdn.ru/stream.mp4',
                     'https://example.test/embed?title=vk.com', ''):
             self.assertFalse(is_disabled_player_url(url), url)
 

@@ -16,7 +16,9 @@ import re as _re
 
 from core.classes.adblock import engine as adblock
 from core.functions import site_settings
-from core.functions.player_hosts import VK_SCORE, iframe_preference_score, is_disabled_player_url, vk_video_ref
+from core.functions.player_hosts import (
+    VK_SCORE, iframe_preference_score, is_disabled_player_url, is_retired_player_url, vk_video_ref,
+)
 
 
 def filter_by_year(results: list[dict], year: int | None) -> list[dict]:
@@ -48,10 +50,11 @@ def norm_dub_name(name: str) -> str:
 
 
 def unplayable_player_url(url: str) -> bool:
-    """Плеер, который не сыграть: выключенный хост, кроме VK со ссылкой на видео, и вид плеера, выключенный
-    в панели (players_off)."""
+    """Плеер, который не сыграть: снятый хост (страница плеера и его видео, player_hosts.RETIRED_HOSTS), выключенный
+    хост, кроме VK со ссылкой на видео, и вид плеера, выключенный в панели (players_off)."""
     # VK plays only through the clean frame, which needs the owner/video ids.
-    return (is_disabled_player_url(url) and not vk_video_ref(url)) or site_settings.player_off(url)
+    return (is_retired_player_url(url) or (is_disabled_player_url(url) and not vk_video_ref(url))
+            or site_settings.player_off(url))
 
 
 def vk_last(identities: list, scores: dict) -> list:

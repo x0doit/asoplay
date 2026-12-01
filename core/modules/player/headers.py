@@ -53,7 +53,6 @@ _VIDEO_HOST_SUFFIXES = (
     "vkuser.net",
     "mycdn.me",
     "ok.ru",
-    "video.sibnet.ru",
 )
 
 
