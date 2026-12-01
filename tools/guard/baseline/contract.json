@@ -2,16 +2,23 @@
  "hidden": [
   "GET /",
   "GET /catalog",
+  "GET /design/EDDAS/bundles/{file}",
+  "GET /favorites",
   "GET /filter",
   "GET /genre/{genre_id}/{name:path}",
+  "GET /history",
   "GET /login",
+  "GET /manifest.webmanifest",
   "GET /movies",
+  "GET /my/history",
+  "GET /my/watching",
   "GET /my/{tail:path}",
   "GET /random",
   "GET /search",
   "GET /season",
   "GET /top",
   "GET /trending",
+  "GET /watching",
   "GET,HEAD /docs",
   "GET,HEAD /docs/oauth2-redirect",
   "GET,HEAD /openapi.json",
@@ -23,6 +30,7 @@
   "GET,HEAD /docs/oauth2-redirect",
   "GET,HEAD /redoc",
   "GET /health",
+  "GET /health/live",
   "GET /sources",
   "GET /source-health",
   "GET /adblock/status",
@@ -31,13 +39,14 @@
   "GET /src/episodes",
   "GET /src/dubs",
   "GET /src/videos",
+  "GET /src/dub-names",
   "GET /random/watchable",
   "GET /shiki/anime/{mal_id}",
   "GET /shiki/batch",
   "GET /shiki/search",
   "GET /proxy/jikan/{path:path}",
   "POST /proxy/anilist",
-  "GET /proxy/img",
+  "GET,HEAD /proxy/img",
   "POST /auth/login",
   "POST /auth/logout",
   "GET /auth/me",
@@ -99,6 +108,8 @@
   "GET /profile/{handle}/activity",
   "GET /profile/{handle}/activity/recent",
   "GET /profile/{handle}/lists",
+  "GET /@{handle}/lists/",
+  "GET /@{handle}/lists",
   "GET /@{handle}/",
   "GET /@{handle}",
   "GET /player/frame",
@@ -128,7 +139,12 @@
   "GET /api/admin/titles",
   "PUT /api/admin/titles/{mal_id}",
   "POST /api/admin/titles/{mal_id}/purge",
+  "GET /api/admin/images",
+  "DELETE /api/admin/images/titles/{mal_id}",
   "GET /api/admin/summary",
+  "GET /api/social/lists/{user_id}",
+  "GET /manifest.webmanifest",
+  "GET /design/EDDAS/bundles/{file}",
   "GET /",
   "GET /top",
   "GET /season",
@@ -140,6 +156,11 @@
   "GET /login",
   "GET /search",
   "GET /genre/{genre_id}/{name:path}",
+  "GET /favorites",
+  "GET /watching",
+  "GET /history",
+  "GET /my/watching",
+  "GET /my/history",
   "GET /my/{tail:path}"
  ],
  "paths": {
@@ -180,6 +201,78 @@
    }
   },
   "/@{handle}/": {
+   "get": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "handle",
+      "required": true,
+      "schema": {
+       "title": "Handle",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Profile Page"
+   }
+  },
+  "/@{handle}/lists": {
+   "get": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "handle",
+      "required": true,
+      "schema": {
+       "title": "Handle",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Profile Page"
+   }
+  },
+  "/@{handle}/lists/": {
    "get": {
     "parameters": [
      {
@@ -2407,7 +2500,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/SettingsIn@26a952e3"
+        "$ref": "#/components/schemas/SettingsIn@27a09f4c"
        }
       }
      },
@@ -2598,6 +2691,62 @@
     "summary": "Audit List"
    }
   },
+  "/api/admin/images": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Images Get Api Admin Images Get",
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Images Get"
+   }
+  },
+  "/api/admin/images/titles/{mal_id}": {
+   "delete": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mal_id",
+      "required": true,
+      "schema": {
+       "title": "Mal Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Images Title Delete Api Admin Images Titles  Mal Id  Delete",
+         "type": "object"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Images Title Delete"
+   }
+  },
   "/api/admin/reports": {
    "get": {
     "parameters": [
@@ -2717,7 +2866,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/SettingsIn@f3e7d11d"
+        "$ref": "#/components/schemas/SettingsIn@3f8066a1"
        }
       }
      },
@@ -2899,6 +3048,46 @@
      }
     },
     "summary": "Titles Purge"
+   }
+  },
+  "/api/social/lists/{user_id}": {
+   "get": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "user_id",
+      "required": true,
+      "schema": {
+       "exclusiveMaximum": 4294967296,
+       "minimum": 1,
+       "title": "User Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Lists Block Api Social Lists  User Id  Get",
+         "type": "object"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Lists Block"
    }
   },
   "/auth/as/callback": {
@@ -3887,6 +4076,14 @@
     "summary": "Health"
    }
   },
+  "/health/live": {
+   "get": {
+    "responses": {
+     "204": {}
+    },
+    "summary": "Health Live"
+   }
+  },
   "/player/cdn-check": {
    "get": {
     "parameters": [
@@ -4778,6 +4975,38 @@
      }
     },
     "summary": "Proxy Img"
+   },
+   "head": {
+    "parameters": [
+     {
+      "in": "query",
+      "name": "url",
+      "required": true,
+      "schema": {
+       "title": "Url",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Proxy Img"
    }
   },
   "/proxy/jikan/{path}": {
@@ -5411,6 +5640,108 @@
        "title": "Page",
        "type": "integer"
       }
+     },
+     {
+      "in": "query",
+      "name": "type",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 20,
+       "title": "Type",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 20,
+       "title": "Status",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "from_year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 2100,
+         "minimum": 1900,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From Year"
+      }
+     },
+     {
+      "in": "query",
+      "name": "to_year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 2100,
+         "minimum": 1900,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To Year"
+      }
+     },
+     {
+      "in": "query",
+      "name": "genres",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 200,
+       "pattern": "^(?:[1-9][0-9]{0,3}(?:,[1-9][0-9]{0,3})*)?$",
+       "title": "Genres",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "genres_all",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Genres All",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "order_by",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 20,
+       "title": "Order By",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 4,
+       "title": "Sort",
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -5474,6 +5805,20 @@
      }
     },
     "summary": "Sources"
+   }
+  },
+  "/src/dub-names": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "summary": "Dub Names List"
    }
   },
   "/src/dubs": {
@@ -5967,19 +6312,19 @@
   "{\"ReportIn@187c883a\": {\"properties\": {\"dub\": {\"default\": \"\", \"maxLength\": 200, \"title\": \"Dub\", \"type\": \"string\"}, \"episode\": {\"anyOf\": [{\"maximum\": 65535.0, \"minimum\": 1.0, \"type\": \"integer\"}, {\"type\": \"null\"}], \"title\": \"Episode\"}, \"kind\": {\"title\": \"Kind\", \"type\": \"string\"}, \"mal_id\": {\"exclusiveMaximum\": 10000000.0, \"exclusiveMinimum\": 0.0, \"title\": \"Mal Id\", \"type\": \"integer\"}, \"player\": {\"default\": \"\", \"maxLength\": 100, \"title\": \"Player\", \"type\": \"string\"}, \"source\": {\"default\": \"\", \"maxLength\": 64, \"title\": \"Source\", \"type\": \"string\"}, \"text\": {\"default\": \"\", \"maxLength\": 2000, \"title\": \"Text\", \"type\": \"string\"}}, \"required\": [\"mal_id\", \"kind\"], \"title\": \"ReportIn\", \"type\": \"object\"}}",
   "{\"ReportIn@b6227f8d\": {\"properties\": {\"comment\": {\"default\": \"\", \"maxLength\": 300, \"title\": \"Comment\", \"type\": \"string\"}, \"reason\": {\"enum\": [\"spam\", \"insult\", \"adult\", \"violence\", \"fraud\", \"other\"], \"title\": \"Reason\", \"type\": \"string\"}}, \"required\": [\"reason\"], \"title\": \"ReportIn\", \"type\": \"object\"}}",
   "{\"ReportPatch@b8d71a2b\": {\"properties\": {\"note\": {\"default\": \"\", \"maxLength\": 1000, \"title\": \"Note\", \"type\": \"string\"}, \"status\": {\"title\": \"Status\", \"type\": \"string\"}}, \"required\": [\"status\"], \"title\": \"ReportPatch\", \"type\": \"object\"}}",
-  "{\"SettingsIn@26a952e3\": {\"properties\": {\"auto_add_lists\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Auto Add Lists\"}, \"autonext\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Autonext\"}, \"extra\": {\"anyOf\": [{\"additionalProperties\": true, \"type\": \"object\"}, {\"type\": \"null\"}], \"title\": \"Extra\"}}, \"title\": \"SettingsIn\", \"type\": \"object\"}}",
-  "{\"SettingsIn@f3e7d11d\": {\"properties\": {\"features\": {\"anyOf\": [{\"$ref\": \"#/components/schemas/FeaturesIn@7efcfba0\"}, {\"type\": \"null\"}]}, \"notice\": {\"anyOf\": [{\"$ref\": \"#/components/schemas/NoticeIn@e0fa44fe\"}, {\"type\": \"null\"}]}, \"players_off\": {\"anyOf\": [{\"items\": {\"type\": \"string\"}, \"maxItems\": 5, \"type\": \"array\"}, {\"type\": \"null\"}], \"title\": \"Players Off\"}, \"proxy_hosts\": {\"anyOf\": [{\"items\": {\"$ref\": \"#/components/schemas/ProxyHostIn@b57302aa\"}, \"maxItems\": 100, \"type\": \"array\"}, {\"type\": \"null\"}], \"title\": \"Proxy Hosts\"}, \"sources\": {\"anyOf\": [{\"items\": {\"$ref\": \"#/components/schemas/SourceIn@f0d06b14\"}, \"maxItems\": 50, \"type\": \"array\"}, {\"type\": \"null\"}], \"title\": \"Sources\"}}, \"title\": \"SettingsIn\", \"type\": \"object\"}}",
+  "{\"SettingsIn@27a09f4c\": {\"properties\": {\"auto_add_lists\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Auto Add Lists\"}, \"autonext\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Autonext\"}, \"extra\": {\"anyOf\": [{\"additionalProperties\": true, \"type\": \"object\"}, {\"type\": \"null\"}], \"title\": \"Extra\"}, \"favorite_dub\": {\"anyOf\": [{\"maxLength\": 1000, \"type\": \"string\"}, {\"type\": \"null\"}], \"title\": \"Favorite Dub\"}}, \"title\": \"SettingsIn\", \"type\": \"object\"}}",
+  "{\"SettingsIn@3f8066a1\": {\"properties\": {\"features\": {\"anyOf\": [{\"$ref\": \"#/components/schemas/FeaturesIn@7efcfba0\"}, {\"type\": \"null\"}]}, \"notice\": {\"anyOf\": [{\"$ref\": \"#/components/schemas/NoticeIn@e0fa44fe\"}, {\"type\": \"null\"}]}, \"players_off\": {\"anyOf\": [{\"items\": {\"type\": \"string\"}, \"maxItems\": 4, \"type\": \"array\"}, {\"type\": \"null\"}], \"title\": \"Players Off\"}, \"proxy_hosts\": {\"anyOf\": [{\"items\": {\"$ref\": \"#/components/schemas/ProxyHostIn@b57302aa\"}, \"maxItems\": 100, \"type\": \"array\"}, {\"type\": \"null\"}], \"title\": \"Proxy Hosts\"}, \"sources\": {\"anyOf\": [{\"items\": {\"$ref\": \"#/components/schemas/SourceIn@f0d06b14\"}, \"maxItems\": 50, \"type\": \"array\"}, {\"type\": \"null\"}], \"title\": \"Sources\"}}, \"title\": \"SettingsIn\", \"type\": \"object\"}}",
   "{\"SourceIn@f0d06b14\": {\"properties\": {\"enabled\": {\"default\": true, \"title\": \"Enabled\", \"type\": \"boolean\"}, \"id\": {\"maxLength\": 32, \"minLength\": 1, \"title\": \"Id\", \"type\": \"string\"}, \"order\": {\"default\": 0, \"maximum\": 1000.0, \"minimum\": 0.0, \"title\": \"Order\", \"type\": \"integer\"}}, \"required\": [\"id\"], \"title\": \"SourceIn\", \"type\": \"object\"}}",
   "{\"TitleIn@a8c13772\": {\"properties\": {\"adult\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Adult\"}, \"hidden\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Hidden\"}, \"note\": {\"anyOf\": [{\"maxLength\": 1000, \"type\": \"string\"}, {\"type\": \"null\"}], \"title\": \"Note\"}, \"pinned\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Pinned\"}}, \"title\": \"TitleIn\", \"type\": \"object\"}}",
   "{\"ValidationError@0bf248aa\": {\"properties\": {\"ctx\": {\"title\": \"Context\", \"type\": \"object\"}, \"input\": {\"title\": \"Input\"}, \"loc\": {\"items\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"integer\"}]}, \"title\": \"Location\", \"type\": \"array\"}, \"msg\": {\"title\": \"Message\", \"type\": \"string\"}, \"type\": {\"title\": \"Error Type\", \"type\": \"string\"}}, \"required\": [\"loc\", \"msg\", \"type\"], \"title\": \"ValidationError\", \"type\": \"object\"}}"
  ],
  "static": [
-  "/app.js",
-  "/assets",
-  "/js",
+  "/design/EDDAS/css",
+  "/design/EDDAS/fonts",
+  "/design/EDDAS/img",
+  "/design/EDDAS/js",
   "/player/asoplay-shield.js",
-  "/player/kodik-skin.css",
-  "/styles.css"
+  "/player/kodik-skin.css"
  ],
  "websocket": [
   "/ws"

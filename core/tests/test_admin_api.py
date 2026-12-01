@@ -1,6 +1,6 @@
 """
 Панель Anime Social (core/admin: маршрутизатор и части) и что её решения делают с сайтом: жалобы
-«Не работает», флаги тайтлов, настройки, обзор. Живую базу и соцсеть не трогают.
+«Не работает», флаги тайтлов, настройки, хранилище картинок, обзор. Живую базу и соцсеть не трогают.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -9,9 +9,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import unittest
 
-from core.tests.admin_api import reports, settings, signature, site, summary, titles
+from core.tests.admin_api import images, reports, settings, signature, site, summary, titles
 
-PARTS = (signature, reports, settings, titles, summary, site)
+PARTS = (signature, reports, settings, titles, images, summary, site)
 
 
 def load_tests(loader, tests, pattern):

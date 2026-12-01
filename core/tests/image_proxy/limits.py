@@ -16,7 +16,7 @@ import httpx
 import uvicorn
 from starlette.requests import Request
 
-from core.api.sections import catalog
+from core.api.sections import images
 from core.classes import image_limits, image_proxy
 from core.functions import rate_limit
 from core.tests.image_proxy.lib import MAL, PNG, ProxyCase, image
@@ -36,7 +36,8 @@ class SlotShares(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(TimeoutError):
             await slots.acquire("v4", "d", 0.1)  # всего
         waiting = asyncio.create_task(slots.acquire("v4", "d", 2.0))
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0)  # первый шаг задачи: acquire встаёт в _waiters до своего первого await
+        self.assertEqual(len(slots._waiters), 1)
         slots.release("v1", "a")
         await waiting  # место отдали — ждущий его получил
         for visitor, host in (("v1", "b"), ("v2", "a"), ("v3", "a"), ("v4", "d")):
@@ -131,7 +132,7 @@ class Visitors(ProxyCase):
         self.assertEqual(seen, ["203.0.113.7", "6.6.6.6"])  # как запущено — X-Real-IP; с proxy_headers — XFF
 
     async def test_the_miss_limit_is_shared_by_a_whole_ipv6_64(self):
-        with patch.object(catalog, "_IMG_MISSES", rate_limit.SlidingWindow(limit=2, window=60)):
+        with patch.object(images, "_IMG_MISSES", rate_limit.SlidingWindow(limit=2, window=60)):
             for n, ip in enumerate(("2001:db8:1:2::1", "2001:db8:1:2::2", "2001:db8:1:2::3")):
                 self.direct.answers[MAL + f"?{n}"] = image
                 status = (await self.get(MAL + f"?{n}", ip=ip)).status_code

@@ -13,7 +13,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from core.modules.player import routes as player
+from core.config import config
+from core.modules.player import frame as player_frame
 
 AUTHOR = "Автор: Чепела Даниил Максимович."
 JS_HEADER = f"/*\n * Часть кадра.\n *\n * {AUTHOR}\n */\n"
@@ -25,8 +26,8 @@ class Loader(unittest.TestCase):
         """_text для файла с этим содержимым во временной папке кадров."""
         folder = Path(tempfile.mkdtemp())
         (folder / name).write_bytes(text.encode("utf-8"))
-        with patch.object(player.config, "PLAYER_DIR", folder):
-            return player._text(name)
+        with patch.object(config, "PLAYER_DIR", folder):
+            return player_frame._text(name)
 
     def test_one_header_is_cut_exactly(self):
         self.assertEqual(self.load("a.js", JS_HEADER + "const a = 1; /* не шапка */\n"), "const a = 1; /* не шапка */\n")
@@ -51,19 +52,20 @@ class Loader(unittest.TestCase):
 
     def test_fill_is_one_pass(self):
         # Вставленное значение повторно не просматривается — как у f-string, которой был кадр
-        self.assertEqual(player._fill("@@a@@|@@b@@", a="@@b@@", b="x"), "@@b@@|x")
+        self.assertEqual(player_frame._fill("@@a@@|@@b@@", a="@@b@@", b="x"), "@@b@@|x")
 
     def test_a_template_must_have_exactly_its_slots(self):
         folder = Path(tempfile.mkdtemp())
         (folder / "t.html").write_bytes((HTML_HEADER + "<p>@@one@@ @@part@@</p>").encode("utf-8"))
         (folder / "p.js").write_bytes((JS_HEADER + "@@two@@").encode("utf-8"))
-        with patch.object(player.config, "PLAYER_DIR", folder):
-            self.assertEqual(player._template("t.html", {"one", "two"}, part=("p.js",)), "<p>@@one@@ @@two@@</p>")
+        with patch.object(config, "PLAYER_DIR", folder):
+            self.assertEqual(player_frame._template("t.html", {"one", "two"}, part=("p.js",)), "<p>@@one@@ @@two@@</p>")
             with self.assertRaises(RuntimeError):
-                player._template("t.html", {"one"}, part=("p.js",))
+                player_frame._template("t.html", {"one"}, part=("p.js",))
 
     def test_served_templates_carry_no_header(self):
-        for text in (player._FRAME_PAGE, player._BRIDGE_PAGE, player._ERROR_PAGE, player._SHIELD_LOGGER_JS):
+        for text in (player_frame._FRAME_PAGE, player_frame._BRIDGE_PAGE, player_frame._ERROR_PAGE,
+                     player_frame._SHIELD_LOGGER_JS):
             self.assertNotIn(AUTHOR, text)
             self.assertNotIn("design/EDDAS/player", text)
 

@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from core.api.sections import lists as lists_section
 from core.api.sections.lists import progress_event
-from core.functions import lists, lists_sweep, realtime, sessions
+from core.functions import daily_slots, lists_dropped, lists_sweep, realtime, sessions
 
 NOW = datetime(2026, 10, 31, 4, 30, 15, 123456)
 SECONDS = NOW.replace(microsecond=0)
@@ -79,7 +79,7 @@ class SweepTests(unittest.TestCase):
     def sweep(self, batches, rowcounts, **kw):
         cur = SeqCursor({"FROM aviev_user_lists l": batches}, rowcounts)
         conn, calls = FakeConn(cur), []
-        moved = lists.sweep_dropped_after_30_days(conn, NOW, on_batch=calls.append, **kw)
+        moved = lists_dropped.sweep_dropped_after_30_days(conn, NOW, on_batch=calls.append, **kw)
         return moved, cur, conn, calls
 
     def test_batches_follow_the_key_cursor_and_are_committed_one_by_one(self):
@@ -108,6 +108,16 @@ class SweepTests(unittest.TestCase):
         self.assertIn(f"WHERE {CANDIDATE} ORDER BY", select)
         self.assertTrue(update[0].endswith(f"AND {CANDIDATE}"), update[0])
         self.assertEqual(update[1], (SECONDS, 5, 1, CUTOFF, CUTOFF))
+
+    def test_the_pass_sets_auto_dropped_and_nothing_else(self):
+        # З27: UPDATE целиком — строка по человеку и тайтлу, «Брошено» и время и больше ничего (источник статуса
+        # остаётся auto), при условии кандидата; параметры сверяет соседняя проверка. Кадр — о том же
+        _, cur, _, calls = self.sweep([[row(5, 1)]], [1])
+        update = cur.sql("UPDATE aviev_user_lists")[0][0]
+        want = ("UPDATE aviev_user_lists l SET l.status = 'dropped', l.updated_at = %s "
+                f"WHERE l.user_id = %s AND l.mal_id = %s AND {CANDIDATE}")
+        self.assertEqual(update, want)
+        self.assertEqual([(uid, e["status"], e["status_source"]) for uid, e in calls[0]], [(5, "dropped", "auto")])
 
     def test_the_activity_graph_gets_nothing(self):
         _, cur, _, _ = self.sweep([[row(5, 1)]], [1])
@@ -151,7 +161,7 @@ class RunOnceTests(unittest.TestCase):
         cur = SeqCursor(answers)
         conn = FakeConn(cur)
         with patch.object(lists_sweep, "connect", return_value=conn), \
-                patch.object(lists, "sweep_dropped_after_30_days", return_value=3) as called:
+                patch.object(lists_dropped, "sweep_dropped_after_30_days", return_value=3) as called:
             result = lists_sweep.run_once(NOW)
         return result, cur, conn, called
 
@@ -164,7 +174,7 @@ class RunOnceTests(unittest.TestCase):
         finished = cur.sql("UPDATE aviev_task_runs")[0][1]
         self.assertEqual((finished[1:], conn.commits), ((3, "lists_sweep"), 2))
         self.assertEqual(cur.queries[-1], ("SELECT RELEASE_LOCK(%s)", ("asoplay:lists_sweep",)))
-        self.assertEqual((called.call_args.args[1], called.call_args.kwargs["batch"]), (NOW, lists.SWEEP_BATCH))
+        self.assertEqual((called.call_args.args[1], called.call_args.kwargs["batch"]), (NOW, lists_dropped.SWEEP_BATCH))
 
     def test_the_first_pass_ever_runs_at_once(self):
         self.assertEqual(self.run_once({"GET_LOCK": [[(1,)]]})[0], 3)
@@ -185,14 +195,14 @@ class RunOnceTests(unittest.TestCase):
     def test_a_busy_lock_means_another_process_is_on_it(self):
         with self.assertLogs("asoplay.lists_sweep", "INFO"):
             result, cur, _, called = self.run_once({"GET_LOCK": [[(0,)]]})
-        self.assertIsNone(result)
+        self.assertEqual(result, lists_sweep.BUSY)  # слот не закрыт: повтор на следующем такте
         called.assert_not_called()
         self.assertEqual(len(cur.queries), 1)                       # ни отметки, ни RELEASE: замок не наш
 
     def test_a_failed_pass_releases_the_lock_and_stays_unfinished(self):
         cur = SeqCursor({"GET_LOCK": [[(1,)]]})
         with patch.object(lists_sweep, "connect", return_value=FakeConn(cur)), \
-                patch.object(lists, "sweep_dropped_after_30_days", side_effect=RuntimeError("db down")):
+                patch.object(lists_dropped, "sweep_dropped_after_30_days", side_effect=RuntimeError("db down")):
             with self.assertRaises(RuntimeError):
                 lists_sweep.run_once(NOW)
         self.assertEqual(cur.queries[-1][0], "SELECT RELEASE_LOCK(%s)")
@@ -200,16 +210,17 @@ class RunOnceTests(unittest.TestCase):
 
 
 class LoopTests(unittest.IsolatedAsyncioTestCase):
-    async def test_a_failed_pass_goes_to_the_log_and_is_retried_soon(self):
-        sleeps, results = [], iter([RuntimeError("db down"), 0])
+    async def test_a_failed_or_busy_pass_is_retried_on_the_next_tick_and_a_done_one_is_not(self):
+        sleeps, results, calls = [], [RuntimeError("db down"), lists_sweep.BUSY, 0], []
 
         async def sleep(seconds):
             sleeps.append(seconds)
-            if len(sleeps) == 2:
+            if len(sleeps) == 4:
                 raise asyncio.CancelledError
 
-        def run(**kw):
-            result = next(results)
+        def run(now, **kw):
+            calls.append(kw)
+            result = results.pop(0)
             if isinstance(result, Exception):
                 raise result
             return result
@@ -217,7 +228,9 @@ class LoopTests(unittest.IsolatedAsyncioTestCase):
                 patch.object(lists_sweep, "utc_now", return_value=datetime(2026, 10, 31, 10, 0)), \
                 self.assertLogs("asoplay.lists_sweep", "ERROR"), self.assertRaises(asyncio.CancelledError):
             await lists_sweep._loop((4, 0), sleep=sleep)
-        self.assertEqual(sleeps, [lists_sweep.RETRY_AFTER, 18 * 3600])
+        self.assertEqual((len(calls), results), (3, []))  # сбой и «занят» — повтор, прошёл — за этот слот больше нет
+        self.assertEqual(calls[0], {"at": (4, 0), "on_batch": lists_sweep.announce})
+        self.assertEqual(sleeps, [daily_slots.TICK] * 4)  # такт, а не сутки и не 18 часов до 04:00
 
     async def test_startup_starts_and_shutdown_stops_the_schedule(self):
         self.addCleanup(lists_sweep._stop.clear)          # остановка — на весь процесс; другим проверкам она не нужна

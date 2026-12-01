@@ -3,7 +3,7 @@
 
 Автор: Чепела Даниил Максимович.
 
-Прогоняет набор образцов через то, что прокси плеера собирает сам, без сети: чистые фреймы (CVH, Sibnet, VK),
+Прогоняет набор образцов через то, что прокси плеера собирает сам, без сети: чистые фреймы (CVH, VK),
 мост во фрейме для Kodik, Alloha и прочих, переписывание HTML, CSS, m3u8 и JS, страницу ошибки CVH и файлы
 /player/asoplay-shield.js и /player/kodik-skin.css. Сравниваются хеши байтов ответа и нужные заголовки. Функции
 ищутся по таблице FUNCS: сначала там, где они лежат до деления, затем в новых модулях — при переименовании правится
@@ -24,10 +24,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASE = Path(__file__).with_name("baseline") / "player.json"
 FUNCS = {
-    "clean_video_frame": ["core.modules.player.routes:_clean_video_frame", "core.modules.player.frame:clean_video_frame"],
-    "cvh_error_frame": ["core.modules.player.routes:_cvh_error_frame", "core.modules.player.cvh:error_frame"],
-    "bridge_script": ["core.modules.player.routes:_bridge_script", "core.modules.player.frame:bridge_script"],
-    "rewrite_body": ["core.modules.player.routes:_rewrite_body", "core.modules.player.rewrite:rewrite_body"],
+    "clean_video_frame": ["core.modules.player.routes:_clean_video_frame",
+                          "core.modules.player.frame:_clean_video_frame"],
+    "cvh_error_frame": ["core.modules.player.routes:_cvh_error_frame", "core.modules.player.frame:_cvh_error_frame"],
+    "bridge_script": ["core.modules.player.routes:_bridge_script", "core.modules.player.frame:_bridge_script"],
+    "rewrite_body": ["core.modules.player.routes:_rewrite_body", "core.modules.player.rewrite:_rewrite_body"],
 }
 HTML = (b'<!doctype html><html><head><script src="/js/player.js"></script><link rel="stylesheet" href="css/a.css">'
         b'<script>var u="https://cdn.example/v.m3u8";</script></head><body><iframe src="//other.example/e"></iframe>'
@@ -36,13 +37,11 @@ CSS = b'.a{background:url(/img/bg.png)} .b{background:url("../x.svg")} @import "
 M3U8 = b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\n720/index.m3u8\n#EXT-X-KEY:METHOD=AES-128,URI=\"key.bin\"\nseg1.ts\n"
 JS = b'fetch("https://plapi.cdnvideohub.com/api/v1/player?x=1");var s="/assets/a.js";import("./mod.js");'
 CASES = [
-    ("clean_video_frame", "sibnet", ("https://video.sibnet.ru/v/abc.mp4", "https://video.sibnet.ru/shell.php", "https://video.sibnet.ru/p.jpg"),
-     {"element_id": "av-sibnet-video"}),
     ("clean_video_frame", "vk", ("https://vk.example/master.m3u8", "https://vk.com/"),
      {"element_id": "av-vk-video", "sources": [{"label": "720p", "url": "https://vk.example/720.m3u8"}, {"label": "480p", "url": "https://vk.example/480.m3u8"}]}),
     ("clean_video_frame", "cvh", ("https://cdn.cvh.example/hls/master.m3u8", "https://player.cdnvideohub.com/s2/stable/video.html", "https://cdn.cvh.example/p.jpg"),
      {"sources": [{"label": "Auto", "url": "https://cdn.cvh.example/hls/master.m3u8"}]}),
-    ("cvh_error_frame", "message", ("Видео недоступно <b>сейчас</b>",), {}),
+    ("cvh_error_frame", "message", ("Видео недоступно <b>сейчас</b>", "not_found"), {}),
     ("bridge_script", "kodik", ("https://kodikplayer.com/seria/1/abc/720p",), {}),
     ("bridge_script", "alloha", ("https://stloadi.live/?token_movie=abc",), {}),
     ("bridge_script", "cvh", ("https://player.cdnvideohub.com/s2/stable/video.html",), {}),
@@ -98,7 +97,7 @@ def main(argv: list[str]) -> int:
     now = snapshot()
     if "--save" in argv:
         BASE.parent.mkdir(exist_ok=True)
-        BASE.write_text(json.dumps(now, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+        BASE.write_text(json.dumps(now, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
         print(f"player snapshot saved: {len(now)} cases")
         return 0
     base = json.loads(BASE.read_text(encoding="utf-8"))

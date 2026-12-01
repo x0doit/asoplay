@@ -23,7 +23,9 @@ __pycache__/
 core/classes/jikan/php/vendor/
 
 # Копия оформления комментариев ленты Anime Social: файлы соцсети на GitHub не идут, в выкладку — из рабочей копии
-assets/eddas/css/chat/01-comments.css
+design/EDDAS/css/chat/01-comments.css
+# Знак Anime Social — значок AsoPlay по слову владельца; это файлы соцсети, и в выкладку они идут так же
+design/EDDAS/img/icons/
 
 # Старые/внешние агентские workspace-артефакты
 .claude/
@@ -56,6 +58,8 @@ tools/*
 tools/guard/baseline/responses.json
 tools/guard/baseline/styles/
 tools/guard/baseline/firstload-*.json
+# Сторонний код для сторожей — вне git (CODEX: vendor — вне git); что и куда класть — core/tests/README.md
+tools/guard/vendor/
 
 # System
 Thumbs.db

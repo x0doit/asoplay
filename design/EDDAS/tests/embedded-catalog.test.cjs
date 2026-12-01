@@ -1,20 +1,27 @@
 /*
- * Каталог в app.js (api): только встроенный Jikan, фильтры и страницы как у MAL, сбой сети —
+ * Каталог в js/app/api.js (api): только встроенный Jikan, фильтры и страницы как у MAL, сбой сети —
  * не пустой ответ.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
- * До шага 6 фронтенд лежит в корне проекта (app.js, js/), поэтому пути идут от корня.
+ * Код фронтенда — из design/EDDAS/js, путь — от папки проверок (__dirname/..).
  *   node --test design/EDDAS/tests/*.test.cjs
  */
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { readFileSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
-const source = readFileSync(join(__dirname, '..', '..', '..', 'app.js'), 'utf8');
-const apiSource = source.slice(source.indexOf('async function fetchJson'), source.indexOf('// ---------- cards + grid'));
+const jsDir = join(__dirname, '..', 'js');
+const apiModule = readFileSync(join(jsDir, 'app', 'api.js'), 'utf8');
+const apiStart = apiModule.indexOf('async function fetchJson');
+assert.ok(apiStart >= 0 && apiModule.indexOf('const api = {', apiStart) > apiStart, 'js/app/api.js: fetchJson, then api');
+// От fetchJson до конца модуля: импорты выше среза, export снят — в песочнице vm модулей нет
+const apiSource = apiModule.slice(apiStart).replace(/^export /gm, '');
+// Вход и все части js/app/ — прямого Jikan и запасного каталога нет нигде
+const source = ['app.js', ...readdirSync(join(jsDir, 'app')).filter(f => f.endsWith('.js')).map(f => `app/${f}`)]
+  .map(f => readFileSync(join(jsDir, f), 'utf8')).join('\n');
 const json = value => JSON.parse(JSON.stringify(value));
 const response = (value, status = 200) => ({ ok: status < 400, status,
   json: async () => value, text: async () => JSON.stringify(value) });
@@ -36,6 +43,11 @@ test('filters and pagination keep the original MAL contract', async () => {
   assert.equal(p.get('page'), '2');
   assert.equal(p.get('type'), 'tv');
   assert.equal(p.get('sfw'), 'true');
+});
+test('a response the server did not finish keeps its flag', async () => {
+  const data = { data: [], pagination: { has_next_page: false }, truncated: true };  // верх лет start_to, потолок страниц
+  const h = harness(() => response(data));
+  assert.deepEqual(json(await h.api.catalog({ q: 'love', start_to: '1995-12-31' })), data);
 });
 test('catalog errors never switch to an unrelated taxonomy', async () => {
   for (const status of [400, 403, 404, 429, 500, 503]) {

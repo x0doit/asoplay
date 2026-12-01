@@ -1,0 +1,79 @@
+/*
+ * Начало и конец сессии: setup из app.js, вход, закрытый извне (выход в другой вкладке, бан, удаление
+ * аккаунта), и окно «Аккаунт удалён».
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+import {
+  ctx, authConfig, _socialLogin, _fetchJson, socialSiteUrl, socialSiteName, esc, setContext, mergeAuthConfig,
+} from "./context.js";
+import { _openDialog } from "./ui.js";
+import { maybeOfferAsAccount, resetAsHint } from "./as-hint.js";
+import { _dropTitleFriends } from "./title-friends.js";
+import { _signingOut } from "./header.js";
+import { refresh } from "./auth.js";
+import { lazy } from "../shared/lazy.js";
+
+/** Точка входа, её вызывает app.js. hooks — помощники приложения (nav, render, outlet, imgUrl, esc, адрес
+ *  сервера, общий объект state); всё остальное в модуле берёт их через ctx */
+export async function setup(hooks) {
+  setContext(hooks);
+  try {
+    const cfg = await _fetchJson("/auth/config");
+    if (cfg) {
+      mergeAuthConfig(cfg);
+      if (cfg.social) authConfig.social = { ...authConfig.social, ...cfg.social };
+    }
+  } catch (_) { /* non-fatal; defaults stay */ }
+  // Expose the social config on shared state so app.js can read it from
+  // any view (e.g. the "supported by" banner on the anime page).
+  ctx.state.social = authConfig.social;
+  // Способы входа выключили или включили в панели Anime Social — страница входа сразу показывает новые
+  document.addEventListener("av:site", (e) => {
+    if (!e.detail.changed.has("login")) return;
+    // Страница входа — модуль ленивый (js/shared/lazy.js); пока шёл, ушли со входа — не рисуем
+    const onLogin = () => location.pathname.startsWith("/login");
+    if (onLogin()) {
+      lazy("./login-page.js", import.meta.url, () => import("./login-page.js"), { still: onLogin })
+        .then((m) => m?.viewLogin(new URLSearchParams(location.search)));
+    }
+    if (!_socialLogin()) document.querySelector(".as-hint")?.remove();
+  });
+  await refresh();
+  maybeOfferAsAccount();
+}
+let _ending = false;  // конец уже обрабатывается: за 4001 сразу приходит гостевой hello
+
+/** Вход закрыли извне (reason из av:session-ended, "" — гостевой hello): refresh(); вход жив — ничего,
+ *  иначе сброс «Продолжить как» и друзей тайтла, ctx.rerender(), при account_deleted — окно
+ *  «Аккаунт удалён». Гость, свой logout или уже идущая обработка — пропуск. */
+export async function _sessionEnded(reason) {
+  if (!ctx?.state.user || _signingOut || _ending) return;
+  _ending = true;
+  try {
+    await refresh();
+    if (ctx.state.user) return;  // вход жив: закрыли не эту сессию
+    resetAsHint();  // «Продолжить как» — заново: прежний ответ соцсети о входе устарел
+    _dropTitleFriends();
+    ctx.rerender?.();
+    if (reason === "account_deleted") _openAccountGone();
+  } finally {
+    _ending = false;
+  }
+}
+
+/** Окно после account_deleted: восстановить аккаунт можно только в соцсети (POST /me/restore клиенту закрыт) — дальше
+ *  человек просто войдёт снова. Срока в событии нет, поэтому без даты */
+function _openAccountGone() {
+  const site = esc(socialSiteName());
+  _openDialog("gone-overlay", `
+    <button type="button" class="ed-iconbtn av-dialog__close gate-close" aria-label="Закрыть" title="Закрыть" data-dialog-close><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    <h2 class="ed-dialog__title" id="avGoneTitle">Аккаунт удалён</h2>
+    <p class="ed-dialog__text">Его можно восстановить в ${site} в течение 12 месяцев — списки и история на AsoPlay вернутся.</p>
+    <div class="ed-dialog__actions">
+      <a class="ed-btn ed-btn--secondary" href="${esc(socialSiteUrl())}" target="_blank" rel="noopener">Восстановить в ${site}</a>
+      <button type="button" class="ed-btn ed-btn--primary" data-dialog-close autofocus>Понятно</button>
+    </div>`, { label: "avGoneTitle" });
+}

@@ -1,5 +1,6 @@
 <!--
-  Чистый кадр плеера AsoPlay: video, кнопки и стили; скрипт кадра (frame/*.js) встаёт на место frame_js.
+  Чистый кадр плеера AsoPlay: video, кнопки, подсказка времени над полосой, показ громкости и стили; скрипт кадра
+  (frame/*.js) встаёт на место frame_js.
   Подстановки @@…@@ заполняет core/modules/player (одним проходом); CSP кадра пускает только inline.
 
   Автор: Чепела Даниил Максимович.
@@ -53,6 +54,10 @@ body.muted .av-volume-off{display:block}
 #av-quality-menu button.active{background:var(--panel-2)}
 #av-quality-wrap.disabled{display:none}
 @media (hover:hover) and (pointer:fine){#av-shot:hover{background:var(--panel-2)}#av-start:hover,#av-toggle:hover{background:var(--brand-fill-hover)}#av-fullscreen:hover,#av-mute:hover,#av-quality-btn:hover,#av-quality-menu button:hover{background:var(--hover)}}
+#av-tip{position:fixed;z-index:6;transform:translate(-50%,-100%);padding:4px 8px;border-radius:8px;background:var(--panel);color:var(--text);font:500 13px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;box-shadow:var(--shadow-float)}
+#av-level,#av-recover{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:6;padding:8px 14px;border-radius:12px;background:var(--panel);color:var(--text);font:500 14px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;box-shadow:var(--shadow-float)}
+#av-tip[hidden],#av-level[hidden],#av-recover[hidden],body.controls-hidden #av-tip{display:none}
+@media (prefers-reduced-motion:reduce){#av-controls,#av-shot{transition:none}}
 @media (max-width:700px){#av-controls{left:8px;right:8px;bottom:8px;grid-template-columns:44px minmax(70px,1fr) 92px 44px;gap:6px;padding:6px}#av-toggle,#av-fullscreen{width:44px;height:38px}#av-time,#av-volume{display:none}#av-quality-btn{width:92px;height:38px}}
 </style></head><body>
 <video id="@@safe_id@@" src="@@proxied_src@@"@@poster_attr@@ playsinline preload="metadata" crossorigin="anonymous"></video>
@@ -81,5 +86,8 @@ body.muted .av-volume-off{display:block}
   </div>
   <button id="av-fullscreen" type="button" aria-label="Во весь экран"><svg class="av-fullscreen-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h6v2H6v4H4V4Zm10 0h6v6h-2V6h-4V4ZM4 14h2v4h4v2H4v-6Zm14 0h2v6h-6v-2h4v-4Z"/></svg></button>
 </div>
+<div id="av-tip" aria-hidden="true" hidden></div>
+<div id="av-level" role="status" hidden></div>
+<div id="av-recover" role="status" hidden></div>
 <script>
 @@frame_js@@</script></body></html>

@@ -1,0 +1,121 @@
+/*
+ * Шапка тайтла, дальше: тайтл уже в списке или в избранном, меню действий, планшет (действия под постером),
+ * превью трейлера (VideoCard EDDAS); текущий раздел в листе «Ещё».
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* Тайтл уже в списке или в избранном: та же вторичная кнопка с рамкой, основная на экране одна — «Смотреть» */
+#avFavBtn.is-fav,
+.list-picker.has-status .list-picker-trigger {
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+
+#avFavBtn.is-fav .fav-icon {
+  color: var(--brand);
+}
+
+.list-picker {
+  position: relative;
+}
+
+.list-picker-auto {
+  margin-left: -2px;
+}
+
+.list-picker-chev {
+  font-size: 11px !important;
+  transition: transform var(--duration-fast);
+}
+
+.list-picker-trigger.open .list-picker-chev {
+  transform: rotate(180deg);
+}
+
+/* fixed с самого начала: ed-menu — inline-block, и в потоке меню на миг перестраивало ряд кнопок,
+   так что координаты кнопки снимались не там */
+.list-picker-pop {
+  position: fixed;
+  z-index: 1040;
+}
+
+.lp-option.is-active {
+  color: var(--text-strong);
+  background: var(--selected);
+}
+
+.lp-option.is-active i {
+  color: var(--brand);
+}
+
+/* Планшет: колонка рядом с постером узкая, поэтому действия и ссылки уходят под постер во всю ширину */
+@media (min-width: 768px) and (max-width: 971.98px) {
+  .title-hero__body {
+    grid-template-columns: 160px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto auto;
+    grid-template-areas:
+      "poster head"
+      "poster meta"
+      "poster ."
+      "actions actions"
+      "links links";
+  }
+}
+
+/* Превью трейлера: VideoCard EDDAS */
+.cinema-trailer {
+  grid-area: trailer;
+  display: none;
+  min-width: 0;
+}
+
+@media (min-width: 1180px) {
+  .title-hero.has-trailer .title-hero__body {
+    grid-template-columns: 180px minmax(0, 1fr) 240px;
+    grid-template-areas:
+      "poster head trailer"
+      "poster meta trailer"
+      "poster actions actions"
+      "poster links links"
+      "poster . .";
+  }
+
+  .title-hero.has-trailer .cinema-trailer {
+    display: block;
+  }
+
+  .title-actions .cinema-trailer-action {
+    display: none;
+  }
+}
+
+.cinema-trailer .ed-vcard__thumb {
+  display: block;
+}
+
+.cinema-trailer .ed-vcard__thumb img[hidden] + .ed-vcard__play {
+  opacity: 1;
+}
+
+.cinema-trailer .ed-vcard__meta {
+  margin-top: var(--space-2);
+}
+
+.trailer-compact-action {
+  display: none;
+}
+
+.av-support a {
+  font-weight: 500;
+}
+
+/* Текущий раздел в листе «Ещё» */
+.app-sheet .ed-menu__item.is-active {
+  background: var(--selected);
+  color: var(--text-strong);
+}
+
+.app-sheet .ed-menu__item.is-active i {
+  color: var(--brand);
+}

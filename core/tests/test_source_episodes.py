@@ -8,7 +8,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 запись "1168.5" (AniStar, длительность 0), которую anicli-api 0.8.6 не может превратить в int — и терял весь список.
 Плюс видео плеера alloha: его библиотека пропускает, адаптер тоже. Сбой, который клиент библиотеки прячет в ответ
 (код 0, 5xx, 429), — сбой источника, другой код — быстрый отказ. Через раздел /src/episodes: «Ван-Пис» с кривым
-ответом источник не остужает, сломанный разбор у разных тайтлов — остужает.
+ответом источник не остужает, сломанный разбор у разных тайтлов — остужает. Там же — None вместо тайтла (так отдаёт
+скрейпер anicli-api 0.8.6 без своего a_get_anime) у любого источника: 502 source_gave_no_anime, одна строка WARNING
+без трассировки.
 """
 import unittest
 from types import SimpleNamespace
@@ -142,6 +144,44 @@ class YummyEpisodes(unittest.IsolatedAsyncioTestCase):
                                {"num": "1168", "title": "Episode", "key": "ep1168"},
                                {"num": "1169", "title": "Episode", "key": "ep1169"}])
         self.assertEqual(source_health._state("yummy_anime").consecutive_failures, 0)  # источнику не засчитан сбой
+
+
+class NoAnime(unittest.IsolatedAsyncioTestCase):
+    SOURCES = ("anilibria", "sameband", "yummy_anime")  # yummy — со своей веткой серий после a_get_anime
+
+    def setUp(self):
+        for source in self.SOURCES:
+            source_health._STATES.pop(source, None)
+            self.addCleanup(source_health._STATES.pop, source, None)
+
+    async def no_anime(self, source, title="mal:5"):
+        """/src/episodes по ключу, чей a_get_anime вернул None: ошибка раздела и журнал от WARNING."""
+        token = source_registry.request_title.set(title)
+        try:
+            key = source_registry.put(SimpleNamespace(a_get_anime=AsyncMock(return_value=None)))
+        finally:
+            source_registry.request_title.reset(token)
+        with self.assertRaises(HTTPException) as error, self.assertLogs("asoplay", "WARNING") as logs:
+            await search.episodes(key=key, source=source)
+        return error.exception, logs
+
+    async def test_any_source_answers_a_clear_502_and_one_warning_without_a_traceback(self):
+        for source in self.SOURCES:
+            with self.subTest(source=source):
+                error, logs = await self.no_anime(source)
+                self.assertEqual((error.status_code, error.detail), (502, "source_gave_no_anime"))
+                self.assertEqual([(r.levelname, r.exc_info) for r in logs.records], [("WARNING", None)])
+                self.assertIn(f"{source}: no anime for the key (title mal:5)", logs.output[0])
+
+    async def test_it_is_a_parse_failure_counted_by_title(self):
+        self.assertEqual(source_health.kind(source_health.SourceEmpty("x")), "parse")
+        for _ in range(3):  # один тайтл трижды — источник работает дальше
+            await self.no_anime("anilibria", "mal:21")
+        self.assertTrue(source_health.is_available("anilibria"))
+        for title in ("mal:1", "mal:2"):  # ещё два разных тайтла, у всех пусто — остывает
+            await self.no_anime("anilibria", title)
+        self.assertFalse(source_health.is_available("anilibria"))
+        self.assertEqual(source_health._state("anilibria").consecutive_failures, 0)  # не сбой связи
 
 
 if __name__ == "__main__":

@@ -7,13 +7,14 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import importlib.util
 import unittest
+from collections import OrderedDict
 from unittest.mock import patch
 
 from fastapi import HTTPException, Response
 from starlette.requests import Request
 from core.api.sections import auth as auth_routes
-from core.classes import accounts, as_api, as_sessions, db
-from core.functions import rate_limit, sessions, social_login
+from core.classes import accounts, as_api, as_sessions, as_tokens, db
+from core.functions import rate_limit, session_people, sessions, social_login
 
 
 def make_request(peer="203.0.113.5", headers=None):
@@ -124,6 +125,7 @@ class SocialPasswordLoginTests(Login):
     def setUp(self):
         super().setUp()
         self.banned = False
+        self.extra = {}  # что ещё о человеке скажет соцсеть: deleted, restore_until
         self.social_calls = []
         self.answer = self.social_network
         self.inserted, self.logged_out, self.revoked, self.ended = [], [], [], []
@@ -134,9 +136,10 @@ class SocialPasswordLoginTests(Login):
             patch.object(as_api, "logout", side_effect=lambda token, *_: self.logged_out.append(token)),
             patch.object(sessions, "create_session", return_value="t" * 64),
             patch.object(sessions, "revoke_session", side_effect=self.revoked.append),
-            patch.object(as_sessions, "insert", side_effect=lambda session, uid, tokens: self.inserted.append((session, uid))),
+            patch.object(as_tokens, "insert", side_effect=lambda session, uid, tokens: self.inserted.append((session, uid))),
             patch.object(social_login, "session_user", side_effect=lambda s: self.profile if s == "t" * 64 else None),
             patch.object(as_sessions, "end_session", side_effect=lambda s, *_: self.ended.append(s)),
+            patch.object(session_people, "_memory", OrderedDict()),
         ]
         for p in patches:
             p.start()
@@ -147,7 +150,7 @@ class SocialPasswordLoginTests(Login):
         if (email, password) != ("sakura@example.test", "right-password"):
             raise as_api.ASApiError(400, "invalid_credentials", "Неверная почта или пароль")
         return {"tokens": {"access_token": "asa_x", "refresh_token": "asr_x", "expires_in": 3600},
-                "user": {"id": 7, "banned": self.banned}}
+                "user": {"id": 7, "banned": self.banned, **self.extra}}
 
     def test_the_social_network_checks_the_password_and_the_session_is_linked(self):
         status, body, response = self.attempt("sakura@example.test", "right-password")
@@ -198,6 +201,16 @@ class SocialPasswordLoginTests(Login):
         self.assertEqual(self.attempt("sakura@example.test", "right-password")[0], 403)
         self.assertEqual((self.logged_out, self.inserted), (["asa_x"], []))
 
+    def test_a_deleted_account_hears_it_only_with_the_right_password_with_its_restore_date(self):
+        self.extra = {"deleted": True, "restore_until": 1827000000}  # соцсеть впускает удалённого — AsoPlay нет
+        self.assertEqual(self.attempt("sakura@example.test", "wrong")[0], 401)
+        with self.assertRaises(HTTPException) as caught:
+            auth_routes.auth_login(auth_routes.LoginIn(login="sakura@example.test", password="right-password"),
+                                   make_request("127.0.0.1", {"X-Real-IP": "198.51.100.9"}), Response())
+        self.assertEqual((caught.exception.status_code, caught.exception.detail),
+                         (403, {"code": "account_deleted", "restore_until": 1827000000}))
+        self.assertEqual((self.logged_out, self.inserted), (["asa_x"], []))
+
     def test_an_outage_or_rejected_keys_mean_the_network_is_unavailable(self):
         for error in (as_api.ASApiError(503, "unavailable"), as_api.ASApiError(401, "invalid_client")):
             def fail(*_, error=error):
@@ -207,11 +220,16 @@ class SocialPasswordLoginTests(Login):
                 self.assertEqual(self.attempt("sakura@example.test", "right-password")[0], 503)
         self.assertEqual(self.inserted, [])
 
-    def test_an_account_missing_from_the_asoplay_database_gets_no_session(self):
-        self.profile = None
-        with self.assertLogs("asoplay.as_login", level="ERROR"):
-            self.assertEqual(self.attempt("sakura@example.test", "right-password")[0], 503)
-        self.assertEqual((self.ended, self.revoked), (["t" * 64], ["t" * 64]))
+    def test_the_person_comes_from_the_sign_in_answer_without_asking_the_social_network_again(self):
+        me = {"id": 7, "first_name": "Сакура", "last_name": "Харуно", "alias": "sakura", "email": "sakura@example.test"}
+        self.answer = lambda *a: {"tokens": {"access_token": "asa_x", "refresh_token": "asr_x"}, "user": me}
+        with patch.object(social_login, "session_user", side_effect=sessions.touch_session),                 patch.object(sessions, "_owner", return_value=(7, "198.51.100.9", "Firefox")), patch.object(as_api, "call") as call:
+            status, body, _ = self.attempt("sakura@example.test", "right-password")
+        self.assertEqual(status, 200)
+        user = body["user"]
+        self.assertEqual((user["name"], user["handle"], user["email"]), ("Сакура Харуно", "sakura", "sakura@example.test"))
+        self.assertNotIn("login", user)
+        call.assert_not_called()  # без GET /me
 
 
 if __name__ == "__main__":

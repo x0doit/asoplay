@@ -52,7 +52,9 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 - **Интеграция AnimeSocial**: авторизация через существующую MySQL-базу
   AnimeSocial и локальные HTTP-only сессии проекта.
 - **Личный кабинет**: избранное, продолжить просмотр, списки, статусы,
-  оценки, выбранные озвучки, настройки и приватность.
+  оценки, выбранные озвучки, настройки и приватность. Любимая озвучка из настроек (выбор с поиском среди всех
+  озвучек, что встречались в плеере) включается сама, если на тайтле не выбрана другая; AniLibria и Studio Band
+  плеер сначала ищет в их собственных плеерах.
 - **Друзья и «онлайн на AsoPlay»**: страница «Друзья» как в AnimeSocial — кто сейчас на
   AsoPlay и что смотрит, кто в сети в соцсети, кто когда был, поиск, заявки (принять, отклонить,
   отменить), «Возможные друзья», «Удалить из друзей», «Написать» (сообщение уходит в переписку
@@ -61,7 +63,8 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   сервера с realtime соцсети — и настраивается в приватности.
 - **Раздел «AsoPlay» в панели AnimeSocial**: администраторы соцсети управляют сайтом из её `/cpanel`.
   Кнопка «Не работает» в плеере отправляет жалобу — как на сайте соцсети, вместе с серией, озвучкой
-  и источником — в очередь модераторов. Тайтл можно скрыть по жалобе правообладателя (страница
+  и источником — в очередь модераторов; открытая вкладка «Жалобы» обновляется сама. Тайтл можно
+  скрыть по жалобе правообладателя (страница
   остаётся, видео нет, для поисковиков — 451), закрепить в карусели главной («Рекомендуем»),
   пометить 18+ (метка у тайтла, в карусели главной его нет), сбросить его кеш. Ещё — плашка-объявление
   на сайте, выключатели входа по почте и через AnimeSocial, включение и порядок источников видео,
@@ -75,9 +78,9 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 - **Публичные профили** со списками, которые учитывают настройки приватности,
   и графиком активности.
 - **Прокси, health-state и кэш во время работы** для внешних API, источников
-  видео, данных и изображений. Обложка, которая не открылась у посетителя напрямую (ошибка или
-  6 секунд без ответа), приходит через `/proxy/img`, и дальше картинки этого хоста у него сутки идут
-  через прокси сразу.
+  видео, данных и изображений. Картинки каталога (постеры, баннеры, персонажи) идут с нашего адреса
+  `/proxy/img`: сервер хранит каждую на диске, отдаёт с кешем браузера на год и заранее скачивает картинки
+  известных тайтлов. Не вышло через сайт — один повтор напрямую.
 - **Опциональный xray bridge (VLESS + Reality или Shadowsocks)** для окружений,
   где внешние anime API недоступны напрямую.
 - **Интерфейс на дизайн-системе EDDAS**, общей с AnimeSocial: светлая и тёмная
@@ -90,7 +93,7 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 Фронтенд собран на EDDAS — дизайн-системе социальной сети AnimeSocial, чтобы оба
 сервиса выглядели как одно семейство. Функциональность от этого не меняется.
 
-- **Файлы системы** лежат в `assets/eddas/`:
+- **Файлы системы** лежат в `design/EDDAS/`:
   - `css/tokens.css` — токены светлой и тёмной темы и подключение шрифтов;
   - `css/eddas.css` — компоненты `ed-*` (кнопки, поля, вкладки, чипы, меню, окна,
     пустые состояния);
@@ -102,8 +105,13 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 - `tokens.css` и `eddas.css` скопированы из дизайн-системы AnimeSocial без
   изменений. `app.css` содержит только нужную AsoPlay часть каркаса соцсети.
   Файлы обновляются из того же источника; Font Awesome — только из npm.
-- **`styles.css`** описывает только экраны AsoPlay: постеры, карусель, каталог,
-  страницу тайтла, плеер, серии, вход, списки, настройки и профиль. В стилях только
+- **Экраны AsoPlay** — в папках разделов `css/<раздел>/NN-тема.css`: `base` (каркас,
+  постеры, пустые состояния), `catalog`, `title` (шапка, плеер, серии, сведения),
+  `overlay` (окна, трейлер), `auth`, `account` (списки, настройки, друзья, профиль),
+  `diary`, `embed` (внутри чужого фрейма), `devices` (планшет, телефон, телефон боком,
+  сенсор и наведение), `social` (плашка, «Не работает», жалоба, колокольчик). Набор
+  `site` в `assets.json` перечисляет файлы по порядку — это и есть порядок каскада;
+  новый файл без строки там не подключится (сторож `theme_versions`). В стилях только
   токены `var(--…)`, без своих цветов, градиентов, свечений и стекла.
 - **Ширина**: колонка контента до 1440px (в соцсети 1200), чтобы плеер рядом с меню и списком серий
   оставался крупным. Серии стоят справа от плеера на экранах от 1312px, на более узких — сеткой под ним.
@@ -161,34 +169,52 @@ AsoPlayer — это не отдельная библиотека, а прикл
 
 ```text
 .
-├── index.html                  каркас EDDAS (шапка, меню, нижняя панель) и SSR placeholders
-├── app.js                      публичный router, каталог, тайтл, player
-├── styles.css                  экраны AsoPlay на токенах EDDAS
-├── assets/                     статические media assets
-│   ├── eddas/                  дизайн-система EDDAS: токены, компоненты, каркас, шрифты, значки
-│   └── player/
-│       └── kodik-skin.css      AsoPlayer/Kodik visual skin
-├── js/
-│   ├── account.js              auth UI, личные разделы, store, профили
-│   ├── images.js               картинки чужих хостов: напрямую или через /proxy/img, запасной путь и память
-│   ├── navigation.js           каркас: лист «Ещё», поиск в шапке, тема, активный раздел
-│   ├── profile-activity.js     группировка дневника и календарь активности
-│   ├── realtime.js             живое соединение вкладки с сервером (WebSocket /ws)
-│   ├── site.js                 решения панели AnimeSocial: плашка, скрытые и 18+ тайтлы, вход
-│   └── trailer.js              окно трейлера
+├── design/EDDAS/               тема EDDAS; наружу — только /design/EDDAS/{js,css,fonts,img}/… и наборы CSS
+│   ├── index.html              оболочка SPA: каркас EDDAS (шапка, меню, нижняя панель), SSR placeholders и
+│   │                           подстановки темы ({asset:…}, {modules:…}, {file:…}); файлом не отдаётся
+│   ├── assets.json             манифест темы: набор CSS site по порядку каскада и вход JS
+│   ├── manifest.webmanifest    манифест приложения, адрес /manifest.webmanifest
+│   ├── js/
+│   │   ├── app.js              вход: публичный router, каталог, тайтл, player
+│   │   ├── account.js          auth UI, личные разделы, store, профили
+│   │   ├── app/trailer.js      окно трейлера на странице тайтла
+│   │   ├── player/             keys.js — клавиши ← → и пробел для нашего кадра; resume.js — «Продолжить с m:ss»
+│   │   ├── account/            fav-dub-settings.js — выбор любимой озвучки; profile-activity.js — группировка
+│   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке
+│   │   ├── chat/               чат серии: episode-chat.js и его части (data, view, actions, strips, panel, dom, logic)
+│   │   └── shared/             общее для app.js и account.js:
+│   │       ├── color-theme.js  цветовая тема: светлая, тёмная или как в системе (as-theme, как у AnimeSocial)
+│   │       ├── dub-names.js    имена озвучек: сравнение, любимая среди озвучек серии, список для настроек
+│   │       ├── images.js       картинки чужих хостов: через /proxy/img, при ошибке — повтор напрямую
+│   │       ├── navigation.js   каркас: лист «Ещё», поиск в шапке, активный раздел, ряды вбок
+│   │       ├── realtime.js     живое соединение вкладки с сервером (WebSocket /ws)
+│   │       ├── sheet-drag.js   лист снизу, который тянется и смахивается пальцем
+│   │       └── site.js         решения панели AnimeSocial: плашка, скрытые и 18+ тайтлы, вход
+│   ├── css/                    tokens, eddas, app, fontawesome — дизайн-система EDDAS; папки разделов
+│   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) —
+│   │                           экраны AsoPlay по порядку каскада; chat/ — чат серии
+│   ├── fonts/                  Onest, Unbounded, Font Awesome
+│   ├── img/                    logo.png; icons/ — значки сайта (копии вне git)
+│   ├── player/                 тексты кадров плеера: страница кадра, мост, ошибка, щит, скин Kodik; их читает
+│   │                           core/modules/player, наружу они не отдаются
+│   └── tests/                  проверки фронтенда (Node): читают модули из design/EDDAS/js
 ├── core/                       бэкенд, пакет Python: запуск python -m core
-│   ├── __main__.py             запуск uvicorn (адрес и порт — AV_BIND_HOST, AV_BIND_PORT)
-│   ├── core.py                 сборка FastAPI: CORS, жизненный цикл, связи слоёв, роутеры, ошибки; статика до шага 6
+│   ├── __main__.py             запуск uvicorn (адрес и порт — AV_BIND_HOST, AV_BIND_PORT), журнал без людей
+│   ├── core.py                 сборка FastAPI: CORS, жизненный цикл, связи слоёв, роутеры
+│   ├── static.py               статика и оболочка SPA (mount — последним, после маршрутов API)
+│   ├── api/http.py             ответы об ошибках: админ-API — в обёртке API v2 (register)
 │   ├── requirements.txt        Python runtime dependencies
 │   ├── api/tools/              запускаются руками: as_events_backfill.py — досылка событий соцсети задним числом
 │   ├── api/sections/           разделы API сайта
 │   │   ├── account/            /account/…: вход __init__.py подключает части в порядке маршрутов —
 │   │   │                       favorites, history, progress, ratings, settings, import_storage
 │   │   ├── lists/              /account/lists/…: entries (записи), progress_event (события плеера)
-│   │   ├── sources/            /src/…: search.py (поиск, серии), media.py (озвучки, видео)
+│   │   ├── sources/            /src/…: search.py (поиск, серии), media.py (озвучки, видео),
+│   │   │                       names.py (имена озвучек для выбора любимой)
 │   │   ├── activity.py         /account/activity: график и лента активности
 │   │   ├── auth.py             /auth/login, logout, me, register, config: вход паролем и настройки соцсети
-│   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori, перевод, картинки
+│   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori
+│   │   ├── images.py           /proxy/img: картинка из хранилища — nginx по X-Accel-Redirect или файлом; HEAD
 │   │   ├── comments.py         /comments…: комментарии к тайтлам и чат серии через соцсеть
 │   │   ├── friends.py          /account/friends…: друзья, заявки, «Возможные друзья», действия с дружбой
 │   │   ├── health.py           /health, /sources, /source-health, /adblock/…: состояние сервера
@@ -201,7 +227,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── admin/                  админ-API для раздела «AsoPlay» в /cpanel AnimeSocial (HMAC)
 │   │   ├── router.py           вход: подключает части в порядке маршрутов
 │   │   ├── auth.py             подпись, повторы, ошибки, обёртка ответов, страницы
-│   │   └── reports.py, audit.py, settings.py, titles.py, summary.py   разделы панели
+│   │   └── reports.py, audit.py, settings.py, titles.py, images.py, summary.py   разделы панели
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла, маршруты оболочки SPA
 │   │   ├── title_render.py     HTML страницы тайтла: мета-теги, Open Graph, JSON-LD; общая оболочка и заглушка 404
@@ -209,10 +235,15 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       устаревшие обновляет в фоне; адрес страницы
 │   │   ├── seo.py              /sitemap.xml и /robots.txt
 │   │   ├── profile_pages.py    /@handle: страница профиля для поисковиков и превью ссылок (SSR)
-│   │   └── player/routes.py    same-origin player proxy, Shield, iframe bridge
+│   │   └── player/             прокси плеера /player/…, Shield, мост в кадр: routes.py (маршруты), kodik.py
+│   │                           (зеркала Kodik), fetch.py (запрос к источнику), cvh.py и hosts.py (CVH, VK),
+│   │                           rewrite.py, rewrite_assets.py, frame.py, client.py, headers.py, urls.py, content.py,
+│   │                           ads.py
 │   ├── functions/
 │   │   ├── social_login.py     вход через AnimeSocial: PKCE, сессия AsoPlay со связью с соцсетью, вход паролем
 │   │   ├── sessions.py         сессии AsoPlay: создать, проверить, закрыть; cookie и текущий пользователь
+│   │   ├── session_people.py   человек сессии из соцсети: память на сессию, один запрос /me на сессию
+│   │   ├── session_me.py       запрос /me токеном сессии и что значит отказ: закрыть, пауза сессии, окно
 │   │   ├── presence.py         присутствие на AsoPlay: вкладки и «смотрит»; presence_batch.py — пакет соцсети
 │   │   ├── as_events.py        очередь событий просмотра для соцсети: серия, досмотр, оценка; as_events_sender.py —
 │   │   │                       отправка кадром events по соединению сервер–сервер с подтверждением
@@ -223,11 +254,21 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       realtime_comments.py — события веток комментариев подписанным вкладкам
 │   │   ├── site_settings.py    что решила панель: пометки тайтлов, плашка, функции, источники, хосты картинок,
 │   │   │                       выключенные виды плееров
+│   │   ├── theme.py            тема EDDAS: версии файлов по содержимому, наборы CSS, importmap, оболочка
 │   │   ├── image_hosts.py      хосты /proxy/img: каталога и из панели, правило имени, проверка адреса
+│   │   ├── image_upkeep.py     хранилище картинок: показы одной вставкой, удаление, сверх 20 ГиБ, кадр панели
+│   │   ├── image_cleanup.py    суточная уборка, всегда: 90 дней без показов, файлы без строки, брошенные .tmp
+│   │   ├── image_fill.py       наполнение заранее: тайтл целиком и отметка «наполнен», работник не падает
+│   │   ├── image_queue.py      очередь тайтлов наполнения: один раз, по своему сроку, ночные — до 05:00
+│   │   ├── image_pace.py       темп и паузы источников наполнения: хосты картинок, AniList, каталог
+│   │   ├── image_schedule.py   когда наполнять: новые тайтлы сразу, остальное — ночью 00:30–05:00 UTC
+│   │   ├── image_titles.py     что наполнять: тайтлы без отметки и без скрытых, баннеры AniList, персонажи
 │   │   ├── public_suffix.py    общие суффиксы (Public Suffix List): ни их, ни их родителей нельзя внести в список панели
 │   │   ├── video_reports.py    жалобы «Не работает»: причины, статусы, очистка текста — для раздела и панели
 │   │   ├── lists.py            list/status/favorite domain и auto-rules; счётчики и записи публичного профиля
 │   │   ├── lists_sweep.py      правило 30 дней по расписанию: раз в сутки, замок, догон после простоя
+│   │   ├── erasures.py         стирание тех, кого соцсеть удалила насовсем: проход по её списку; erasure_rules.py —
+│   │   │                       что стирать, erasure_schedule.py — когда (поводы соцсети и раз в сутки)
 │   │   ├── progress.py         позиции в сериях, «досмотрено», пороги «Смотрю»
 │   │   ├── watch_history.py    история «Смотрю» и авто-статус после «не смотрел»
 │   │   ├── privacy.py          флаги приватности и их чтение
@@ -237,33 +278,40 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── rate_limit.py       лимит попыток входа и IP посетителя за прокси
 │   │   ├── source_health.py    source failure/cooldown state
 │   │   ├── sources.py          источники видео: реестр, ключи найденного, вызов напрямую или через VPN-мост
-│   │   ├── native_sources.py   свои источники (old.yummyani, animevost) в том же виде, что anicli-api
+│   │   ├── native_sources.py   свой источник (old.yummyani) в том же виде, что anicli-api
 │   │   ├── source_filters.py   фильтры найденного: год, имена озвучек, неиграбельные и VK-плееры, реклама
+│   │   ├── dub_names.py        реестр имён озвучек из /src/dubs для выбора любимой: вставка раз в минуту, до 5000
 │   │   └── player_hosts.py     политика плееров: белый список хостов прокси, VK, неиграющие плееры
 │   ├── classes/
 │   │   ├── db.py               подключение к базе AnimeSocial: настройки, соединение, проверка для /health
-│   │   ├── accounts.py         аккаунты соцсети: схема таблицы, @handle, открытый профиль без почты и логина
+│   │   ├── access_log.py       журнал входящих запросов без людей: строка запроса убрана, человек в пути — «…»
+│   │   ├── accounts.py         люди соцсети через её API: открытый профиль по @handle без почты и логина
 │   │   ├── as_api.py           клиент API v2 AnimeSocial
 │   │   ├── as_sessions.py      сессии соцсети у сессий AsoPlay (токены, обновление, выход); включён ли вход
+│   │   ├── as_tokens.py        токены сессий соцсети в aviev_as_sessions: шифрование, запись, чтение, удаление
+│   │   ├── as_health.py        соцсеть на пути запроса страницы: окно «лежит» на общий сбой, проверка ключей
 │   │   ├── as_realtime.py      соединение сервер–сервер с realtime AnimeSocial
 │   │   ├── token_box.py        шифрование токенов соцсети в базе (AES-GCM)
 │   │   ├── http.py             клиенты (напрямую и через VPN-мост), маршрут для хоста, темп запросов к MAL
-│   │   ├── http_cache.py       кеш апстримов на диске, повторы и паузы апстримов, один запрос на одинаковые
+│   │   ├── http_cache.py       запросы через кеш: повторы, один запрос на одинаковые, устаревший кеш
+│   │   ├── disk_cache.py       записи кеша апстримов на диске: ключ, чтение, запись, удаление
+│   │   ├── upstream_pause.py   паузы апстримов каталога после сбоев соединения и 429 (Retry-After)
 │   │   ├── http_public.py      выход только на публичные адреса: сетевой слой клиентов прокси плеера и картинок
 │   │   ├── http_bridge.py      выход через VPN-мост: имя — DoH по мосту, CONNECT ровно на проверенный адрес
-│   │   ├── image_proxy.py      картинки /proxy/img: кеш, одна выборка, старая копия, пределы выборок
+│   │   ├── image_proxy.py      картинки /proxy/img: хранилище, одна закачка на адрес, пределы выборок
 │   │   ├── image_fetch.py      картинка одним путём: перенаправления с проверкой, только картинки без сжатия
-│   │   ├── image_cache.py      кеш картинок на диске: срок, предел 1 ГБ, уборка сразу при переполнении
+│   │   ├── image_store.py      хранилище картинок на диске: файл на адрес, тип по байтам, объём
 │   │   ├── image_limits.py     места выборок картинок (всего, на посетителя, на хост) и пауза хоста после сбоев
-│   │   ├── jikan/              каталог MAL: catalog.py (запросы, кеш, лимит, фильтры), php_bridge.py (запуск PHP)
+│   │   ├── jikan/              каталог MAL: catalog.py (ответы Jikan, фильтры), pages.py (страницы MAL: кеш, лимит,
+│   │   │                       очередь), params.py (проверка запроса), php_bridge.py (запуск PHP)
 │   │   ├── jikan/php/          PHP-мост, Composer manifest и lockfile
-│   │   ├── adblock/            блокировщик плеера: rules.py (разбор фильтров AdGuard), engine.py (списки, проверка)
+│   │   ├── adblock/            блокировщик плеера: rules.py (разбор фильтров AdGuard), lists.py (загрузка списков), engine.py (проверка адреса)
 │   │   ├── vpn/                VPN-мост: xray.py (конфиг и процесс xray), bridge.py (жизненный цикл, сторож)
-│   │   ├── sources/animevost.py native AnimeVost source adapter
 │   │   └── sources/oldyummy.py native old.yummyani source adapter
 │   ├── config/
 │   │   ├── env.py              корень проекта и загрузка .env при старте
-│   │   ├── config.py           все настройки и переменные окружения в одном месте
+│   │   ├── config.py           все настройки и переменные окружения в одном месте (через него и разделы)
+│   │   ├── sections/           окружение по областям: social.py (связь с соцсетью), vpn.py, adblock.py
 │   │   ├── animesocial.py      AnimeSocial URL/media configuration
 │   │   ├── animesocial.json    public URL/media mapping для AnimeSocial
 │   │   ├── db.php              формат DB-конфига AnimeSocial
@@ -282,11 +330,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │       ├── 2026-10-31_task_runs.sql              отметки фоновых задач (правило 30 дней)
 │       ├── 2026-11-02_as_events.sql              очередь событий просмотра для соцсети
 │       └── 2026-11-02_title_pages_server.sql     кеш страниц тайтлов — только с сервера
-├── design/EDDAS/player/        тексты кадров плеера: страница кадра, мост, ошибка, щит, скин Kodik; их читает
-│                               core/modules/player, наружу они не отдаются
-├── design/EDDAS/tests/         проверки фронтенда (Node); до шага 6 читают app.js и js/ из корня
 ├── tools/
-│   ├── guard/                  сторожа рефакторинга: длины, импорты, docblock, контракт, ответы, стили (all.py)
+│   ├── guard/                  сторожа рефакторинга: длины, импорты, docblock, контракт, ответы, стили, записи
+│   │                           в импорты и циклы модулей темы (all.py); vendor/ — acorn, вне git
 │   └── qa/                     браузерный QA экранов: eddas-qa.cjs и сценарии в scenarios/
 ├── .env.example                шаблон environment variables
 ├── COPYRIGHT                   proprietary copyright notice
@@ -355,6 +401,10 @@ mysql -u root AnimeSocial < core/migrations/2026-10-30_presence.sql
 mysql -u root AnimeSocial < core/migrations/2026-10-31_task_runs.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-02_as_events.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-02_title_pages_server.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-05_progress_last_seconds.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-10_dub_names.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-16_image_store.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-24_erasures.sql
 ```
 
 Запустить приложение:
@@ -379,6 +429,16 @@ http://127.0.0.1:8787
 # /www/server/panel/vhost/nginx/extension/<сайт>/asoplay.conf
 proxy_cache off;
 proxy_buffering off;
+
+# Хранилище картинок /proxy/img (AV_IMG_ACCEL=1): приложение находит файл, байты отдаёт nginx. Кеш на год — только
+# на удачный ответ (без always): 404 удалённого файла браузер не запомнит; CSP и nosniff — на любой
+location ^~ /_asoplay_img/ {
+    internal;
+    alias /www/asoplay-img/;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    add_header Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'" always;
+    add_header X-Content-Type-Options nosniff always;
+}
 ```
 
 Кеш в настройках обратного прокси aaPanel не включайте: он кеширует всё подряд, не глядя на `Set-Cookie`
@@ -419,16 +479,17 @@ GET /health
 ## Конфигурация
 
 Backend читает runtime settings из `.env`, `core/config/db.php` и
-`core/config/animesocial.json`; все переменные собраны в `core/config/config.py`.
+`core/config/animesocial.json`; все переменные собраны в `core/config/config.py` (связь с соцсетью, VPN-мост и
+блокировка рекламы — в `core/config/sections/`, их берут через него же).
 
 Основные группы переменных:
 
 - `AV_BIND_HOST`, `AV_BIND_PORT` — адрес FastAPI.
+- `AV_LOG_HTTP` — `1` возвращает в журнал строки «HTTP Request» исходящих запросов (httpx), только для отладки: в их
+  адресах — id людей у соцсети, адреса посетителей и подписи ссылок плеера. По умолчанию их нет.
 - `AV_SITE_URL`, `AV_SITE_NAME` — canonical SEO URLs и имя сайта.
 - `AV_ALLOWED_ORIGINS` — CORS origins для development/production.
 - `AV_DB_*` — optional DB overrides.
-- `AV_USER_*` — optional AnimeSocial users-table/column overrides.
-- `AV_AUTH_VERIFIER` — override password verification strategy.
 - `AV_COOKIE_SECURE`, `AV_COOKIE_SAMESITE`, `AV_SESSION_TTL_DAYS` — session
   cookie behavior.
 - `AV_ANIMESOCIAL_SITE_URL` — public host override для AnimeSocial.
@@ -448,14 +509,22 @@ Backend читает runtime settings из `.env`, `core/config/db.php` и
 - `AV_LISTS_SWEEP_AT` — когда идёт правило 30 дней: время UTC «ЧЧ:ММ», по умолчанию 04:00; не «ЧЧ:ММ» —
   ошибка в журнал и 04:00, `off` — не по расписанию. Проход раз в сутки переносит auto-«Смотрю» без
   просмотра этого тайтла 30 дней в «Брошено»; после простоя сервера пропущенный проход идёт сразу при старте.
-- `AV_ADBLOCK_ENABLED`, `AV_ADBLOCK_FILTER_URLS`,
-  `AV_ADBLOCK_CACHE_TTL_SECONDS` — player Shield filtering behavior.
+- `AV_ADBLOCK_ENABLED`, `AV_ADBLOCK_FILTER_URLS`, `AV_ADBLOCK_CACHE_TTL` — player Shield filtering behavior:
+  фильтр, свои списки и срок их кеша в секундах (по умолчанию сутки, не меньше часа). Списки обновляются без
+  перезапуска, к ближайшему истечению кеша; список, который не скачался, берётся из старого кеша и скачивается
+  снова через 15 минут.
 - `AV_ADBLOCK_REGEX_LIMIT`, `AV_ADBLOCK_SNIPPET_LIMIT` — parser safety limits
   для runtime filters.
+- `AV_IMG_DIR`, `AV_IMG_ACCEL`, `AV_IMG_FILL` — хранилище картинок `/proxy/img`: папка (на проде — вне папки
+  сайта, иначе `core/config/cache/img-store`), отдача файла nginx по `X-Accel-Redirect` (`1`; нужна внутренняя
+  location `/_asoplay_img/`) и наполнение заранее (`1`; без него картинка скачивается при первом показе).
 - `AV_PLAYER_PROXY_MAX_TEXT_REWRITE` — лимит размера текстовых player-ресурсов
   для rewriting.
 - `AV_VPN_ENABLED` — `0` временно отключает xray bridge, не стирая параметры
   сервера.
+- `AV_VPN_SCOPE` — кому bridge: `all` (по умолчанию) — запасной путь для всех
+  запросов наверх и источников видео; `images` — только картинки хостов, которым
+  панель велела идти через мост (via vpn), остальное ходит только напрямую.
 - `AV_VPN_URL` — ссылка `vless://` (VLESS + Reality) для xray bridge. Запросы
   идут напрямую; через bridge повторяется только запрос к хосту, недоступному
   напрямую, и такой хост 10 минут ходит через bridge первым. Плееры всегда идут
@@ -504,8 +573,8 @@ nginx перед AsoPlay; заголовкам прокси сервер вер�
 связывает с ней свою сессию; если в соцсети открыт другой аккаунт, вход отклоняется, а не
 подменяет человека.
 
-Живое соединение (`core/functions/realtime.py`, `js/realtime.js`). Каждая вкладка держит WebSocket `/ws`
-со страниц самого AsoPlay (Origin проверяется): сообщает, на экране ли она и что играет в плеере, —
+Живое соединение (`core/functions/realtime.py`, `design/EDDAS/js/shared/realtime.js`). Каждая вкладка держит WebSocket
+`/ws` со страниц самого AsoPlay (Origin проверяется): сообщает, на экране ли она и что играет в плеере, —
 только когда это меняется; сервер присылает состояние (источники, VPN — раньше вкладки спрашивали
 `/health` раз в 30 секунд) и события друзей. Обрыв замечают ping-кадры WebSocket, вкладка
 переподключается сама.
@@ -523,6 +592,23 @@ nginx перед AsoPlay; заголовкам прокси сервер вер�
 `aviev_privacy` две настройки: `hide_presence` никому не показывает, что человек здесь,
 `show_watching` (по умолчанию выключено) показывает друзьям, что он смотрит; скрытые списки в блок не
 попадают.
+
+Стирание (`core/functions/erasures.py`). Через двенадцать месяцев после того, как человек удалил аккаунт, AnimeSocial
+стирает его насовсем и отдаёт в списке `GET /clients/erasures`. Тогда AsoPlay стирает, что хранит о нём: списки,
+оценки, историю, прогресс, избранное, озвучки, настройки, приватность, активность, отметки импорта, очередь событий
+и сессии. Жалобы остаются без автора (`user_id` NULL; панель показывает «—» и получает `admin_changed` о жалобах).
+Журнал модераторов и их подписи не трогаются. Решения — в `core/functions/erasure_rules.py`.
+- Человек стирается, только когда соцсеть отдаёт его заглушкой стёртого (`deactivated: "deleted"`, `deleted` не
+  `true`; §18). Сверка — одна на страницу списка, `GET /users?ids=`. Соцсеть его ещё отдаёт, не назвала, не отвечает
+  или запись испорчена — проход встаёт, курсор не двигается.
+- На человека — одна транзакция вместе с курсором в `aviev_cursors`. Сбой базы откатывает этого человека и
+  останавливает проход. Курсор только растёт, повтор безвреден.
+- Проходы по курсору — при каждом подключении к realtime соцсети и по её сигналу `account_erased`
+  (`core/functions/erasure_schedule.py`), по одному. Раз в сутки в 04:30 UTC полный проход заново идёт по всему
+  списку и курсор не трогает. В журнале — числа и id записей стирания, не люди.
+- Открытые вкладки стёртого закрываются после commit; через несколько секунд те же строки стираются ещё раз.
+- `tools/guard/erasure_tables.py` падает, если у таблицы `aviev_*` или столбца человека в миграциях нет решения
+  (стереть, оставить без автора, не трогать) или их два.
 
 События просмотра (`core/functions/as_events.py`) засчитывают задания компендиума и достижения соцсети: серия,
 впервые досмотренная в плеере, досмотр тайтла и оценка. Досмотр — первый досмотр последней серии по каталогу
@@ -546,7 +632,8 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 - `aviev_episode_progress` — per-episode progress.
 - `aviev_title_ratings` — personal ratings.
 - `aviev_dub_prefs` — preferred dubbing per title.
-- `aviev_account_settings` — account toggles.
+- `aviev_dub_names` — dub names the player has met, to pick a favourite from (up to 5000; the rarest go).
+- `aviev_account_settings` — account toggles and the favourite dub.
 - `aviev_privacy` — public profile privacy controls and presence on AsoPlay.
 - `aviev_as_sessions` — AnimeSocial device sessions behind sign-in with AnimeSocial.
 - `aviev_activity` — contribution/activity graph events.
@@ -577,8 +664,9 @@ UNIQUE KEY uq_act_dedup (user_id, day, kind, mal_id, meta(64))
 - `/proxy/img` берёт картинки только с хостов каталога и из списка панели и только с публичных адресов: через
   VPN-мост имя разрешается DoH по самому мосту, и мост подключается ровно к проверенному адресу. Каждое
   перенаправление проверяется, с https на http — отказ. Отдаются только JPEG, PNG, GIF, WebP и AVIF без сжатия,
-  до 8 МБ — с `Content-Security-Policy: sandbox` и `X-Content-Type-Options: nosniff`. Промахи кеша ограничены
-  на посетителя, выборки наверх — по числу сразу, кеш — по размеру.
+  до 8 МБ — с `Content-Security-Policy: sandbox` и `X-Content-Type-Options: nosniff`; тип — по самим байтам,
+  не растровое не хранится. Промахи хранилища ограничены на посетителя, выборки наверх — по числу сразу,
+  хранилище — по объёму (20 ГиБ) и сроку (90 дней без показа).
 - `robots.txt` закрывает внутренние account/auth/proxy/source endpoints.
 
 ---
@@ -650,7 +738,9 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
 - **AnimeSocial authentication bridge** using the existing AnimeSocial MySQL
   account database with project-local HTTP-only sessions.
 - **Personal library** with favorites, continue watching, statuses, ratings,
-  dub preferences, settings and privacy controls.
+  dub preferences, settings and privacy controls. A favourite dub from the settings (picked with a search among
+  every dub the player has met) plays by itself unless the title has another one chosen; for AniLibria and
+  Studio Band the player looks in their own players first.
 - **Friends and «онлайн на AsoPlay»**: a friends page laid out like AnimeSocial's, showing who is
   on AsoPlay now and what they watch, who is online on the social network and when others were
   last seen, with a search, friend requests (accept, decline, cancel), «Возможные друзья»,
@@ -660,7 +750,8 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   and the server's link to the social network's realtime — and follows the privacy settings.
 - **The «AsoPlay» section in the AnimeSocial panel**: social network admins run the site from its
   `/cpanel`. The player's «Не работает» button files a report — like reports on the social network,
-  with the episode, dub and source — into the moderators' queue. A title can be hidden after a
+  with the episode, dub and source — into the moderators' queue; an open «Жалобы» tab refreshes by
+  itself. A title can be hidden after a
   copyright complaint (the page stays, the video goes, search engines get 451), pinned to the home
   carousel («Рекомендуем»), marked 18+ (a label on the title, kept out of the home carousel), and
   have its cache reset. There is also a site notice, switches for mail sign-in and sign-in with
@@ -674,9 +765,9 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
 - **Public profiles** with lists that respect privacy settings and activity
   graph rendering.
 - **Runtime proxy, health state and cache** for external APIs, video sources,
-  data and media images. A cover that does not open for a visitor directly (an error or 6 seconds without an
-  answer) comes through `/proxy/img`, and that host's images then go through the proxy for that visitor for a
-  day.
+  data and media images. Catalog images (posters, banners, characters) come from our address, `/proxy/img`:
+  the server keeps each one on disk, serves it with a one-year browser cache and downloads the known titles'
+  images in advance. If that fails, the browser tries the image directly once.
 - **Optional xray bridge (VLESS + Reality or Shadowsocks)** for environments
   where upstream anime metadata APIs are blocked.
 - **EDDAS interface** shared with AnimeSocial: light and dark themes, and a phone
@@ -689,7 +780,7 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
 The frontend is built on EDDAS, the design system of the AnimeSocial social
 network, so both services look like one family. The functionality is unchanged.
 
-- **System files** live in `assets/eddas/`:
+- **System files** live in `design/EDDAS/`:
   - `css/tokens.css` holds the light and dark theme tokens and the font faces;
   - `css/eddas.css` holds the `ed-*` components (buttons, fields, tabs, chips,
     menus, dialogs, empty states);
@@ -702,9 +793,15 @@ network, so both services look like one family. The functionality is unchanged.
 - `tokens.css` and `eddas.css` are unmodified copies from the AnimeSocial design
   system. `app.css` keeps only the part of the AnimeSocial shell that AsoPlay
   needs. Update them from the same source; update Font Awesome only from npm.
-- **`styles.css`** covers only AsoPlay screens: posters, carousel, catalog, title
-  page, player, episodes, sign-in, lists, settings and profile. It uses `var(--…)`
-  tokens only, with no own colors, gradients, glows or glass.
+- **AsoPlay screens** live in section folders `css/<section>/NN-topic.css`: `base`
+  (shell, posters, empty states), `catalog`, `title` (header, player, episodes,
+  details), `overlay` (dialogs, trailer), `auth`, `account` (lists, settings,
+  friends, profile), `diary`, `embed` (inside another site's frame), `devices`
+  (tablet, phone, landscape phone, touch and hover) and `social` (notice, «Не
+  работает», report, bell). The `site` set in `assets.json` lists the files in
+  order — that order is the cascade; a new file without a line there does not load
+  (the `theme_versions` guard). They use `var(--…)` tokens only, with no own colors,
+  gradients, glows or glass.
 - **Width:** the content column is up to 1440px (AnimeSocial uses 1200), so the
   player stays large next to the side menu and the episode list. Episodes sit beside
   the player from 1312px and become a grid under it on narrower screens.
@@ -763,34 +860,53 @@ Key capabilities:
 
 ```text
 .
-├── index.html                  EDDAS shell (header, menu, tab bar) and SSR placeholders
-├── app.js                      public router, catalog, title page, player
-├── styles.css                  AsoPlay screens on EDDAS tokens
-├── assets/                     static media assets
-│   ├── eddas/                  EDDAS design system: tokens, components, shell, fonts, icons
-│   └── player/
-│       └── kodik-skin.css      AsoPlayer/Kodik visual skin
-├── js/
-│   ├── account.js              auth UI, personal sections, store, profiles
-│   ├── images.js               images from other hosts: direct or through /proxy/img, the fallback and its memory
-│   ├── navigation.js           shell: "Ещё" sheet, header search, theme, active section
-│   ├── profile-activity.js     diary grouping and activity calendar
-│   ├── realtime.js             the tab's live connection to the server (WebSocket /ws)
-│   ├── site.js                 AnimeSocial panel decisions: notice, hidden and 18+ titles, sign-in
-│   └── trailer.js              trailer dialog
+├── design/EDDAS/               the EDDAS theme; only /design/EDDAS/{js,css,fonts,img}/… and CSS bundles are served
+│   ├── index.html              SPA shell: the EDDAS frame (header, menu, tab bar), SSR placeholders and theme
+│   │                           substitutions ({asset:…}, {modules:…}, {file:…}); not served as a file
+│   ├── assets.json             theme manifest: the site CSS bundle in cascade order and the JS entry
+│   ├── manifest.webmanifest    app manifest, served at /manifest.webmanifest
+│   ├── js/
+│   │   ├── app.js              entry: public router, catalog, title page, player
+│   │   ├── account.js          auth UI, personal sections, store, profiles
+│   │   ├── app/trailer.js      the trailer dialog on the title page
+│   │   ├── player/             keys.js — ← → and Space for our frame; resume.js — "Продолжить с m:ss"
+│   │   ├── account/            fav-dub-settings.js — the favourite dub picker; profile-activity.js — diary
+│   │   │                       grouping and activity calendar; social-bell.js — the Anime Social bell in the header
+│   │   ├── chat/               the episode chat: episode-chat.js and its parts (data, view, actions, strips, panel,
+│   │   │                       dom, logic)
+│   │   └── shared/             shared by app.js and account.js:
+│   │       ├── color-theme.js  colour theme: light, dark or as the system (as-theme, as in AnimeSocial)
+│   │       ├── dub-names.js    dub names: matching, the favourite among an episode's dubs, the list for settings
+│   │       ├── images.js       images from other hosts: through /proxy/img, retried directly on an error
+│   │       ├── navigation.js   shell: "Ещё" sheet, header search, active section, sideways rows
+│   │       ├── realtime.js     the tab's live connection to the server (WebSocket /ws)
+│   │       ├── sheet-drag.js   a bottom sheet that follows the finger and is swiped away
+│   │       └── site.js         AnimeSocial panel decisions: notice, hidden and 18+ titles, sign-in
+│   ├── css/                    tokens, eddas, app, fontawesome — the EDDAS design system; section folders
+│   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) — AsoPlay
+│   │                           screens in cascade order; chat/ — the episode chat
+│   ├── fonts/                  Onest, Unbounded, Font Awesome
+│   ├── img/                    logo.png; icons/ — site icons (copies outside git)
+│   ├── player/                 player frame texts: the frame page, the bridge, the error page, the shield, the
+│   │                           Kodik skin; core/modules/player reads them, they are not served directly
+│   └── tests/                  frontend checks (Node): they read the modules from design/EDDAS/js
 ├── core/                       backend, a Python package: started with python -m core
-│   ├── __main__.py             uvicorn start (address and port: AV_BIND_HOST, AV_BIND_PORT)
-│   ├── core.py                 FastAPI wiring: CORS, lifecycle, layer links, routers, errors; static until step 6
+│   ├── __main__.py             uvicorn start (address and port: AV_BIND_HOST, AV_BIND_PORT), a log without people
+│   ├── core.py                 FastAPI wiring: CORS, lifecycle, layer links, routers
+│   ├── static.py               statics and the SPA shell (mount — last, after the API routes)
+│   ├── api/http.py             error replies: the admin API in the API v2 envelope (register)
 │   ├── requirements.txt        Python runtime dependencies
 │   ├── api/tools/              run by hand: as_events_backfill.py — sends past watch events to AnimeSocial
 │   ├── api/sections/           site API sections
 │   │   ├── account/            /account/…: the __init__.py entry includes the parts in route order —
 │   │   │                       favorites, history, progress, ratings, settings, import_storage
 │   │   ├── lists/              /account/lists/…: entries, progress_event (player events)
-│   │   ├── sources/            /src/…: search.py (search, episodes), media.py (dubs, videos)
+│   │   ├── sources/            /src/…: search.py (search, episodes), media.py (dubs, videos),
+│   │   │                       names.py (dub names for picking a favourite)
 │   │   ├── activity.py         /account/activity: the activity graph and feed
 │   │   ├── auth.py             /auth/login, logout, me, register, config: password sign-in, social settings
-│   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori, translate, images
+│   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori
+│   │   ├── images.py           /proxy/img: an image from the store, by nginx X-Accel-Redirect or as a file; HEAD
 │   │   ├── comments.py         /comments…: title comments and the episode chat through AnimeSocial
 │   │   ├── friends.py          /account/friends…: friends, requests, suggestions, friendship actions
 │   │   ├── health.py           /health, /sources, /source-health, /adblock/…: server state
@@ -803,7 +919,7 @@ Key capabilities:
 │   ├── admin/                  admin API for the «AsoPlay» section in AnimeSocial /cpanel (HMAC)
 │   │   ├── router.py           entry: includes the parts in route order
 │   │   ├── auth.py             signature, replays, errors, response envelope, pages
-│   │   └── reports.py, audit.py, settings.py, titles.py, summary.py   panel sections
+│   │   └── reports.py, audit.py, settings.py, titles.py, images.py, summary.py   panel sections
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page, the SPA shell routes
 │   │   ├── title_render.py     title page HTML: meta tags, Open Graph, JSON-LD; the generic shell and the 404 stub
@@ -811,10 +927,15 @@ Key capabilities:
 │   │   │                       the catalog, stale pages refreshed in the background; the page address
 │   │   ├── seo.py              /sitemap.xml and /robots.txt
 │   │   ├── profile_pages.py    /@handle: the profile page for crawlers and link previews (SSR)
-│   │   └── player/routes.py    same-origin player proxy, Shield, iframe bridge
+│   │   └── player/             the player proxy /player/…, Shield, the frame bridge: routes.py (the routes),
+│   │                           kodik.py (Kodik mirrors), fetch.py (the upstream request), cvh.py and hosts.py (CVH,
+│   │                           VK), rewrite.py, rewrite_assets.py, frame.py, client.py, headers.py, urls.py,
+│   │                           content.py, ads.py
 │   ├── functions/
 │   │   ├── social_login.py     sign-in with AnimeSocial: PKCE, the AsoPlay session linked to it, password sign-in
 │   │   ├── sessions.py         AsoPlay sessions: create, check, revoke; the cookie and the current user
+│   │   ├── session_people.py   the session's person from AS: cached per session, one /me per session
+│   │   ├── session_me.py       /me with the session's token and what a refusal means: close, session pause, window
 │   │   ├── presence.py         presence on AsoPlay: tabs and «watching»; presence_batch.py — the batch for AS
 │   │   ├── as_events.py        the queue of watch events for AS: episode, completed, rating; as_events_sender.py —
 │   │   │                       sends them as an events frame over the server-to-server link, with confirmation
@@ -825,11 +946,21 @@ Key capabilities:
 │   │   │                       realtime_comments.py — comment thread events to subscribed tabs
 │   │   ├── site_settings.py    what the panel decided: title flags, notice, features, sources, image hosts,
 │   │   │                       player kinds switched off
+│   │   ├── theme.py            the EDDAS theme: content versions of files, CSS bundles, importmap, the shell
 │   │   ├── image_hosts.py      /proxy/img hosts: the catalog's and the panel's, the name rule, the address check
+│   │   ├── image_upkeep.py     the image store: shows in one insert, removal, over 20 GiB, the panel frame
+│   │   ├── image_cleanup.py    the daily cleanup, always: 90 days unseen, files without a row, stale .tmp
+│   │   ├── image_fill.py       filling in advance: a whole title and its «filled» mark; the worker never dies
+│   │   ├── image_queue.py      the filling queue: a title once, each at its time, night titles until 05:00
+│   │   ├── image_pace.py       pace and pauses of the filling sources: image hosts, AniList, the catalog
+│   │   ├── image_schedule.py   when to fill: new titles at once, the rest at night 00:30–05:00 UTC
+│   │   ├── image_titles.py     what to fill: titles without a mark and not hidden, AniList banners, characters
 │   │   ├── public_suffix.py    public suffixes (Public Suffix List): the panel's list takes neither them nor their parents
 │   │   ├── video_reports.py    «Не работает» reports: kinds, statuses, text cleanup — for the section and the panel
 │   │   ├── lists.py            list/status/favorite domain and auto-rules; counts and entries for the public profile
 │   │   ├── lists_sweep.py      the 30-day rule on a schedule: once a day, a lock, catching up after downtime
+│   │   ├── erasures.py         erasing people AS erased for good: the pass over its list; erasure_rules.py — what
+│   │   │                       to erase, erasure_schedule.py — when (the social network's occasions and daily)
 │   │   ├── progress.py         episode positions, «watched», «Watching» thresholds
 │   │   ├── watch_history.py    the «Watching» history and auto status after «not watched»
 │   │   ├── privacy.py          privacy flags and reading them
@@ -839,33 +970,40 @@ Key capabilities:
 │   │   ├── rate_limit.py       login attempt limit and visitor IP behind the proxy
 │   │   ├── source_health.py    source failure/cooldown state
 │   │   ├── sources.py          video sources: the registry, keys of found objects, calls direct or via the VPN bridge
-│   │   ├── native_sources.py   our own sources (old.yummyani, animevost) shaped like anicli-api
+│   │   ├── native_sources.py   our own source (old.yummyani) shaped like anicli-api
 │   │   ├── source_filters.py   filters for found objects: year, dub names, unplayable and VK players, ads
+│   │   ├── dub_names.py        dub names from /src/dubs to pick a favourite from: one insert a minute, up to 5000
 │   │   └── player_hosts.py     player policy: the proxy host list, VK, players that do not play
 │   ├── classes/
 │   │   ├── db.py               AnimeSocial DB connection: settings, connect, the /health probe
-│   │   ├── accounts.py         social network accounts: table layout, @handle, public profile without e-mail or login
+│   │   ├── access_log.py       the incoming requests log without people: no query string, a person in a path is «…»
+│   │   ├── accounts.py         social network people through its API: the public profile by @handle, no e-mail or login
 │   │   ├── as_api.py           AnimeSocial API v2 client
 │   │   ├── as_sessions.py      social network sessions of AsoPlay sessions (tokens, refresh, logout); login on/off
+│   │   ├── as_tokens.py        social session tokens in aviev_as_sessions: encryption, write, read, delete
+│   │   ├── as_health.py        AS on a page request's path: the «down» window on a shared failure, the keys check
 │   │   ├── as_realtime.py      server-to-server link with AnimeSocial realtime
 │   │   ├── token_box.py        encryption of social network tokens at rest (AES-GCM)
 │   │   ├── http.py             clients (direct and through the VPN bridge), route per host, MAL pacing
-│   │   ├── http_cache.py       upstream disk cache, retries and upstream pauses, one request for equal ones
+│   │   ├── http_cache.py       requests through the cache: retries, one request for equal ones, the stale cache
+│   │   ├── disk_cache.py       upstream cache records on disk: key, read, write, delete
+│   │   ├── upstream_pause.py   catalog upstream pauses after connection failures and 429 (Retry-After)
 │   │   ├── http_public.py      connections to public addresses only: the player and image proxy clients' layer
 │   │   ├── http_bridge.py      out through the VPN bridge: names via DoH over the bridge, CONNECT to the checked address
-│   │   ├── image_proxy.py      /proxy/img images: cache, one fetch, the old copy, fetch limits
+│   │   ├── image_proxy.py      /proxy/img images: the store, one download per address, fetch limits
 │   │   ├── image_fetch.py      one image over one path: checked redirects, images only, no compression
-│   │   ├── image_cache.py      the image disk cache: lifetime, a 1 GB limit, cleaned at once when over it
+│   │   ├── image_store.py      the image store on disk: a file per address, the type from the bytes, the size
 │   │   ├── image_limits.py     image fetch places (in all, per visitor, per host) and a host's rest after failures
-│   │   ├── jikan/              MAL catalog: catalog.py (requests, cache, rate limit, filters), php_bridge.py (PHP runs)
+│   │   ├── jikan/              MAL catalog: catalog.py (Jikan answers, filters), pages.py (MAL pages: cache, rate limit,
+│   │   │                       queue), params.py (request checks), php_bridge.py (PHP runs)
 │   │   ├── jikan/php/          PHP bridge, Composer manifest and lockfile
-│   │   ├── adblock/            player ad-block: rules.py (AdGuard filter parsing), engine.py (lists, checks)
+│   │   ├── adblock/            player ad-block: rules.py (AdGuard filter parsing), lists.py (loading the lists), engine.py (URL checks)
 │   │   ├── vpn/                VPN bridge: xray.py (xray config and process), bridge.py (lifecycle, watchdog)
-│   │   ├── sources/animevost.py native AnimeVost source adapter
 │   │   └── sources/oldyummy.py native old.yummyani source adapter
 │   ├── config/
 │   │   ├── env.py              project root and loading .env at start-up
-│   │   ├── config.py           every setting and environment variable in one place
+│   │   ├── config.py           every setting and environment variable in one place (the sections through it)
+│   │   ├── sections/           environment by area: social.py (the social network link), vpn.py, adblock.py
 │   │   ├── animesocial.py      AnimeSocial URL/media configuration
 │   │   ├── animesocial.json    AnimeSocial public URL/media mapping
 │   │   ├── db.php              AnimeSocial DB config format
@@ -884,11 +1022,9 @@ Key capabilities:
 │       ├── 2026-10-31_task_runs.sql              background task marks (the 30-day rule)
 │       ├── 2026-11-02_as_events.sql              the queue of watch events for AnimeSocial
 │       └── 2026-11-02_title_pages_server.sql     the title page cache — from the server only
-├── design/EDDAS/player/        player frame texts: the frame page, the bridge, the error page, the shield, the
-│                               Kodik skin; core/modules/player reads them, they are not served directly
-├── design/EDDAS/tests/         frontend checks (Node); until step 6 they read app.js and js/ from the root
 ├── tools/
-│   ├── guard/                  refactoring guards: lengths, imports, docblocks, contract, responses, styles (all.py)
+│   ├── guard/                  refactoring guards: lengths, imports, docblocks, contract, responses, styles, theme
+│   │                           module writes to imports and import cycles (all.py); vendor/ — acorn, outside git
 │   └── qa/                     browser QA of the screens: eddas-qa.cjs and the scenarios in scenarios/
 ├── .env.example                environment template
 ├── COPYRIGHT                   proprietary copyright notice
@@ -958,6 +1094,10 @@ mysql -u root AnimeSocial < core/migrations/2026-10-30_presence.sql
 mysql -u root AnimeSocial < core/migrations/2026-10-31_task_runs.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-02_as_events.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-02_title_pages_server.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-05_progress_last_seconds.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-10_dub_names.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-16_image_store.sql
+mysql -u root AnimeSocial < core/migrations/2026-11-24_erasures.sql
 ```
 
 Start the application:
@@ -982,6 +1122,17 @@ that aaPanel does not rewrite when the site is edited:
 # /www/server/panel/vhost/nginx/extension/<site>/asoplay.conf
 proxy_cache off;
 proxy_buffering off;
+
+# The /proxy/img image store (AV_IMG_ACCEL=1): the app finds the file, nginx sends the bytes. The one-year cache
+# goes only on a successful answer (no always), so a browser never keeps a 404 of a removed file; CSP and nosniff
+# go on every answer
+location ^~ /_asoplay_img/ {
+    internal;
+    alias /www/asoplay-img/;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    add_header Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'" always;
+    add_header X-Content-Type-Options nosniff always;
+}
 ```
 
 Do not enable the cache in aaPanel's reverse proxy settings: it caches everything, ignoring `Set-Cookie` and
@@ -1022,16 +1173,17 @@ Expected response:
 ## Configuration
 
 The backend reads runtime settings from `.env`, `core/config/db.php` and
-`core/config/animesocial.json`; every variable is declared in `core/config/config.py`.
+`core/config/animesocial.json`; every variable is declared in `core/config/config.py` (the social network link, the
+VPN bridge and ad blocking live in `core/config/sections/` and are read through it).
 
 Important environment groups:
 
 - `AV_BIND_HOST`, `AV_BIND_PORT` — FastAPI bind address.
+- `AV_LOG_HTTP` — `1` brings back the «HTTP Request» lines of outgoing requests (httpx), for debugging only: their
+  addresses hold people's ids at the social network, visitors' addresses and player link signatures. Off by default.
 - `AV_SITE_URL`, `AV_SITE_NAME` — canonical SEO URLs and site name.
 - `AV_ALLOWED_ORIGINS` — CORS origins for development or production.
 - `AV_DB_*` — optional DB overrides.
-- `AV_USER_*` — optional AnimeSocial users-table/column overrides.
-- `AV_AUTH_VERIFIER` — password verification strategy override.
 - `AV_COOKIE_SECURE`, `AV_COOKIE_SAMESITE`, `AV_SESSION_TTL_DAYS` — session
   cookie behavior.
 - `AV_ANIMESOCIAL_SITE_URL` — AnimeSocial public host override.
@@ -1053,14 +1205,23 @@ Important environment groups:
 - `AV_LISTS_SWEEP_AT` — when the 30-day rule runs: UTC «HH:MM», 04:00 by default; anything else is logged as an
   error and falls back to 04:00, `off` turns the schedule off. Once a day the run moves an auto «Watching» title
   nobody has watched for 30 days to «Dropped»; after downtime the missed run happens right at start.
-- `AV_ADBLOCK_ENABLED`, `AV_ADBLOCK_FILTER_URLS`,
-  `AV_ADBLOCK_CACHE_TTL_SECONDS` — player Shield filtering behavior.
+- `AV_ADBLOCK_ENABLED`, `AV_ADBLOCK_FILTER_URLS`, `AV_ADBLOCK_CACHE_TTL` — player Shield filtering behavior:
+  the filter switch, custom lists and how long the lists stay cached, in seconds (a day by default, at least an
+  hour). The lists refresh without a restart, when the soonest cache expires; a list that fails to download comes
+  from its old cache and is tried again in 15 minutes.
 - `AV_ADBLOCK_REGEX_LIMIT`, `AV_ADBLOCK_SNIPPET_LIMIT` — parser safety limits
   for runtime filters.
+- `AV_IMG_DIR`, `AV_IMG_ACCEL`, `AV_IMG_FILL` — the `/proxy/img` image store: its folder (on production outside
+  the site folder, otherwise `core/config/cache/img-store`), files served by nginx through `X-Accel-Redirect` (`1`;
+  needs the internal location `/_asoplay_img/`) and filling in advance (`1`; without it an image is downloaded at
+  its first show).
 - `AV_PLAYER_PROXY_MAX_TEXT_REWRITE` — maximum textual player resource size for
   rewriting.
 - `AV_VPN_ENABLED` — `0` temporarily disables the xray bridge without erasing the
   server settings.
+- `AV_VPN_SCOPE` — who uses the bridge: `all` (default) — a fallback for every
+  upstream request and video source; `images` — only images of hosts the panel
+  sends through the bridge (via vpn), everything else goes direct only.
 - `AV_VPN_URL` — `vless://` share link (VLESS + Reality) for the xray bridge.
   Requests go out directly; only a request to a host that is unreachable
   directly is retried through the bridge, and that host then uses the bridge
@@ -1111,8 +1272,8 @@ social network's table and accepts a login or an email. Someone signed in by ema
 their session to the social network through the same AnimeSocial sign-in; if another account is open
 on the social network, the sign-in is refused instead of switching the person.
 
-The live connection (`core/functions/realtime.py`, `js/realtime.js`). Every tab holds a WebSocket `/ws`
-opened from AsoPlay's own pages (the Origin is checked): it says whether it is on screen and what the
+The live connection (`core/functions/realtime.py`, `design/EDDAS/js/shared/realtime.js`). Every tab holds a WebSocket
+`/ws` opened from AsoPlay's own pages (the Origin is checked): it says whether it is on screen and what the
 player is playing, only when that changes; the server sends its status (sources, VPN — tabs used to
 ask `/health` every 30 seconds) and friends' events. WebSocket ping frames notice a dead link, and the
 tab reconnects by itself.
@@ -1122,7 +1283,9 @@ is open and on screen, and for 30 seconds after, so a reload does not flash «le
 the site get the event at once. The server reports presence to the social network over a standing
 server-to-server link (`core/classes/as_realtime.py`): a snapshot on connect, then every change; back come
 its people's events: a friend came to the social network or left, a friendship changed, a page was
-banned. While the link is down, the `POST /clients/presence` batch every minute takes over. Friends see
+banned, or the person deleted the account. A ban or a deletion closes all the person's sessions and tabs
+(close code 4001); a deletion adds the reason `account_deleted`, so the tab shows «Аккаунт удалён», and
+friends' open tabs get `friend_deleted`. While the link is down, the `POST /clients/presence` batch every minute takes over. Friends see
 «онлайн на AsoPlay» and «смотрит «…»» on the social network. The social network accepts the mark for people who have
 an AsoPlay session on it, and the «watching» link only on the client's site address from the social
 network panel. `/my/friends` takes friends from the social network (`GET /users/{id}/friends/ids` and
@@ -1130,6 +1293,23 @@ network panel. `/my/friends` takes friends from the social network (`GET /users/
 server; the «Друзья» block on a title page adds whose lists have the title. `aviev_privacy` holds two
 settings: `hide_presence` shows nobody that the person is here, `show_watching` (off by default) shows
 friends what they watch; hidden lists stay out of the block.
+
+Erasure (`core/functions/erasures.py`). Twelve months after someone deletes their account, AnimeSocial erases it for
+good and lists it at `GET /clients/erasures`. AsoPlay then erases what it keeps about the person: lists, ratings,
+history, progress, favourites, dubs, settings, privacy, activity, import marks, queued events and sessions. Reports
+stay, without an author (`user_id` NULL; the panel shows «—» and gets `admin_changed` for reports). The moderators'
+log and signatures are untouched. The decisions are in `core/functions/erasure_rules.py`.
+- A person is erased only when the social network returns them as the erased stub (`deactivated: "deleted"`, and
+  `deleted` not `true`; §18). There is one check per page of the list, `GET /users?ids=`. If it still returns the
+  person, leaves them out, does not answer, or a record is broken, the pass stops and the cursor stays.
+- Each person is one transaction, together with the cursor in `aviev_cursors`. A database failure rolls that person
+  back and stops the pass. The cursor only grows, so a repeat is harmless.
+- Passes by the cursor run on every connection to the social network's realtime and on its `account_erased` signal
+  (`core/functions/erasure_schedule.py`), one at a time. Daily at 04:30 UTC a full pass goes over the whole list
+  again and leaves the cursor alone. The log holds numbers and erasure record ids, not people.
+- Open tabs of an erased person close after the commit; the same rows are erased once more a few seconds later.
+- `tools/guard/erasure_tables.py` fails when an `aviev_*` table or a person column in the migrations has no
+  decision (erase, keep without an author, or leave alone), or has two.
 
 Watch events (`core/functions/as_events.py`) count toward AnimeSocial's compendium tasks and achievements: an
 episode the player finishes for the first time, a finished title, and a rating. A title counts as finished when
@@ -1153,7 +1333,8 @@ Core project tables:
 - `aviev_episode_progress` — per-episode progress.
 - `aviev_title_ratings` — personal ratings.
 - `aviev_dub_prefs` — preferred dubbing per title.
-- `aviev_account_settings` — account toggles.
+- `aviev_dub_names` — dub names the player has met, to pick a favourite from (up to 5000; the rarest go).
+- `aviev_account_settings` — account toggles and the favourite dub.
 - `aviev_privacy` — public profile privacy controls and presence on AsoPlay.
 - `aviev_as_sessions` — AnimeSocial device sessions behind sign-in with AnimeSocial.
 - `aviev_activity` — contribution/activity graph events.
@@ -1186,8 +1367,9 @@ UNIQUE KEY uq_act_dedup (user_id, day, kind, mal_id, meta(64))
   through the VPN bridge a name is resolved by DoH over the bridge itself, and the bridge connects to exactly the
   checked address. Every redirect is checked, and https to http is refused. Only JPEG, PNG, GIF, WebP and AVIF
   without compression are served, up to 8 MB, with `Content-Security-Policy: sandbox` and
-  `X-Content-Type-Options: nosniff`. Cache misses are limited per visitor, upstream fetches by how many run at
-  once, and the cache by size.
+  `X-Content-Type-Options: nosniff`; the type comes from the bytes themselves, and what is not a raster image is
+  not kept. Store misses are limited per visitor, upstream fetches by how many run at once, and the store by size
+  (20 GiB) and age (90 days without a show).
 - `robots.txt` blocks internal account/auth/proxy/source endpoints.
 
 ---

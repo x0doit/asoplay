@@ -5,9 +5,12 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Соцсеть присылает события людям AsoPlay (core/classes/as_realtime.py): друг зашёл в соцсеть или вышел, изменилась
-дружба, страницу заблокировали. Состояние сервера (status — то, что раньше вкладки спрашивали у /health раз в 30
-секунд) приходит при подключении и при изменении; его даёт status_provider — связывает core.py. HubSocial — миксин
-Hub (core/functions/realtime.py): своего состояния нет.
+дружба, страницу заблокировали или человек сам удалил аккаунт (вход закрыт; удалил — его друзьям кадр
+friend_deleted), сменил имя, адрес страницы или аватар (profile_info: его вкладкам — кадр me с ним самим, почта —
+только им). Состояние сервера (status — то, что раньше вкладки спрашивали у /health раз в 30
+секунд) приходит при подключении и при изменении; его даёт status_provider — связывает core.py. Сигнал
+account_erased и каждое подключение к соцсети (snapshot_ok) — повод для прохода стирания
+(core/functions/erasure_schedule.py). HubSocial — миксин Hub (core/functions/realtime.py): своего состояния нет.
 """
 from __future__ import annotations
 
@@ -15,25 +18,43 @@ import asyncio
 import logging
 from typing import Any, Callable
 
-from core.functions import friends as friend_data, presence_batch, sessions
+from core.classes import accounts
+from core.config import animesocial
+from core.functions import erasure_schedule, friends as friend_data, presence, presence_batch, sessions, social_counters
 
 log = logging.getLogger("asoplay.realtime")
+
+# Что из profile_info меняет шапку, профиль и кадры друзьям
+SHOWN = {"name", "alias", "avatar"}
 
 # Задаёт core/core.py: состояние сервера для вкладок. Не связан — status() бросает RuntimeError, а не отдаёт тихое
 # «всё хорошо, источников нет»
 status_provider: Callable[[], dict[str, Any]] | None = None
 
 
+def brief(user: dict[str, Any]) -> dict[str, Any]:
+    """Кто это — для событий друзьям: те же поля, что у друга в /account/friends; без почты."""
+    uid = int(user["id"])
+    avatar = user.get("avatar") or None
+    if avatar == animesocial.avatar_url(uid, None):
+        avatar = None
+    return {"id": uid, "name": user.get("name") or f"id{uid}", "avatar": avatar,
+            "profile_path": user.get("profile_path") or f"/@profile{uid}"}
+
+
 class HubSocial:
     """Соцсеть и состояние сервера: события Anime Social людям AsoPlay, кадры «lists» и status.
 
     Миксин Hub (core/functions/realtime.py): своего состояния нет. Берёт у Hub:
-    - атрибуты из Hub.__init__: _loop, _status, by_user, conns, friends;
-    - методы Hub: close, send;
+    - атрибуты из Hub.__init__: _loop, _status, briefs, by_user, conns, friends;
+    - методы Hub: close, send, spawn;
     - метод HubPresence: set_friends."""
     async def social_snapshot(self) -> dict[str, Any]:
-        """Снимок для соцсети при каждом подключении — то же, что запасной пакет: кто на AsoPlay, что смотрит."""
-        return await asyncio.to_thread(presence_batch.build_batch)
+        """Снимок для соцсети при каждом подключении: запасной пакет (кто на AsoPlay, что смотрит) и hidden — у кого
+        вкладки есть, но «в сети» его не показывать (фон, простой, hide_presence; clients.md 9.1). В пакете 9.4 его
+        нет."""
+        batch = await asyncio.to_thread(presence_batch.build_batch)
+        return {**batch, "hidden": sorted(presence.presence.around() - set(batch["users"]))[:10_000]}
 
     async def _to_people(self, user_ids: list[int], frame: dict[str, Any]) -> None:
         """Кадр во все вкладки этих людей."""
@@ -68,21 +89,67 @@ class HubSocial:
                     ids.discard(other)
                 self.set_friends(viewer, frozenset(ids))
                 await self._to_people([viewer], {"type": "friendship", "user_id": other, "status": status})
-        elif name == "account_banned":
+        elif name in ("account_banned", "account_deleted"):
             uid = data.get("user_id")
             if not isinstance(uid, int):
                 return
-            try:
-                await asyncio.to_thread(sessions.revoke_user_sessions, uid)
-            except Exception:  # noqa: BLE001 — вкладки закроем всё равно; сессии закроет сверка
-                log.exception("Could not revoke the sessions of a banned account")
-            for conn_id in list(self.by_user.get(uid, ())):
-                conn = self.conns.get(conn_id)
-                if conn:
-                    await self.close(conn, 4001)
+            await self.account_closed(uid, deleted=name == "account_deleted")
+        elif name == "profile_info":
+            self.spawn(self.profile_changed(data))  # /me — своей задачей: кадры соцсети за ним не ждут
         elif name == "client_comment":
             await self.comment_event(data)  # вкладкам, подписанным на эту ветку (HubComments)
-        # notify и account_state — для значка соцсети в шапке: его у AsoPlay пока нет
+        elif name in ("notify", "account_state"):
+            social_counters.changed(self, to)  # числа колокольчика: новое уведомление, сообщение, заявка, прочитано
+        elif name == "snapshot_ok":
+            erasure_schedule.soon()  # первым — сбой ниже не съест повод: стёртые за время разрыва (§18)
+            social_counters.catch_up(self)  # снимок принят: события разрыва потеряны — числа колокольчика заново
+        elif name == "account_erased":
+            erasure_schedule.soon()  # соцсеть стёрла кого-то насовсем: забрать список сразу (сигнал без to и данных)
+
+    async def account_closed(self, uid: int, *, deleted: bool) -> None:
+        """Страницу заблокировали или человек сам удалил аккаунт (clients.md, 9.2): его профиль забыть, все его сессии
+        закрыть, вкладки — 4001; удалил сам — с причиной account_deleted (вкладка напишет «Аккаунт удалён»; её ставим
+        до первого ожидания — закрытие сверкой сессий уйдёт с ней же), а его друзьям в открытых вкладках — кадр
+        friend_deleted: пометка «Профиль удалён» сразу. Бан — без причины, как всегда."""
+        ending = "account_deleted" if deleted else ""
+
+        def mark() -> list[Any]:
+            """Его открытые вкладки; удалил сам — каждой причина закрытия (если её ещё нет)."""
+            conns = [self.conns[c] for c in self.by_user.get(uid, ()) if c in self.conns]
+            for conn in conns:
+                conn.ending = ending or conn.ending
+            return conns
+
+        mark()
+        accounts.forget(uid)  # открытого профиля у него больше нет — без ожидания памяти ответа
+        try:
+            await asyncio.to_thread(sessions.revoke_user_sessions, uid)
+        except Exception:  # noqa: BLE001 — вкладки закроем всё равно; сессии закроет сверка
+            log.exception("Could not revoke the sessions of a %s account", "deleted" if deleted else "banned")
+        for conn in mark():  # и вкладки, открытые за время закрытия сессий
+            await self.close(conn, 4001)
+        if deleted:
+            viewers = [viewer for viewer, ids in self.friends.items() if uid in ids and viewer != uid]
+            await self._to_people(viewers, {"type": "friend_deleted", "user_id": uid})
+
+    async def profile_changed(self, data: dict[str, Any]) -> None:
+        """profile_info: имя, адрес страницы или аватар человека изменились — его открытый профиль забыть, его самого
+        перечитать (GET /me одной из его живых сессий), его вкладкам — кадр me, друзьям — новое имя в кадрах."""
+        uid, changed = data.get("user_id"), data.get("changed")
+        changed = [changed] if isinstance(changed, str) else changed
+        if type(uid) is not int or (isinstance(changed, list) and not SHOWN & {str(c) for c in changed}):
+            return
+        accounts.forget(uid)
+        conns = [self.conns[c] for c in self.by_user.get(uid, ()) if c in self.conns]
+        found = await asyncio.to_thread(sessions.refresh_person, uid, list(dict.fromkeys(c.session for c in conns)))
+        if found is None:
+            return
+        fresh = brief(found)
+        for conn in conns:
+            conn.brief = fresh
+        if uid in self.briefs:
+            self.briefs[uid] = fresh
+        await self._to_people([uid], {"type": "me", "user": found})
 
     async def lists_changed(self, user_id: int, items: list[dict[str, Any]]) -> None:
         """Сервер перенёс тайтлы человека (правило 30 дней, досмотр по каталогу): кадр «lists» во все его вкладки."""
@@ -93,10 +160,18 @@ class HubSocial:
         if self._loop is not None:
             asyncio.run_coroutine_threadsafe(self.lists_changed(user_id, items), self._loop)
 
+    def later_from_thread(self, delay: float, callback: Callable[..., Any], *args: Any) -> bool:
+        """callback(*args) в цикле хаба через delay секунд — из любого потока; хаб не запущен — False."""
+        loop = self._loop
+        if loop is None or loop.is_closed():
+            return False
+        loop.call_soon_threadsafe(loop.call_later, delay, callback, *args)
+        return True
+
     def status(self) -> dict[str, Any]:
         """Состояние сервера для вкладок — от status_provider (его связывает core.py; не связан — RuntimeError).
-        Сбой поставщика — последнее известное состояние, а пока его нет — ok: False: случайный сбой не перекрашивает
-        вкладкам статус ни в «всё хорошо», ни в «всё плохо»."""
+        Сбой поставщика — последнее известное состояние, а пока его нет — ok: False без источников и остывающих (тот же
+        вид кадра): случайный сбой не перекрашивает вкладкам статус ни в «всё хорошо», ни в «всё плохо»."""
         if status_provider is None:
             raise RuntimeError("Server status is not bound: core.py sets realtime_social.status_provider = … "
                                "before serving requests")
@@ -104,7 +179,9 @@ class HubSocial:
             return status_provider()
         except Exception:  # noqa: BLE001
             log.exception("Could not read the server status for realtime")
-            return self._status if self._status is not None else {"ok": False, "sources": [], "vpn": False}
+            if self._status is not None:
+                return self._status
+            return {"ok": False, "sources": [], "cooling": [], "vpn": False}
 
     async def broadcast_status(self) -> None:
         """Состояние сервера и решения панели Anime Social — всем вкладкам, если что-то поменялось."""

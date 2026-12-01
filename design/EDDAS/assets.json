@@ -1,0 +1,47 @@
+{
+  "css": {
+    "site": [
+      "css/tokens.css",
+      "css/eddas.css",
+      "css/app.css",
+      "css/fontawesome.css",
+      "css/base/01-layout.css",
+      "css/base/02-tiles.css",
+      "css/catalog/01-home.css",
+      "css/catalog/02-search.css",
+      "css/title/01-header.css",
+      "css/title/02-actions.css",
+      "css/title/03-player-layout.css",
+      "css/title/04-player-states.css",
+      "css/title/05-player-menus.css",
+      "css/title/06-episodes.css",
+      "css/title/07-about.css",
+      "css/overlay/01-dialogs.css",
+      "css/overlay/02-trailer.css",
+      "css/auth/01-sign-in.css",
+      "css/account/01-settings.css",
+      "css/account/02-friends.css",
+      "css/account/03-friends-watching.css",
+      "css/account/04-profile.css",
+      "css/diary/01-overview.css",
+      "css/diary/02-activity.css",
+      "css/diary/03-calendar.css",
+      "css/diary/04-history.css",
+      "css/embed/01-frame.css",
+      "css/devices/01-tablet.css",
+      "css/devices/02-phone.css",
+      "css/devices/03-phone-title.css",
+      "css/devices/04-phone-sheets.css",
+      "css/devices/05-landscape.css",
+      "css/devices/06-pointer.css",
+      "css/social/01-panel.css",
+      {"file": "css/chat/01-comments.css", "optional": true},
+      "css/chat/02-chat.css",
+      "css/chat/03-chat-layouts.css",
+      "css/chat/04-chat-overlays.css"
+    ]
+  },
+  "js": {
+    "app": "js/app.js"
+  }
+}

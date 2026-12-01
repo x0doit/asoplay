@@ -97,7 +97,7 @@ def main(argv: list[str]) -> int:
     root = Path(argv[argv.index("--root") + 1]).resolve() if "--root" in argv else ROOT
     now = snapshot(root)
     if "--save" in argv:
-        BASE.write_text(json.dumps(now, ensure_ascii=False, indent=1), encoding="utf-8")
+        BASE.write_text(json.dumps(now, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
         print(f"decls saved: {len(now)} names, {sum(map(len, now.values()))} declarations")
         return 0
     base = json.loads(BASE.read_text(encoding="utf-8"))

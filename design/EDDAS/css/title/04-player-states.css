@@ -1,0 +1,176 @@
+/*
+ * Плеер: «Продолжить с m:ss» у «Эпизод N» (js/resume.js), видео не найдено и анонс — на тёмной подложке.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* «Продолжить с m:ss» у «Эпизод N» (js/resume.js); на телефоне и сбоку — только время */
+.sp-resume {
+  flex: 0 0 auto;
+  margin-left: var(--space-2);
+}
+
+.sp-resume__short {
+  display: none;
+}
+
+.sp-dub-trigger {
+  flex-shrink: 0;
+  max-width: 50%;
+}
+
+.sp-dub-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-dub-chev {
+  font-size: 11px !important;
+  transition: transform var(--duration-fast);
+}
+
+.sp-dub-trigger.open .sp-dub-chev {
+  transform: rotate(180deg);
+}
+
+.sp-video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--media);
+}
+
+#artplayer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.player-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--media);
+}
+
+/* ↑ и ↓ со страницы для Kodik: уровень громкости поверх кадра на секунду, без анимации появления */
+.sp-volume-level {
+  position: absolute;
+  top: var(--space-4);
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-strong);
+  font: 500 14px/1.2 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--shadow-float);
+}
+
+.sp-volume-level[hidden] {
+  display: none;
+}
+
+.player-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--media);
+  color: var(--on-brand-fill);
+  font: 500 14px/1.45 var(--font-sans);
+  text-align: center;
+}
+
+.player-overlay.hide {
+  display: none;
+}
+
+.player-overlay .ed-spinner {
+  width: 28px;
+  height: 28px;
+  border-color: var(--slate-700);
+  border-top-color: var(--slate-200);
+}
+
+/* Видео не найдено, анонс: на тёмной подложке видео, цвета без темы сайта */
+.unavail,
+.coming-soon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 460px;
+}
+
+.unavail-icon {
+  margin-bottom: var(--space-1);
+  font-size: 28px;
+  color: var(--slate-300);
+}
+
+.unavail-title,
+.coming-title {
+  font: 600 19px/1.3 var(--font-sans);
+  color: var(--on-brand-fill);
+}
+
+.unavail-sub,
+.coming-date {
+  font: 400 14px/1.5 var(--font-sans);
+  color: var(--slate-200);
+}
+
+.unavail-links {
+  margin-top: var(--space-3);
+}
+
+.player-overlay .ed-btn--secondary {
+  background: var(--slate-800);
+  color: var(--slate-50);
+}
+
+.coming-timer {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.ct-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 56px;
+}
+
+.ct-num {
+  font: 600 32px/1.1 var(--font-sans);
+  color: var(--on-brand-fill);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-lbl {
+  font: 500 12px/1.3 var(--font-sans);
+  color: var(--slate-300);
+}
+
+.ct-sep {
+  font: 600 28px/1.1 var(--font-sans);
+  color: var(--slate-400);
+}
+
+.player-retry {
+  margin-top: var(--space-2);
+}

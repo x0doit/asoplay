@@ -133,7 +133,7 @@
  },
  {
   "case": "busy",
-  "result": null,
+  "result": "busy",
   "trace": [
    [
     "sql",
@@ -236,6 +236,593 @@
      5,
      2,
      2
+    ]
+   ]
+  ]
+ },
+ {
+  "case": "erasures",
+  "result": {
+   "people": 2,
+   "rows": {
+    "списки": 0,
+    "оценки": 0,
+    "история": 0,
+    "прогресс": 0,
+    "избранное": 0,
+    "озвучки": 0,
+    "настройки": 0,
+    "приватность": 0,
+    "активность": 0,
+    "импорт": 0,
+    "очередь событий": 0,
+    "связи с соцсетью": 0,
+    "сессии": 0,
+    "жалобы без автора": 0
+   },
+   "cursor": [
+    40,
+    42
+   ],
+   "complete": true
+  },
+  "trace": [
+   [
+    "sql",
+    "SELECT GET_LOCK(%s, 0)",
+    [
+     "asoplay:erasures"
+    ]
+   ],
+   [
+    "sql",
+    "SELECT `value` FROM `aviev_cursors` WHERE `name` = %s",
+    [
+     "erasures"
+    ]
+   ],
+   [
+    "as",
+    "GET",
+    "/clients/erasures?after=40&limit=500"
+   ],
+   [
+    "as",
+    "GET",
+    "/users?ids=999999941,999999942"
+   ],
+   [
+    "sql",
+    "SELECT `token` FROM `aviev_sessions` WHERE `user_id` = %s AND `revoked` = 0 AND (`last_seen_at` IS NULL OR `last_seen_at` >= %s)",
+    [
+     999999941,
+     "2026-10-01T04:31:00"
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_user_lists` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_title_ratings` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_watch_history` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_episode_progress` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_favorites` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_dub_prefs` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_account_settings` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_privacy` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_activity` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_import_marks` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_as_events` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_as_sessions` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_sessions` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "UPDATE `aviev_reports` SET `user_id` = NULL WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "INSERT INTO `aviev_cursors` (`name`, `value`, `updated_at`) VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE `value` = GREATEST(`value`, VALUES(`value`)), `updated_at` = VALUES(`updated_at`)",
+    [
+     "erasures",
+     41,
+     "2026-10-31T04:31:00"
+    ]
+   ],
+   [
+    "commit"
+   ],
+   [
+    "sql",
+    "SELECT `token` FROM `aviev_sessions` WHERE `user_id` = %s AND `revoked` = 0 AND (`last_seen_at` IS NULL OR `last_seen_at` >= %s)",
+    [
+     999999942,
+     "2026-10-01T04:31:00"
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_user_lists` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_title_ratings` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_watch_history` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_episode_progress` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_favorites` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_dub_prefs` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_account_settings` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_privacy` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_activity` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_import_marks` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_as_events` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_as_sessions` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_sessions` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "UPDATE `aviev_reports` SET `user_id` = NULL WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "INSERT INTO `aviev_cursors` (`name`, `value`, `updated_at`) VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE `value` = GREATEST(`value`, VALUES(`value`)), `updated_at` = VALUES(`updated_at`)",
+    [
+     "erasures",
+     42,
+     "2026-10-31T04:31:00"
+    ]
+   ],
+   [
+    "commit"
+   ],
+   [
+    "sql",
+    "SELECT RELEASE_LOCK(%s)",
+    [
+     "asoplay:erasures"
+    ]
+   ]
+  ]
+ },
+ {
+  "case": "erasures-full",
+  "result": {
+   "people": 2,
+   "rows": {
+    "списки": 0,
+    "оценки": 0,
+    "история": 0,
+    "прогресс": 0,
+    "избранное": 0,
+    "озвучки": 0,
+    "настройки": 0,
+    "приватность": 0,
+    "активность": 0,
+    "импорт": 0,
+    "очередь событий": 0,
+    "связи с соцсетью": 0,
+    "сессии": 0,
+    "жалобы без автора": 0
+   },
+   "cursor": [
+    40,
+    40
+   ],
+   "complete": true
+  },
+  "trace": [
+   [
+    "sql",
+    "SELECT GET_LOCK(%s, 0)",
+    [
+     "asoplay:erasures"
+    ]
+   ],
+   [
+    "sql",
+    "SELECT `value` FROM `aviev_cursors` WHERE `name` = %s",
+    [
+     "erasures"
+    ]
+   ],
+   [
+    "as",
+    "GET",
+    "/clients/erasures?after=0&limit=500"
+   ],
+   [
+    "as",
+    "GET",
+    "/users?ids=999999941,999999942"
+   ],
+   [
+    "sql",
+    "SELECT `token` FROM `aviev_sessions` WHERE `user_id` = %s AND `revoked` = 0 AND (`last_seen_at` IS NULL OR `last_seen_at` >= %s)",
+    [
+     999999941,
+     "2026-10-01T04:31:00"
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_user_lists` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_title_ratings` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_watch_history` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_episode_progress` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_favorites` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_dub_prefs` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_account_settings` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_privacy` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_activity` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_import_marks` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_as_events` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_as_sessions` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_sessions` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
+    "UPDATE `aviev_reports` SET `user_id` = NULL WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "commit"
+   ],
+   [
+    "sql",
+    "SELECT `token` FROM `aviev_sessions` WHERE `user_id` = %s AND `revoked` = 0 AND (`last_seen_at` IS NULL OR `last_seen_at` >= %s)",
+    [
+     999999942,
+     "2026-10-01T04:31:00"
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_user_lists` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_title_ratings` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_watch_history` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_episode_progress` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_favorites` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_dub_prefs` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_account_settings` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_privacy` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_activity` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_import_marks` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_as_events` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_as_sessions` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_sessions` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "UPDATE `aviev_reports` SET `user_id` = NULL WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "commit"
+   ],
+   [
+    "sql",
+    "SELECT RELEASE_LOCK(%s)",
+    [
+     "asoplay:erasures"
+    ]
+   ]
+  ]
+ },
+ {
+  "case": "erasures-busy",
+  "result": "busy",
+  "trace": [
+   [
+    "sql",
+    "SELECT GET_LOCK(%s, 0)",
+    [
+     "asoplay:erasures"
     ]
    ]
   ]

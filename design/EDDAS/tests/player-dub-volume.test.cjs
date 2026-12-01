@@ -1,11 +1,11 @@
 /*
- * Озвучка и громкость плеера в app.js: какая озвучка выбирается и запоминается, громкость для следующего
- * фрейма и для чужих плееров.
+ * Озвучка и громкость плеера (js/player/dubs.js, settings.js): какая озвучка выбирается и запоминается, громкость для
+ * следующего фрейма и для чужих плееров.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
- * До шага 6 фронтенд лежит в корне проекта (app.js, js/), поэтому пути идут от корня.
+ * Код фронтенда — из design/EDDAS/js, путь — от папки проверок (__dirname/..).
  *   node --test design/EDDAS/tests/*.test.cjs
  */
 const assert = require('node:assert/strict');
@@ -15,7 +15,7 @@ const { harness, last } = require('./player-harness.cjs');
 const kodik = 'https://kodikplayer.com/seria/1/abc/720p';
 const cvh = 'https://site.yummyani.me/iframecvh.html?id=1';
 const dub = (label, iframeUrl = cvh) => ({ label, iframeUrl });
-const savedDub = saved => ({ prefs: { getDub: () => saved } });
+const savedDub = saved => ({ prefs: { getDub: () => saved, getFavoriteDub: () => '' } });
 
 test('first voice-over wins by default, not subtitles or the first Kodik entry', () => {
   const p = harness({}, savedDub(null));

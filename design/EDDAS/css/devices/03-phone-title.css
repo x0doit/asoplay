@@ -1,0 +1,158 @@
+/*
+ * Телефон (до 767px), часть 2 из 3: шапка тайтла, кнопки парами, шапка и подвал плеера, озвучка листом снизу,
+ * серии, персонажи.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+@media (max-width: 767px) {
+  /* Шапка тайтла: постер слева от названия, остальное ниже на всю ширину */
+  .title-cover {
+    aspect-ratio: 3 / 1;
+  }
+
+  .title-hero__body,
+  .title-hero.has-trailer .title-hero__body {
+    grid-template-columns: 104px minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "poster head"
+      "meta meta"
+      "actions actions"
+      "links links";
+    gap: 0 var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .title-head {
+    align-self: center;
+  }
+
+  .title-name {
+    font-size: 19px;
+  }
+
+  .title-original {
+    font-size: 13px;
+  }
+
+  .title-desc {
+    font-size: 14px;
+  }
+
+  /* Кнопки парами, как раньше: «Смотреть» и «Трейлер», «В список» и «В избранное»; без трейлера «Смотреть» во всю ширину */
+  .title-actions > * {
+    flex: 1 1 calc(50% - var(--space-1));
+    min-width: 0;
+  }
+
+  .title-hero:not(.has-trailer) .title-actions .ed-btn--primary {
+    flex-basis: 100%;
+  }
+
+  .title-actions .list-picker .ed-btn {
+    width: 100%;
+  }
+
+  .title-links {
+    margin-left: calc(var(--space-2) * -1);
+  }
+
+  .sp-head {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+
+  .sp-ep {
+    flex-basis: 100%;
+  }
+
+  .sp-ep-title {
+    font-size: 15px;
+  }
+
+  .sp-resume__full {
+    display: none;
+  }
+
+  .sp-resume__short {
+    display: inline;
+  }
+
+  .sp-dub-trigger {
+    flex: 1 1 100%;
+    max-width: none;
+    height: 40px;
+  }
+
+  .sp-foot {
+    padding: var(--space-2) var(--space-3) var(--space-3);
+  }
+
+  .sp-prev-next {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+
+  .sp-nav {
+    flex: 1 1 0;
+    height: 40px;
+    background: var(--surface-2);
+  }
+
+  .sp-auto {
+    flex: 1 1 100%;
+    justify-content: center;
+    font-size: 14px;
+  }
+
+  /* Озвучка на телефоне — лист снизу, тянется и смахивается пальцем */
+  .sp-dub-pop {
+    position: fixed;
+    inset: 0;
+    z-index: 1060;
+  }
+
+  .sp-dub-scrim {
+    position: absolute;
+    inset: 0;
+    display: block;
+    background: var(--scrim);
+  }
+
+  .sp-dub-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-width: none;
+    max-height: 80vh;
+    padding: var(--space-2) var(--space-2) calc(var(--space-4) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: var(--shadow-modal);
+    animation: app-sheet-in var(--duration-base) var(--ease-out);
+  }
+
+  .sp-dub-grip {
+    display: block;
+  }
+
+  body.is-dub-sheet {
+    overflow: hidden;
+  }
+
+  .sp-dub-item {
+    min-height: 44px;
+  }
+
+  .ep-panel .episodes-list {
+    max-height: min(360px, 52vh);
+  }
+
+  .chars-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

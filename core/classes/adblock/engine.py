@@ -9,21 +9,18 @@ iframe. Что можно сделать в приложении:
     - загружать официальные списки AdGuard при работе и держать их в кеше;
     - отбрасывать адреса iframe и видео рекламы и трекеров, прежде чем отдать их фронтенду;
     - пока списки грузятся или недоступны — держаться встроенного запасного набора.
-Списки не лежат в репозитории: они скачиваются с адресов AdGuard и кешируются в core/config/cache/adblock (вне git).
-Разбор правил — core/classes/adblock/rules.py, через модуль.
+Списки не лежат в репозитории: их загрузка и кеш — core/classes/adblock/lists.py (основа класса), разбор правил —
+core/classes/adblock/rules.py.
 """
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import logging
-import time
 from typing import Any
 from urllib.parse import urlparse
 
-import httpx
-
 from core.classes.adblock import rules
+from core.classes.adblock.lists import FilterLists, _redact_url
 from core.config import config
 
 log = logging.getLogger("asoplay.adblock")
@@ -41,7 +38,7 @@ _DEFAULT_FILTER_URLS = (
 )
 
 
-class AdblockEngine:
+class AdblockEngine(FilterLists):
     """Блокировщик адресов плеера: списки AdGuard из сети с кешем на диске и проверка адреса по правилам."""
     def __init__(self) -> None:
         """Настройки из окружения и запасной набор правил до загрузки списков."""
@@ -52,6 +49,9 @@ class AdblockEngine:
         self.allow_hosts = set(h.lower().strip(".") for h in config.adblock_allow_hosts())
         self.rules = rules.CompiledRules()
         self._refresh_task: asyncio.Task[None] | None = None
+        self._first_pass: asyncio.Event | None = None  # первое обновление после старта закончилось, удачно или нет
+        self._refreshing = False                        # обновление идёт сейчас
+        self._built_from: tuple[int, ...] = ()          # хеши текстов, из которых собраны действующие правила
 
     async def startup(self) -> None:
         """Правила из кеша — сразу, свежие списки — в фоне."""
@@ -59,7 +59,8 @@ class AdblockEngine:
             log.info("adblock disabled")
             return
         await self._load_cached()
-        self._refresh_task = asyncio.create_task(self._refresh())
+        self._first_pass = asyncio.Event()
+        self._refresh_task = asyncio.create_task(self._refresh_forever())
 
     async def shutdown(self) -> None:
         """Остановить фоновую загрузку списков."""
@@ -71,13 +72,15 @@ class AdblockEngine:
                 pass
 
     async def wait_ready(self, timeout: float = 1.5) -> None:
-        """Подождать загрузку списков (до timeout секунд), если правил из сети ещё нет."""
-        task = self._refresh_task
-        if not task or task.done() or self.rules.loaded_filters:
+        """Подождать первое обновление списков после старта (до timeout секунд), если правил из списков ещё нет. Оно
+        закончилось, пусть и ничего не загрузив, — не ждём: задача обновления не завершается, и каждый поиск видео
+        стоял бы по timeout."""
+        first = self._first_pass
+        if first is None or first.is_set() or self.rules.loaded_filters:
             return
         try:
-            await asyncio.wait_for(asyncio.shield(task), timeout=timeout)
-        except (asyncio.TimeoutError, asyncio.CancelledError):
+            await asyncio.wait_for(first.wait(), timeout=timeout)
+        except asyncio.TimeoutError:
             return
 
     async def filter_videos(self, videos: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -129,7 +132,6 @@ class AdblockEngine:
 
     def status(self) -> dict[str, Any]:
         """Состояние блокировщика для /adblock/status и /health."""
-        task = self._refresh_task
         return {
             "enabled": self.enabled,
             "ready": bool(self.rules.loaded_filters),
@@ -139,66 +141,8 @@ class AdblockEngine:
             "block_snippets": len(self.rules.block_snippets),
             "block_regexes": len(self.rules.block_regexes),
             "updated_at": int(self.rules.updated_at or 0),
-            "refreshing": bool(task and not task.done()),
+            "refreshing": self._refreshing,
         }
-
-    async def _refresh(self) -> None:
-        """Взять списки (из кеша, пока он свежий, или из сети) и собрать правила заново."""
-        if not self.enabled:
-            return
-        texts: list[str] = []
-        try:
-            async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
-                for url in self.filter_urls:
-                    text = await self._get_filter_text(client, url)
-                    if text:
-                        texts.append(text)
-        except Exception as exc:
-            log.warning("adblock refresh failed: %s", exc)
-        if texts:
-            self.rules = rules.compile_rules(texts)
-            log.info(
-                "adblock ready: filters=%s rules=%s hosts=%s regex=%s",
-                self.rules.loaded_filters,
-                self.rules.parsed_rules,
-                len(self.rules.block_hosts),
-                len(self.rules.block_regexes),
-            )
-
-    async def _get_filter_text(self, client: httpx.AsyncClient, url: str) -> str | None:
-        """Текст списка: из кеша на диске, пока он моложе cache_ttl, иначе из сети с записью в кеш."""
-        config.ADBLOCK_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        cache_file = config.ADBLOCK_CACHE_DIR / f"{hashlib.sha256(url.encode('utf-8')).hexdigest()[:16]}.txt"
-        now = time.time()
-        if cache_file.exists() and now - cache_file.stat().st_mtime < self.cache_ttl:
-            return cache_file.read_text(encoding="utf-8", errors="ignore")
-        response = await client.get(url)
-        response.raise_for_status()
-        text = response.text
-        cache_file.write_text(text, encoding="utf-8")
-        return text
-
-    async def _load_cached(self) -> None:
-        """Правила из всех списков в кеше на диске — при старте, до загрузки из сети."""
-        if not config.ADBLOCK_CACHE_DIR.exists():
-            return
-        texts: list[str] = []
-        for path in config.ADBLOCK_CACHE_DIR.glob("*.txt"):
-            try:
-                texts.append(path.read_text(encoding="utf-8", errors="ignore"))
-            except OSError:
-                continue
-        if texts:
-            self.rules = rules.compile_rules(texts)
-
-
-def _redact_url(url: str) -> str:
-    """Адрес для журнала: без строки запроса, путь обрезан."""
-    try:
-        parsed = urlparse(url)
-        return f"{parsed.scheme}://{parsed.netloc}{parsed.path[:80]}"
-    except Exception:
-        return url[:120]
 
 
 engine = AdblockEngine()

@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from core.classes import as_api, as_sessions
+from core.classes import as_api, as_sessions, as_tokens
 from core.api.sections import friends as friend_routes, messages as message_routes
 from core.functions import friends as friend_data, presence, privacy as privacy_rules, sessions
 
@@ -48,7 +48,9 @@ class FriendsTests(unittest.TestCase):
             patch.object(friend_data, "list_statuses", side_effect=lambda mal_id, ids: {u: s for u, s in self.statuses.items() if u in set(ids)}),
             patch.object(as_sessions, "enabled", return_value=True),
             patch.object(as_sessions, "access_token", side_effect=lambda *a: self.token),
-            patch.object(as_sessions, "_delete", side_effect=self.forgotten.append),
+            patch.object(as_tokens, "delete", side_effect=self.forgotten.append),
+            # Связь — с тем же токеном, которым шёл запрос: мёртвый ответ её удаляет
+            patch.object(as_tokens, "load", side_effect=lambda s: {"access": self.token, "access_expires_at": 0, "refresh": "r"}),
             patch.object(as_api, "call", side_effect=self.social),
         ]
         for p in patches:
@@ -121,6 +123,21 @@ class FriendsTests(unittest.TestCase):
         self.assertEqual(data["total"], 3)
         asked = [p for _, p, _ in self.social.requests if p.startswith("/users?")]
         self.assertEqual(asked, ["/users?ids=12,13,14,15"])            # 15 заблокирован — соцсеть его не вернула
+
+    def test_a_friend_who_deleted_the_account_stays_marked_without_presence_and_leaves_the_title(self):
+        self.social.friends = [11, 14, 16]
+        self.social.people[16] = person(16, where="site", deleted=True)  # «в сети» — проверка, что и мы его не дадим
+        self.store.tab(16, 1, True, 52991)                                 # его вкладки ещё закрываются
+        self.privacy[16] = privacy_rules.Privacy(show_watching=True)
+        data = self.client.get("/account/friends").json()
+        gone = next(f for f in data["items"] if f["id"] == 16)
+        self.assertEqual((gone["deleted"], gone["on_asoplay"], gone["watching"], gone["social"]),
+                         (True, False, None, None))
+        self.assertEqual([f["deleted"] for f in data["items"] if f["id"] != 16], [False, False])
+        self.assertEqual(data["online"], 1)                                # в сети — только 11
+        self.statuses = {16: "completed", 14: "planned"}
+        items = self.client.get("/account/friends/title/52991").json()["items"]
+        self.assertEqual([(f["id"], f["status"]) for f in items], [(14, "planned")])  # его списков не видно
 
     def test_title_without_friends_on_it_asks_nobody_and_rejects_bad_ids(self):
         self.assertEqual(self.client.get("/account/friends/title/52991").json(),

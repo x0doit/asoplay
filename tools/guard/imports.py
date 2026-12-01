@@ -136,7 +136,7 @@ def main(argv: list[str]) -> int:
     problems = sorted(set(problems))  # одна и та же связь из нескольких функций — одна проблема
     base_file = Path(__file__).with_name("baseline") / "imports.json"
     if "--save" in argv:
-        base_file.write_text(json.dumps(sorted(problems), ensure_ascii=False, indent=1), encoding="utf-8")
+        base_file.write_text(json.dumps(sorted(problems), ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     known_problems = set(json.loads(base_file.read_text(encoding="utf-8"))) if base_file.is_file() else set()
     new = [p for p in problems if p not in known_problems]
     for line in problems:

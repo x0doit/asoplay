@@ -1,9 +1,18 @@
 {
+ "ACCEL_PREFIX": [
+  "= 5d364362bcea"
+ ],
  "ACTIONS": [
   "= 7df6604363ff"
  ],
  "ADBLOCK_CACHE_DIR": [
   "= ff8f2bf1b1a4"
+ ],
+ "ALIAS": [
+  "= 91f03e72c916"
+ ],
+ "ALIAS_TTL": [
+  "= 743da23f34ee"
  ],
  "ALLOWED_DAYS": [
   "= 3e614fd36757"
@@ -14,17 +23,33 @@
  "ALLOWED_ORIGINS": [
   "= 90b6dc87bf8d"
  ],
+ "ANICLI": [
+  "= 1bce639ad1b2"
+ ],
+ "ANILIST": [
+  "= 89f8a418f503"
+ ],
  "ANIMESOCIAL_JSON": [
   "= 5dffa7ff4439"
  ],
+ "ANNOUNCE": [
+  "= df1f005bd0e9"
+ ],
  "ANSWER_WAIT": [
   "= 57eb3a49d9ad"
+ ],
+ "ANY_MAX": [
+  "= 77de68daecd8"
  ],
  "ASApiError": [
   "class(Exception)"
  ],
  "ASApiError.__init__": [
   "def(self, status: int, code: str, message: str='', retry_after: int=0)"
+ ],
+ "AT": [
+  "= cb6fce23851d",
+  "= ff25b9ec38d6"
  ],
  "ATTEMPT_TIMEOUT": [
   "= 91032ad7bbcb"
@@ -35,23 +60,11 @@
  "AUTHOR_URL": [
   "= 3d6003370d33"
  ],
- "AUTH_VERIFIER": [
-  "= a772f4addc15"
- ],
  "AdblockEngine": [
-  "class()"
+  "class(FilterLists)"
  ],
  "AdblockEngine.__init__": [
   "def(self) -> None"
- ],
- "AdblockEngine._get_filter_text": [
-  "async def(self, client: httpx.AsyncClient, url: str) -> str | None"
- ],
- "AdblockEngine._load_cached": [
-  "async def(self) -> None"
- ],
- "AdblockEngine._refresh": [
-  "async def(self) -> None"
  ],
  "AdblockEngine.filter_videos": [
   "async def(self, videos: list[dict[str, Any]]) -> list[dict[str, Any]]"
@@ -80,41 +93,21 @@
  "AdminError.__init__": [
   "def(self, status: int, code: str, message: str='')"
  ],
- "Animevost": [
-  "class()"
- ],
- "Animevost.__init__": [
-  "def(self, proxy: str | None=None) -> None"
- ],
- "Animevost._format_item": [
-  "@staticmethod def(raw: dict) -> dict"
- ],
- "Animevost._parse_episode_num": [
-  "@staticmethod def(name: str) -> int | None"
- ],
- "Animevost._split_title": [
-  "@staticmethod def(full: str) -> tuple[str, str, str]"
- ],
- "Animevost.close": [
-  "async def(self) -> None"
- ],
- "Animevost.episodes": [
-  "async def(self, vost_id: int | str) -> list[dict]"
- ],
- "Animevost.search": [
-  "async def(self, query: str, limit: int=20) -> list[dict]"
+ "BACKOFF": [
+  "= 19c716d9c153"
  ],
  "BACKOFF_MAX": [
+  "= 19c716d9c153",
   "= 22d200f8670d"
  ],
  "BAD_KEYS_WAIT": [
   "= e26973e6ee8a"
  ],
  "BASE": [
-  "= 2cbc373a1a5c",
   "= d5d5d1b100b9"
  ],
  "BATCH": [
+  "= e1822db470e6",
   "= f83a383c0fa8"
  ],
  "BREAK_AFTER": [
@@ -122,6 +115,9 @@
  ],
  "BREAK_FOR": [
   "= 57eb3a49d9ad"
+ ],
+ "BUSY": [
+  "= 18f672a09c10"
  ],
  "Breaker": [
   "class()"
@@ -165,11 +161,25 @@
  "CACHE_DIR": [
   "= c5061ae78c53"
  ],
+ "CACHE_MAX": [
+  "= 8a12a315082a",
+  "= 8a12a315082a",
+  "= 8a12a315082a"
+ ],
+ "CATALOG": [
+  "= 89f8a418f503"
+ ],
  "CATALOG_PACE": [
   "= bdc1408a91f1"
  ],
  "CATALOG_WAIT": [
   "= 743da23f34ee"
+ ],
+ "CHARACTERS": [
+  "= 7b52009b64fd"
+ ],
+ "CHECK_TIMEOUT": [
+  "= bdc1408a91f1"
  ],
  "CONFIG_DIR": [
   "= 7ed902dbb12f"
@@ -246,6 +256,9 @@
  "Conn.comment_objects": [
   "frozenset[str] = c814e69f6eb7"
  ],
+ "Conn.ending": [
+  "str = b6ee60926c0a"
+ ],
  "Conn.frames": [
   "list[float] = b1e8f0f90a08"
  ],
@@ -285,6 +298,9 @@
  "DEFAULT_DAYS": [
   "= 22d200f8670d"
  ],
+ "DELAY": [
+  "= e8dc057d3346"
+ ],
  "DETAILS_MAX": [
   "= a4ac914c09d7"
  ],
@@ -300,6 +316,9 @@
  "DOWN_ERROR_AFTER": [
   "= e6c3dd630428"
  ],
+ "DOWN_FOR": [
+  "= 57eb3a49d9ad"
+ ],
  "DubPrefIn": [
   "class(BaseModel)"
  ],
@@ -309,8 +328,26 @@
  "ENV_FILE": [
   "= de597316493b"
  ],
+ "ERASE": [
+  "= a6067d5411c9"
+ ],
+ "EXPIRE": [
+  "= 15b4c9e8fccf"
+ ],
+ "EXT": [
+  "= 74d9009affbc"
+ ],
  "FAIL_THRESHOLD": [
   "= 77de68daecd8"
+ ],
+ "FAST": [
+  "= 6780c0a07a9f"
+ ],
+ "FIELDS": [
+  "= 2b5a9c8817db"
+ ],
+ "FINAL": [
+  "= dcde19e91ced"
  ],
  "FINISHED": [
   "= f94d8bc52e1e"
@@ -327,11 +364,20 @@
  "FLOW_TTL": [
   "= 15aa0c7e8fbd"
  ],
+ "FLUSH": [
+  "= afea213dc1b7"
+ ],
  "FRAME_LIMIT": [
   "= 41c6e99b9747"
  ],
  "FRAME_WINDOW": [
   "= 41c6e99b9747"
+ ],
+ "FRESH": [
+  "= afea213dc1b7"
+ ],
+ "FRESH_FOR": [
+  "= 70142f66475a"
  ],
  "FRIENDS_TTL": [
   "= 775bc5c30e27"
@@ -342,6 +388,9 @@
  ],
  "Failed.__init__": [
   "def(self, status: int, reason: str, *, network: bool=False, upstream: int | None=None)"
+ ],
+ "Failure": [
+  "= fdaed6e97177"
  ],
  "FavoriteIn": [
   "class(BaseModel)",
@@ -373,6 +422,30 @@
  "FeaturesIn.password_login": [
   "bool | None = 6eef6648406c"
  ],
+ "FilterLists": [
+  "class()"
+ ],
+ "FilterLists._build": [
+  "async def(self, texts: list[str]) -> None"
+ ],
+ "FilterLists._get_filter_text": [
+  "async def(self, client: httpx.AsyncClient, url: str) -> str | None"
+ ],
+ "FilterLists._load_cached": [
+  "async def(self) -> None"
+ ],
+ "FilterLists._next_wait": [
+  "def(self) -> float"
+ ],
+ "FilterLists._read_cache": [
+  "def(self, url: str) -> str | None"
+ ],
+ "FilterLists._refresh": [
+  "async def(self) -> None"
+ ],
+ "FilterLists._refresh_forever": [
+  "async def(self) -> None"
+ ],
  "Flags": [
   "class()"
  ],
@@ -385,6 +458,15 @@
  "Flags.pinned": [
   "tuple[int, ...] = f9065fa73897"
  ],
+ "GAP": [
+  "= 70142f66475a"
+ ],
+ "GENRES": [
+  "= 688a71cc7626"
+ ],
+ "GIVE_UP": [
+  "= 77de68daecd8"
+ ],
  "GRACE": [
   "= 22d200f8670d"
  ],
@@ -393,6 +475,21 @@
  ],
  "GUEST_TTL": [
   "= c23f7da70705"
+ ],
+ "Gone": [
+  "class(Exception)"
+ ],
+ "Gone.__init__": [
+  "def(self, banned: bool=False, deleted: bool=False)"
+ ],
+ "HOUR": [
+  "= f694530210a6"
+ ],
+ "HidePeople": [
+  "class(logging.Filter)"
+ ],
+ "HidePeople.filter": [
+  "def(self, record: logging.LogRecord) -> bool"
  ],
  "HistoryIn": [
   "class(BaseModel)"
@@ -419,37 +516,19 @@
   "str = f8ee4cc99729"
  ],
  "Hub": [
-  "class(HubPresence, HubSocial, HubComments)"
+  "class(HubTabs, HubBackground, HubPresence, HubSocial, HubComments)"
  ],
  "Hub.__init__": [
   "def(self, clock: Callable[[], float]=time.monotonic)"
- ],
- "Hub._loop_forever": [
-  "async def(self) -> None"
- ],
- "Hub.check_sessions": [
-  "async def(self) -> None"
  ],
  "Hub.close": [
   "async def(self, conn: Conn, code: int) -> None"
  ],
  "Hub.drop_session": [
-  "async def(self, session: str) -> None"
+  "async def(self, session: str, reason: str='') -> None"
  ],
  "Hub.drop_session_from_thread": [
-  "def(self, session: str) -> None"
- ],
- "Hub.handle": [
-  "async def(self, conn: Conn, text: str) -> None"
- ],
- "Hub.has_room": [
-  "def(self, user: dict[str, Any] | None, ip: str) -> bool"
- ],
- "Hub.join": [
-  "def(self, ws: WebSocket, user: dict[str, Any] | None, session: str, ip: str) -> Conn"
- ],
- "Hub.leave": [
-  "async def(self, conn: Conn) -> None"
+  "def(self, session: str, reason: str='') -> None"
  ],
  "Hub.send": [
   "async def(self, conn: Conn, data: dict[str, Any]) -> None"
@@ -457,13 +536,22 @@
  "Hub.spawn": [
   "def(self, coro) -> None"
  ],
- "Hub.start": [
+ "HubBackground": [
+  "class()"
+ ],
+ "HubBackground._loop_forever": [
   "async def(self) -> None"
  ],
- "Hub.stop": [
+ "HubBackground.check_sessions": [
   "async def(self) -> None"
  ],
- "Hub.sweep": [
+ "HubBackground.start": [
+  "async def(self) -> None"
+ ],
+ "HubBackground.stop": [
+  "async def(self) -> None"
+ ],
+ "HubBackground.sweep": [
   "async def(self) -> None"
  ],
  "HubComments": [
@@ -483,6 +571,9 @@
  ],
  "HubPresence._rules": [
   "async def(self, user_id: int) -> privacy_rules.Privacy"
+ ],
+ "HubPresence._tell": [
+  "def(self, user_id: int, here: bool, watching: dict[str, Any] | None) -> None"
  ],
  "HubPresence._title": [
   "async def(self, mal_id: int, fallback: str) -> tuple[str, str]"
@@ -505,14 +596,23 @@
  "HubPresence.set_friends": [
   "def(self, user_id: int, ids: frozenset[int]) -> None"
  ],
+ "HubPresence.stale_presence": [
+  "def(self) -> list[int]"
+ ],
  "HubSocial": [
   "class()"
  ],
  "HubSocial._to_people": [
   "async def(self, user_ids: list[int], frame: dict[str, Any]) -> None"
  ],
+ "HubSocial.account_closed": [
+  "async def(self, uid: int, *, deleted: bool) -> None"
+ ],
  "HubSocial.broadcast_status": [
   "async def(self) -> None"
+ ],
+ "HubSocial.later_from_thread": [
+  "def(self, delay: float, callback: Callable[..., Any], *args: Any) -> bool"
  ],
  "HubSocial.lists_changed": [
   "async def(self, user_id: int, items: list[dict[str, Any]]) -> None"
@@ -523,6 +623,9 @@
  "HubSocial.on_social_event": [
   "async def(self, name: str, data: dict[str, Any], to: list[int]) -> None"
  ],
+ "HubSocial.profile_changed": [
+  "async def(self, data: dict[str, Any]) -> None"
+ ],
  "HubSocial.social_snapshot": [
   "async def(self) -> dict[str, Any]"
  ],
@@ -532,14 +635,32 @@
  "HubSocial.status_changed_from_thread": [
   "def(self) -> None"
  ],
+ "HubTabs": [
+  "class()"
+ ],
+ "HubTabs.handle": [
+  "async def(self, conn: Conn, text: str) -> None"
+ ],
+ "HubTabs.has_room": [
+  "def(self, user: dict[str, Any] | None, ip: str) -> bool"
+ ],
+ "HubTabs.join": [
+  "def(self, ws: WebSocket, user: dict[str, Any] | None, session: str, ip: str) -> Conn"
+ ],
+ "HubTabs.leave": [
+  "async def(self, conn: Conn) -> None"
+ ],
  "IDLE": [
   "= df1f005bd0e9"
  ],
- "IMG_CACHE_DIR": [
-  "= 17a77c6d2166"
- ],
  "IMG_HOSTS": [
   "= 4c48fbf539f6"
+ ],
+ "IMG_STORE_DIR": [
+  "= 496c7f281c87"
+ ],
+ "IMMUTABLE": [
+  "= cdef7c7f1f33"
  ],
  "ImportBlob": [
   "class(BaseModel)"
@@ -559,23 +680,87 @@
  "ImportBlob.watch": [
   "dict[str, dict[str, Any]] = 5b1283453318"
  ],
+ "JIKAN_GAP": [
+  "= a33beb1398d6"
+ ],
+ "Job": [
+  "class(NamedTuple)"
+ ],
+ "Job.after": [
+  "float = 38f6d7875e31"
+ ],
+ "Job.banner": [
+  "str | None = 6eef6648406c"
+ ],
+ "Job.mal_id": [
+  "int = da39a3ee5e6b"
+ ],
+ "Job.night": [
+  "bool = 97cdbdc7feff"
+ ],
+ "Job.poster": [
+  "str = da39a3ee5e6b"
+ ],
+ "Job.skip": [
+  "frozenset[str] = c814e69f6eb7"
+ ],
+ "Job.tries": [
+  "int = b6589fc6ab0d"
+ ],
+ "KEYS_TTL": [
+  "= df1f005bd0e9"
+ ],
  "KINDS": [
+  "= 2081d71fbd6c",
   "= 3a60903c9581"
  ],
  "KIND_GROUPS": [
   "= 21767560556a"
  ],
+ "LAST_PAGE": [
+  "= e1822db470e6"
+ ],
  "LEGACY_VPN_FILES": [
   "= f049b50232d3"
  ],
  "LIMIT": [
-  "= b1d5781111d8"
+  "= 5b137062d2b0",
+  "= b1d5781111d8",
+  "= dd7c1a3d9d56",
+  "= e1822db470e6"
+ ],
+ "LIST_KINDS": [
+  "= e8f4b9b6b0df"
+ ],
+ "LIST_RETRY": [
+  "= 957e22e4f240"
+ ],
+ "LIST_TTL": [
+  "= afea213dc1b7"
  ],
  "LOGIN_WINDOW": [
   "= f142b51ba867"
  ],
- "LOW_WATER": [
-  "= 1469842b4307"
+ "LOW": [
+  "= 93b8f468097c"
+ ],
+ "LinkConnection": [
+  "class()"
+ ],
+ "LinkConnection._log_if_down": [
+  "def(self) -> None"
+ ],
+ "LinkConnection._loop": [
+  "async def(self) -> None"
+ ],
+ "LinkConnection._realtime_url": [
+  "async def(self, failures: int=0) -> str"
+ ],
+ "LinkConnection._send_loop": [
+  "async def(self, ws) -> None"
+ ],
+ "LinkConnection.run_once": [
+  "async def(self, failures: int=0) -> str"
  ],
  "ListItemIn": [
   "class(BaseModel)"
@@ -610,9 +795,6 @@
  ],
  "MAX_BYTES": [
   "= 81ed0b2d74b5"
- ],
- "MAX_CACHE_BYTES": [
-  "= 9d8156b87ec7"
  ],
  "MAX_ERROR_LENGTH": [
   "= ec7f1f650671"
@@ -654,15 +836,30 @@
   "str = cb400581ac9f"
  ],
  "NAME": [
-  "= a73094449e34"
+  "= 31fab459dabf",
+  "= a73094449e34",
+  "= c6e6cd80a786"
+ ],
+ "NAMES": [
+  "= 5fea1fe5f091"
+ ],
+ "NAME_MAX": [
+  "= 9f9af029585b"
+ ],
+ "NATIVE": [
+  "= 636633912419"
  ],
  "NATIVE_SOURCES": [
-  "= 88945ee3c648",
-  "= 91e8488f217e",
   "= bf21a9e8fbc5"
  ],
  "NETWORK_ERRORS": [
   "= bb2a3e218dcc"
+ ],
+ "NET_FAILS": [
+  "= 77de68daecd8"
+ ],
+ "NORM_MAX": [
+  "= b4182bff4b3c"
  ],
  "NOTICE_MAX": [
   "= f83a383c0fa8"
@@ -678,6 +875,9 @@
  ],
  "OBJECT": [
   "= 69c81bb224ef"
+ ],
+ "OLD_PATHS": [
+  "= d193ebf74de0"
  ],
  "OPEN": [
   "= b49dc5f80dc2"
@@ -707,10 +907,33 @@
   "= 1b390cd54a0c"
  ],
  "PAGE": [
-  "= e1822db470e6"
+  "= 4d134bc07221",
+  "= e1822db470e6",
+  "= f83a383c0fa8"
+ ],
+ "PAGES": [
+  "= da4b9237bacc"
+ ],
+ "PARALLEL": [
+  "= 1b6453892473"
+ ],
+ "PAUSE": [
+  "= f694530210a6"
+ ],
+ "PAUSE_MAX": [
+  "= 8a12a315082a"
+ ],
+ "PENDING_MAX": [
+  "= e3cbba8883fe"
+ ],
+ "PEOPLE": [
+  "= d87bb6ab14a0"
  ],
  "PER_HOST": [
   "= c1dfd96eea8c"
+ ],
+ "PER_STATUS": [
+  "= 91032ad7bbcb"
  ],
  "PER_VISITOR": [
   "= 1b6453892473"
@@ -719,10 +942,16 @@
   "= 525c827940ab"
  ],
  "PLAYER_KINDS": [
-  "= bee26b69819f"
+  "= 388a43e4428f"
  ],
  "PLAYER_MAX_TEXT_REWRITE": [
   "= 1f132d14ed70"
+ ],
+ "POLL": [
+  "= 9351b61c4edb"
+ ],
+ "PREFIXES": [
+  "= abdc54bf1596"
  ],
  "PRIVACY_FIELDS": [
   "= f82e57e295e0"
@@ -731,7 +960,7 @@
   "= e6c3dd630428"
  ],
  "PROXY_HOSTS": [
-  "= 02e35801a061"
+  "= 4dc895968534"
  ],
  "PROXY_HOSTS_MAX": [
   "= 310b86e0b62b"
@@ -751,11 +980,17 @@
  "Presence._settle_locked": [
   "def(self, user_id: int, was: Mark | None) -> None"
  ],
+ "Presence.around": [
+  "def(self) -> set[int]"
+ ],
  "Presence.close": [
   "def(self, user_id: int, tab_id: int) -> None"
  ],
  "Presence.current": [
   "def(self) -> dict[int, Mark]"
+ ],
+ "Presence.is_around": [
+  "def(self, user_id: int) -> bool"
  ],
  "Presence.tab": [
   "def(self, user_id: int, tab_id: int, visible: bool, mal_id: int=0, title: str='') -> None"
@@ -862,20 +1097,49 @@
  "QUERIES": [
   "= 02c17e5664c7"
  ],
+ "RATE_LIMIT_WAIT": [
+  "= 57eb3a49d9ad"
+ ],
+ "REASK": [
+  "= 957e22e4f240"
+ ],
  "REFRESH_PER_MINUTE": [
   "= 22d200f8670d"
+ ],
+ "REFUSALS": [
+  "= 77de68daecd8"
+ ],
+ "REFUSAL_TTL": [
+  "= f73e84166931"
+ ],
+ "REPEAT": [
+  "= 743da23f34ee"
  ],
  "REPORT_EVERY": [
   "= e6c3dd630428"
  ],
- "RETRY": [
-  "= 66fdd0b61068"
+ "RESOURCES": [
+  "= b27b89c91ddf"
  ],
- "RETRY_AFTER": [
-  "= 15aa0c7e8fbd"
+ "RETIRED_HOSTS": [
+  "= 8a8c38f456ce"
+ ],
+ "RETRY": [
+  "= 57eb3a49d9ad",
+  "= 57eb3a49d9ad",
+  "= 66fdd0b61068",
+  "= df1f005bd0e9",
+  "= df1f005bd0e9",
+  "= df1f005bd0e9"
  ],
  "ROOT": [
   "= 25b03a64adba"
+ ],
+ "ROWS_MAX": [
+  "= f8237d8959e0"
+ ],
+ "RU_RETRY": [
+  "= 38dc19da4ffb"
  ],
  "RatingIn": [
   "class(BaseModel)"
@@ -886,10 +1150,12 @@
  "Refused": [
   "= a51ad8f3824a",
   "class(Exception)",
+  "class(Exception)",
   "class(httpx.ConnectError)"
  ],
  "Refused.__init__": [
-  "def(self, reason: str, *, upstream: int | None=None)"
+  "def(self, reason: str, *, upstream: int | None=None)",
+  "def(self, status: int)"
  ],
  "ReportIn": [
   "class(BaseModel)",
@@ -955,8 +1221,20 @@
  "Row.user_id": [
   "int = da39a3ee5e6b"
  ],
+ "SAMPLE": [
+  "= b888b29826bb"
+ ],
+ "SEED": [
+  "= 1190c80eed01"
+ ],
  "SEND_TIMEOUT": [
   "= ac3478d69a3c"
+ ],
+ "SERVICE_ROOTS": [
+  "= 6b1bb4154d02"
+ ],
+ "SERVICE_WORDS": [
+  "= 8e36e2132788"
  ],
  "SESSION_CHECK_EVERY": [
   "= e26973e6ee8a"
@@ -973,6 +1251,12 @@
  "SHIKI_ORIGIN": [
   "= f89a088539c9"
  ],
+ "SHOWN": [
+  "= 6e311d6de546"
+ ],
+ "SHOWN_MAX": [
+  "= 409e9519c662"
+ ],
  "SITE_NAME": [
   "= e3a2dd69c18e"
  ],
@@ -980,18 +1264,30 @@
   "= 62ef6f2f9e34"
  ],
  "SOURCES": [
-  "= 1dd7ccd9a2f5",
+  "= 4ca415060ab4",
   "= bf21a9e8fbc5"
  ],
  "SOURCE_NAMES": [
   "= fe3cc1ce4934"
  ],
+ "STALE_MAX_AGE": [
+  "= e26973e6ee8a"
+ ],
  "STARTED_AT": [
   "= f553d16f1e93"
  ],
+ "START_TO_EXACT": [
+  "= 77de68daecd8"
+ ],
+ "START_TO_PAGES": [
+  "= ac3478d69a3c"
+ ],
  "STATUSES": [
   "= 0c8df4bb6485",
-  "= bbc6f0539231"
+  "= 8a034f3bdb46",
+  "= 9b8eb52e273f",
+  "= bbc6f0539231",
+  "= e9c606e5f6b8"
  ],
  "SWEEP_BATCH": [
   "= f83a383c0fa8"
@@ -1047,6 +1343,9 @@
  "Sender.wake_from_thread": [
   "def(self) -> None"
  ],
+ "SessionUnknown": [
+  "class(Exception)"
+ ],
  "Settings": [
   "class()"
  ],
@@ -1077,6 +1376,9 @@
  ],
  "SettingsIn.extra": [
   "dict[str, Any] | None = 6eef6648406c"
+ ],
+ "SettingsIn.favorite_dub": [
+  "str | None = 64e10d1ffa8d"
  ],
  "SettingsIn.features": [
   "FeaturesIn | None = 6eef6648406c"
@@ -1136,34 +1438,22 @@
   "def(self, visitor: str, host: str) -> None"
  ],
  "SocialLink": [
-  "class()"
+  "class(LinkConnection)"
  ],
  "SocialLink.__init__": [
   "def(self, snapshot: Callable[[], Awaitable[dict[str, Any]]], on_event: Callable[[str, dict[str, Any], list[int]], Awaitable[None]], connect: Callable[..., Any]=websockets.connect)"
  ],
+ "SocialLink._deliver": [
+  "async def(self, name: str, data: dict[str, Any], to: list[int]) -> None"
+ ],
  "SocialLink._handle": [
   "async def(self, message: Any) -> str | None"
- ],
- "SocialLink._log_if_down": [
-  "def(self) -> None"
- ],
- "SocialLink._loop": [
-  "async def(self) -> None"
  ],
  "SocialLink._notify": [
   "def(self, frame: dict[str, Any]) -> None"
  ],
- "SocialLink._realtime_url": [
-  "async def(self, failures: int=0) -> str"
- ],
- "SocialLink._send_loop": [
-  "async def(self, ws) -> None"
- ],
  "SocialLink.presence": [
-  "def(self, user_id: int, online: bool, watching: dict[str, str] | None) -> None"
- ],
- "SocialLink.run_once": [
-  "async def(self, failures: int=0) -> str"
+  "def(self, user_id: int, online: bool, watching: dict[str, str] | None, hidden: bool=False) -> None"
  ],
  "SocialLink.send": [
   "def(self, frame: dict[str, Any]) -> bool"
@@ -1175,6 +1465,13 @@
   "async def(self) -> None"
  ],
  "SourceDown": [
+  "class(Exception)",
+  "class(Exception)"
+ ],
+ "SourceDown.__init__": [
+  "def(self, source: str, *, refused: bool=False)"
+ ],
+ "SourceEmpty": [
   "class(Exception)"
  ],
  "SourceIn": [
@@ -1231,20 +1528,54 @@
  "SourceState.successes": [
   "int = b6589fc6ab0d"
  ],
+ "Stored": [
+  "= 2b02db8595b9",
+  "class(NamedTuple)"
+ ],
+ "Stored.content": [
+  "bytes | None = 6eef6648406c"
+ ],
+ "Stored.content_type": [
+  "str = da39a3ee5e6b"
+ ],
+ "Stored.key": [
+  "str = da39a3ee5e6b"
+ ],
+ "Stored.path": [
+  "Path | None = da39a3ee5e6b"
+ ],
  "TEXT_MAX": [
   "= e26973e6ee8a"
  ],
+ "THEME": [
+  "= a2aa5af3ba8e"
+ ],
+ "TICK": [
+  "= afea213dc1b7"
+ ],
  "TIMEOUT": [
-  "= 4fde6b87a266",
   "= 4fde6b87a266",
   "= 908c75757e0e",
   "= db63fca62705"
  ],
+ "TITLE_MAX": [
+  "= 9f9af029585b"
+ ],
+ "TMP_AGE": [
+  "= f694530210a6"
+ ],
+ "TOO_LARGE": [
+  "= 9b00a0702216"
+ ],
  "TOTAL": [
   "= 1574bddb75c7"
  ],
+ "TRIES": [
+  "= 77de68daecd8"
+ ],
  "TTL": [
-  "= aea5b14bc5bf"
+  "= afea213dc1b7",
+  "= df1f005bd0e9"
  ],
  "TTL_FRESH": [
   "= 1a50418c7d7f"
@@ -1257,7 +1588,8 @@
  ],
  "TYPES": [
   "= 6020ec603c55",
-  "= 8907f5b8c8c0"
+  "= 8907f5b8c8c0",
+  "= cbf0d90b8055"
  ],
  "Tab": [
   "class()"
@@ -1290,17 +1622,33 @@
   "bool | None = 6eef6648406c"
  ],
  "UA": [
-  "= 243042ee209b",
-  "= d6b3ee3cf2c5"
+  "= 243042ee209b"
  ],
  "UNAVAILABLE": [
   "= 5e788bec4caf"
+ ],
+ "UNTOUCHED": [
+  "= 0eb89651196e"
+ ],
+ "URL": [
+  "= 1de4a764f1a2",
+  "= f0c8db9c5926"
  ],
  "URL_STALE_AFTER": [
   "= 77de68daecd8"
  ],
  "URL_TTL": [
   "= a032c7639cf6"
+ ],
+ "Unavailable": [
+  "class(Exception)",
+  "class(Exception)"
+ ],
+ "Unavailable.__init__": [
+  "def(self, retry_after: int=0, reason: str='')"
+ ],
+ "UnknownBundle": [
+  "class(KeyError)"
  ],
  "VIA": [
   "= c082f5493569"
@@ -1330,6 +1678,9 @@
  "VPN_STICKY_SECONDS": [
   "= afea213dc1b7"
  ],
+ "WAIT": [
+  "= c23f7da70705"
+ ],
  "WATCH_EVENT_HAS_PROGRESS_SQL": [
   "= 7feb4591118b"
  ],
@@ -1337,10 +1688,22 @@
   "= 9401503e431c"
  ],
  "WINDOW": [
-  "= b463555d4f85"
+  "= 70142f66475a",
+  "= b463555d4f85",
+  "= d4ae30ec8577",
+  "= df1f005bd0e9"
  ],
  "WINDOW_HOURS": [
   "= 4d134bc07221"
+ ],
+ "WITHOUT_AUTHOR": [
+  "= ac85b3617e5a"
+ ],
+ "Wait": [
+  "class(Exception)"
+ ],
+ "Wait.__init__": [
+  "def(self, until: float, *, own: bool=False)"
  ],
  "XRAY_LOG": [
   "= 78969d464fe8"
@@ -1360,17 +1723,14 @@
  "_AD_TEXT_RE": [
   "= 190b5e1f42a3"
  ],
+ "_AHEAD": [
+  "= 310b86e0b62b"
+ ],
+ "_AKSOR_HOST": [
+  "= f56025b86688"
+ ],
  "_ALIAS": [
   "= c3d8b8221b6a"
- ],
- "_ALLOWED": [
-  "= 9a589e9fcada"
- ],
- "_ASSETS_DIR": [
-  "= 82d1b344fe84"
- ],
- "_ASSET_DIRS": [
-  "= eed1256b6334"
  ],
  "_AUTHOR": [
   "= d2d1632ffbee"
@@ -1383,6 +1743,12 @@
  ],
  "_Attempt.waiting": [
   "str = b6ee60926c0a"
+ ],
+ "_BANNERS": [
+  "= 4b866236729d"
+ ],
+ "_BASE_OPEN": [
+  "= 76ee3cbac508"
  ],
  "_BLOCKED_HEADERS": [
   "= cf9816cd6025"
@@ -1402,14 +1768,14 @@
  "_CACHE": [
   "= bf21a9e8fbc5"
  ],
- "_CACHE_SHELL": [
-  "= 6eef6648406c"
- ],
  "_CATALOG": [
   "= 447a6b447985"
  ],
  "_CHROME_UA": [
   "= d3a1bafa2196"
+ ],
+ "_CONNECT_RETRY_PAUSE": [
+  "= 9588c3fcb43f"
  ],
  "_CONTROL": [
   "= 2dd2fd8dc46d",
@@ -1417,6 +1783,12 @@
  ],
  "_COOKIE_SECURE_DEFAULT": [
   "= 309580b974d5"
+ ],
+ "_CSS_URL": [
+  "= b1e02c496e0b"
+ ],
+ "_DASH_TYPE": [
+  "= 113ce71a99e6"
  ],
  "_DEADLINE": [
   "= 57eb3a49d9ad"
@@ -1436,8 +1808,14 @@
  "_DURATION_PART": [
   "= 20c50f069e92"
  ],
+ "_DYNAMIC": [
+  "= c21e207699b4"
+ ],
  "_ERROR_PAGE": [
-  "= a395a90020d4"
+  "= 9fac1deccfb9"
+ ],
+ "_ERROR_REASONS": [
+  "= a9f6d9e09d42"
  ],
  "_FALLBACK_BLOCK_HOSTS": [
   "= 9b19a08b6f47"
@@ -1445,11 +1823,29 @@
  "_FALLBACK_SNIPPETS": [
   "= 4bd953ce9154"
  ],
+ "_FIELDS": [
+  "= 22657a443c20"
+ ],
+ "_FILE": [
+  "= 650c83b1d3fd"
+ ],
+ "_FILLED": [
+  "= 376dc562ceda"
+ ],
+ "_FOLDER": [
+  "= 5e2c4eef4eea"
+ ],
  "_FRAME_PAGE": [
-  "= 44f369365cac"
+  "= 832135a9ee95"
  ],
  "_FRAME_SANDBOX": [
   "= 708cdc188489"
+ ],
+ "_Flight": [
+  "class()"
+ ],
+ "_Flight.__init__": [
+  "def(self)"
  ],
  "_FlowStore": [
   "class()"
@@ -1462,6 +1858,9 @@
  ],
  "_FlowStore.take": [
   "def(self, state: str) -> dict[str, Any] | None"
+ ],
+ "_GROWTH_LIMIT": [
+  "= 46bbb52b31fa"
  ],
  "_HAPPY_EYEBALLS_DELAY": [
   "= bdedc3fe4985"
@@ -1481,23 +1880,23 @@
  "_HOST_HEADER_RE": [
   "= 92c76e04b7a3"
  ],
+ "_Halt": [
+  "class(Exception)"
+ ],
  "_IMG_HEADERS": [
-  "= 4cfcc8f6bfd3"
+  "= ef3990a9a405"
  ],
  "_IMG_MISSES": [
   "= dc09fc5da1a2"
  ],
- "_INDEX_HTML": [
-  "= 2f469a7f829a"
- ],
  "_INTEGRITY_ATTR_RE": [
-  "= 12d336816565"
+  "= db8172c02bec"
  ],
- "_JS_DIR": [
-  "= c43aeeb3b05d"
+ "_KEYS": [
+  "= 0b2928c2579a"
  ],
  "_KIND_HOSTS": [
-  "= 970142ede466"
+  "= a38e343daa7e"
  ],
  "_KODIK_SKIN_CSS": [
   "= 53e0d154c4cd"
@@ -1508,18 +1907,37 @@
  "_LEGACY_PATHS": [
   "= 5ba758654a48"
  ],
+ "_LINK": [
+  "= deb36ff4356a"
+ ],
  "_LOOPBACK": [
   "= 6aa6c39ae4ae",
+  "= 7d56bf911333",
   "= 7d56bf911333"
+ ],
+ "_M3U8_GROWTH_LIMIT": [
+  "= bcd9a15c7928"
+ ],
+ "_MAL_POSTER": [
+  "= 4038ce98021d"
  ],
  "_MAX_REDIRECTS": [
   "= 91032ad7bbcb"
+ ],
+ "_MPD_START": [
+  "= cc2085d0a9fd"
+ ],
+ "_NAME": [
+  "= a314981df09b"
  ],
  "_NAMES_MAX": [
   "= e3cbba8883fe"
  ],
  "_NAT64": [
   "= b719543b575c"
+ ],
+ "_NEXT": [
+  "= bf21a9e8fbc5"
  ],
  "_NONCE": [
   "= 0ee1b477c91d"
@@ -1530,8 +1948,18 @@
  "_NON_ALNUM": [
   "= a17d35a61d0c"
  ],
+ "_NOT_FOUND": [
+  "= c1fb69f27e05"
+ ],
  "_ONCE": [
   "= 522214a1b4b6"
+ ],
+ "_OPAQUE": [
+  "= ae55c2b50ce2"
+ ],
+ "_PAGE": [
+  "= f83a383c0fa8",
+  "= f83a383c0fa8"
  ],
  "_PAGE_TYPES": [
   "= 6a4991daca46"
@@ -1539,11 +1967,26 @@
  "_PASSTHROUGH_REQUEST_HEADERS": [
   "= a3d98a40aa17"
  ],
+ "_PATH_END": [
+  "= 7858b8a361c4"
+ ],
+ "_PERIOD": [
+  "= 78e92fed75e5"
+ ],
+ "_PLACEHOLDER": [
+  "= a5e3780d657c"
+ ],
  "_PLAYER": [
   "= 2a60e0240262"
  ],
+ "_PROFILE_ID": [
+  "= 343b50cabe67"
+ ],
  "_PROXY_VERSION": [
   "= 6d9afe2344ba"
+ ],
+ "_QUOTE_CLOSE": [
+  "= 2ca9151a1e0d"
  ],
  "_RATING": [
   "= 1609fa950dae"
@@ -1558,7 +2001,7 @@
   "= e6c3dd630428"
  ],
  "_REFUSALS": [
-  "= aa55e45a267b",
+  "= e5951c2c8451",
   "= ee2a67f6cef3"
  ],
  "_REPORT_COLUMNS": [
@@ -1568,7 +2011,7 @@
   "= 7177575ab526"
  ],
  "_RETRY_STATUS_CODES": [
-  "= 15b9572724ca"
+  "= d503bfa4d526"
  ],
  "_ROUNDS": [
   "= 77de68daecd8"
@@ -1606,6 +2049,27 @@
  "_ResourceTagParser.handle_starttag": [
   "def(self, tag, attrs)"
  ],
+ "_Resources": [
+  "class(StaticFiles)"
+ ],
+ "_Resources.__init__": [
+  "def(self, folder: str)"
+ ],
+ "_Resources.file_response": [
+  "def(self, full_path, stat_result, scope, status_code: int=200) -> Response"
+ ],
+ "_SCHEME_CHAR": [
+  "= d94c1b3488b4"
+ ],
+ "_SCHEME_LETTER": [
+  "= a30a0b5f2998"
+ ],
+ "_SCRIPT_CLOSE": [
+  "= 99eaee595584"
+ ],
+ "_SCRIPT_SAFE": [
+  "= ba311c6c08f8"
+ ],
  "_SESSION": [
   "= d5e00b34696d",
   "= ed8cf32f5b53"
@@ -1628,11 +2092,20 @@
  "_SOURCE": [
   "= 5b1ec3a3aac6"
  ],
+ "_SPACE": [
+  "= 82f2caef2539"
+ ],
+ "_SPACES_PAREN": [
+  "= f0493138c205"
+ ],
  "_SQL_CHUNK": [
   "= e3cbba8883fe"
  ],
  "_STATES": [
   "= bf21a9e8fbc5"
+ ],
+ "_STATIC": [
+  "= 3b154007696e"
  ],
  "_STATUS_ORDER": [
   "= c709ed3ff8b9"
@@ -1661,11 +2134,14 @@
  "_State.load": [
   "def(self) -> None"
  ],
- "_StaticAssets": [
-  "class(StaticFiles)"
+ "_TAG": [
+  "= f660e361d279"
  ],
- "_StaticAssets.get_response": [
-  "async def(self, path, scope)"
+ "_TAG_OPEN": [
+  "= f5734e4eb4a4"
+ ],
+ "_TAIL_END": [
+  "= 3a5167d2a301"
  ],
  "_TEXT_TYPES": [
   "= e5953ddec187"
@@ -1682,14 +2158,20 @@
  "_TITLE_MAX": [
   "= 310b86e0b62b"
  ],
- "_TOUCH_AFTER": [
-  "= 1c7f52642ccd"
+ "_TMP": [
+  "= 3bcf8945fff6"
+ ],
+ "_TODO": [
+  "= 01126b745031"
  ],
  "_TRIES": [
   "= da4b9237bacc"
  ],
  "_TUNNEL_ERRORS": [
   "= 523a0914a231"
+ ],
+ "_TYPES": [
+  "= ac0d89cc2a3e"
  ],
  "_TYPE_MODIFIERS": [
   "= 888677e45d35"
@@ -1700,11 +2182,14 @@
  "_UNKNOWN": [
   "= c2c91668c34d"
  ],
+ "_UNPRINTABLE": [
+  "= 88d8d820dded"
+ ],
  "_UNSUPPORTED_MODIFIERS": [
   "= 288901d6b8f4"
  ],
- "_URL_TAIL": [
-  "= bfceba9419c6"
+ "_URL_OPEN": [
+  "= 3954697a96ce"
  ],
  "_USER": [
   "= 679e7e187734"
@@ -1716,7 +2201,16 @@
   "= 914f00ecca05"
  ],
  "_VIDEO_HOST_SUFFIXES": [
-  "= 7e99ddbda720"
+  "= 7937b0e49778"
+ ],
+ "_VIDEO_ID": [
+  "= a95075b18891"
+ ],
+ "_VISIBLE": [
+  "= c9a1d6c08bbd"
+ ],
+ "_VISITOR": [
+  "= 7bb803a1abef"
  ],
  "_VK_DOMAINS": [
   "= 190bed4f14f7"
@@ -1736,11 +2230,20 @@
  "_VK_WRAPPER_NAMES": [
   "= 2d70eb6c72df"
  ],
+ "_VOICE_PREFIX": [
+  "= 0d6049f660fe"
+ ],
  "_XRAY_CANDIDATES": [
   "= e1b809fa00ec"
  ],
  "_YUMMY_SITE": [
   "= 367e9fc8f96f"
+ ],
+ "__all__": [
+  "= 642f2e190378"
+ ],
+ "_absolute_urls": [
+  "def(css: str, base: str) -> str"
  ],
  "_activity_title": [
   "def(value: str | None) -> str"
@@ -1751,11 +2254,24 @@
  "_after": [
   "def(cursor: str) -> int"
  ],
+ "_again": [
+  "= 65ca2c3f8054",
+  "def(job: Job, wait: Wait) -> None"
+ ],
  "_allowed": [
   "= 65dd83d71744"
  ],
  "_anicli_http": [
   "def(source: str, route: str) -> tuple[Any, Any]"
+ ],
+ "_announced": [
+  "= 3454bbbafed6"
+ ],
+ "_answer": [
+  "def(after: float | None) -> bool | None"
+ ],
+ "_app_manifest": [
+  "def() -> Response"
  ],
  "_as_guest": [
   "def(request: Request, path: str, key: str) -> Any"
@@ -1764,16 +2280,27 @@
   "def(url: str) -> str"
  ],
  "_ask": [
-  "async def(server: str, name: str, code: int, kind: str) -> tuple[list[str], int]"
+  "async def(server: str, name: str, code: int, kind: str) -> tuple[list[str], int]",
+  "def(cache: OrderedDict, key: Any, path: str, parse: Callable[[Any], Any], ttl: float=TTL) -> Any",
+  "def(hub: Any, user_id: int) -> None"
+ ],
+ "_attach_redirect": [
+  "def(app, path: str, target: str) -> None"
  ],
  "_attach_shell": [
   "def(app, path: str) -> None"
+ ],
+ "_attempt": [
+  "async def(now: datetime) -> dict[str, int] | str | None"
  ],
  "_attempts": [
   "async def(url: str, allowed: Callable[[httpx.URL], bool], via: str, key: str) -> tuple[bytes, str]"
  ],
  "_authorize_url": [
   "def() -> str"
+ ],
+ "_batch": [
+  "async def(rows: list[tuple[int, str]]) -> None"
  ],
  "_bridge_desired": [
   "= 97cdbdc7feff"
@@ -1784,8 +2311,18 @@
  "_bridge_script": [
   "def(base: str) -> str"
  ],
- "_brief": [
-  "def(user: dict[str, Any]) -> dict[str, Any]"
+ "_build_bundle": [
+  "def(name: str) -> tuple[str, str]"
+ ],
+ "_built": [
+  "def(gen: dict[str, Any], store: dict, key: tuple[str, str], build: Callable[[], Any]) -> Any"
+ ],
+ "_bundle": [
+  "def(file: str) -> Response",
+  "def(gen: dict[str, Any], name: str) -> tuple[str, str]"
+ ],
+ "_cache_file": [
+  "def(url: str)"
  ],
  "_cache_get_any": [
   "def(key: str) -> tuple[bytes, str, int] | None"
@@ -1795,6 +2332,9 @@
  ],
  "_cached_matches": [
   "def(q: str) -> dict[int, str]"
+ ],
+ "_cancel": [
+  "def(user_id: int) -> None"
  ],
  "_candidate": [
   "def(a: dict, counts: Counter) -> int | None"
@@ -1814,14 +2354,18 @@
  "_clean_video_frame": [
   "def(source_url: str, base_url: str, poster_url: str='', *, element_id: str='av-clean-video', sources: list[dict[str, str]] | None=None, page_origins: list[str] | None=None) -> Response"
  ],
- "_cleaning": [
-  "= 97cdbdc7feff"
- ],
  "_client": [
   "= 6eef6648406c"
  ],
  "_clients": [
   "= bf21a9e8fbc5"
+ ],
+ "_clock": [
+  "= 8a5dd1921c57",
+  "= 8a5dd1921c57"
+ ],
+ "_confirmed": [
+  "def(good: list[tuple[int, int]]) -> list[tuple[int, int]]"
  ],
  "_context": [
   "def(session: str, field: str) -> str"
@@ -1830,19 +2374,28 @@
   "def(name: str) -> tuple[str, ...]"
  ],
  "_cvh_error_frame": [
-  "def(message: str) -> Response"
+  "def(message: str, reason: str, status_code: int=200) -> Response"
  ],
  "_cvh_frame": [
   "async def(request: Request, iframe_url: str) -> Response"
  ],
+ "_cvh_item_episode": [
+  "def(item: dict) -> int"
+ ],
+ "_cvh_or_next": [
+  "async def(key: str, source: str, vids: list[dict]) -> list[dict]"
+ ],
+ "_cvh_params": [
+  "def(iframe_url: str) -> tuple[str, str, int]"
+ ],
  "_cvh_video_sources": [
   "def(data: dict) -> list[dict[str, str]]"
  ],
+ "_dash_hint": [
+  "def(content_type: str, url: str) -> bool"
+ ],
  "_decode_text": [
   "def(response: httpx.Response) -> str"
- ],
- "_delete": [
-  "def(session: str) -> None"
  ],
  "_doh": [
   "= 6eef6648406c"
@@ -1853,8 +2406,50 @@
  "_domain_from_anchor": [
   "def(pattern: str) -> str | None"
  ],
+ "_down_until": [
+  "= 3454bbbafed6"
+ ],
+ "_drain": [
+  "def() -> None"
+ ],
+ "_due": [
+  "= bf21a9e8fbc5"
+ ],
+ "_epoch": [
+  "= bf21a9e8fbc5"
+ ],
+ "_erase": [
+  "def(conn: Any, record: int, user_id: int, full: bool) -> dict[str, int]"
+ ],
+ "_evict_soon": [
+  "def() -> None"
+ ],
+ "_evicting": [
+  "= c6d6acc28078"
+ ],
+ "_expand": [
+  "def(gen: dict[str, Any], found: re.Match) -> str"
+ ],
+ "_expired": [
+  "def() -> int"
+ ],
  "_expiry": [
   "def(tokens: dict[str, Any], field: str, lifetime: int) -> int"
+ ],
+ "_fail": [
+  "def(status: int, detail: str, **headers: str) -> HTTPException"
+ ],
+ "_failed": [
+  "def(session: str, exc: as_api.ASApiError, pause: bool=True) -> NoReturn"
+ ],
+ "_failing": [
+  "= bf21a9e8fbc5"
+ ],
+ "_fails": [
+  "= bf21a9e8fbc5"
+ ],
+ "_family": [
+  "def(path: str) -> str"
  ],
  "_fetch": [
   "async def(request: Request, url: str, base: str | None, *, frame: bool=False, referer: str | None=None) -> Response"
@@ -1863,16 +2458,13 @@
   "async def(path: str, params: dict) -> dict"
  ],
  "_fetch_once": [
-  "async def(url: str, allowed: Callable[[httpx.URL], bool], via: str, key: str, visitor: str) -> tuple[bytes, str]"
+  "async def(url: str, allowed: Callable[[httpx.URL], bool], via: str, key: str, visitor: str, mal_id: int | None, kind: str) -> Stored"
  ],
  "_fetch_recent": [
-  "def(conn, user_id: int, *, offset: int=0, limit: int=10, group: str | None=None, day: str | None=None) -> list[dict[str, Any]]"
+  "def(conn, user_id: int, *, offset: int=0, limit: int=10, group: str | None=None, day: str | None=None, without: Collection[str]=()) -> list[dict[str, Any]]"
  ],
  "_fetch_uncached": [
   "async def(method, url, *, params, json_body, timeout, headers, key, stale, catalog_api=False)"
- ],
- "_file_route": [
-  "def(app: FastAPI, route: str, path: Path, media: str | None=None) -> None"
  ],
  "_fill": [
   "def(template: str, **values: str) -> str"
@@ -1892,6 +2484,18 @@
  "_flags_for": [
   "def(ids: list[int]) -> dict[int, tuple]"
  ],
+ "_flight": [
+  "= bf21a9e8fbc5"
+ ],
+ "_flights": [
+  "= bf21a9e8fbc5"
+ ],
+ "_folder": [
+  "def(cur: Any, folder: Path, started: float) -> int"
+ ],
+ "_follow": [
+  "def(flight: _Flight) -> dict[str, Any]"
+ ],
  "_friend_action": [
   "def(request: Request, session: str | None, user: dict[str, Any], method: str, peer_id: int, suffix: str='') -> dict[str, Any]"
  ],
@@ -1900,6 +2504,9 @@
  ],
  "_friend_lock": [
   "= c6d6acc28078"
+ ],
+ "_generation": [
+  "def() -> dict[str, Any]"
  ],
  "_get_client": [
   "async def() -> httpx.AsyncClient"
@@ -1916,8 +2523,8 @@
  "_guest_lock": [
   "= c6d6acc28078"
  ],
- "_handle_for": [
-  "def(user_id: int, alias: str | None) -> str"
+ "_hashes": [
+  "= bf21a9e8fbc5"
  ],
  "_headers_for_upstream": [
   "def(request: Request, url: str, base: str | None, referer: str | None=None) -> dict[str, str]"
@@ -1925,23 +2532,42 @@
  "_hidden": [
   "= 08fd15ac4243"
  ],
+ "_hidden_kinds": [
+  "def(privacy: dict[str, bool], is_owner: bool) -> frozenset[str]"
+ ],
+ "_hits": [
+  "async def(q: str, base: dict[str, Any], genre_sets: list[str | None], pages: int=PAGES) -> tuple[list[dict[str, Any]], bool] | None"
+ ],
  "_hls_quality_sources": [
   "def(master_url: str, playlist: str) -> list[dict[str, str]]"
+ ],
+ "_hour_started": [
+  "= 6eef6648406c"
+ ],
+ "_html_chunks": [
+  "def(text: str) -> list[str]"
  ],
  "_http_client": [
   "= 6eef6648406c"
  ],
  "_http_error": [
-  "@app.exception_handler(StarletteHTTPException) async def(request: Request, exc: StarletteHTTPException)"
+  "async def(request: Request, exc: StarletteHTTPException)"
  ],
  "_httpx_limits": [
   "= f57f9067d46e"
+ ],
+ "_ids": [
+  "= a902315319ba"
  ],
  "_image_hosts": [
   "def() -> list[dict[str, Any]]"
  ],
  "_in": [
-  "def(ids: list[int]) -> str"
+  "def(ids: list[int]) -> str",
+  "def(values: list[Any]) -> str"
+ ],
+ "_in_years": [
+  "def(item: dict[str, Any], from_year: int | None, to_year: int | None) -> bool"
  ],
  "_int_or_none": [
   "def(value: Any) -> int | None",
@@ -1952,6 +2578,9 @@
  ],
  "_is_cvh_iframe_url": [
   "def(url: str) -> bool"
+ ],
+ "_is_dash": [
+  "def(content_type: str, url: str, content: bytes) -> bool"
  ],
  "_is_ip": [
   "def(host: str) -> bool",
@@ -1969,9 +2598,6 @@
  "_is_playlist": [
   "def(content_type: str, url: str, content: bytes=b'') -> bool"
  ],
- "_is_sibnet_iframe_url": [
-  "def(url: str) -> bool"
- ],
  "_is_vk_host": [
   "def(host: str) -> bool"
  ],
@@ -1984,14 +2610,33 @@
  "_key": [
   "def() -> bytes | None"
  ],
+ "_keys": [
+  "= c8e3c7b46b19"
+ ],
+ "_kick": [
+  "def(hub: Any, user_id: int) -> None"
+ ],
+ "_known": [
+  "def(cur: Any, keys: list[str]) -> set[str]",
+  "def(session: str) -> tuple[dict[str, Any], float] | None"
+ ],
  "_known_and_long": [
   "async def(mal_id: int, counts: Counter) -> bool"
  ],
  "_kodik_mirror": [
   "async def(request: Request, kind: str, rest: str)"
  ],
+ "_last": [
+  "= bf21a9e8fbc5"
+ ],
+ "_last_good": [
+  "= bf21a9e8fbc5"
+ ],
  "_last_points": [
   "= bf21a9e8fbc5"
+ ],
+ "_limit": [
+  "= e5a9f5e0754b"
  ],
  "_limiter": [
   "= 77d9795d7846"
@@ -2002,20 +2647,62 @@
  "_listed": [
   "def(user: dict[str, Any], **extra: Any) -> dict[str, Any]"
  ],
+ "_listing": [
+  "= 471a37fd5db5"
+ ],
+ "_lists_url": [
+  "def(user_id: int) -> str"
+ ],
+ "_live_left": [
+  "def(user_id: int, tokens: list[str]) -> None"
+ ],
  "_load": [
-  "def(session: str) -> dict[str, Any] | None"
+  "async def(anime_id: str, iframe_url: str) -> list[dict] | None"
+ ],
+ "_load_lock": [
+  "= c6d6acc28078"
  ],
  "_load_raw": [
   "def() -> dict[str, Any]"
  ],
+ "_loaded": [
+  "= 97cdbdc7feff"
+ ],
  "_lock": [
+  "= c6d6acc28078",
+  "= c6d6acc28078",
+  "= c6d6acc28078",
+  "= c6d6acc28078",
+  "= c6d6acc28078",
+  "= c6d6acc28078",
   "= c6d6acc28078"
+ ],
+ "_lock_for": [
+  "def(session: str) -> threading.Lock"
+ ],
+ "_locked_logged": [
+  "= 72caf7c39aee"
+ ],
+ "_log_connect_retry": [
+  "= cdbed6f3a07e"
+ ],
+ "_log_connect_retry_failed": [
+  "= 56f150c72f87"
+ ],
+ "_log_pass": [
+  "def(at: dict[str, Any], full: bool) -> None"
  ],
  "_log_refusal": [
   "= 2490ebf6e2b0"
  ],
+ "_log_stream_break": [
+  "= c4c79181f0e9"
+ ],
  "_log_upstream_failure": [
   "= 3b9359d87b84"
+ ],
+ "_logged": [
+  "= 9aadf8ef192d"
  ],
  "_login_by_identity": [
   "= d5b13a078488"
@@ -2031,13 +2718,21 @@
  ],
  "_loop": [
   "= 6eef6648406c",
-  "async def(at: tuple[int, int], sleep: Callable[[float], Any]=asyncio.sleep) -> None"
+  "async def() -> None",
+  "async def(at: tuple[int, int], sleep: Callable[[float], Any] | None=None) -> None"
  ],
  "_mark_previous_episodes_done_if_needed": [
   "def(conn, user_id: int, mal_id: int, episode_num: int, seconds: int, duration: int, updated_at: datetime) -> None"
  ],
- "_match_first": [
-  "def(patterns: tuple[str, ...], text: str) -> str"
+ "_mask": [
+  "def(text: str) -> str"
+ ],
+ "_media_type": [
+  "def(path: str) -> str"
+ ],
+ "_memory": [
+  "= a902315319ba",
+  "= a902315319ba"
  ],
  "_minutes": [
   "def(duration: str) -> float | None"
@@ -2060,8 +2755,18 @@
  "_network": [
   "= c50c2fdd5566"
  ],
+ "_night": [
+  "async def() -> None"
+ ],
+ "_not_modified": [
+  "def(scope, current: str) -> bool"
+ ],
  "_note": [
-  "def(key: str, route: str, status: int | None, ok: bool) -> None"
+  "def(key: str, route: str, status: int | None, ok: bool) -> None",
+  "def(name: str, ua: str, path: str) -> None"
+ ],
+ "_number": [
+  "def(value: Any) -> float"
  ],
  "_one_pass": [
   "async def(url: str, allowed: Callable[[httpx.URL], bool], via: str, key: str) -> tuple[bytes, str]"
@@ -2075,6 +2780,15 @@
  ],
  "_origin_ok": [
   "def(ws: WebSocket) -> bool"
+ ],
+ "_orphans": [
+  "def() -> int"
+ ],
+ "_over_limit": [
+  "def(text: str, base: str) -> str"
+ ],
+ "_owner": [
+  "def(token: str) -> tuple[int, str, str] | None"
  ],
  "_page": [
   "def(items: list, page: int, limit: int, has_next: bool) -> dict",
@@ -2098,12 +2812,27 @@
  "_pattern_to_regex": [
   "def(pattern: str) -> re.Pattern[str] | None"
  ],
+ "_pause": [
+  "def(session: str, retry_after: int=0) -> NoReturn",
+  "def(source: str) -> None"
+ ],
+ "_paused": [
+  "= bf21a9e8fbc5",
+  "= bf21a9e8fbc5",
+  "def(host: str, *, connect: bool=True) -> bool"
+ ],
  "_pending": [
+  "= 9aadf8ef192d",
+  "= 9aadf8ef192d",
+  "= bf21a9e8fbc5",
   "= bf21a9e8fbc5",
   "= bf21a9e8fbc5"
  ],
  "_pending_fetches": [
   "= bf21a9e8fbc5"
+ ],
+ "_people": [
+  "= a902315319ba"
  ],
  "_php": [
   "= 6eef6648406c"
@@ -2117,13 +2846,34 @@
  "_pick_cvh_item": [
   "def(items: list[dict], episode: int, voice_code: str) -> dict | None"
  ],
+ "_picture": [
+  "async def(url: str, mal_id: int, kind: str, hosts: tuple[str, ...], skip: set[str]) -> None"
+ ],
  "_pinned": [
   "= 97cdbdc7feff"
  ],
+ "_player_page": [
+  "def(url: str) -> bool"
+ ],
  "_player_proxy_null_origin_cors": [
-  "@app.middleware('http') async def(request: Request, call_next)"
+  "async def(request: Request, call_next)"
+ ],
+ "_playlist": [
+  "async def(anime_id: str, iframe_url: str) -> list[dict] | None"
  ],
  "_points_lock": [
+  "= c6d6acc28078"
+ ],
+ "_poll": [
+  "async def() -> None"
+ ],
+ "_popular": [
+  "async def(items: list[dict[str, Any]]) -> list[dict[str, Any]]"
+ ],
+ "_poster": [
+  "def(url: str | None) -> str | None"
+ ],
+ "_probe": [
   "= c6d6acc28078"
  ],
  "_proxy_hosts_diff": [
@@ -2132,8 +2882,12 @@
  "_proxy_url": [
   "def(url: str, base: str | None=None) -> str"
  ],
+ "_public": [
+  "def(data: Any) -> dict[str, Any] | None"
+ ],
  "_purge": [
-  "def(mal_id: int, admin: int) -> dict[str, Any]"
+  "def(mal_id: int, admin: int) -> dict[str, Any]",
+  "def(mal_id: int, admin: int) -> dict[str, int]"
  ],
  "_pymysql": [
   "= 6eef6648406c"
@@ -2144,11 +2898,20 @@
  "_query_id": [
   "def(q: str) -> int | None"
  ],
+ "_queue": [
+  "= a605eff5f277"
+ ],
+ "_quietly": [
+  "def(job: Callable[[], Any]) -> None"
+ ],
  "_random_watchable": [
   "async def(attempt: _Attempt) -> dict"
  ],
  "_rank": [
   "def(item: dict[str, Any]) -> tuple"
+ ],
+ "_rate_limited": [
+  "= bf21a9e8fbc5"
  ],
  "_raw": [
   "async def(response: httpx.Response)"
@@ -2156,11 +2919,25 @@
  "_read": [
   "async def(response: httpx.Response) -> tuple[bytes, str]"
  ],
+ "_reask": [
+  "= bf21a9e8fbc5"
+ ],
+ "_reask_later": [
+  "def(hub: Any, user_id: int) -> None"
+ ],
+ "_record": [
+  "def(key: str, url: str, content_type: str, size: int, mal_id: int | None, kind: str) -> int | None"
+ ],
+ "_records": [
+  "def(items: list[Any], after: int) -> tuple[list[tuple[int, int]], str | None]"
+ ],
  "_redact_url": [
   "def(url: str) -> str"
  ],
  "_refresh": [
-  "async def(mal_id: int) -> None"
+  "async def(hub: Any, user_id: int) -> None",
+  "async def(mal_id: int) -> None",
+  "def() -> dict[str, Any]"
  ],
  "_refresh_locks": [
   "= 01ddb94bf2fb"
@@ -2172,7 +2949,13 @@
   "= 9aadf8ef192d"
  ],
  "_refusal": [
-  "def(exc: as_api.ASApiError, session: str | None) -> HTTPException"
+  "def(exc: as_api.ASApiError, session: str | None, token: str | None) -> HTTPException"
+ ],
+ "_refusals": [
+  "= bf21a9e8fbc5"
+ ],
+ "_refused": [
+  "= bf21a9e8fbc5"
  ],
  "_register": [
   "def(name: str, import_paths: list[str]) -> None"
@@ -2180,8 +2963,18 @@
  "_register_url": [
   "def() -> str"
  ],
+ "_relevant": [
+  "def(items: list[dict[str, Any]], q: str) -> tuple[list[dict[str, Any]], bool]"
+ ],
+ "_remember": [
+  "def(anime_id: str, items: list[dict] | None) -> None",
+  "def(cache: OrderedDict, key: Any, value: Any, now: float) -> None"
+ ],
  "_render_shell": [
   "def(head_extra: str, noscript: str, *, title: str | None=None, description: str | None=None, robots: str | None=None) -> HTMLResponse"
+ ],
+ "_repeat": [
+  "def(user_id: int) -> None"
  ],
  "_report": [
   "def(row: tuple) -> dict[str, Any]"
@@ -2213,8 +3006,16 @@
  "_restart_lock": [
   "= c6d6acc28078"
  ],
+ "_retry": [
+  "= bf21a9e8fbc5",
+  "async def(hub: Any) -> None"
+ ],
  "_retry_after": [
-  "= 38f6d7875e31"
+  "= 38f6d7875e31",
+  "def(value: str | None) -> float"
+ ],
+ "_retrying": [
+  "= b250fbe5e3f9"
  ],
  "_rewrite_attrs": [
   "def(text: str, base: str, *, module: bool=False, document: bool=False) -> str"
@@ -2234,6 +3035,9 @@
  "_rewrite_m3u8": [
   "def(text: str, base: str, referer: str | None=None) -> str"
  ],
+ "_rewrite_mpd": [
+  "def(text: str, base: str) -> str"
+ ],
  "_rewrite_resource_tag": [
   "def(tag: str, base: str) -> str"
  ],
@@ -2243,14 +3047,21 @@
  "_row_to_dict": [
   "def(row: tuple) -> dict[str, Any]"
  ],
+ "_rows": [
+  "def(cur, user_id: int) -> tuple[dict[str, int], dict[str, list[tuple]], dict[int, int], dict[int, str]]"
+ ],
  "_rule_applies_to_player_url": [
   "def(modifiers: str) -> bool"
  ],
  "_rules": [
   "@lru_cache(maxsize=1) def() -> tuple[frozenset[str], frozenset[str], frozenset[str]]"
  ],
+ "_running": [
+  "= 9aadf8ef192d",
+  "= c6d6acc28078"
+ ],
  "_russian_title": [
-  "async def(mal_id: int) -> str"
+  "async def(mal_id: int) -> str | None"
  ],
  "_safe": [
   "def(item: dict) -> bool"
@@ -2261,26 +3072,38 @@
  "_save_title": [
   "def(mal_id: int, changes: dict[str, Any], admin: int, name: str) -> tuple[dict[str, Any], bool]"
  ],
- "_schema_cache": [
-  "= 6eef6648406c"
+ "_scan": [
+  "async def(path: str, params: dict, keep: Callable[[dict], bool], need: int, pages: int=0, known: set | frozenset=frozenset()) -> tuple[list, bool]"
  ],
  "_sealed": [
   "def(session: str, tokens: dict[str, Any]) -> tuple[bytes, int, bytes, int]"
  ],
  "_seen": [
-  "= 5af8cc004a97"
+  "= 5af8cc004a97",
+  "= bf21a9e8fbc5"
  ],
  "_send": [
-  "async def(method: str, url: str, *, stream: bool=False, **kwargs: Any) -> httpx.Response"
+  "async def(method: str, url: str, *, stream: bool=False, **kwargs: Any) -> httpx.Response",
+  "def() -> None",
+  "def(user_id: int) -> None"
+ ],
+ "_send_once": [
+  "async def(client: httpx.AsyncClient, request: httpx.Request, stream: bool, host: str) -> httpx.Response"
  ],
  "_sender": [
   "= 6eef6648406c"
  ],
  "_server_error": [
-  "@app.exception_handler(Exception) async def(request: Request, exc: Exception)"
+  "async def(request: Request, exc: Exception)"
  ],
  "_settings_view": [
   "def() -> dict[str, Any]"
+ ],
+ "_shiki": [
+  "async def(params: dict[str, Any]) -> list[dict[str, Any]] | None"
+ ],
+ "_shown": [
+  "= 9aadf8ef192d"
  ],
  "_shuffled": [
   "async def(attempt: _Attempt) -> list[dict]"
@@ -2288,20 +3111,17 @@
  "_shutdown": [
   "@app.on_event('shutdown') async def() -> None"
  ],
- "_sibnet_frame": [
-  "async def(request: Request, iframe_url: str) -> Response"
+ "_signature": [
+  "def() -> tuple | None"
  ],
  "_site_origin": [
   "def(request: Request) -> str"
- ],
- "_size": [
-  "= 6eef6648406c"
  ],
  "_slugify": [
   "def(text: str) -> str"
  ],
  "_social_failure": [
-  "def(session: str | None, exc: as_api.ASApiError, unlinked: dict[str, Any]) -> dict[str, Any]"
+  "def(session: str | None, exc: as_api.ASApiError, unlinked: dict, token: str | None) -> dict"
  ],
  "_social_origins": [
   "def() -> set[str]"
@@ -2316,18 +3136,30 @@
   "def(url: str)"
  ],
  "_start": [
-  "def(url: str, allowed: Callable[[httpx.URL], bool], via: str, key: str, visitor: str) -> asyncio.Task"
+  "def(url: str, allowed: Callable[[httpx.URL], bool], via: str, key: str, visitor: str, mal_id: int | None, kind: str) -> asyncio.Task"
+ ],
+ "_start_retry": [
+  "def(hub: Any) -> None"
+ ],
+ "_started": [
+  "= 65ca2c3f8054"
  ],
  "_startup": [
   "@app.on_event('startup') async def() -> None"
  ],
  "_state": [
+  "= 449c145c4768",
+  "= 613c1349664b",
   "def(source: str) -> SourceState"
+ ],
+ "_stats": [
+  "def() -> dict[str, Any]"
  ],
  "_status": [
   "= d33d861d6786"
  ],
  "_stop": [
+  "= 65ca2c3f8054",
   "= 65ca2c3f8054"
  ],
  "_strip_ad_payload": [
@@ -2336,18 +3168,31 @@
  "_strip_cvh_ads": [
   "def(content: bytes, content_type: str, url: str) -> bytes"
  ],
+ "_sub_css_urls": [
+  "def(text: str, repl) -> str"
+ ],
  "_summary": [
   "def() -> dict[str, Any]"
  ],
  "_sweep_select": [
   "def(user_id: int | None, after: tuple[int, int] | None) -> str"
  ],
+ "_target": [
+  "def(handle: str, *, deleted_ok: bool=False) -> dict[str, Any]"
+ ],
  "_task": [
   "= 6eef6648406c",
   "= 6eef6648406c"
  ],
  "_tasks": [
+  "= 97d170e1550e",
+  "= 97d170e1550e",
+  "= 97d170e1550e",
+  "= 97d170e1550e",
   "= 9aadf8ef192d"
+ ],
+ "_tell": [
+  "def() -> None"
  ],
  "_template": [
   "def(name: str, slots: set[str], **parts: tuple[str, ...]) -> str"
@@ -2358,11 +3203,24 @@
  "_thread_title": [
   "async def(mal_id: int, episode: int | None) -> tuple[str, str]"
  ],
+ "_timer": [
+  "= 6eef6648406c"
+ ],
+ "_timers": [
+  "= bf21a9e8fbc5"
+ ],
+ "_title": [
+  "async def(job: Job, skip: set[str] | None=None) -> None",
+  "def(raw: str | None) -> str"
+ ],
  "_title_item": [
   "def(mal_id: int, name: str, flags: tuple | None) -> dict[str, Any]"
  ],
  "_title_name": [
   "async def(mal_id: int) -> str | None"
+ ],
+ "_titles": [
+  "= 9aadf8ef192d"
  ],
  "_tls": [
   "@functools.lru_cache(maxsize=4) def(ca: str) -> ssl.SSLContext | bool",
@@ -2371,8 +3229,17 @@
  "_tls_context": [
   "@functools.lru_cache(maxsize=4) def(ca: str) -> ssl.SSLContext"
  ],
+ "_token": [
+  "def(session: str, user_ip: str, user_agent: str, stale: str | None=None) -> str"
+ ],
  "_too_short": [
   "def(card: dict) -> bool"
+ ],
+ "_total": [
+  "= 6eef6648406c"
+ ],
+ "_ts": [
+  "def(at: datetime | None) -> int | None"
  ],
  "_tunnel": [
   "async def(stream: httpcore.AsyncNetworkStream, address: str, port: int, timeout: float | None) -> None"
@@ -2380,17 +3247,23 @@
  "_unavailable": [
   "def() -> HTMLResponse"
  ],
+ "_unix": [
+  "def(value: datetime | None) -> int | None"
+ ],
  "_unregistered": [
   "def(*_args, **_kwargs)"
- ],
- "_update": [
-  "def(session: str, tokens: dict[str, Any]) -> None"
  ],
  "_upstream_connect_failures": [
   "= bf21a9e8fbc5"
  ],
  "_upstream_retry_after": [
   "= bf21a9e8fbc5"
+ ],
+ "_url": [
+  "def(value: Any) -> str"
+ ],
+ "_user_id": [
+  "def(data: Any) -> int | None"
  ],
  "_valid_http_url": [
   "def(url: str) -> bool"
@@ -2402,10 +3275,10 @@
   "def(path: str, params: dict) -> dict"
  ],
  "_validation_error": [
-  "@app.exception_handler(RequestValidationError) async def(request: Request, exc: RequestValidationError)"
+  "async def(request: Request, exc: RequestValidationError)"
  ],
  "_version": [
-  "@lru_cache(maxsize=1) def() -> str"
+  "def() -> str"
  ],
  "_visible": [
   "= 08fd15ac4243"
@@ -2434,8 +3307,15 @@
  "_vpn_preferred_until": [
   "= bf21a9e8fbc5"
  ],
+ "_wake": [
+  "= 2ba852815e74",
+  "= 6eef6648406c"
+ ],
  "_wakers": [
   "= 97d170e1550e"
+ ],
+ "_walk": [
+  "def(conn: Any, full: bool, at: dict[str, Any]) -> None"
  ],
  "_warned": [
   "= 9aadf8ef192d"
@@ -2455,23 +3335,41 @@
  "_with_as": [
   "def(path: str, outcome: str) -> str"
  ],
+ "_with_bridge": [
+  "def(text: str, bridge: str) -> str"
+ ],
+ "_without_kinds": [
+  "def(without: Collection[str]) -> tuple[str, tuple[str, ...]]"
+ ],
  "_without_query": [
   "def(text: str) -> str"
+ ],
+ "_words": [
+  "def(text: str) -> list[str]"
+ ],
+ "_worker": [
+  "async def() -> None"
+ ],
+ "_worker_task": [
+  "= 6eef6648406c"
  ],
  "_workers": [
   "= 6f8742e0e742"
  ],
+ "_xml_text": [
+  "def(value: str) -> str"
+ ],
  "_xray_proc": [
   "= 6eef6648406c"
- ],
- "_yummy_search": [
-  "async def(q: str, limit: int, page: int)"
  ],
  "absolute": [
   "def(path: str) -> str"
  ],
+ "absolute_urls": [
+  "def(css: str, base: str, root: Path, file_url: Callable[[str], str]) -> str"
+ ],
  "access_token": [
-  "def(session: str, user_ip: str='', user_agent: str='', *, stale: str | None=None) -> str | None"
+  "def(session: str, user_ip: str='', user_agent: str='', *, stale: str | None=None, strict: bool=False) -> str | None"
  ],
  "activate": [
   "def() -> bool"
@@ -2506,6 +3404,9 @@
  "adblock_status": [
   "@router.get('/adblock/status') def()"
  ],
+ "add": [
+  "def(job: Job) -> bool"
+ ],
  "adjust_auto_list_status_after_unwatch": [
   "def(conn, user_id: int, mal_id: int, *, removed_episode: int, episodes_total: int) -> dict[str, Any] | None"
  ],
@@ -2521,6 +3422,12 @@
  "adult": [
   "def(mal_id: Any) -> bool"
  ],
+ "aksor_document": [
+  "async def(request: Request, rest: str) -> Response"
+ ],
+ "aksor_video_path": [
+  "def(url: str) -> str | None"
+ ],
  "all_sources": [
   "def() -> list[str]"
  ],
@@ -2528,8 +3435,13 @@
   "def() -> str | None"
  ],
  "announce": [
+  "= 6eef6648406c",
+  "def(*, force: bool=False) -> None",
   "def(entries: list[tuple[int, dict[str, Any]]]) -> None",
   "def(events: int, moved: list[tuple[int, dict[str, Any]]]) -> None"
+ ],
+ "answered": [
+  "def(user_id: int) -> None"
  ],
  "app": [
   "= 29d68d469c61"
@@ -2564,6 +3476,9 @@
  "as_whoami": [
   "@router.get('/whoami') def(request: Request, user: dict[str, Any] | None=Depends(sessions.current_user_optional)) -> JSONResponse"
  ],
+ "ask": [
+  "async def(source: str, gap: float, call: Any) -> Any"
+ ],
  "asoplay_shield_js": [
   "@router.get('/asoplay-shield.js', include_in_schema=False) def()"
  ],
@@ -2583,7 +3498,7 @@
   "@router.post('/logout') def(request: Request, response: Response, token: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
  ],
  "auth_me": [
-  "@router.get('/me') def(user: dict[str, Any] | None=Depends(sessions.current_user_optional)) -> dict[str, Any]"
+  "@router.get('/me') def(request: Request, token: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
  ],
  "auth_register_redirect": [
   "@router.get('/register') def() -> Response"
@@ -2609,6 +3524,9 @@
  "avatar_url": [
   "def(user_id: int | str | None, photo: str | None, size: str='medium') -> str"
  ],
+ "banners": [
+  "async def(mal_ids: list[int]) -> dict[int, str]"
+ ],
  "base_url": [
   "def() -> str"
  ],
@@ -2624,14 +3542,29 @@
  "bind_port": [
   "def() -> int"
  ],
+ "block": [
+  "def(user_id: int) -> dict[str, Any]"
+ ],
  "breaker": [
   "= b3baedf540b2"
+ ],
+ "brief": [
+  "def(user: dict[str, Any]) -> dict[str, Any]"
  ],
  "build_batch": [
   "def() -> dict[str, Any]"
  ],
  "build_config": [
   "def() -> dict | None"
+ ],
+ "build_version": [
+  "def() -> str"
+ ],
+ "bundle_body": [
+  "def(name: str, items: list, root: Path, rewrite: Callable[[str, str], str]) -> str"
+ ],
+ "by_id": [
+  "def(user_id: int) -> dict[str, Any] | None"
  ],
  "cache_drop": [
   "def(key: str) -> bool"
@@ -2651,7 +3584,7 @@
  "call": [
   "async def(fn, *args, **kwargs)",
   "async def(payload: dict) -> dict",
-  "def(method: str, path: str, *, token: str | None=None, body: dict[str, Any] | None=None, user_ip: str='', user_agent: str='') -> Any"
+  "def(method: str, path: str, *, token: str | None=None, body: dict[str, Any] | None=None, user_ip: str='', user_agent: str='', timeout: httpx.Timeout | None=None) -> Any"
  ],
  "canonical": [
   "def(url: str) -> str"
@@ -2668,8 +3601,22 @@
  "catalog": [
   "async def(path: str, params: dict | None=None) -> dict"
  ],
+ "catch_up": [
+  "def(hub: Any) -> None"
+ ],
  "changed": [
+  "def() -> None",
+  "def(hub: Any, user_ids: list[int]) -> None",
+  "def(since: datetime, limit: int=200) -> list[tuple[int, str, datetime]]",
+  "def(user_id: int) -> None",
+  "def(user_id: int) -> None",
   "def(what: set[str]) -> None"
+ ],
+ "characters": [
+  "async def(mal_id: int) -> list[str]"
+ ],
+ "choose_players": [
+  "async def(groups: dict, first_playable=None) -> list[tuple]"
  ],
  "chunks": [
   "def(ids: Iterable[int], size: int=_SQL_CHUNK) -> Iterable[list[int]]"
@@ -2677,11 +3624,11 @@
  "clean": [
   "def(value: str, limit: int) -> str"
  ],
+ "clean_name": [
+  "def(raw: Any) -> str"
+ ],
  "clean_title": [
   "def(value: Any) -> str"
- ],
- "cleanup": [
-  "def(limit: int | None=None, target: int | None=None) -> int | None"
  ],
  "clear_env": [
   "def() -> None"
@@ -2697,6 +3644,9 @@
  ],
  "client_ip": [
   "def(request: Request) -> str"
+ ],
+ "closed_among": [
+  "def(tokens: list[str]) -> list[str]"
  ],
  "comment_add": [
   "@router.post('') async def(payload: CommentIn, request: Request, user: dict[str, Any]=_USER, session: str | None=_SESSION) -> Any"
@@ -2731,14 +3681,23 @@
  "cooldown_remaining": [
   "def(source: str) -> int"
  ],
+ "counters": [
+  "= dddd9c61c636"
+ ],
  "counts_for": [
   "def(user_id: int) -> dict[str, int]"
  ],
  "cover_url": [
   "def(user_id: int | str | None, cover: str | None) -> str"
  ],
+ "crawler_name": [
+  "def(ua: str | None) -> str | None"
+ ],
  "create_session": [
   "def(user_id: int, request: Request) -> str"
+ ],
+ "css_bundle": [
+  "def(name: str) -> tuple[str, str]"
  ],
  "current_user_optional": [
   "def(request: Request, token: str | None=Cookie(default=None, alias=COOKIE_NAME)) -> dict[str, Any] | None"
@@ -2749,6 +3708,9 @@
  "cvh_api": [
   "@router.api_route('/cvh-api/{path:path}', methods=['GET', 'POST', 'HEAD', 'OPTIONS']) async def(request: Request, path: str)"
  ],
+ "daily": [
+  "async def() -> None"
+ ],
  "db_config": [
   "def() -> dict[str, Any]"
  ],
@@ -2758,14 +3720,32 @@
  "debug_check": [
   "@router.get('/debug/check') def(url: str=Query(..., min_length=4))"
  ],
+ "delete": [
+  "def(session: str) -> None"
+ ],
  "destinations_pinned": [
   "def() -> bool"
+ ],
+ "digest": [
+  "def(data: bytes) -> str"
+ ],
+ "done": [
+  "def(mal_id: int) -> None"
+ ],
+ "down": [
+  "def() -> bool"
+ ],
+ "drop_night": [
+  "def() -> int"
  ],
  "drop_sent": [
   "def(rows: list[Row]) -> int"
  ],
  "drop_session": [
-  "def(session: str) -> None"
+  "def(session: str, reason: str='') -> None"
+ ],
+ "dub_names_list": [
+  "@router.get('/src/dub-names') async def() -> JSONResponse"
  ],
  "dub_prefs_all": [
   "@router.get('/dub-prefs') def(user: dict[str, Any]=Depends(current_user_required)) -> dict[str, str]"
@@ -2795,23 +3775,41 @@
  "episode_done": [
   "def(conn: Any, user_id: int, mal_id: int, episode: int, at: datetime) -> bool"
  ],
+ "episode_has_video": [
+  "def(items: list[dict], episode: int, voice_code: str) -> bool"
+ ],
  "episode_number": [
   "def(raw: Any) -> int | None"
  ],
  "episodes": [
   "@router.get('/src/episodes') async def(key: str, source: str='anilibria')"
  ],
+ "erase_person": [
+  "def(cur: Any, user_id: int, now: datetime) -> tuple[dict[str, int], list[str]]"
+ ],
  "error_response": [
   "def(_request: Request, exc: AdminError) -> JSONResponse"
  ],
+ "evict": [
+  "def(target: int=image_store.LOW) -> int"
+ ],
  "exchange_code": [
   "def(code: str, verifier: str, user_ip: str='', user_agent: str='') -> dict[str, Any]"
+ ],
+ "expanded": [
+  "def(rel: str) -> str"
+ ],
+ "expire_user": [
+  "def(user_id: int) -> list[str]"
  ],
  "extra_origins": [
   "= 9aadf8ef192d"
  ],
  "extractor": [
   "def(source: str, route: str)"
+ ],
+ "failed": [
+  "def(user_id: int, failures: list[Failure]) -> float"
  ],
  "favorite_add": [
   "@router.put('/favorites/{mal_id}') def(mal_id: int, payload: FavoriteIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
@@ -2827,7 +3825,9 @@
  ],
  "fetch": [
   "async def(path: str, params: dict | None=None, *, timeout: float=25) -> tuple[bytes, str, int]",
-  "async def(url: str, *, allowed: Callable[[httpx.URL], bool], via: str='site', key: str='', take: Callable[[], int]=lambda: 0, visitor: str='') -> tuple[bytes, str]"
+  "async def(url: str, *, allowed: Callable[[httpx.URL], bool], via: str='site', key: str='', take: Callable[[], int]=lambda: 0, visitor: str='', mal_id: int | None=None, kind: str='other') -> Stored",
+  "def(live: list[tuple[str, str, str]]) -> tuple[dict[str, int] | None, list[str], list[Failure]]",
+  "def(session: str, user_id: int, user_ip: str, user_agent: str) -> dict[str, Any]"
  ],
  "fetch_and_store": [
   "async def(mal_id: int, *, sweep: bool=True) -> dict[str, Any] | None"
@@ -2835,8 +3835,17 @@
  "fetch_entry": [
   "def(conn, user_id: int, mal_id: int) -> dict[str, Any] | None"
  ],
+ "fetch_playlist": [
+  "async def(anime_id: str, iframe_url: str) -> list"
+ ],
  "fetch_recent_paged": [
-  "def(user_id: int, *, offset: int, limit: int, group: str | None, day: str | None=None) -> dict[str, Any]"
+  "def(user_id: int, *, offset: int, limit: int, group: str | None, day: str | None=None, without: Collection[str]=()) -> dict[str, Any]"
+ ],
+ "file_of": [
+  "def(key: str, content_type: str) -> Path"
+ ],
+ "file_url": [
+  "def(rel: str) -> str"
  ],
  "filter_by_year": [
   "def(results: list[dict], year: int | None) -> list[dict]"
@@ -2847,8 +3856,19 @@
  "filter_videos": [
   "async def(videos: list[dict[str, Any]]) -> list[dict[str, Any]]"
  ],
+ "find": [
+  "async def(q: str) -> tuple[list[dict[str, Any]], bool]",
+  "def(key: str) -> Stored | None"
+ ],
+ "first_playable": [
+  "async def(urls: list[str]) -> int | None"
+ ],
  "flows": [
   "= 11e199702906"
+ ],
+ "flush": [
+  "async def() -> int",
+  "def() -> None"
  ],
  "fon_url": [
   "def(user_id: int | str | None, fon: str | None) -> str"
@@ -2857,29 +3877,37 @@
   "def(user_ids: Iterable[int]) -> dict[int, Privacy]"
  ],
  "forget": [
-  "def(mal_id: int) -> None"
+  "def(mal_id: int) -> None",
+  "def(session: str) -> None",
+  "def(user_id: int) -> None",
+  "def(user_id: int) -> None",
+  "def(user_id: int) -> None"
  ],
  "forget_friends": [
   "def(user_id: int) -> None"
  ],
  "forget_if_dead": [
-  "def(session: str, exc: as_api.ASApiError) -> bool"
+  "def(session: str, exc: as_api.ASApiError, token: str) -> bool"
  ],
  "forget_shiki_title": [
   "def(mal_id: int) -> bool"
  ],
- "forget_size": [
-  "def() -> None"
- ],
  "forget_title": [
   "def(mal_id: int) -> int"
+ ],
+ "forget_user": [
+  "def(user_id: int) -> list[str]"
  ],
  "found": [
   "def(cur, since: datetime, now: datetime, window: timedelta, types: tuple[str, ...]=tuple(QUERIES)) -> dict[str, list[tuple]]"
  ],
  "frame": [
   "@router.get('/frame') async def(request: Request, url: str=Query(..., min_length=8))",
+  "def(found: dict[str, int] | None) -> dict[str, Any]",
   "def(row: Row) -> dict[str, Any]"
+ ],
+ "fresh": [
+  "def(session: str) -> bool"
  ],
  "friend_accept": [
   "@router.post('/friends/{peer_id}/accept') def(peer_id: int, request: Request, user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
@@ -2916,7 +3944,9 @@
  ],
  "get": [
   "async def(route: str, url: str, allowed: Callable[[httpx.URL], bool], timeout: httpx.Timeout=TIMEOUT) -> tuple[bytes, str]",
-  "def(key: str) -> Any"
+  "def(key: str) -> Any",
+  "def(session: str, path: str, user_ip: str, user_agent: str, *, final: tuple[str, ...]=(), pause: bool=True) -> dict[str, Any]",
+  "def(session: str, user_id: int, user_ip: str='', user_agent: str='', *, force: bool=False) -> dict[str, Any]"
  ],
  "get_client": [
   "async def() -> httpx.AsyncClient"
@@ -2931,10 +3961,13 @@
   "async def() -> httpx.AsyncClient | None"
  ],
  "graph_for_user": [
-  "def(user_id: int, days: int=DEFAULT_DAYS) -> dict[str, Any]"
+  "def(user_id: int, days: int=DEFAULT_DAYS, without: Collection[str]=()) -> dict[str, Any]"
  ],
  "graph_for_user_public": [
-  "def(user_id: int, days: int=DEFAULT_DAYS) -> dict[str, Any]"
+  "def(user_id: int, days: int=DEFAULT_DAYS, without: Collection[str]=()) -> dict[str, Any]"
+ ],
+ "greet": [
+  "async def(hub: Any, conn: Any) -> None"
  ],
  "guard_source": [
   "async def(source: str, op: str, awaitable, timeout: float)"
@@ -2942,12 +3975,21 @@
  "has_suffix_below": [
   "def(host: str) -> bool"
  ],
+ "has_video": [
+  "async def(iframe_url: str) -> bool"
+ ],
  "health": [
   "@router.get('/health') def()",
   "def() -> dict[str, Any]"
  ],
+ "health_live": [
+  "@router.get('/health/live', status_code=204) async def() -> Response"
+ ],
  "hidden": [
   "def(mal_id: Any) -> bool"
+ ],
+ "hide_people": [
+  "def() -> None"
  ],
  "history_clear_all": [
   "@router.delete('/history') def(user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
@@ -2976,6 +4018,21 @@
  "iframe_preference_score": [
   "def(url: str) -> int"
  ],
+ "images_get": [
+  "@router.get('/images') async def(_admin: int=Depends(admin_user)) -> dict[str, Any]"
+ ],
+ "images_title_delete": [
+  "@router.delete('/images/titles/{mal_id}') def(mal_id: int, admin: int=Depends(admin_user)) -> dict[str, Any]"
+ ],
+ "img_accel": [
+  "def() -> bool"
+ ],
+ "img_dir": [
+  "def() -> Path"
+ ],
+ "img_fill": [
+  "def() -> bool"
+ ],
  "img_hosts": [
   "def() -> list[str]"
  ],
@@ -2985,17 +4042,29 @@
  "import_marks": [
   "@router.get('/import-marks') def(user: dict[str, Any]=Depends(current_user_required)) -> dict[str, str]"
  ],
+ "imports": [
+  "def(root: Path, rel: str) -> tuple[list[str], list[str]]"
+ ],
+ "in_window": [
+  "def(now: datetime) -> bool"
+ ],
  "insert": [
   "def(session: str, uid: int, tokens: dict[str, Any]) -> None"
- ],
- "introspect_schema": [
-  "def() -> dict[str, Any]"
  ],
  "is_active": [
   "def() -> bool"
  ],
+ "is_aksor_video": [
+  "def(rest: str) -> bool"
+ ],
  "is_available": [
   "def(source: str) -> bool"
+ ],
+ "is_closed": [
+  "def(token: str) -> bool"
+ ],
+ "is_cvh_frame": [
+  "def(url: str) -> bool"
  ],
  "is_disabled_player_url": [
   "def(url: str) -> bool"
@@ -3009,11 +4078,23 @@
  "is_public_suffix": [
   "def(host: str) -> bool"
  ],
+ "is_retired_player_url": [
+  "def(url: str) -> bool"
+ ],
  "items_for": [
   "def(user_id: int, status: str | None) -> list[dict[str, Any]]"
  ],
  "jikan_php": [
   "def() -> str"
+ ],
+ "joined": [
+  "def(hub: Any, conn: Any) -> None"
+ ],
+ "key_of": [
+  "def(url: str) -> str"
+ ],
+ "keys_work": [
+  "def(after: float | None=None) -> bool | None"
  ],
  "kind": [
   "def(error: object) -> str"
@@ -3025,7 +4106,7 @@
   "@kodik_router.api_route('/episode/{rest:path}', methods=['GET', 'POST', 'HEAD', 'OPTIONS']) async def(request: Request, rest: str)"
  ],
  "kodik_router": [
-  "= 82e1a4f1c862"
+  "= 95a3df0ba2a9"
  ],
  "kodik_season": [
   "@kodik_router.api_route('/season/{rest:path}', methods=['GET', 'POST', 'HEAD', 'OPTIONS']) async def(request: Request, rest: str)"
@@ -3045,17 +4126,34 @@
  "kodik_video": [
   "@kodik_router.api_route('/video/{rest:path}', methods=['GET', 'POST', 'HEAD', 'OPTIONS']) async def(request: Request, rest: str)"
  ],
+ "last": [
+  "def() -> dict[str, Any]"
+ ],
  "last_episode": [
   "def(cur: Any, mal_id: int) -> int | None"
  ],
  "last_slot": [
+  "def(now: datetime) -> datetime",
+  "def(now: datetime) -> datetime",
   "def(now: datetime, at: tuple[int, int]) -> datetime"
  ],
  "launch": [
   "def(config_path: Path) -> subprocess.Popen | None"
  ],
+ "lazy_parts": [
+  "def(root: Path, static: list[str], dynamic: list[str]) -> dict[str, list[str]]"
+ ],
+ "left": [
+  "def(hub: Any, user_id: int) -> None"
+ ],
  "link": [
   "def(session: str, uid: int, tokens: dict[str, Any], user_ip: str='', user_agent: str='') -> None"
+ ],
+ "link_next": [
+  "def(key: str, players: list[Any]) -> None"
+ ],
+ "link_session": [
+  "def(session: str, uid: int, tokens: dict[str, Any], user: dict[str, Any], user_ip: str, user_agent: str) -> None"
  ],
  "linked": [
   "def(cur: Any, user_id: int) -> bool"
@@ -3078,6 +4176,12 @@
  "listeners": [
   "= 97d170e1550e"
  ],
+ "listing": [
+  "def() -> list[str]"
+ ],
+ "lists_block": [
+  "@router.get('/lists/{user_id}') def(user_id: int=Path(ge=1, lt=2 ** 32), _peer: None=Depends(social_peer)) -> dict[str, Any]"
+ ],
  "lists_changed": [
   "def(user_id: int, items: list[dict[str, Any]]) -> None"
  ],
@@ -3087,11 +4191,18 @@
  "lists_sweep_at": [
   "def() -> str"
  ],
+ "live": [
+  "def(hub: Any, user_id: int) -> list[tuple[str, str, str]]"
+ ],
  "load": [
-  "def() -> None"
+  "def() -> None",
+  "def(session: str) -> dict[str, Any] | None"
  ],
  "load_cached": [
   "def(mal_id: int) -> dict[str, Any] | None"
+ ],
+ "load_total": [
+  "def() -> int | None"
  ],
  "load_unknown_titles": [
   "def(cur, since: datetime) -> tuple[int, int]"
@@ -3105,16 +4216,21 @@
   "= 09e04af44e51",
   "= 09e04af44e51",
   "= 09e04af44e51",
+  "= 09e04af44e51",
+  "= 09e04af44e51",
   "= 0dd68a9ceb8a",
   "= 1775a40410d5",
+  "= 2e576a67b5c6",
   "= 32d06339fc74",
   "= 331c30afefaa",
-  "= 3acb6a6c60f8",
   "= 3b50242b957a",
   "= 48bd8c61a38f",
   "= 48bd8c61a38f",
   "= 6cddf65a201a",
   "= 6cddf65a201a",
+  "= 760f162a90c0",
+  "= 7ae8987f1cdf",
+  "= 7ae8987f1cdf",
   "= 8d79196ccde5",
   "= 96797f0c7e5f",
   "= 9a6a5b08b0f5",
@@ -3125,21 +4241,48 @@
   "= a4c65cd75c4e",
   "= a4c65cd75c4e",
   "= a4c65cd75c4e",
+  "= a4c65cd75c4e",
+  "= a4c65cd75c4e",
+  "= abd18f803269",
+  "= abd18f803269",
+  "= abd18f803269",
+  "= abd18f803269",
+  "= abd18f803269",
+  "= abd18f803269",
+  "= abd18f803269",
+  "= b3b24f687743",
   "= b3b24f687743",
   "= b424f540bc0b",
   "= b868a9c74338",
   "= bd836eb04249",
-  "= c37b55460f21",
+  "= bd836eb04249",
+  "= cc6e10537509",
   "= cc6e10537509",
   "= d4a1c99740de",
   "= d4a1c99740de",
   "= d4a1c99740de",
   "= ea77bb90f150",
+  "= ea77bb90f150",
+  "= ea77bb90f150",
+  "= ea77bb90f150",
+  "= ea77bb90f150",
+  "= ea77bb90f150",
+  "= ea77bb90f150",
+  "= ea77bb90f150",
   "= eae50792383d",
   "= eae50792383d",
+  "= eae50792383d",
+  "= ecdfbc73927e",
+  "= ecdfbc73927e",
   "= ee32d4684644",
   "= ee32d4684644",
-  "= ee32d4684644"
+  "= ee32d4684644",
+  "= ee32d4684644",
+  "= ee32d4684644",
+  "= f74e8eca001d"
+ ],
+ "log_http": [
+  "def() -> bool"
  ],
  "login_url": [
   "def() -> str"
@@ -3151,8 +4294,7 @@
   "def(token: str, user_ip: str='', user_agent: str='') -> None"
  ],
  "lookup": [
-  "async def(mal_id: int) -> dict[str, Any] | None",
-  "def(key: str) -> tuple[bytes, str, bool] | None"
+  "async def(mal_id: int) -> dict[str, Any] | None"
  ],
  "main": [
   "def() -> None",
@@ -3161,8 +4303,17 @@
  "mal_id_exists": [
   "async def(mal_id: int) -> bool"
  ],
+ "manifest": [
+  "def() -> dict[str, Any]"
+ ],
  "manual_sweep": [
   "@router.post('/sweep') def(user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
+ ],
+ "mark": [
+  "def(mal_id: int, poster_url: str) -> None"
+ ],
+ "mark_down": [
+  "def(retry_after: int=0) -> None"
  ],
  "mark_failure": [
   "def(source: str, error: object, title: str | None=None) -> None"
@@ -3170,14 +4321,26 @@
  "mark_success": [
   "def(source: str, latency_ms: int | None=None) -> None"
  ],
+ "masked": [
+  "def(path: str) -> str"
+ ],
  "matches": [
   "def(host: str, hosts: Iterable[str]) -> bool"
+ ],
+ "missing": [
+  "def(after: int, limit: int=BATCH) -> list[tuple[int, str]]"
+ ],
+ "module_graph": [
+  "def(root: Path, entry: str) -> tuple[list[str], list[str]]"
+ ],
+ "mount": [
+  "def(app: FastAPI) -> None"
  ],
  "native": [
   "def(source: str, route: str)"
  ],
  "native_dubs": [
-  "async def(source: str, key: str)"
+  "async def(source: str, key: str, first_playable=None)"
  ],
  "native_episodes": [
   "async def(source: str, key: str, route: str='direct')"
@@ -3188,14 +4351,26 @@
  "native_videos": [
   "async def(source: str, key: str)"
  ],
+ "next_of": [
+  "def(key: str) -> list[Any]"
+ ],
+ "night_pass": [
+  "async def() -> None"
+ ],
  "norm_dub_name": [
   "def(name: str) -> str"
  ],
  "normalize_host": [
   "def(raw: Any) -> str"
  ],
+ "note": [
+  "def(items: Iterable[Any]) -> None"
+ ],
  "notice": [
   "def() -> dict[str, Any] | None"
+ ],
+ "numbers": [
+  "def(data: Any) -> dict[str, int] | None"
  ],
  "object_key": [
   "def(mal_id: int) -> str"
@@ -3204,7 +4379,11 @@
   "def(waker: Callable[[], None]) -> None"
  ],
  "ok": [
-  "def(data: Any) -> dict[str, Any]"
+  "def(data: Any) -> dict[str, Any]",
+  "def(source: str) -> None"
+ ],
+ "on_closed": [
+  "= 6eef6648406c"
  ],
  "on_new": [
   "def(waker: Callable[[], None]) -> None"
@@ -3213,13 +4392,19 @@
   "def(source: str, obj, route: str)"
  ],
  "open_session": [
-  "def(uid: int, tokens: dict[str, Any], request: Request, user_ip: str, user_agent: str) -> str | None"
+  "def(uid: int, tokens: dict[str, Any], user: dict[str, Any], request: Request, user_ip: str, user_agent: str) -> str | None"
  ],
  "ospanel_dir": [
   "def() -> Path"
  ],
+ "over_limit": [
+  "= 3fc45cc8dde3"
+ ],
  "override_head": [
   "def(shell: str, *, title: str | None=None, description: str | None=None, robots: str | None=None) -> str"
+ ],
+ "pace": [
+  "async def(source: str, gap: float) -> None"
  ],
  "parse_json": [
   "def(value: Any) -> Any"
@@ -3237,20 +4422,28 @@
   "def(email: str, password: str, request: Request) -> tuple[str, dict[str, Any]] | None",
   "def(email: str, password: str, user_ip: str='', user_agent: str='') -> dict[str, Any]"
  ],
- "path": [
-  "def(key: str) -> Path"
- ],
  "path_for": [
   "def(key: str, **params: Any) -> str"
+ ],
+ "paused": [
+  "def(session: str) -> bool",
+  "def(source: str) -> bool"
+ ],
+ "paused_until": [
+  "def() -> dict[str, float]"
  ],
  "people": [
   "def(ids: list[int], token: str, user_ip: str, user_agent: str) -> list[dict[str, Any]]"
  ],
  "person": [
-  "def(user: dict[str, Any]) -> dict[str, Any]"
+  "def(user: dict[str, Any]) -> dict[str, Any]",
+  "def(user: dict[str, Any], *, email: bool=False) -> dict[str, Any]"
  ],
  "pinned": [
   "def() -> tuple[int, ...]"
+ ],
+ "player_cooling": [
+  "def() -> list[str]"
  ],
  "player_document": [
   "@router.get('/documents/{scheme}/{host}/{path:path}') async def(request: Request, scheme: str, host: str, path: str)"
@@ -3266,6 +4459,9 @@
  ],
  "player_sources": [
   "def() -> list[str]"
+ ],
+ "poll_once": [
+  "async def(since: datetime) -> datetime"
  ],
  "port_alive": [
   "def(host: str, port: int, timeout: float=1.0) -> bool"
@@ -3301,13 +4497,16 @@
   "@router.get('/profile/{handle}/lists') def(handle: str, status: str='watching', viewer: dict[str, Any] | None=Depends(current_user_optional)) -> dict[str, Any]"
  ],
  "profile_page": [
-  "@router.get('/@{handle}', response_class=HTMLResponse) @router.get('/@{handle}/', response_class=HTMLResponse) def(handle: str)"
+  "@router.get('/@{handle}', response_class=HTMLResponse) @router.get('/@{handle}/', response_class=HTMLResponse) @router.get('/@{handle}/lists', response_class=HTMLResponse) @router.get('/@{handle}/lists/', response_class=HTMLResponse) def(handle: str)"
  ],
  "profile_summary": [
   "@router.get('/profile/{handle}/summary') def(handle: str, days: int=Query(default=30, ge=1, le=365), viewer: dict[str, Any] | None=Depends(current_user_optional)) -> dict[str, Any]"
  ],
  "profile_url": [
   "def(user_id: int | str) -> str"
+ ],
+ "progress": [
+  "def() -> dict[str, int]"
  ],
  "progress_done": [
   "def(seconds: int, duration: int) -> bool"
@@ -3337,7 +4536,7 @@
   "def() -> list[str]"
  ],
  "proxy_img": [
-  "@router.get('/proxy/img') async def(request: Request, url: str=Query(...))"
+  "@router.api_route('/proxy/img', methods=['GET', 'HEAD']) async def(request: Request, url: str=Query(...))"
  ],
  "proxy_jikan": [
   "@router.get('/proxy/jikan/{path:path}') async def(path: str, request: Request)"
@@ -3361,13 +4560,24 @@
   "def() -> dict[str, Any]"
  ],
  "put": [
-  "def(obj: Any) -> str"
+  "def(obj: Any) -> str",
+  "def(session: str, found: dict[str, Any]) -> None",
+  "def(url: str, content: bytes, *, mal_id: int | None=None, kind: str='other') -> Stored | None"
+ ],
+ "put_back": [
+  "def(job: Job) -> None"
  ],
  "query": [
   "def(params: dict[str, Any]) -> str"
  ],
  "queue": [
   "def(cur, rows: dict[str, list[tuple]]) -> dict[str, int]"
+ ],
+ "queued": [
+  "def() -> int"
+ ],
+ "quiet_http_logs": [
+  "def() -> None"
  ],
  "random_watchable": [
   "@router.get('/random/watchable') async def()"
@@ -3390,8 +4600,14 @@
  "read_shell": [
   "def() -> str"
  ],
+ "readable": [
+  "def() -> bool"
+ ],
+ "ready": [
+  "def(source: str) -> None"
+ ],
  "realtime_social.status_provider": [
-  "= 189388ebf9b4"
+  "= 08a050902e34"
  ],
  "realtime_ws.extra_origins": [
   "= 4641e5957bc3"
@@ -3401,6 +4617,9 @@
  ],
  "record_event": [
   "def(conn, user_id: int, *, kind: str, mal_id: int | None=None, meta: str | None=None, at: datetime | None=None) -> None"
+ ],
+ "record_run": [
+  "def(name: str, started: datetime, processed: int) -> None"
  ],
  "recover_url": [
   "def() -> str"
@@ -3414,8 +4633,21 @@
  "refresh_later": [
   "def(mal_id: int) -> bool"
  ],
+ "refresh_person": [
+  "def(user_id: int, live: Iterable[str]) -> dict[str, Any] | None"
+ ],
  "refresh_soon": [
   "def(mal_id: int) -> None"
+ ],
+ "refuse": [
+  "async def(request: Request) -> None"
+ ],
+ "refused": [
+  "def(host: str, url: str) -> Wait | None",
+  "def(user_id: int, new: list[str] | tuple[str, ...]=()) -> float | None"
+ ],
+ "register": [
+  "def(app: FastAPI) -> None"
  ],
  "register_shell_routes": [
   "def(app) -> None"
@@ -3429,8 +4661,17 @@
  "register_url_override": [
   "def() -> str"
  ],
+ "remember": [
+  "def(session: str, me: dict[str, Any]) -> dict[str, Any]"
+ ],
  "remember_route": [
   "def(host: str, route: str) -> None"
+ ],
+ "remove": [
+  "def(rows: list[tuple[Any, ...]]) -> int"
+ ],
+ "remove_entry": [
+  "def(conn, user_id: int, mal_id: int) -> None"
  ],
  "render_generic": [
   "def() -> HTMLResponse"
@@ -3475,7 +4716,7 @@
   "def(token: str) -> None"
  ],
  "revoke_user_sessions": [
-  "def(user_id: int) -> None"
+  "def(user_id: int, *, log_out: bool=False) -> list[str]"
  ],
  "robots": [
   "@router.get('/robots.txt', response_class=PlainTextResponse) def() -> PlainTextResponse"
@@ -3486,9 +4727,9 @@
  "router": [
   "= 01621af1b1f4",
   "= 1173cb0fcdfa",
-  "= 2350873edac3",
   "= 38a8009d6ab6",
   "= 603dd6e11367",
+  "= 60402b34e88b",
   "= 82e1a4f1c862",
   "= 82e1a4f1c862",
   "= 82e1a4f1c862",
@@ -3514,7 +4755,11 @@
   "= 82e1a4f1c862",
   "= 82e1a4f1c862",
   "= 82e1a4f1c862",
+  "= 82e1a4f1c862",
+  "= 95a3df0ba2a9",
+  "= 95a3df0ba2a9",
   "= cd03d15b99a8",
+  "= e82ecfd5179f",
   "= f115762622b1",
   "= f115762622b1",
   "= f115762622b1",
@@ -3526,33 +4771,49 @@
  "row_to_public": [
   "def(row: tuple) -> dict[str, Any]"
  ],
+ "run": [
+  "async def(what: str, log: logging.Logger, attempt: Callable[[datetime], Awaitable[Any]], last_slot: Callable[[datetime], datetime], seconds_to_next: Callable[[datetime], float], clock: Callable[[], datetime], sleep: Callable[[float], Awaitable[Any]] | None=None) -> None"
+ ],
+ "run_daily": [
+  "def(now: datetime | None=None) -> dict[str, Any] | str | None"
+ ],
  "run_once": [
-  "def(now: datetime | None=None, *, name: str=NAME, at: tuple[int, int]=DEFAULT_AT, batch: int=lists.SWEEP_BATCH, on_batch: Callable[[list[tuple[int, dict[str, Any]]]], None] | None=None) -> int | None"
+  "def(now: datetime | None=None) -> dict[str, int] | str | None",
+  "def(now: datetime | None=None, *, name: str=NAME, at: tuple[int, int]=DEFAULT_AT, batch: int=lists_dropped.SWEEP_BATCH, on_batch: Callable[[list[tuple[int, dict[str, Any]]]], None] | None=None) -> int | str | None"
+ ],
+ "run_pass": [
+  "def(full: bool=False) -> dict[str, Any] | str"
+ ],
+ "script_json": [
+  "def(data: Any, *, compact: bool=False) -> str"
  ],
  "seal": [
   "def(text: str, context: str) -> bytes"
  ],
  "search": [
-  "@router.get('/src/search') async def(q: str=Query(..., min_length=1), source: str='anilibria', year: int | None=None, mal_id: int | None=None)"
+  "@router.get('/src/search') async def(q: str=Query(..., min_length=1), source: str='anilibria', year: int | None=None, mal_id: int | None=None)",
+  "async def(q: str, page: int=1, size: int=PAGE, *, kind: str='', status: str='', from_year: int | None=None, to_year: int | None=None, genres: list[int] | tuple[int, ...]=(), genres_all: bool=False, order: str='', sort: str='') -> dict[str, Any]"
  ],
  "search_titles": [
   "async def(q: str, limit: int=10) -> list[dict]"
  ],
  "seconds_to_next": [
+  "def(now: datetime) -> float",
+  "def(now: datetime) -> float",
   "def(now: datetime, at: tuple[int, int]) -> float"
  ],
  "send_message": [
   "@router.post('/messages/{peer_id}') def(peer_id: int, payload: MessageIn, request: Request, user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
  ],
- "serialize_public": [
-  "def(row: dict[str, Any]) -> dict[str, Any]"
- ],
- "serialize_user": [
-  "def(row: dict[str, Any]) -> dict[str, Any]"
+ "session_state": [
+  "def(token: str | None, user_ip: str='', user_agent: str='') -> tuple[dict[str, Any] | None, bool]"
  ],
  "session_user": [
   "def(session: str) -> dict[str, Any] | None",
-  "def(session: str) -> dict[str, Any] | None"
+  "def(session: str, ip: str='', user_agent: str='') -> dict[str, Any] | None"
+ ],
+ "sessions.on_closed": [
+  "= ac1030dd5fea"
  ],
  "set_favorite": [
   "@router.put('/{mal_id}/favorite') async def(mal_id: int, payload: FavoriteIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
@@ -3571,6 +4832,9 @@
   "@router.put('/settings') def(body: SettingsIn, admin: int=Depends(admin_user)) -> dict[str, Any]",
   "@router.put('/settings') def(payload: SettingsIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
  ],
+ "shell": [
+  "def() -> str"
+ ],
  "shiki_anime": [
   "@router.get('/shiki/anime/{mal_id}') async def(mal_id: int)"
  ],
@@ -3578,12 +4842,19 @@
   "@router.get('/shiki/batch') async def(ids: str=Query(..., description='comma-separated MAL ids'))"
  ],
  "shiki_search": [
-  "@router.get('/shiki/search') async def(q: str=Query(..., min_length=1), limit: int=Query(default=24, ge=1, le=50), page: int=Query(default=1, ge=1, le=50))"
+  "@router.get('/shiki/search') async def(q: str=Query(..., min_length=1), limit: int=Query(default=24, ge=1, le=50), page: int=Query(default=1, ge=1, le=50), kind: str=Query(default='', alias='type', max_length=20), status: str=Query(default='', max_length=20), from_year: int | None=Query(default=None, ge=1900, le=2100), to_year: int | None=Query(default=None, ge=1900, le=2100), genres: str=Query(default='', max_length=200, pattern='^(?:[1-9][0-9]{0,3}(?:,[1-9][0-9]{0,3})*)?$'), genres_all: bool=False, order_by: str=Query(default='', max_length=20), sort: str=Query(default='', max_length=4))"
  ],
  "should_block": [
   "def(url: str) -> tuple[bool, str | None]"
  ],
+ "shown": [
+  "def(key: str) -> None"
+ ],
  "shutdown": [
+  "async def() -> None",
+  "async def() -> None",
+  "async def() -> None",
+  "async def() -> None",
   "async def() -> None",
   "async def() -> None",
   "async def() -> None",
@@ -3600,7 +4871,8 @@
   "def() -> None"
  ],
  "sign": [
-  "def(secret: bytes, ts: str, method: str, path_with_query: str, admin_user: str, body: bytes) -> str"
+  "def(secret: bytes, ts: str, method: str, path_with_query: str, admin_user: str, body: bytes) -> str",
+  "def(secret: bytes, ts: str, method: str, path_with_query: str, body: bytes) -> str"
  ],
  "since_utc": [
   "def(day: str) -> datetime"
@@ -3618,12 +4890,21 @@
  "snapshot": [
   "def(sources: Iterable[str] | None=None) -> dict[str, dict[str, object]]"
  ],
+ "sniff": [
+  "def(content: bytes) -> str | None"
+ ],
  "social_call": [
   "def(request: Request, session: str | None, method: str, path: str, body: dict[str, Any] | None=None) -> Any",
   "def(request: Request, session: str | None, method: str, path: str, body: dict[str, Any] | None=None, *, token: str | None=None) -> Any"
  ],
+ "social_peer": [
+  "async def(request: Request) -> None"
+ ],
  "social_session": [
   "def(request: Request, session: str | None) -> tuple[str | None, str, str]"
+ ],
+ "soon": [
+  "def() -> None"
  ],
  "source_call": [
   "async def(source: str, op: str, run, timeout: float)"
@@ -3658,6 +4939,9 @@
  "stale": [
   "def(info: dict[str, Any]) -> bool"
  ],
+ "start": [
+  "def() -> None"
+ ],
  "start_watchdog": [
   "def() -> None"
  ],
@@ -3668,10 +4952,17 @@
   "async def() -> None",
   "async def() -> None",
   "async def() -> None",
-  "async def(link: Any) -> None"
+  "async def() -> None",
+  "async def() -> None",
+  "async def() -> None",
+  "async def() -> None",
+  "async def(link: Any) -> None",
+  "def() -> None"
  ],
  "state": [
-  "= 09c0d3d8663d"
+  "= 09c0d3d8663d",
+  "def() -> dict[str, Any]",
+  "def(session: str) -> str"
  ],
  "status": [
   "def() -> dict",
@@ -3683,14 +4974,14 @@
  "status_provider": [
   "= 6eef6648406c"
  ],
+ "stop": [
+  "async def() -> None"
+ ],
  "stop_watchdog": [
   "def() -> None"
  ],
- "store": [
-  "def(key: str, content: bytes, content_type: str) -> None"
- ],
  "store_title": [
-  "def(payload: dict[str, Any], *, sweep: bool=True) -> dict[str, Any]"
+  "def(payload: dict[str, Any], *, sweep: bool=True, fresh_for: timedelta=TTL_FRESH) -> dict[str, Any]"
  ],
  "summary": [
   "@router.get('/summary') def(_admin: int=Depends(admin_user)) -> dict[str, Any]"
@@ -3704,7 +4995,14 @@
  "sync_watch_history_from_progress": [
   "def(conn, user_id: int, mal_id: int, *, episode_num: int, title: str='', poster_url: str='', episodes_total: int=0, updated_at: datetime | None=None) -> None"
  ],
+ "tag": [
+  "def(key: str, mal_id: int, kind: str) -> None"
+ ],
+ "tags": [
+  "def(root: Path, url: str, entry: str, file_url: Callable[[str], str]) -> str"
+ ],
  "take": [
+  "async def() -> Job",
   "def(limit: int=BATCH) -> list[Row]"
  ],
  "title_cards": [
@@ -3728,18 +5026,28 @@
  "titles_put": [
   "@router.put('/titles/{mal_id}') async def(mal_id: int, body: TitleIn, admin: int=Depends(admin_user)) -> dict[str, Any]"
  ],
+ "to_window": [
+  "def(now: datetime, *, current: bool=True) -> float"
+ ],
  "token_key": [
   "def() -> str"
  ],
  "token_of": [
   "def(request: Request, session: str | None) -> str | None"
  ],
+ "total": [
+  "def() -> int | None"
+ ],
  "touch_session": [
-  "def(token: str) -> dict[str, Any] | None"
+  "def(token: str, user_ip: str='', user_agent: str='', *, force: bool=False) -> dict[str, Any] | None"
  ],
  "transport": [
   "def(**kwargs: typing.Any) -> httpx.AsyncHTTPTransport",
-  "def(**kwargs: typing.Any) -> httpx.AsyncHTTPTransport"
+  "def(**kwargs: typing.Any) -> httpx.AsyncHTTPTransport",
+  "def(exc: as_api.ASApiError) -> bool"
+ ],
+ "trouble": [
+  "def(source: str, refused: bool) -> Wait"
  ],
  "unix": [
   "def(at: datetime) -> int",
@@ -3754,6 +5062,9 @@
  "unseal": [
   "def(blob: bytes, context: str) -> str | None"
  ],
+ "update": [
+  "def(session: str, tokens: dict[str, Any]) -> None"
+ ],
  "upsert_episode_progress": [
   "def(conn, user_id: int, mal_id: int, episode_num: int, seconds: int, duration: int, updated_at: datetime | None=None) -> bool"
  ],
@@ -3766,14 +5077,14 @@
  "url_refusal": [
   "def(url: httpx.URL | str, hosts: Iterable[str]) -> str | None"
  ],
- "user_column": [
-  "def(env_key: str) -> str | None"
- ],
- "user_table": [
-  "def() -> str | None"
- ],
  "utc_now": [
   "def() -> datetime"
+ ],
+ "version": [
+  "def(rel: str) -> str"
+ ],
+ "video_reports.announce": [
+  "= d33639187637"
  ],
  "videos": [
   "@router.get('/src/videos') async def(key: str, source: str='anilibria')"
@@ -3796,11 +5107,20 @@
  "vpn_enabled": [
   "def() -> bool"
  ],
+ "vpn_scope": [
+  "def() -> str"
+ ],
  "vpn_url": [
   "def() -> str"
  ],
  "vpn_watchdog_interval": [
   "def() -> float"
+ ],
+ "wait": [
+  "def(user_id: int) -> float"
+ ],
+ "waiting": [
+  "def(now: float) -> bool"
  ],
  "wake": [
   "def() -> None"
@@ -3819,6 +5139,9 @@
  ],
  "write": [
   "def(request: Request, session: str | None, method: str, path: str, body: dict[str, Any] | None=None) -> Any"
+ ],
+ "write_shown": [
+  "def(keys: list[str]) -> None"
  ],
  "ws_endpoint": [
   "@router.websocket('/ws') async def(ws: WebSocket) -> None"

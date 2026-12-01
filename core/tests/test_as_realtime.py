@@ -1,22 +1,21 @@
 """
 Связь хаба AsoPlay с realtime соцсети (сервер к серверу): что хаб отправляет и как живёт без связи.
+Переподключение — test_as_realtime_connection.py.
 Саму связь проверяют вживую с realtime-сервером соцсети, здесь — без сети. Живую базу не трогают.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import asyncio
-import concurrent.futures
 import json
 import time
 import unittest
 from unittest.mock import patch
 
-import websockets
-
-from core.classes import as_api, as_realtime
+from core.classes import accounts, as_realtime
 from core.config.config import SITE_URL
-from core.functions import presence, presence_batch, privacy as privacy_rules, realtime, realtime_social, sessions
+from core.functions import (erasure_schedule, presence, presence_batch, privacy as privacy_rules, realtime,
+                            realtime_social, sessions, social_counters)
 
 
 class FakeClock:
@@ -31,13 +30,15 @@ class FakeWS:
     def __init__(self):
         self.sent = []
         self.closed = None
+        self.reason = None
         self.headers = {"user-agent": "Firefox"}
 
     async def send_json(self, data):
         self.sent.append(data)
 
-    async def close(self, code=1000):
-        self.closed = code
+    async def close(self, code=1000, reason=None):
+        if self.closed is None:  # как у настоящего сокета: до вкладки доходит первое закрытие
+            self.closed, self.reason = code, reason
 
 
 class SocialLinkTests(unittest.TestCase):
@@ -122,146 +123,79 @@ class HubSocialTests(unittest.TestCase):
     def test_a_ban_closes_every_tab_and_session_of_that_person(self):
         _, ws_a = self.connect(1)
         _, ws_b = self.connect(1)
-        _, other = self.connect(2)
+        _, other = self.connect(2, friends={1})
+        accounts._people[1] = ({"id": 1, "deactivated": None}, time.monotonic())  # «страница открыта» — из памяти
         asyncio.run(self.hub.on_social_event("account_banned", {"user_id": 1}, []))
         self.assertEqual(self.revoked, [1])
         self.assertEqual((ws_a.closed, ws_b.closed, other.closed), (4001, 4001, None))
+        self.assertEqual((ws_a.reason, ws_b.reason), (None, None))  # бан — без причины, как всегда
+        self.assertEqual([f for f in other.sent if f["type"] == "friend_deleted"], [])  # и друзьям кадра нет
+        self.assertNotIn(1, accounts._people)  # открытый профиль спросит соцсеть заново
+        accounts._people.clear()
 
-    def test_the_snapshot_is_the_batch_body(self):
+    def test_a_deleted_account_closes_its_tabs_saying_why_and_its_friends_hear_it(self):
+        _, ws_a = self.connect(1)
+        _, ws_b = self.connect(1)
+        _, naruto_ws = self.connect(2, friends={1})
+        _, hinata_ws = self.connect(3, friends={4})
+        accounts._people[1] = ({"id": 1, "deactivated": None}, time.monotonic())
+        asyncio.run(self.hub.on_social_event("account_deleted", {"user_id": 1}, [1]))
+        self.assertEqual(self.revoked, [1])
+        self.assertEqual([(ws.closed, ws.reason) for ws in (ws_a, ws_b)], [(4001, "account_deleted")] * 2)
+        self.assertEqual((naruto_ws.closed, hinata_ws.closed), (None, None))
+        told = [[f for f in ws.sent if f["type"] == "friend_deleted"] for ws in (naruto_ws, hinata_ws)]
+        self.assertEqual(told, [[{"type": "friend_deleted", "user_id": 1}], []])  # только его друзьям
+        self.assertNotIn(1, accounts._people)
+        accounts._people.clear()
+
+    def test_the_reason_is_set_before_the_revoke_and_late_tabs_close_too(self):
+        late = []
+
+        def revoke(uid):  # пока закрываются сессии: сверка закрывает ту же вкладку без своей причины, открылась новая
+            self.revoked.append(uid)
+            asyncio.run_coroutine_threadsafe(self.hub.drop_session("s1"), self.hub._loop).result(5)
+            late.append(self.connect(1)[1])
+
+        async def scenario():
+            self.hub._loop = asyncio.get_running_loop()
+            with patch.object(sessions, "revoke_user_sessions", side_effect=revoke):
+                await self.hub.on_social_event("account_deleted", {"user_id": 1}, [1])
+        _, ws = self.connect(1)
+        asyncio.run(scenario())
+        self.assertEqual((ws.closed, ws.reason), (4001, "account_deleted"))  # первое закрытие — уже с причиной
+        self.assertEqual([(w.closed, w.reason) for w in late], [(4001, "account_deleted")])
+
+    def test_the_reason_stays_with_the_tab_whoever_closes_it_next(self):
+        _, ws = self.connect(1)
+        asyncio.run(self.hub.drop_session("s1", "account_deleted"))
+        asyncio.run(self.hub.drop_session("s1"))  # сверка сессий закрывает ту же вкладку ещё раз — без причины
+        self.assertEqual((ws.closed, ws.reason), (4001, "account_deleted"))
+        _, plain = self.connect(2)
+        asyncio.run(self.hub.drop_session("s2"))  # выход в другой вкладке — без причины
+        self.assertEqual((plain.closed, plain.reason), (4001, None))
+
+    def test_a_new_link_and_the_erasure_signal_start_an_erasure_pass(self):
+        order = []
+
+        def broken_catch_up(hub):
+            order.append("counters")
+            raise RuntimeError("counters are broken")
+        with (patch.object(erasure_schedule, "soon", lambda: order.append("erasures")),
+              patch.object(social_counters, "catch_up", broken_catch_up)):
+            with self.assertRaises(RuntimeError):
+                asyncio.run(self.hub.on_social_event("snapshot_ok", {}, []))  # каждое подключение к соцсети
+            asyncio.run(self.hub.on_social_event("account_erased", {}, []))  # сигнал без to и без данных
+        self.assertEqual(order, ["erasures", "counters", "erasures"])  # повод — первым: сбой догона его не съест
+
+    def test_the_snapshot_is_the_batch_body_plus_the_hidden(self):
         with patch.object(presence_batch, "build_batch", return_value={"users": [1], "watching": []}):
-            self.assertEqual(asyncio.run(self.hub.social_snapshot()), {"users": [1], "watching": []})
+            self.assertEqual(asyncio.run(self.hub.social_snapshot()), {"users": [1], "watching": [], "hidden": []})
 
     def test_the_minute_batch_waits_while_the_link_is_up(self):
         with patch.object(realtime.hub.social, "connected", True):
             self.assertFalse(presence_batch.batch_needed())
         with patch.object(realtime.hub.social, "connected", False):
             self.assertTrue(presence_batch.batch_needed())
-
-
-
-class _RealtimeWS:
-    """Поддельный realtime: отдаёт свои кадры, потом обрыв без закрывающего кадра (как 02.11 на проде) или живёт."""
-
-    def __init__(self, frames, alive):
-        self.frames, self.alive, self.sent = list(frames), alive, []
-
-    async def send(self, data):
-        self.sent.append(json.loads(data))
-
-    def __aiter__(self):
-        return self
-
-    async def __anext__(self):
-        await asyncio.sleep(0.01)
-        if self.frames:
-            return json.dumps(self.frames.pop(0))
-        if self.alive:
-            await asyncio.Event().wait()
-        raise websockets.ConnectionClosedError(None, None)
-
-
-class _Connect:
-    """connect для SocialLink: сессии по очереди — (кадры, жива ли); время каждого подключения — в opened."""
-
-    def __init__(self, *sessions):
-        self.sessions, self.opened = list(sessions), []
-
-    def __call__(self, url, **_):
-        frames, alive = self.sessions.pop(0) if self.sessions else ([{"type": "ready"}], True)
-        opened, ws = self.opened, _RealtimeWS(frames, alive)
-
-        class Context:
-            async def __aenter__(self):
-                opened.append(time.monotonic())
-                return ws
-
-            async def __aexit__(self, *exc):
-                return False
-        return Context()
-
-
-class ReconnectTests(unittest.IsolatedAsyncioTestCase):
-    """Переподключение после обрыва: срок попытки, пауза, адрес в своём потоке и с памятью."""
-
-    async def asyncSetUp(self):
-        self.config_calls = []
-        self.config_delay = 0.0
-        for p in (patch.object(as_realtime.as_sessions, "enabled", return_value=True),
-                  patch.object(as_realtime.config, "as_client_keys", return_value=("c", "s")),
-                  patch.object(as_realtime.as_api, "call", side_effect=self.system_config),
-                  patch.object(as_realtime, "FIRST_RETRY", 0.05), patch.object(as_realtime, "BACKOFF_MAX", 0.2),
-                  patch.object(as_realtime, "_tls", return_value=None)):  # поддельному realtime TLS не нужен
-            p.start()
-            self.addCleanup(p.stop)
-
-    def system_config(self, method, path):
-        self.config_calls.append(path)
-        time.sleep(self.config_delay)
-        return {"realtime": {"url": "wss://realtime.test/app"}}
-
-    def link(self, connect):
-        async def snapshot():
-            return {"users": []}
-
-        async def on_event(*_):
-            return None
-        link = as_realtime.SocialLink(snapshot, on_event, connect=connect)
-        self.addAsyncCleanup(link.stop)
-        return link
-
-    async def until(self, cond, wait=2.0):
-        deadline = time.monotonic() + wait
-        while not cond() and time.monotonic() < deadline:
-            await asyncio.sleep(0.01)
-        return cond()
-
-    async def test_an_abrupt_close_connects_again_at_once_and_reuses_the_address(self):
-        connect = _Connect(([{"type": "ready"}], False), ([{"type": "ready"}], True))
-        link = self.link(connect)
-        link.start()
-        self.assertTrue(await self.until(lambda: len(connect.opened) == 2 and link.ready))
-        self.assertLess(connect.opened[1] - connect.opened[0], 0.5)
-        self.assertEqual(self.config_calls, ["/system/config"])  # адрес запомнен: /system/config — один раз
-
-    async def test_a_hanging_config_request_does_not_hold_the_attempt(self):
-        self.config_delay = 0.6
-        connect = _Connect()
-        link = self.link(connect)
-        with patch.object(as_realtime, "ATTEMPT_TIMEOUT", 0.2), \
-                self.assertLogs("asoplay.as_realtime", "WARNING") as logs:
-            link.start()
-            self.assertTrue(await self.until(lambda: any("no ready within" in m for m in logs.output)))
-            self.config_delay = 0.0
-            self.assertTrue(await self.until(lambda: link.ready, wait=3.0))
-
-    async def test_a_busy_shared_thread_pool_does_not_stop_reconnecting(self):
-        loop = asyncio.get_running_loop()
-        pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
-        self.addCleanup(pool.shutdown, wait=False)
-        loop.set_default_executor(pool)
-        busy = loop.run_in_executor(None, time.sleep, 1.5)  # общий пул занят чужой работой
-        connect = _Connect()
-        link = self.link(connect)
-        link.start()
-        self.assertTrue(await self.until(lambda: link.ready, wait=0.8))
-        await busy
-
-    async def test_the_address_is_read_again_after_several_failures(self):
-        link = self.link(_Connect())
-        self.assertEqual(await link._realtime_url(0), "wss://realtime.test/app")
-        link.url = "wss://realtime.test/app"
-        await link._realtime_url(as_realtime.URL_STALE_AFTER - 1)
-        self.assertEqual(len(self.config_calls), 1)
-        await link._realtime_url(as_realtime.URL_STALE_AFTER)
-        self.assertEqual(len(self.config_calls), 2)
-
-    async def test_a_link_down_for_a_minute_is_an_error_once_a_minute(self):
-        link = self.link(_Connect())
-        link._down_since = time.monotonic() - as_realtime.DOWN_ERROR_AFTER - 1
-        with self.assertLogs("asoplay.as_realtime", "ERROR") as logs:
-            link._log_if_down()
-            link._log_if_down()
-        self.assertEqual(len(logs.output), 1)
 
 
 if __name__ == "__main__":

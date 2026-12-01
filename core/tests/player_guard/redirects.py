@@ -8,13 +8,22 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Часть core/tests/player_guard: вход (core/tests/test_player_guard.py) собирает части по порядку.
 """
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import httpx
 from fastapi import HTTPException
 
+from core.modules.player import client as player_client, fetch as player_fetch
 from core.modules.player import routes as player
 from core.tests.player_guard.stubs import KODIK, Body, Upstream, request
+
+
+def setUpModule():
+    """Растяжка: клиент плеера без подмены — AssertionError, а не выход в сеть."""
+    trip = patch.object(player_client, "_get_client",
+                        AsyncMock(side_effect=AssertionError("клиент плеера без подмены")))
+    trip.start()
+    unittest.addModuleCleanup(trip.stop)
 
 
 class Redirects(unittest.IsolatedAsyncioTestCase):
@@ -23,7 +32,7 @@ class Redirects(unittest.IsolatedAsyncioTestCase):
         upstream = Upstream(answers)
         with upstream.patched():
             try:
-                result = await player._fetch(request(method), url, url)
+                result = await player_fetch._fetch(request(method), url, url)
             except HTTPException as exc:
                 result = exc
         return result, [str(item.url) for item in upstream.seen], [item.method for item in upstream.seen]
@@ -60,7 +69,8 @@ class Redirects(unittest.IsolatedAsyncioTestCase):
         # httpx строит следующий шаг сам и не разбирает такой Location: это сбой апстрима, а не 500
         for target in ("javascript:alert(1)", "data:text/html,<b>x</b>"):
             answers = {KODIK: lambda: httpx.Response(302, headers={"location": target})}
-            with patch.object(player, "_log_upstream_failure", player._RefusalLog("upstream failed for")), \
+            with patch.object(player_client, "_log_upstream_failure",
+                              player_client._RefusalLog("upstream failed for")), \
                     self.assertLogs(player.log, "INFO") as logs:
                 result, seen, _ = await self.fetch(answers)
             self.assertEqual((result.status_code, result.detail), (502, "player_upstream_failed"), target)
@@ -77,7 +87,7 @@ class Redirects(unittest.IsolatedAsyncioTestCase):
 
     async def test_endless_redirects_end_in_502(self):
         answers = {f"https://kodikplayer.com/{i}": (lambda i=i: httpx.Response(302, headers={"location": f"/{i + 1}"}))
-                   for i in range(player._MAX_REDIRECTS + 5)}
+                   for i in range(player_client._MAX_REDIRECTS + 5)}
         result, seen, _ = await self.fetch(answers, url="https://kodikplayer.com/0")
         self.assertEqual(result.status_code, 502)
-        self.assertEqual(len(seen), player._MAX_REDIRECTS + 1)
+        self.assertEqual(len(seen), player_client._MAX_REDIRECTS + 1)

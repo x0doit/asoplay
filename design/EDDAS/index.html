@@ -1,0 +1,146 @@
+<!doctype html>
+<!--
+  AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://crazydev.pro/).
+  All rights reserved. See /COPYRIGHT for full terms.
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1b2532" media="(prefers-color-scheme: dark)" />
+<title>AsoPlay — смотреть аниме онлайн в русской озвучке</title>
+<meta name="description" content="Смотреть аниме онлайн бесплатно в высоком качестве. Русская озвучка, субтитры, большой каталог сериалов, фильмов, OVA, ONA." />
+<meta name="author" content="Чепела Даниэль Максимович (x0doit) — https://crazydev.pro/" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="icon" type="image/png" sizes="32x32" href="{file:img/icons/favicon-32.png}" />
+<link rel="icon" type="image/png" sizes="48x48" href="{file:img/icons/favicon-48.png}" />
+<link rel="apple-touch-icon" sizes="180x180" href="{file:img/icons/apple-touch-icon.png}" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<script>
+  // Тема до отрисовки: сохранённый выбор (ключ as-theme, как в AnimeSocial) или системная, без вспышки светлого фона
+  (function () {
+    try {
+      var t = localStorage.getItem("as-theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
+
+<link rel="preconnect" href="https://graphql.anilist.co" />
+<link rel="preload" href="{file:fonts/onest/onest-cyrillic-wght-normal.woff2}" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="{file:fonts/onest/onest-latin-wght-normal.woff2}" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="{file:fonts/fontawesome/fa-solid-900.woff2}" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="{asset:css/site}" />
+{modules:js/app}
+
+<!--av:head-extra-->
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "AsoPlay",
+  "url": "https://asoplay.example.com/",
+  "inLanguage": "ru",
+  "author": {
+    "@type": "Person",
+    "name": "Чепела Даниэль Максимович",
+    "alternateName": "x0doit",
+    "url": "https://crazydev.pro/"
+  },
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": "https://asoplay.example.com/catalog?q={q}",
+    "query-input": "required name=q"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Перейти к содержимому</a>
+
+<header class="app-header">
+  <div class="app-header__inner">
+    <button type="button" class="ed-iconbtn app-menu-toggle" data-sheet-open aria-label="Все разделы" title="Все разделы" aria-controls="appSheet" aria-expanded="false"><i class="fas fa-bars" aria-hidden="true"></i></button>
+    <a class="app-wordmark" href="/" aria-label="AsoPlay — на главную">AsoPlay</a>
+
+    <form class="app-search ed-search" id="appSearch" role="search" action="/catalog">
+      <i class="ed-search__icon fas fa-search" aria-hidden="true"></i>
+      <input class="ed-search__input" id="appSearchInput" name="q" type="search" placeholder="Поиск аниме" aria-label="Поиск аниме" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+    </form>
+
+    <div class="app-header__actions">
+      <button type="button" class="ed-iconbtn app-search-toggle" id="appSearchToggle" aria-label="Поиск" title="Поиск" aria-controls="appSearch" aria-expanded="false"><i class="fas fa-search" aria-hidden="true"></i></button>
+      <div class="app-header__account" id="avAccountSlot">
+        <div class="app-header__actions app-header__actions--guest">
+          <a class="ed-btn ed-btn--ghost" href="/login" data-nav="login">Войти</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="app-layout">
+  <nav class="app-nav" id="appNav" aria-label="Основное меню">
+    <a class="app-nav__item" data-nav="home" href="/"><i class="fas fa-house" aria-hidden="true"></i><span>Главная</span></a>
+    <a class="app-nav__item" data-nav="top" href="/top"><i class="fas fa-trophy" aria-hidden="true"></i><span>Топ-100</span></a>
+    <a class="app-nav__item" data-nav="season" href="/season"><i class="fas fa-calendar-days" aria-hidden="true"></i><span>Сезон</span></a>
+    <a class="app-nav__item" data-nav="trending" href="/trending"><i class="fas fa-fire" aria-hidden="true"></i><span>Сейчас смотрят</span></a>
+    <a class="app-nav__item" data-nav="movies" href="/movies"><i class="fas fa-film" aria-hidden="true"></i><span>Фильмы</span></a>
+    <a class="app-nav__item" data-nav="search" href="/catalog"><i class="fas fa-sliders" aria-hidden="true"></i><span>Каталог</span></a>
+    <a class="app-nav__item" data-nav="random" href="/random"><i class="fas fa-shuffle" aria-hidden="true"></i><span>Случайное</span></a>
+    <div id="avNavPersonal" hidden></div>
+    <div class="app-nav__sep" role="separator"></div>
+    <button type="button" class="app-nav__item" data-theme-cycle><i class="fas fa-circle-half-stroke" aria-hidden="true"></i><span>Тема</span><span class="app-menu__value" data-theme-label>Как в системе</span></button>
+    <div class="app-nav__foot">
+      <a href="https://animesocial.online" target="_blank" rel="noopener" data-social-link>AnimeSocial</a>
+      <a href="https://crazydev.pro/" target="_blank" rel="noopener">Разработка x0doit</a>
+    </div>
+  </nav>
+
+  <main class="app-main" id="main-content" tabindex="-1">
+    <div class="site-notice" id="avNotice" hidden></div>
+    <div id="outlet">
+      <!--av:noscript-->
+    </div>
+    <footer class="app-footer">
+      <p>Весь контент предоставлен сторонними источниками по API и отображается в ознакомительных целях. Видео и медиаданные не хранятся на наших серверах, не размещаются и не модерируются администрацией сайта.</p>
+      <p>&copy; Чепела Даниэль Максимович</p>
+    </footer>
+  </main>
+</div>
+
+<nav class="app-tabbar" aria-label="Навигация">
+  <a class="app-tabbar__item" data-nav="home" href="/" aria-label="Главная"><i class="fas fa-house" aria-hidden="true"></i></a>
+  <a class="app-tabbar__item" data-nav="search" href="/catalog" aria-label="Каталог"><i class="fas fa-sliders" aria-hidden="true"></i></a>
+  <a class="app-tabbar__item" data-nav="season" href="/season" aria-label="Сезон"><i class="fas fa-calendar-days" aria-hidden="true"></i></a>
+  <a class="app-tabbar__item" id="avTabAccount" data-nav="login" href="/login" aria-label="Войти"><i class="fas fa-right-to-bracket" aria-hidden="true"></i></a>
+  <button type="button" class="app-tabbar__item" data-sheet-open aria-label="Ещё" aria-controls="appSheet" aria-expanded="false"><i class="fas fa-bars" aria-hidden="true"></i></button>
+</nav>
+
+<div class="app-sheet" id="appSheet" aria-hidden="true">
+  <div class="app-sheet__scrim" data-sheet-close></div>
+  <div class="app-sheet__panel" role="dialog" aria-label="Все разделы">
+    <div class="app-sheet__grip"></div>
+    <a class="ed-menu__item" data-nav="home" href="/"><i class="fas fa-house" aria-hidden="true"></i>Главная</a>
+    <a class="ed-menu__item" data-nav="top" href="/top"><i class="fas fa-trophy" aria-hidden="true"></i>Топ-100</a>
+    <a class="ed-menu__item" data-nav="season" href="/season"><i class="fas fa-calendar-days" aria-hidden="true"></i>Сезон</a>
+    <a class="ed-menu__item" data-nav="trending" href="/trending"><i class="fas fa-fire" aria-hidden="true"></i>Сейчас смотрят</a>
+    <a class="ed-menu__item" data-nav="movies" href="/movies"><i class="fas fa-film" aria-hidden="true"></i>Фильмы</a>
+    <a class="ed-menu__item" data-nav="search" href="/catalog"><i class="fas fa-sliders" aria-hidden="true"></i>Каталог</a>
+    <a class="ed-menu__item" data-nav="random" href="/random"><i class="fas fa-shuffle" aria-hidden="true"></i>Случайное</a>
+    <div id="avSheetPersonal"></div>
+    <div class="ed-menu__divider" role="separator"></div>
+    <button type="button" class="ed-menu__item" data-theme-cycle><i class="fas fa-circle-half-stroke" aria-hidden="true"></i>Тема<span class="app-menu__value" data-theme-label>Как в системе</span></button>
+    <a class="ed-menu__item" href="https://animesocial.online" target="_blank" rel="noopener" data-social-link><i class="fas fa-users" aria-hidden="true"></i>AnimeSocial</a>
+  </div>
+</div>
+
+<button type="button" class="ed-iconbtn to-top" id="toTop" aria-label="Наверх" title="Наверх"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+
+<!--av:preload-->
+
+<script src="{asset:js/app}" type="module"></script>
+</body>
+</html>

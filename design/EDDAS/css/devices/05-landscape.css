@@ -1,0 +1,58 @@
+/*
+ * Телефон боком: плеер со своей шапкой помещается в экран под шапкой сайта; уже 768px — ещё и панель вкладок.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Телефон боком: плеер вместе со своей шапкой помещается в экран под шапкой сайта ── */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --landscape-bars: 0px;
+  }
+
+  .sp-head {
+    flex-wrap: nowrap;
+  }
+
+  .sp-ep {
+    flex-basis: auto;
+  }
+
+  .sp-resume__full {
+    display: none;
+  }
+
+  .sp-resume__short {
+    display: inline;
+  }
+
+  .sp-dub-trigger {
+    flex: 0 1 auto;
+    max-width: min(280px, 42vw);
+    height: 36px;
+  }
+
+  .sp-video {
+    aspect-ratio: auto;
+    /* 72px — отступ плеера под шапкой (12) и его шапка с озвучкой (60) */
+    height: clamp(160px, calc(100vh - var(--header-h) - var(--landscape-bars) - 72px), 360px);
+    height: clamp(160px, calc(100dvh - var(--header-h) - var(--landscape-bars) - 72px), 360px);
+  }
+
+  .ep-panel .episodes-list {
+    max-height: min(300px, 44vh);
+  }
+
+  .av-support,
+  .to-top {
+    display: none;
+  }
+}
+
+/* Уже 768px внизу ещё и панель вкладок */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 767px) {
+  :root {
+    --landscape-bars: calc(var(--space-12) + env(safe-area-inset-bottom));
+  }
+}

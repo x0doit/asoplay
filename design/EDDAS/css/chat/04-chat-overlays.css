@@ -1,0 +1,76 @@
+/*
+ * Чат серии, панель — поверх страницы и видео: меню «Ещё», полоски, во весь экран.
+ * Только токены EDDAS; продолжение css/chat/02-chat.css, в наборе — сразу за ним.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* Меню «Ещё» — у кнопки, поверх страницы */
+.chat-menu {
+	position: fixed;
+	z-index: 1100;
+	min-width: 200px;
+}
+
+.chat-report__reasons {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	margin: var(--space-3) 0;
+}
+
+/* Полоски поверх видео: справа, под кнопкой снимка и над панелью плеера; обрезанное — жирным «…» */
+.chat-strips {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.chat-strip {
+	position: absolute;
+	right: var(--space-4);
+	max-width: 75%;
+	overflow: hidden;
+	padding: 6px var(--space-3);
+	border-radius: var(--radius-pill);
+	background: var(--scrim);
+	color: var(--on-brand-fill);
+	font: 500 14px/1.35 var(--font-sans);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	opacity: 0;
+	transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.chat-strip.is-in {
+	opacity: 0.7;
+}
+
+.chat-strip b {
+	font-size: 1.1em;
+	font-weight: 800;
+}
+
+@media (max-width: 767px) {
+	.chat-strip {
+		max-width: 85%;
+		padding: 4px var(--space-2);
+		font-size: 12px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chat-strip {
+		transition: none;
+	}
+}
+
+/* Во весь экран раскрывается контейнер видео — вместе с полосками */
+.sp-video:fullscreen {
+	width: 100vw;
+	height: 100vh;
+	aspect-ratio: auto;
+}

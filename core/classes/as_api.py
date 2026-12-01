@@ -27,6 +27,8 @@ from core.config import animesocial, config
 log = logging.getLogger("asoplay.as_api")
 
 _TIMEOUT = httpx.Timeout(10.0, connect=5.0)
+# На пути запроса страницы (человек сессии, открытый профиль) соцсеть ждём недолго
+FAST = httpx.Timeout(3.0, connect=2.0)
 
 
 class ASApiError(Exception):
@@ -75,9 +77,9 @@ def _tls(ca: str) -> ssl.SSLContext | bool:
 
 
 def call(method: str, path: str, *, token: str | None = None, body: dict[str, Any] | None = None,
-         user_ip: str = "", user_agent: str = "") -> Any:
+         user_ip: str = "", user_agent: str = "", timeout: httpx.Timeout | None = None) -> Any:
     """Запрос к API соцсети с ключами клиента (и токеном человека, если есть) → data из {ok: true, data};
-    иначе ASApiError: нет связи — 503 unavailable, испорченный ответ — bad_response."""
+    иначе ASApiError: нет связи — 503 unavailable, испорченный ответ — bad_response. timeout — свой срок (FAST)."""
     client, secret = config.as_client_keys()
     headers = {"Accept": "application/json", "User-Agent": "AsoPlay", "X-Client-Id": client, "X-Client-Secret": secret}
     if user_ip:
@@ -87,7 +89,7 @@ def call(method: str, path: str, *, token: str | None = None, body: dict[str, An
     if token:
         headers["Authorization"] = f"Bearer {token}"
     try:
-        with httpx.Client(timeout=_TIMEOUT, verify=_tls(config.as_ca())) as client:
+        with httpx.Client(timeout=timeout or _TIMEOUT, verify=_tls(config.as_ca())) as client:
             resp = client.request(method, base_url() + path, json=body, headers=headers)
     except (httpx.HTTPError, OSError) as exc:
         raise ASApiError(503, "unavailable", str(exc)) from exc

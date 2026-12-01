@@ -1,0 +1,183 @@
+/*
+ * Вход: hero слева, форма справа (как вход в AnimeSocial), логотип над формой без hero, вход через
+ * Anime Social кнопкой, «Имя Фамилия, это вы?» — плавающая карточка.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Вход: hero слева, форма справа (как вход в AnimeSocial) ──────────── */
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: calc(100vh - var(--header-h) - var(--space-12));
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-raise);
+}
+
+.auth__hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-10);
+  padding: var(--space-10);
+  background: var(--surface-2);
+}
+
+.auth__wordmark {
+  align-self: flex-start;
+  font: 700 28px/1 var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--text-strong);
+}
+
+.auth__headline {
+  max-width: 11em;
+  font: 600 clamp(32px, 3.2vw, 48px)/1.08 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--text-strong);
+}
+
+.auth__lead {
+  max-width: 40ch;
+  margin-top: var(--space-5);
+  font: 400 17px/1.55 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.auth__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  font: 400 13px/1.45 var(--font-sans);
+}
+
+.auth__links a {
+  color: var(--text-muted);
+}
+
+.auth__main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-10) var(--space-6);
+}
+
+.auth__box {
+  width: 100%;
+  max-width: 400px;
+}
+
+/* Логотип над формой — только когда hero скрыт (планшет, телефон) */
+.auth__brand {
+  display: none;
+  margin-bottom: var(--space-6);
+}
+
+.auth__brand .auth__wordmark {
+  font-size: 24px;
+}
+
+.auth__brand-lead {
+  margin-top: var(--space-2);
+  font: 400 15px/1.5 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.auth__title {
+  font: 600 24px/1.25 var(--font-sans);
+}
+
+.auth__sub {
+  margin: var(--space-2) 0 var(--space-6);
+  font: 400 15px/1.5 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.auth__switch {
+  margin-top: var(--space-5);
+  text-align: center;
+  font: 400 14px/1.5 var(--font-sans);
+  color: var(--text-muted);
+}
+
+/* Вход через Anime Social — кнопкой; почта — второй вид той же карточки, по ссылке под кнопкой */
+.auth-as .ed-ava {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+
+.auth-as__label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.auth-as-error {
+  margin-top: var(--space-3);
+}
+
+.auth-switch {
+  display: block;
+  margin: var(--space-4) auto 0;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: 500 14px/1.4 var(--font-sans);
+  color: var(--brand);
+  cursor: pointer;
+}
+
+/* «Имя Фамилия, это вы?» — гостю, который вошёл в Anime Social: плавающая карточка, не окно */
+.as-hint {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: 1040;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: min(360px, calc(100vw - var(--space-8)));
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--overlay);
+  box-shadow: var(--shadow-float);
+}
+
+.as-hint .ed-ava {
+  width: 44px;
+  height: 44px;
+  font-size: 17px;
+}
+
+.as-hint__body {
+  min-width: 0;
+}
+
+.as-hint__title {
+  font: 600 15px/1.35 var(--font-sans);
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+.as-hint__text {
+  margin-top: 2px;
+  font: 400 14px/1.45 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.as-hint__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.auth-link {
+  font-weight: 500;
+}

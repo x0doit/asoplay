@@ -1,21 +1,21 @@
 """
-Кеш апстримов на диске и запросы через него: повторы, паузы апстрима, один запрос на все одинаковые, устаревший кеш.
+Запросы к апстримам через кеш на диске: повторы, паузы апстрима, один запрос на все одинаковые, устаревший кеш.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Ключ — sha1 от метода, адреса, параметров и тела; запись — тело и .meta (время, тип, код) в core/config/cache.
-Апстримы каталога (AniList, API Shikimori, поиск old.yummyani) после двух сбоев соединения отдыхают 10 секунд,
-и пока есть устаревший кеш, отдаётся он. Сами запросы идут через core/classes/http.py (request, через модуль).
+Записи кеша — core/classes/disk_cache.py, паузы апстримов — core/classes/upstream_pause.py; их имена
+импортируются сюда и берутся через этот модуль (http_cache.cache_get, http_cache._rate_limited, …). _cache_get_any
+(устаревший кеш) берёт cache_get из disk_cache: проверка, которая подменяет http_cache.cache_get и идёт через
+настоящий cached_fetch, подменяет и http_cache._cache_get_any, иначе прочтёт диск (так в proxy_resilience, там же
+сторож диска). Пока апстрим на паузе (после 429 — любой, после сбоев соединения — каталога) и есть устаревший кеш,
+отдаётся он. Сами запросы идут через core/classes/http.py (request, через модуль).
 """
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import time
-from hashlib import sha1
-from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
@@ -23,87 +23,18 @@ import httpx
 from fastapi import HTTPException
 
 from core.classes import http
-from core.config import config
+from core.classes.disk_cache import _cache_get_any, cache_drop, cache_get, cache_key, cache_put
+from core.classes.upstream_pause import (  # noqa: F401 — словари пауз и RATE_LIMIT_WAIT берут через http_cache
+    RATE_LIMIT_WAIT, _paused, _rate_limited, _retry_after, _upstream_connect_failures, _upstream_retry_after,
+)
 
 log = logging.getLogger("asoplay.proxies")
-
-config.CACHE_DIR.mkdir(exist_ok=True)
 
 SHIKI_ORIGIN = "https://shikimori.io"
 SHIKI_HOST = urlparse(SHIKI_ORIGIN).hostname
 SHIKI_HEADERS = {"User-Agent": "AsoPlay/1.1 (+https://asoplay.example.com)"}
-_RETRY_STATUS_CODES = {429, 500, 502, 503, 504}
+_RETRY_STATUS_CODES = {500, 502, 503, 504}  # 429 не повторяется: пауза хоста по Retry-After
 _pending_fetches: dict[str, asyncio.Task] = {}
-_upstream_retry_after: dict[str, float] = {}
-_upstream_connect_failures: dict[str, int] = {}
-
-
-# ---------- disk cache ----------
-def _cache_path(key: str) -> Path:
-    """Файл записи кеша: core/config/cache/<первые два знака ключа>/<ключ>."""
-    return config.CACHE_DIR / key[:2] / key
-
-
-def cache_get(key: str, ttl: float) -> tuple[bytes, str, int] | None:
-    """Запись кеша моложе ttl секунд: (тело, тип, код); нет или испорчена — None."""
-    p = _cache_path(key)
-    meta = p.with_suffix(".meta")
-    if not p.exists() or not meta.exists():
-        return None
-    try:
-        record = json.loads(meta.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    if time.time() - record.get("ts", 0) > ttl:
-        return None
-    try:
-        return p.read_bytes(), record.get("ct", "application/octet-stream"), int(record.get("status", 200))
-    except OSError:
-        return None
-
-
-def _cache_get_any(key: str) -> tuple[bytes, str, int] | None:
-    """Запись кеша любой давности — для отдачи устаревших данных при сбое апстрима."""
-    return cache_get(key, float("inf"))
-
-
-def cache_put(key: str, body: bytes, content_type: str, status: int = 200) -> None:
-    """Записать ответ в кеш: тело и .meta со временем, типом и кодом; ошибка записи — только в журнал."""
-    p = _cache_path(key)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        p.write_bytes(body)
-        p.with_suffix(".meta").write_text(
-            json.dumps({"ts": time.time(), "ct": content_type, "status": status}),
-            encoding="utf-8",
-        )
-    except OSError as exc:
-        log.debug("cache write failed: %s", exc)
-
-
-def cache_key(method: str, url: str, params: dict | None = None, body: Any = None) -> str:
-    """Ключ кеша: sha1 от метода, адреса, параметров и тела запроса."""
-    norm = (
-        f"{method.upper()}|{url}|"
-        f"{json.dumps(params, sort_keys=True) if params else ''}|"
-        f"{json.dumps(body, sort_keys=True) if body is not None else ''}"
-    )
-    return sha1(norm.encode("utf-8")).hexdigest()
-
-
-def cache_drop(key: str) -> bool:
-    """Удалить запись дискового кеша. True — она была."""
-    path = _cache_path(key)
-    found = False
-    for item in (path, path.with_suffix(".meta")):
-        try:
-            item.unlink()
-            found = True
-        except FileNotFoundError:
-            pass
-        except OSError as exc:
-            log.warning("cache drop failed: %s", exc)
-    return found
 
 
 def forget_shiki_title(mal_id: int) -> bool:
@@ -122,7 +53,7 @@ async def cached_fetch(
     headers: dict | None = None,
 ) -> tuple[bytes, str, int]:
     """Ответ апстрима через кеш: свежий — сразу, иначе один запрос на все одинаковые; при сбое — устаревший кеш.
-    Апстрим каталога на паузе после сбоев — устаревший кеш или 503."""
+    Апстрим на паузе (после 429 — любой, после сбоев соединения — каталога) — устаревший кеш или 503."""
     key = cache_key(method, url, params, json_body)
     cached = cache_get(key, ttl)
     if cached:
@@ -136,10 +67,10 @@ async def cached_fetch(
         host == "old.yummyani.me" and parsed.path == "/api/search"
     )
     stale = _cache_get_any(key)
-    if catalog_api and _upstream_retry_after.get(host, 0) > time.monotonic():
+    if _paused(host, connect=catalog_api):
         if stale:
             return stale
-        raise HTTPException(503, "catalog upstream temporarily unavailable")
+        raise HTTPException(503, "upstream temporarily unavailable")
 
     pending = _pending_fetches.get(key)
     if pending is None:
@@ -170,7 +101,8 @@ async def cached_fetch(
 async def _fetch_uncached(method, url, *, params, json_body, timeout, headers, key, stale,
                           catalog_api=False):
     """Запрос к апстриму с повторами в пределах бюджета времени; 200 — в кеш (у AniList — без ошибок GraphQL).
-    Два сбоя соединения с апстримом каталога — пауза 10 секунд; попытки кончились — 502, время вышло — 504."""
+    Два сбоя соединения с апстримом каталога — пауза 10 секунд; 429 любого апстрима — пауза по Retry-After и 503 сразу,
+    без повтора; попытки кончились — 502, время вышло — 504."""
     attempts = 1 if stale else (2 if catalog_api else 4)
     # Bound upstream I/O independently from the embedded catalog worker queue.
     remaining = min(timeout, 10.0) if catalog_api else timeout * attempts
@@ -179,8 +111,8 @@ async def _fetch_uncached(method, url, *, params, json_body, timeout, headers, k
     host = urlparse(url).hostname or ""
     last_exc: Exception | None = None
     for attempt in range(attempts):
-        if catalog_api and _upstream_retry_after.get(host, 0) > time.monotonic():
-            raise HTTPException(503, "catalog upstream connection unavailable")
+        if _paused(host, connect=catalog_api):
+            raise HTTPException(503, "upstream temporarily unavailable")
         budget = min(timeout, remaining)
         started = time.monotonic()
         try:
@@ -212,6 +144,11 @@ async def _fetch_uncached(method, url, *, params, json_body, timeout, headers, k
         # An HTTP response proves connectivity, even if this particular query failed.
         _upstream_connect_failures.pop(host, None)
         _upstream_retry_after.pop(host, None)
+        if resp.status_code == 429:  # просит подождать: пауза всех его запросов, без повтора
+            wait = _retry_after(resp.headers.get("retry-after"))
+            _rate_limited[host] = max(_rate_limited.get(host, 0.0), time.monotonic() + wait)
+            log.warning("upstream %s answered 429; its requests wait %.0f s", host, wait)
+            raise HTTPException(503, "upstream rate limited")
         ct = resp.headers.get("content-type", "application/octet-stream")
         if resp.status_code == 200:
             graphql_errors = False
@@ -242,4 +179,5 @@ async def shutdown() -> None:
     await asyncio.gather(*pending, return_exceptions=True)
     _pending_fetches.clear()
     _upstream_retry_after.clear()
+    _rate_limited.clear()
     _upstream_connect_failures.clear()

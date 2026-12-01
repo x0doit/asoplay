@@ -1,0 +1,119 @@
+/*
+ * Календарь месяца и сводка под ним.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* Календарь месяца */
+/* Календарь и сводка под ним прижаты к верху, даже когда история справа намного длиннее */
+.act-visual.is-calendar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  align-self: start;
+  gap: var(--space-6) var(--space-10);
+}
+
+.act-calendar {
+  flex: 0 1 380px;
+  width: 100%;
+  min-width: 0;
+}
+
+.act-month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.act-month-head h3 {
+  font: 600 16px/1.35 var(--font-sans);
+}
+
+.act-calendar-weekdays,
+.act-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.act-calendar-weekdays {
+  margin-bottom: var(--space-2);
+  text-align: center;
+  font: 500 12px/1.3 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.act-calendar-days .gh-cell,
+.act-calendar-outside {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  font: 500 13px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+}
+
+.act-calendar-days .gh-cell i {
+  position: absolute;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+.act-calendar-days .gh-b3,
+.act-calendar-days .gh-b4 {
+  color: var(--on-brand-fill);
+}
+
+:root[data-theme="dark"] .act-calendar-days .gh-b3,
+:root[data-theme="dark"] .act-calendar-days .gh-b4 {
+  color: var(--slate-950);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .act-calendar-days .gh-b3,
+  :root:not([data-theme="light"]) .act-calendar-days .gh-b4 {
+    color: var(--slate-950);
+  }
+}
+
+.act-calendar-outside {
+  color: var(--text-faint);
+}
+
+.act-calendar .gh-legend {
+  justify-content: flex-start;
+}
+
+.act-calendar-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font: 400 14px/1.45 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.act-calendar-summary > strong {
+  font: 600 19px/1.3 var(--font-sans);
+  color: var(--text-strong);
+}
+
+.act-calendar-summary b {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.act-calendar-summary .gh-streaks {
+  flex-direction: column;
+  margin-top: 0;
+}

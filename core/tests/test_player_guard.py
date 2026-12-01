@@ -10,9 +10,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import unittest
 
-from core.tests.player_guard import hosts, network, redirects, sandbox
+from core.tests.player_guard import hosts, network, redirects, retry, sandbox, stream
 
-PARTS = (hosts, redirects, network, sandbox)
+PARTS = (hosts, redirects, network, retry, stream, sandbox)
 
 
 def load_tests(loader, tests, pattern):

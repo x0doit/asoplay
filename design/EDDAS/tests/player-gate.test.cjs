@@ -1,24 +1,24 @@
 /*
- * Окна перед плеером в app.js: клипы, скрытые панелью тайтлы, найденный после «не найдено» источник.
+ * Окна перед плеером (js/player/): клипы, скрытые панелью тайтлы, найденный после «не найдено» источник.
  * У тайтла 18+ окна нет: видео ищется сразу.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
- * До шага 6 фронтенд лежит в корне проекта (app.js, js/), поэтому пути идут от корня.
+ * Код фронтенда — из design/EDDAS/js, путь — от папки проверок (__dirname/..).
  *   node --test design/EDDAS/tests/*.test.cjs
  */
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const { join } = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
-const source = readFileSync(join(__dirname, '..', '..', '..', 'app.js'), 'utf8');
-const playerSource = source.slice(source.indexOf('class Player {'), source.indexOf('// ---------- router ----------'));
+// Тот же загрузчик модулей js/player/, что у харнесса: со своими защитами от пустой и неполной склейки
+const { playerModules } = require('./player-harness.cjs');
+const playerSource = playerModules();
 
 function harness(anime, nodes = {}, site = {}) {
   const context = vm.createContext({
     console: { warn() {} }, Set, Map, esc: s => s, uniq: list => [...new Set(list)],
+    document: { addEventListener() {}, removeEventListener() {} },  // плеер слушает av:status (status-watch.js)
     state: { backendAvailable: true, backendSources: ['oldyummy'] },
     site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [], ...site },
     NON_ANIME_TYPES: new Set(['Music', 'CM', 'PV']),
@@ -83,8 +83,14 @@ test('an 18+ title looks for video at once, with nothing asked before the player
   assert.equal(calls.discovered, 1);
 });
 
+// Слой плеера: querySelector по классу или списку классов через запятую — как у браузера, хоть один есть в разметке
 function overlay(html) {
-  return { innerHTML: html, querySelector(selector) { return selector === '.unavail' && this.innerHTML.includes('unavail') ? {} : null; } };
+  return {
+    innerHTML: html,
+    querySelector(selector) {
+      return selector.split(',').some(s => this.innerHTML.includes(`class="${s.trim().replace(/^\./, '')}"`)) ? {} : null;
+    },
+  };
 }
 
 function renderFound(overlayNode) {
@@ -101,6 +107,13 @@ test('a source found after the "not found" banner restores the status area', () 
   assert.equal(renderFound(node), true);
   assert.match(node.innerHTML, /id="avPlayerStatus"/);
   assert.doesNotMatch(node.innerHTML, /unavail/);
+});
+
+test('a source found behind «Премьера была …» restores the status area', () => {
+  const node = overlay('<div class="coming-soon"><div class="coming-title">Премьера была 9 января 2030 г.</div></div>');
+  assert.equal(renderFound(node), true);
+  assert.match(node.innerHTML, /id="avPlayerStatus"/);
+  assert.doesNotMatch(node.innerHTML, /coming-soon/);
 });
 
 test('a normal overlay is left untouched', () => {

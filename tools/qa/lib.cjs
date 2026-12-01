@@ -22,7 +22,8 @@ const TITLES = [
   [31964, "Моя геройская академия", "https://cdn.myanimelist.net/images/anime/10/78745l.jpg", 13],
 ];
 const STATUSES = ["watching", "planned", "completed", "postponed", "dropped"];
-const USER = { id: 900001, login: "qa-viewer", email: "qa-viewer@example.test", name: "Тестовый зритель с очень длинным именем для проверки",
+// Как /auth/me с АП-Л5.3: человек из соцсети, поля login нет
+const USER = { id: 900001, email: "qa-viewer@example.test", name: "Тестовый зритель с очень длинным именем для проверки",
   alias: "qa-viewer", handle: "qa-viewer", profile_path: "/@qa-viewer", avatar: "", avatar_small: "", profile_url: "" };
 
 function accountMocks(state) {
@@ -44,7 +45,8 @@ function accountMocks(state) {
     const json = (route, body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     await page.route(/\/auth\/me(\?|$)/, r => json(r, { authenticated: true, user: USER }));
     await page.route(/\/auth\/logout/, r => { state.loggedOut = true; return json(r, { ok: true }); });
-    await page.route(/\/account\//, (route) => {
+    // Файлы темы (/design/EDDAS/…, там есть js/account/) — не API: их отдаёт сервер, а не эта подмена
+    await page.route(/^(?!https?:\/\/[^/]+\/design\/EDDAS\/).*\/account\//, (route) => {
       const url = new URL(route.request().url());
       const method = route.request().method();
       const p = url.pathname;
@@ -97,10 +99,8 @@ let shotN = 0;
 const STATUS = { ok: true, sources: [], vpn: false };  // запуск дописывает его из /health
 
 // Известные нестабильные проверки: их падение помечается задачей, чтобы его не приняли за новое, но провалом остаётся.
-// QA-FLAKY-1 (после шага 5 рефакторинга): плеер под нагрузкой ждёт по времени, а не признака готовности (CODEX)
-const KNOWN_FLAKY = new Map([
-  ["dub choice changes the label and closes the menu", "QA-FLAKY-1"],
-]);
+// Сейчас таких нет: QA-FLAKY-1 закрыта 2026-11-24 — озвучка, шапка и трейлер ждут признака готовности, а не времени
+const KNOWN_FLAKY = new Map([]);
 
 async function check(page, name, cond, detail = "") {
   const ok = !!cond;
@@ -184,10 +184,13 @@ async function settle(page, ms = 800) {
 }
 
 // Живое соединение /ws на подмене: hello со статусом сервера, ответ на ping; кадры вкладки копятся в frames,
-// открытые соединения — в sockets (через них сценарий шлёт свои кадры)
+// открытые соединения — в sockets (через них сценарий шлёт свои кадры); user — кем hello назовёт следующее подключение
+// (null — гостем: вход закрыт, а вкладка 4001 не слышала); refuse — код, которым сервер отказывает в подключении
+// (1013: сессию сейчас не проверить — повтор позже)
 async function liveSocket(page, userId) {
-  const live = { sockets: [], frames: [] };
+  const live = { sockets: [], frames: [], user: userId, refuse: null };
   await page.routeWebSocket(/\/ws$/, ws => {
+    if (live.refuse) { ws.close({ code: live.refuse }); return; }
     live.sockets.push(ws);
     ws.onMessage(m => {
       const frame = JSON.parse(String(m));
@@ -195,7 +198,7 @@ async function liveSocket(page, userId) {
       if (frame.type === "ping") ws.send(JSON.stringify({ type: "pong" }));
     });
     ws.onClose(() => { live.sockets = live.sockets.filter(x => x !== ws); });
-    ws.send(JSON.stringify({ type: "hello", user_id: userId, status: STATUS }));
+    ws.send(JSON.stringify({ type: "hello", user_id: live.user, status: STATUS }));
   });
   return live;
 }

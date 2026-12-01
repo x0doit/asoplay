@@ -1,5 +1,5 @@
 """
-HTML страниц тайтлов: оболочка SPA (index.html) с мета-тегами, превью Open Graph и JSON-LD.
+HTML страниц тайтлов: оболочка SPA (design/EDDAS/index.html) с мета-тегами, превью Open Graph и JSON-LD.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -16,56 +16,52 @@ import html
 import json
 import re
 from typing import Any
+from urllib.parse import quote
 
 from fastapi.responses import HTMLResponse
 
-from core.config import env
 from core.config.config import AUTHOR_NAME, AUTHOR_URL, SITE_NAME, SITE_URL
+from core.functions import theme
 from core.modules import title_cache
-
-_INDEX_HTML = env.ROOT / "index.html"
 
 
 # ---------- HTML rendering ----------
-_CACHE_SHELL: tuple[str, float] | None = None
+# JSON внутри <script> (JSON-LD, предзагрузка): < > & и U+2028/U+2029 — экранами \uXXXX, тег изнутри не закрыть
+_SCRIPT_SAFE = {ord("<"): "\\u003c", ord(">"): "\\u003e", ord("&"): "\\u0026", 0x2028: "\\u2028", 0x2029: "\\u2029"}
+
+
+def script_json(data: Any, *, compact: bool = False) -> str:
+    """JSON для вставки внутрь <script>: имя или название вида «</script><script>» остаётся текстом. compact — без
+    пробелов после «,» и «:» (кадр плеера)."""
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":") if compact else None).translate(_SCRIPT_SAFE)
 
 
 def read_shell() -> str:
-    """Текст index.html — оболочки SPA; в памяти он держится 2 секунды, чтобы не читать диск на каждый запрос."""
-    global _CACHE_SHELL
-    # In dev, index.html changes often; cache for 2 s to avoid repeated disk reads
-    # but stay fresh.
-    import time as _t
-
-    now = _t.time()
-    if _CACHE_SHELL and now - _CACHE_SHELL[1] < 2:
-        return _CACHE_SHELL[0]
-    text = _INDEX_HTML.read_text(encoding="utf-8")
-    _CACHE_SHELL = (text, now)
-    return text
+    """Оболочка SPA — design/EDDAS/index.html с подставленными наборами и версиями (core/functions/theme.py: тема
+    сверяется с диском не чаще раза в 2 секунды)."""
+    return theme.shell()
 
 
 def override_head(shell: str, *, title: str | None = None,
                   description: str | None = None, robots: str | None = None) -> str:
-    """Заменяет существующий <title> / <meta name=description> / <meta name=robots>
-    в HTML-оболочке. Без этого SSR-вставка `head_extra` добавляла ВТОРОЙ
-    <title>, и браузер показывал первый (дефолтный) из index.html."""
+    """Заменяет существующий <title> / <meta name=description> / <meta name=robots> в HTML-оболочке (иначе браузер
+    показывал первый, дефолтный <title> из index.html). Замена — функцией: «\\1» в имени или названии — просто текст."""
     if title is not None:
         shell = re.sub(
             r"<title>[^<]*</title>",
-            f"<title>{html.escape(title)}</title>",
+            lambda _: f"<title>{html.escape(title)}</title>",
             shell, count=1,
         )
     if description is not None:
         shell = re.sub(
             r'<meta\s+name=(?:"|\')description(?:"|\')\s+content=(?:"|\')[^"\'>]*(?:"|\')\s*/?>',
-            f'<meta name="description" content="{html.escape(description)}" />',
+            lambda _: f'<meta name="description" content="{html.escape(description)}" />',
             shell, count=1, flags=re.IGNORECASE,
         )
     if robots is not None:
         shell = re.sub(
             r'<meta\s+name=(?:"|\')robots(?:"|\')\s+content=(?:"|\')[^"\'>]*(?:"|\')\s*/?>',
-            f'<meta name="robots" content="{html.escape(robots)}" />',
+            lambda _: f'<meta name="robots" content="{html.escape(robots)}" />',
             shell, count=1, flags=re.IGNORECASE,
         )
     return shell
@@ -81,6 +77,7 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
     synopsis = (info.get("synopsis") or "").strip()
     short_desc = synopsis[:160] + ("…" if len(synopsis) > 160 else "")
     poster = info.get("poster_url") or ""
+    og_image = f"{SITE_URL}/proxy/img?url={quote(poster, safe='')}" if poster else ""  # наш адрес, как на сайте
     year = info.get("year") or ""
     kind = info.get("kind") or ""
     episodes_total = info.get("episodes_total") or ""
@@ -95,7 +92,7 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
         "@type": "Movie" if kind.lower() == "movie" else "TVSeries",
         "name": main_title,
         "alternateName": all_titles[1:] if len(all_titles) > 1 else None,
-        "image": poster or None,
+        "image": og_image or None,
         "description": synopsis or None,
         "url": canonical,
         "inLanguage": "ru",
@@ -125,10 +122,10 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
         f'<meta property="og:title" content="{html.escape(main_title)}">\n'
         f'<meta property="og:description" content="{html.escape(short_desc)}">\n'
         f'<meta property="og:url" content="{html.escape(canonical)}">\n'
-        + (f'<meta property="og:image" content="{html.escape(poster)}">\n' if poster else '')
+        + (f'<meta property="og:image" content="{html.escape(og_image)}">\n' if og_image else '')
         + f'<meta name="twitter:card" content="summary_large_image">\n'
         + (f'<meta property="og:locale" content="ru_RU">\n')
-        + f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>\n'
+        + f'<script type="application/ld+json">{script_json(jsonld)}</script>\n'
     )
 
     preload_json = {
@@ -149,14 +146,8 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
         "score": score,
         "genres": info.get("genres") or [],
     }
-    # <script type="application/json"> is RAWTEXT — HTML entities are NOT
-    # decoded inside. We only need to break the closing tag to keep the parser
-    # from leaving the script context early.
-    preload_script = (
-        '<script id="av-preload" type="application/json">'
-        + json.dumps(preload_json, ensure_ascii=False).replace("</", "<\\/")
-        + "</script>"
-    )
+    # <script type="application/json"> — RAWTEXT: сущности HTML внутри не раскрываются, а закрыть тег не даёт script_json
+    preload_script = '<script id="av-preload" type="application/json">' + script_json(preload_json) + "</script>"
 
     # Visible title for crawlers that do not execute JS: we slip a short
     # `<noscript>` block inside <body> with the main title and description.
@@ -174,9 +165,9 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
     shell = shell.replace("<!--av:head-extra-->", head_extra, 1)
     shell = shell.replace("<!--av:preload-->", preload_script, 1)
     shell = shell.replace("<!--av:noscript-->", noscript_fallback, 1)
-    # no-cache (не max-age=300), чтобы обновления cache-buster у /app.js и
-    # /styles.css доходили до пользователя сразу, а не через 5 минут кеша
-    # самой HTML-оболочки. Тело shell'а маленькое, revalidate дёшев.
+    # no-cache (не max-age=300): адреса файлов темы в оболочке несут версию по содержимому (?v=), и новый
+    # выпуск доходит до человека сразу, а не через 5 минут кеша самой HTML-оболочки. Тело shell'а маленькое,
+    # revalidate дёшев.
     return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})
 
 
@@ -194,9 +185,9 @@ def render_generic() -> HTMLResponse:
     shell = shell.replace("<!--av:head-extra-->", head_extra, 1)
     shell = shell.replace("<!--av:preload-->", "", 1)
     shell = shell.replace("<!--av:noscript-->", "", 1)
-    # no-cache (не max-age=300), чтобы обновления cache-buster у /app.js и
-    # /styles.css доходили до пользователя сразу, а не через 5 минут кеша
-    # самой HTML-оболочки. Тело shell'а маленькое, revalidate дёшев.
+    # no-cache (не max-age=300): адреса файлов темы в оболочке несут версию по содержимому (?v=), и новый
+    # выпуск доходит до человека сразу, а не через 5 минут кеша самой HTML-оболочки. Тело shell'а маленькое,
+    # revalidate дёшев.
     return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})
 
 

@@ -15,7 +15,7 @@ import httpx
 from fastapi import HTTPException
 
 from core.classes import http_public
-from core.modules.player import routes as player
+from core.modules.player import client as player_client, fetch as player_fetch
 from core.tests.player_guard.stubs import Patched, Recorder, addresses, request
 
 
@@ -61,15 +61,15 @@ class NetworkLayer(unittest.IsolatedAsyncioTestCase):
         with Patched(httpx.AsyncClient(transport=transport)), \
              patch.object(http_public.anyio, "getaddrinfo", resolve):
             with self.assertRaises(HTTPException) as caught:
-                await player._fetch(request(), "https://kodikplayer.com/x", "https://kodikplayer.com/x")
+                await player_fetch._fetch(request(), "https://kodikplayer.com/x", "https://kodikplayer.com/x")
         self.assertEqual(caught.exception.status_code, 403)
         self.assertEqual(inner.hosts, ["93.184.216.34"])
 
     async def test_running_player_client_has_the_layer(self):
-        await player.shutdown()
+        await player_client.shutdown()
         try:
-            client = await player._get_client()
+            client = await player_client._get_client()
             self.assertIsInstance(client._transport._pool._network_backend, http_public.PublicOnlyBackend)
             self.assertFalse(client.follow_redirects)
         finally:
-            await player.shutdown()
+            await player_client.shutdown()

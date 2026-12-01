@@ -31,13 +31,13 @@ class Chunks(httpx.AsyncByteStream):
 
 
 class Answers(ProxyCase):
-    async def test_an_image_comes_with_its_normalised_type_and_headers_that_keep_it_from_running_as_a_page(self):
-        self.direct.answers[MAL] = lambda: image(content_type="IMAGE/JPG; charset=x")
+    async def test_an_image_comes_with_the_type_of_its_bytes_and_headers_that_keep_it_from_running_as_a_page(self):
+        self.direct.answers[MAL] = lambda: image(content_type="IMAGE/JPG; charset=x")  # заголовок врёт: это PNG
         resp = await self.get()
-        self.assertEqual((resp.status_code, resp.body, resp.media_type), (200, PNG, "image/jpeg"))
+        self.assertEqual((resp.status_code, resp.body, resp.media_type), (200, PNG, "image/png"))
         self.assertEqual(resp.headers["content-security-policy"], "sandbox; default-src 'none'; style-src 'unsafe-inline'")
         self.assertEqual(resp.headers["x-content-type-options"], "nosniff")
-        self.assertEqual(resp.headers["cache-control"], "public, max-age=86400, immutable")
+        self.assertEqual(resp.headers["cache-control"], "public, max-age=31536000, immutable")
 
     async def test_a_bad_or_foreign_address_is_refused_without_a_request(self):
         for url, status in (("https://[::1/a", 400), ("https://evil.test/a.png", 403), ("https://127.0.0.1/a.png", 403),

@@ -11,14 +11,15 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 канонический; тайтл, скрытый панелью Anime Social, отдаётся с 451 и noindex. Карта сайта и robots.txt —
 core/modules/seo.py.
 
-Маршруты оболочки SPA (главная, каталог, личные разделы) core.py подключает последними, после всех API. На шаге 6
-рефакторинга они переезжают в core/static.py.
+Маршруты оболочки SPA (главная, каталог, личные разделы) и постоянные переходы со старых адресов личных разделов
+(/favorites, /watching, /history, /my/watching, /my/history) — register_shell_routes; core/static.py ставит их
+последними, после всех API.
 """
 from __future__ import annotations
 
 import re
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from core.functions import site_settings
@@ -105,7 +106,11 @@ def register_shell_routes(app) -> None:
         """Жанр каталога — общая оболочка SPA."""
         return title_render.render_generic()
 
-    # /my/favorites, /my/history, /my/watching, /my/settings …
+    # Старые закладки — до /my/{tail:path}: иначе /my/watching и /my/history забрала бы оболочка
+    for old, new in OLD_PATHS:
+        _attach_redirect(app, old, new)
+
+    # /my/favorites, /my/continue, /my/settings …
     @app.get("/my/{tail:path}", response_class=HTMLResponse, include_in_schema=False)
     def _personal_shell(tail: str):
         """Личные разделы (/my/…) — общая оболочка SPA."""
@@ -118,3 +123,17 @@ def _attach_shell(app, path: str) -> None:
     def _shell():
         """Общая оболочка SPA."""
         return title_render.render_generic()
+
+
+# Старые адреса личных разделов → новые: так же ведёт и роутер страницы (js/app/router.js)
+OLD_PATHS = (("/favorites", "/my/favorites"), ("/watching", "/my/continue"), ("/history", "/my/continue"),
+             ("/my/watching", "/my/continue"), ("/my/history", "/my/continue"))
+
+
+def _attach_redirect(app, path: str, target: str) -> None:
+    """Постоянный переход 301 с path на target, строка запроса — как есть; только GET, как у всех путей сайта."""
+    @app.get(path, include_in_schema=False)
+    def _redirect(request: Request):
+        """Старая закладка — на новый адрес, со строкой запроса."""
+        query = request.url.query
+        return RedirectResponse(f"{target}?{query}" if query else target, status_code=301)

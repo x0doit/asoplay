@@ -1,0 +1,50 @@
+/*
+ * Сенсорные экраны — полосы прокрутки лент не видны; наведение — только у кликабельного и только с указателем.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── Сенсорные экраны: полосы прокрутки лент не видны, листают пальцем ── */
+@media (pointer: coarse) {
+  .seasons-bar,
+  .tabs-scroll,
+  .home-grid,
+  .gh-scroll,
+  .title-friends__list {
+    scrollbar-width: none;
+  }
+
+  .seasons-bar,
+  .title-friends__list {
+    padding-bottom: 0;
+  }
+}
+
+/* ── Наведение — только у кликабельного и только с указателем ─────────── */
+/* Блочные ссылки задают :hover сами, иначе общее a:hover перекрасит их текст */
+@media (hover: hover) and (pointer: fine) {
+  a.ed-tile:hover { color: inherit; }
+  .app-menu__head:hover { background: var(--hover); color: var(--text-strong); }
+  .to-top:hover { background: var(--hover); }
+  .section-head__link:hover { color: var(--brand-hover); }
+  .tile-action:hover { background: var(--scrim); color: var(--on-brand-fill); filter: brightness(1.15); }
+  .season-tab:hover { border-color: var(--border-strong); color: var(--text); }
+  .season-tab.is-active:hover { border-color: var(--brand-fill); }
+  .ep-row:hover { background: var(--hover); }
+  .ep-row.active:hover { background: var(--selected); }
+  .ep-row.confirm-open:hover { background: var(--surface-2); }
+  .rate-star:hover { color: var(--brand-hover); }
+  .title-links .ed-btn:hover { color: var(--text-strong); }
+  .trailer-close:hover { background: var(--hover); color: var(--text-strong); }
+  .auth__links a:hover { color: var(--text-strong); }
+  .auth-switch:hover { color: var(--brand-hover); background: var(--hover); }
+  .act-session h3 a:hover { color: var(--brand); }
+  .friends__item:hover { background: var(--hover); }
+  .friends-suggest:hover { background: var(--hover); }
+  .friends-watch__item:hover { background: var(--hover); color: inherit; }
+  .title-friend:hover { background: var(--hover); color: inherit; }
+  .gh-cell:not(.gh-pad):hover { outline-color: var(--border-strong); }
+  .title-poster:hover img,
+  .char-img:not(:disabled):hover img { opacity: .92; }
+}

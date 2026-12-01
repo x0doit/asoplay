@@ -12,10 +12,14 @@
 const fs = require("fs");
 const path = require("path");
 const { OUT, SITE, STATUS, foreign, quietSocialSession, report } = require("./lib.cjs");
+const { getJson } = require("./local-names.cjs");
 
 // Сценарии по порядку: файл scenarios/<имя>.cjs отдаёт свой сценарий под ключом (lists-live.cjs → listsLive)
-const FILES = ["desktop-guest", "desktop-account", "phone", "as-login", "friends", "realtime", "lists-live", "admin",
-  "admin-report", "landscape", "embedded", "narrow", "images", "autonext", "chat", "chat-more", "player-keys", "resume", "chat-replay"];
+const FILES = ["desktop-guest", "desktop-account", "phone", "as-login", "friends", "friends-paths", "realtime", "lists-live", "admin",
+  "admin-report", "landscape", "embedded", "narrow", "images", "autonext", "chat", "chat-more", "chat-overlays",
+  "chat-delete", "popup-edges", "player-keys", "player-tip", "player-recover", "player-recover-viewer", "resume",
+  "chat-replay", "fav-dub", "bell", "search-ru", "back-button", "account-deleted",
+  "account-deleted-login", "premiere", "fallback", "status-recover", "midway", "midway-retry"];
 const scenarios = {}, byName = {};
 for (const file of FILES) {
   const found = require(`./scenarios/${file}.cjs`);
@@ -40,7 +44,7 @@ const ONLY = asked.length ? new Set(asked.flatMap(name => byName[name])) : null;
   const { launch } = require("../guard/browser.cjs");  // после проверки имён: опечатка видна и без браузера
   const browser = await launch();
   try {
-    const h = await (await fetch(SITE + "/health")).json();
+    const h = await getJson(SITE + "/health");  // и по *.localhost (tools/qa/local-names.cjs)
     Object.assign(STATUS, { ok: true, sources: h.sources || [], vpn: !!h.vpn });
   } catch (_) { /* the server is down: scenarios will say so */ }
   const newContext = browser.newContext.bind(browser);

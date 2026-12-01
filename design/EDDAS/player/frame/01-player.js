@@ -33,6 +33,13 @@
   let controlsTimer = 0;
   let seeking = false;
   let currentQuality = 0;
+  // Показ восстанавливается (часть 4): позиция ещё не вернулась — время и прогресс странице не идут
+  let restoring = false;
+  // Зритель хочет показ: его ставят ▶ и пауза зрителя (часть 2), а не пауза браузера после сбоя (часть 4)
+  let wantPlay = false;
+  // Точка возврата (часть 4): последняя секунда показа или точка перемотки; длительность — последняя известная
+  let lastTime = 0;
+  let knownLength = 0;
   const send = (key, value) => {
     try { parent.postMessage({ key, value }, "*"); } catch (_) {}
   };

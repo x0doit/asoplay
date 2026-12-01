@@ -5,7 +5,9 @@
 
 Исключения без обоснования: сторонние библиотеки, сгенерированное, SQL, документация, шрифты и картинки, общие файлы
 EDDAS (копии из Anime Social — делятся вместе с ней), снимки сторожей. Файлы, которые ещё ждут своего шага,
-перечислены в pending.txt рядом; по мере шагов список пустеет. Выход 1 — если что-то длиннее предела и не исключено.
+перечислены в pending.txt рядом; по мере шагов список пустеет. Заодно — снимки сторожей (tools/guard/baseline): в
+текстовых нет CR — --save пишет их с "\n", иначе рабочая копия расходится с git (core.autocrlf), и патч на неё не
+ложится. Выход 1 — если что-то длиннее предела и не исключено или в снимке есть CR.
 
     python -B tools/guard/lines.py            проверить
     python -B tools/guard/lines.py --report   все файлы длиннее 200 строк, без ошибки
@@ -18,14 +20,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LIMIT = 300
 TARGET = 200
-# Где лежит код приложения — и до рефакторинга, и после; сторожа и QA — тоже код
-ROOTS = ("core", "server", "design/EDDAS", "js", "assets", "app.js", "styles.css", "index.html",
-         "tools/guard", "tools/qa")
+# Где лежит код приложения (фронтенд с шага 6 — в design/EDDAS); сторожа и QA — тоже код
+ROOTS = ("core", "server", "design/EDDAS", "tools/guard", "tools/qa")
 TEXT = {".py", ".js", ".mjs", ".cjs", ".css", ".html", ".php", ".json"}
 # Не код приложения или не наш: сторонние библиотеки, сгенерированное, снимки сторожей, общие файлы EDDAS
 SKIP_PARTS = {"vendor", "__pycache__", "node_modules", "fonts", "cache", "baseline"}
 SKIP_NAMES = {"composer.lock", "composer.json"}
 EDDAS_COPIES = {"tokens.css", "eddas.css", "app.css", "fontawesome.css"}
+# Снимки сторожей: текстовые (в двоичных .gz и .png байт CR законен)
+BASELINE = ROOT / "tools" / "guard" / "baseline"
+BASELINE_TEXT = {".json", ".har"}
 
 
 def _files() -> list[Path]:
@@ -55,8 +59,16 @@ def _pending() -> set[str]:
     return {line.split("#")[0].strip() for line in lines if line.split("#")[0].strip()}
 
 
+def _baseline_cr() -> list[str]:
+    """Текстовые снимки сторожей, где есть CR, — путями от корня."""
+    if not BASELINE.is_dir():
+        return []
+    return sorted(path.relative_to(ROOT).as_posix() for path in BASELINE.rglob("*")
+                  if path.is_file() and path.suffix in BASELINE_TEXT and b"\r" in path.read_bytes())
+
+
 def main(argv: list[str]) -> int:
-    """Проверить длины; --report — показать всё длиннее TARGET и выйти без ошибки."""
+    """Проверить длины и снимки; --report — показать всё длиннее TARGET и выйти без ошибки."""
     report = "--report" in argv
     pending = _pending()
     over, waiting = [], []
@@ -71,8 +83,12 @@ def main(argv: list[str]) -> int:
         return 0
     for count, rel in sorted(over, reverse=True):
         print(f"ДЛИННЕЕ {LIMIT}: {count:6}  {rel}")
-    print(f"lines: {len(over)} over the limit, {len(waiting)} still waiting for their step")
-    return 1 if over else 0
+    with_cr = _baseline_cr()
+    for rel in with_cr:
+        print(f"CR В СНИМКЕ: {rel}")
+    print(f"lines: {len(over)} over the limit, {len(waiting)} still waiting for their step, "
+          f"{len(with_cr)} baselines with CR")
+    return 1 if over or with_cr else 0
 
 
 if __name__ == "__main__":

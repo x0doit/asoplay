@@ -28,13 +28,15 @@ _REPORT_COLUMNS = ("id, mal_id, title, episode, dub, source, player, kind, text,
 
 
 def _report(row: tuple) -> dict[str, Any]:
-    """Жалоба для панели: что было в плеере, кто и когда пожаловался, что решил модератор, ссылка на тайтл."""
+    """Жалоба для панели: что было в плеере, кто и когда пожаловался, что решил модератор, ссылка на тайтл. Автор стёрт
+    насовсем (core/functions/erasures.py) — user_id null, панель пишет «—» (clients.md §16)."""
     (rid, mal_id, title, episode, dub, source, player, kind, text, user_id, created, status, note,
      updated_by, updated) = row
     return {
         "id": int(rid), "mal_id": int(mal_id), "title": title, "episode": episode, "dub": dub, "source": source,
         "source_name": site_settings.SOURCE_NAMES.get(source, source), "player": player,
-        "kind": kind, "kind_title": video_reports.KINDS.get(kind, kind), "text": text, "user_id": int(user_id),
+        "kind": kind, "kind_title": video_reports.KINDS.get(kind, kind), "text": text,
+        "user_id": int(user_id) if user_id is not None else None,
         "created": unix(created), "status": status, "note": note,
         "updated_by": int(updated_by) if updated_by else None, "updated_at": unix(updated),
         "url": f"{SITE_URL}/anime/{int(mal_id)}",

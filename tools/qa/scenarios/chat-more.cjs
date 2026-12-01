@@ -8,7 +8,7 @@
  */
 const { USER, check, shot, overflowing } = require("../lib.cjs");
 const { chatDb } = require("../chat-mock.cjs");
-const { playAt, pause, until, openTitle, frameColumns, stripTexts } = require("../chat-page.cjs");
+const { playAt, pause, until, openTitle, frameColumns, stripTexts, videoTime } = require("../chat-page.cjs");
 
 // Комментарии к 1-й серии «Тетради смерти» на 5–40 с
 function kodikDb() {
@@ -182,19 +182,24 @@ module.exports = {
       const { ctx, page, frame } = await openTitle(browser, { width: 1600, height: 900, db });
       await page.click(".sp-chat__btn");
       await until(page, () => document.querySelectorAll(".chat-list .comments__item").length > 0);
-      const windows = () => db.calls.filter(c => c.startsWith("GET /comments?") && c.includes("sort=moment") && c.includes("from=")).length;
+      const asks = () => db.calls.filter(c => c.startsWith("GET /comments?") && c.includes("sort=moment") && c.includes("from="));
       Object.assign(db, { fail: true, retryAfter });
-      const before = windows();
-      await playAt(frame, 200);
+      // Чат мог сам дозапросить следующее окно до отказа (край списка виден, конец серии известен) — гонка с этой
+      // проверкой. Поэтому перемотка не на минуту наугад, а за край уже полученных окон: следующее окно обязано
+      // попроситься и получить отказ при любом исходе гонки
+      const before = asks();
+      const edge = Math.max(0, ...before.map(c => Number(new URLSearchParams(c.split("?")[1]).get("to")) || 0));
+      const videoAtFail = Math.round(await videoTime(frame));
+      await playAt(frame, edge + 30);
       await page.waitForTimeout(seconds * 1000);
-      const asked = windows() - before;
+      const asked = asks().length - before.length;
       await ctx.close();
-      return asked;
+      return { asked, edge, videoAtFail };
     };
     const plain = await refusals(0, 12);
     const told = await refusals(30, 12);
     await check(null, "chat: a refused window is asked again only after a pause (5 s, then 10 s), and only after Retry-After when the server sets it",
-      plain === 2 && told === 1, JSON.stringify({ plain, told }));
+      plain.asked === 2 && told.asked === 1, JSON.stringify({ plain, told }));
   },
 
   // Kodik: время приходит из его событий, полоски поверх его кадра, «▶ m:ss» перематывает через его API

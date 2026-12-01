@@ -5,17 +5,20 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Человек на AsoPlay, пока хоть одна его вкладка открыта и на экране (core/functions/presence.py). Событие о нём
-уходит его друзьям из Anime Social, которые сейчас на сайте, и самой соцсети — с учётом его настроек (hide_presence,
-show_watching). HubPresence — миксин Hub (core/functions/realtime.py): своего состояния нет.
+уходит его друзьям из Anime Social, которые сейчас на сайте, — с учётом его настроек (hide_presence, show_watching), а
+самой соцсети — одно из трёх (clients.md 9.1): видим (со «смотрит»), скрыт (вкладки есть, но в фоне, в простое или с
+hide_presence; и пауза GRACE после последней — перезагрузку держим мы) или ушёл. HubPresence — миксин Hub
+(core/functions/realtime.py): своего состояния нет.
 """
 from __future__ import annotations
 
 import asyncio
 import logging
+from typing import Any
 
 from core.classes import as_sessions
 from core.config.config import SITE_URL
-from core.functions import friends as friend_data, presence, privacy as privacy_rules
+from core.functions import friends as friend_data, presence, privacy as privacy_rules, social_counters
 
 log = logging.getLogger("asoplay.realtime")
 
@@ -27,8 +30,8 @@ class HubPresence:
 
     Миксин Hub (core/functions/realtime.py): своего состояния нет. Берёт у Hub:
     - атрибуты из Hub.__init__: _clock, _loop, _privacy, _titles, briefs, by_user, conns, followers,
-      friends, published, social;
-    - методы Hub: send."""
+      friends, on_screen, published, social, told;
+    - методы Hub: send, spawn (через social_counters.changed)."""
     async def load_friends(self, conn: Conn) -> None:
         """Друзья из соцсети — по токену сессии соцсети этого человека; без неё друзей нет."""
         ua = conn.ws.headers.get("user-agent") or ""
@@ -95,6 +98,8 @@ class HubPresence:
     async def publish(self, user_id: int) -> None:
         """Сообщить друзьям, если для них что-то изменилось: зашёл, вышел, начал или перестал смотреть."""
         mark = presence.presence.current().get(user_id)
+        back = mark is not None and user_id not in self.on_screen  # вернулся на экран после перерыва (или впервые)
+        (self.on_screen.add if mark is not None else self.on_screen.discard)(user_id)
         rules = await self._rules(user_id) if mark else privacy_rules.Privacy()
         here = mark is not None and not rules.hide_presence
         watching = None
@@ -103,9 +108,14 @@ class HubPresence:
             if title:
                 watching = {"mal_id": mark.mal_id, "title": title, "poster": poster, "path": f"/anime/{mark.mal_id}"}
         state = (here, (watching["mal_id"], watching["title"]) if watching else None)
-        if self.published.get(user_id, (False, None)) == state:
+        was = self.published.get(user_id, (False, None))
+        if back or (here and not was[0]):
+            # Колокольчик: пока соцсеть не считала человека «здесь», событий о нём не было — числа заново через DELAY,
+            # когда «здесь» она уже приняла; у кого hide_presence, повод один — возврат на экран
+            social_counters.changed(self, [user_id])
+        self._tell(user_id, here, watching)
+        if was == state:
             return
-        self.social.presence(user_id, here, {"title": watching["title"], "url": SITE_URL + watching["path"]} if watching else None)
         brief = self.briefs.get(user_id)
         if here:
             self.published[user_id] = state
@@ -121,6 +131,31 @@ class HubPresence:
                 conn = self.conns.get(conn_id)
                 if conn:
                     await self.send(conn, event)
+
+    def _tell(self, user_id: int, here: bool, watching: dict[str, Any] | None) -> None:
+        """Соцсети, только при изменении: видим — online со «смотрит»; вкладки есть, но не видим (фон, простой,
+        hide_presence) или последняя закрылась меньше GRACE назад — скрыт, без «смотрит»; иначе — online: false."""
+        if here:
+            told = ("online", (watching["mal_id"], watching["title"]) if watching else None)
+        else:
+            told = ("hidden", None) if presence.presence.is_around(user_id) else None
+        if self.told.get(user_id) == told:
+            return
+        if told and told[0] == "hidden":
+            self.social.presence(user_id, True, None, hidden=True)
+        else:
+            self.social.presence(user_id, told is not None,
+                                 {"title": watching["title"], "url": SITE_URL + watching["path"]} if watching else None)
+        if told:
+            self.told[user_id] = told
+        else:
+            self.told.pop(user_id, None)
+
+    def stale_presence(self) -> list[int]:
+        """Для sweep: кому сообщить заново — видимым, чья пауза истекла, и скрытым, у кого вкладок нет дольше GRACE."""
+        current, around = presence.presence.current(), presence.presence.around()
+        stale = {uid for uid in {*self.published, *self.on_screen} if uid not in current}
+        return sorted(stale | {uid for uid in self.told if uid not in current and uid not in around})
 
     async def privacy_changed(self, user_id: int) -> None:
         """Человек поменял настройки: сбросить кеш и сообщить друзьям, если для них что-то изменилось."""

@@ -8,7 +8,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 хоть одна его вкладка открыта и на экране, и ещё GRACE секунд после — перезагрузка страницы не мигает «вышел».
 «Смотрит» — у той видимой вкладки, где плеер заиграл последним; показывается друзьям только с разрешения
 (core/functions/privacy.py). Всё в памяти процесса: бэкенд работает одним процессом, а после перезапуска вкладки
-переподключаются сами. Пакет для соцсети — presence_batch.py, друзья — friends.py.
+переподключаются сами. «Рядом» (around) — у человека есть вкладка, на экране или в фоне, или последняя закрылась меньше
+GRACE секунд назад: соцсеть знает его скрытым (clients.md 9.1), а перезагрузка не мигает «ушёл». Пакет для соцсети —
+presence_batch.py, друзья — friends.py.
 """
 from __future__ import annotations
 
@@ -64,6 +66,7 @@ class Presence:
         self._clock = clock
         self._tabs: dict[int, dict[int, Tab]] = {}
         self._left: dict[int, Mark] = {}
+        self._gone: dict[int, float] = {}  # человек → когда закрылась его последняя вкладка (любая)
         self._lock = threading.Lock()
 
     def tab(self, user_id: int, tab_id: int, visible: bool, mal_id: int = 0, title: str = "") -> None:
@@ -71,6 +74,7 @@ class Presence:
         with self._lock:
             was = self._here_locked(user_id)
             self._tabs.setdefault(user_id, {})[tab_id] = Tab(visible, mal_id, title, self._clock())
+            self._gone.pop(user_id, None)
             self._settle_locked(user_id, was)
 
     def close(self, user_id: int, tab_id: int) -> None:
@@ -81,6 +85,7 @@ class Presence:
             tabs.pop(tab_id, None)
             if not tabs:
                 self._tabs.pop(user_id, None)
+                self._gone[user_id] = self._clock()
             self._settle_locked(user_id, was)
 
     def _here_locked(self, user_id: int) -> Mark | None:
@@ -110,6 +115,19 @@ class Presence:
                 if mark:
                     out[uid] = mark
             return out
+
+    def around(self) -> set[int]:
+        """Кто рядом: есть вкладка (на экране или в фоне) или последняя закрылась меньше grace секунд назад."""
+        now = self._clock()
+        with self._lock:
+            for uid in [uid for uid, at in self._gone.items() if now - at > self.grace]:
+                del self._gone[uid]
+            return set(self._tabs) | set(self._gone)
+
+    def is_around(self, user_id: int) -> bool:
+        """Рядом ли этот человек — см. around."""
+        with self._lock:
+            return user_id in self._tabs or self._clock() - self._gone.get(user_id, float("-inf")) <= self.grace
 
 
 presence = Presence()

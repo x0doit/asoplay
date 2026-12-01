@@ -1,6 +1,6 @@
 """
 Каталог тайтлов и русский поиск: mal_id в каталоге, настоящий 404, отказ поставщика — 503; адреса
-Shikimori и запасной поиск.
+Shikimori и запасной поиск; жанры маршрута поиска — цифры ASCII (иначе 422), не больше 20 (иначе 400).
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -8,12 +8,16 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Часть core/tests/proxy_resilience: вход (core/tests/test_proxy_resilience.py) собирает части по порядку.
 """
 import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
-from fastapi import HTTPException
-from core.api.sections import catalog as catalog_routes
-from core.classes import http_cache, image_proxy
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+from core.api.sections import catalog as catalog_routes, images as image_routes
+from core.classes import http_cache, image_proxy, image_store
+from core.functions import catalog_ru, image_upkeep
 from core.modules import title_cache, title_pages
 from core.tests.image_proxy.lib import request
 
@@ -55,24 +59,38 @@ class RussianSearchTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(http_cache, "cached_fetch", fetch):
             detail = await catalog_routes.shiki_anime(42310)
             batch = await catalog_routes.shiki_batch("42310")
-            search = await catalog_routes.shiki_search(q="Title", limit=24, page=1)
+            search = await catalog_ru.search("Title")  # маршрут /shiki/search — тонкая обёртка над ним
         self.assertEqual(json.loads(detail.body)["id"], 42310)
         self.assertEqual(batch["42310"]["russian"], "Title")
-        self.assertEqual(json.loads(search.body)[0]["id"], 42310)
+        self.assertEqual(search["data"][0]["id"], 42310)
         self.assertEqual([call.args[1] for call in fetch.await_args_list], [
             "https://shikimori.io/api/animes/42310",
             "https://shikimori.io/api/animes",
             "https://shikimori.io/api/animes",
         ])
 
+    async def test_a_stale_card_is_kept_by_the_browser_briefly(self):
+        card = (json.dumps({"id": 1535}).encode(), "application/json", 200)
+        with patch.object(http_cache, "cached_fetch", AsyncMock(return_value=card)), \
+                patch.object(http_cache, "cache_get", return_value=None):  # отдано устаревшее: свежей записи нет
+            stale = await catalog_routes.shiki_anime(1535)
+        with patch.object(http_cache, "cached_fetch", AsyncMock(return_value=card)), \
+                patch.object(http_cache, "cache_get", return_value=card):
+            fresh = await catalog_routes.shiki_anime(1535)
+        self.assertEqual((stale.headers["cache-control"], fresh.headers["cache-control"]),
+                         (f"public, max-age={catalog_routes.STALE_MAX_AGE}", "public, max-age=86400"))
+
     async def test_shiki_image_proxy_accepts_current_host_but_not_lookalikes(self):
-        fetch = AsyncMock(return_value=(b"image", "image/jpeg"))
-        with patch.object(image_proxy, "fetch", fetch):
-            image = await catalog_routes.proxy_img(request(), "https://shikimori.io/system/animes/preview/42310.jpg")
-            self.assertEqual(image.body, b"image")
-            with self.assertRaises(HTTPException) as error:
-                await catalog_routes.proxy_img(request(), "https://shikimori.io.evil.example/image.jpg")
-            self.assertEqual(error.exception.status_code, 403)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "k.jpg"
+            path.write_bytes(b"image")
+            fetch = AsyncMock(return_value=image_store.Stored(path, "image/jpeg", "k"))
+            with patch.object(image_proxy, "fetch", fetch), patch.object(image_upkeep, "_shown", set()):
+                image = await image_routes.proxy_img(request(), "https://shikimori.io/system/animes/preview/42310.jpg")
+                self.assertEqual(Path(image.path).read_bytes(), b"image")
+                with self.assertRaises(HTTPException) as error:
+                    await image_routes.proxy_img(request(), "https://shikimori.io.evil.example/image.jpg")
+                self.assertEqual(error.exception.status_code, 403)
         fetch.assert_awaited_once()
 
     async def test_reserve_preserves_ids_titles_and_pagination(self):
@@ -82,16 +100,28 @@ class RussianSearchTests(unittest.IsolatedAsyncioTestCase):
         reserve = (json.dumps(body).encode(), "application/json", 200)
         fetch = AsyncMock(side_effect=[HTTPException(503), reserve])
         with patch.object(http_cache, "cached_fetch", fetch):
-            result = await catalog_routes.shiki_search(q="Title", limit=2, page=3)
+            result = await catalog_ru.search("Title")
         self.assertEqual(result["data"][0]["id"], 1535)
         self.assertEqual(result["data"][0]["russian"], "Title")
         self.assertEqual(len(result["data"]), 1)
         self.assertTrue(result["data"][0]["image"]["original"].startswith("https://"))
-        self.assertEqual(fetch.call_args.kwargs["params"]["offset"], 4)
-        self.assertTrue(result["pagination"]["has_next_page"])
+        self.assertEqual(fetch.call_args.kwargs["params"], {"q": "Title", "limit": 50, "offset": 0})  # страницы — у нас
+        self.assertEqual(result["pagination"], {"current_page": 1, "has_next_page": False, "last_visible_page": 1})
 
     async def test_broken_reserve_is_not_an_empty_search(self):
         fetch = AsyncMock(return_value=(b"{}", "application/json", 503))
         with patch.object(http_cache, "cached_fetch", fetch):
-            with self.assertRaises(HTTPException):
-                await catalog_routes._yummy_search("Title", 24, 1)
+            with self.assertRaises(HTTPException):  # оба поиска не ответили — сбой, а не «ничего не найдено»
+                await catalog_ru.search("Title")
+
+
+class RussianSearchRouteTests(unittest.TestCase):
+    def test_genres_are_ascii_ids_and_at_most_twenty(self):
+        app = FastAPI()
+        app.include_router(catalog_routes.router)
+        client, twenty = TestClient(app), ",".join(str(g) for g in range(1, 21))
+        with patch.object(catalog_ru, "search", new=AsyncMock(return_value={"data": []})) as search:
+            for genres, status in (("²", 422), ("1,,2", 422), ("0", 422), (twenty + ",21", 400), (twenty, 200)):
+                with self.subTest(genres=genres):
+                    self.assertEqual(client.get("/shiki/search", params={"q": "т", "genres": genres}).status_code, status)
+        self.assertEqual(search.await_args.kwargs["genres"], list(range(1, 21)))  # двадцать — все до одного

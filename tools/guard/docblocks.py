@@ -5,8 +5,8 @@
 
 Проверяет только код новой структуры: Python в core/ (docstring модуля с автором, docstring у каждой функции
 и класса, кроме вложенных однострочных) и JavaScript в design/EDDAS/js/ (комментарий-заголовок файла с автором
-и /** … */ перед каждой функцией, классом и методом верхнего уровня). Старые файлы (js/, app.js) и файлы
-из pending.txt, которые ещё ждут своего шага, не проверяются.
+и /** … */ перед каждой функцией, классом и методом верхнего уровня). Файлы из pending.txt, которые ещё ждут
+своего шага, не проверяются.
 
     python -B tools/guard/docblocks.py
 """
@@ -22,7 +22,11 @@ from lines import _pending  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 AUTHOR = "Чепела Даниил Максимович"
-JS_DEF = re.compile(r"^(?:export\s+)?(?:async\s+)?(?:function\s*\*?\s*[\w$]+|class\s+[\w$]+)|^  (?:async\s+)?(?!if\b|for\b|while\b|switch\b|catch\b)[\w$]+\s*\([^)]*\)\s*\{\s*$")
+# Функция или класс верхнего уровня; метод с отступом 2 — и однострочный (тело на той же строке), static, get/set,
+# генератор, со скобками в значении по умолчанию (один уровень: now = Date.now())
+JS_DEF = re.compile(r"^(?:export\s+)?(?:async\s+)?(?:function\s*\*?\s*[\w$]+|class\s+[\w$]+)"
+                    r"|^  (?:static\s+)?(?:async\s+)?(?:(?:get|set)\s+)?(?:\*\s*)?"
+                    r"(?!if\b|for\b|while\b|switch\b|catch\b)[\w$]+\s*\((?:[^()]|\([^()]*\))*\)\s*\{")
 
 
 def _python() -> list[str]:

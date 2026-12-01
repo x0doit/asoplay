@@ -7,6 +7,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 from __future__ import annotations
 
+import asyncio
+import time
 from datetime import datetime
 from typing import Any, Callable
 
@@ -87,19 +89,43 @@ def row(id_: int, kind: str = "episode", *, user: int = 20, mal: int = 52991, ep
     return as_events.Row(id_, user, kind, mal, episode if kind == "episode" else 0, score, at)
 
 
+class Waiting:
+    """asyncio для as_events_sender: sleep и wait_for записаны по порядку в log — («sleep», срок) и («wait_for»,
+    срок) — и ждут по-настоящему; остальное — настоящий asyncio. Признак «отправитель ждёт так-то» вместо часов."""
+
+    def __init__(self):
+        self.log: list[tuple] = []
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(asyncio, name)
+
+    async def sleep(self, delay: float, result: Any = None) -> Any:
+        self.log.append(("sleep", delay))
+        return await asyncio.sleep(delay, result)
+
+    def wait_for(self, aw: Any, timeout: float | None) -> Any:
+        self.log.append(("wait_for", timeout))
+        return asyncio.wait_for(aw, timeout)
+
+
 class FakeLink:
-    """Соединение сервер–сервер: кадры — в sent; answer() — ответ соцсети отправителю."""
+    """Соединение сервер–сервер: кадры — в sent, когда ушли (monotonic) — в sent_at; попытки в закрытое — в refused;
+    answer() — ответ соцсети отправителю."""
 
     def __init__(self):
         self.ready = True
         self.generation = 1
         self.sent: list[dict[str, Any]] = []
+        self.sent_at: list[float] = []
+        self.refused: list[dict[str, Any]] = []
         self.on_events: Callable[[dict[str, Any]], None] | None = None
 
     def send(self, frame: dict[str, Any]) -> bool:
         if not self.ready:
+            self.refused.append(frame)
             return False
         self.sent.append(frame)
+        self.sent_at.append(time.monotonic())
         return True
 
     def answer(self, frame: dict[str, Any]) -> None:

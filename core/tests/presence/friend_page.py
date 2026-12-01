@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from core.classes import as_api, as_sessions
+from core.classes import as_api, as_sessions, as_tokens
 from core.api.sections import friends as friend_routes, messages as message_routes
 from core.functions import friends as friend_data, presence, privacy as privacy_rules, sessions
 
@@ -55,6 +55,13 @@ class FriendPageTests(unittest.TestCase):
                          [(40, "/@kiba", "Конoха, Страна Огня", 1793300000)])
         self.assertEqual(data["total"], 2)
         self.assertEqual(self.client.get("/account/friends/requests", params={"type": "all"}).status_code, 400)
+
+    def test_a_request_from_a_deleted_account_stays_marked_and_suggestions_drop_it(self):
+        self.social.pending["incoming"] = [person(40, deleted=True)]
+        item, = self.client.get("/account/friends/requests", params={"type": "incoming"}).json()["items"]
+        self.assertEqual((item["id"], item["deleted"]), (40, True))  # страница: «Профиль удалён», лишь «Отклонить»
+        self.social.suggestions = [person(50, mutual=1), person(51, deleted=True)]
+        self.assertEqual([i["id"] for i in self.client.get("/account/friends/suggestions").json()["items"]], [50])
 
     def test_suggestions_tell_how_many_friends_are_shared(self):
         self.social.suggestions = [person(50, mutual=3), person(51, mutual=0, location="Токио, Япония")]
@@ -108,7 +115,9 @@ class WriteTests(unittest.TestCase):
         patches = [
             patch.object(as_sessions, "enabled", return_value=True),
             patch.object(as_sessions, "access_token", side_effect=lambda *a: self.token),
-            patch.object(as_sessions, "_delete", side_effect=self.forgotten.append),
+            patch.object(as_tokens, "delete", side_effect=self.forgotten.append),
+            # Связь — с тем же токеном, которым шёл запрос: мёртвый ответ её удаляет
+            patch.object(as_tokens, "load", side_effect=lambda s: {"access": self.token, "access_expires_at": 0, "refresh": "r"}),
             patch.object(as_api, "call", side_effect=call),
         ]
         for p in patches:
@@ -135,6 +144,9 @@ class WriteTests(unittest.TestCase):
         self.error = as_api.ASApiError(403, "privacy", "Пишут только друзья")
         resp = self.write(20, "Привет")
         self.assertEqual((resp.status_code, resp.json()["detail"]), (403, "privacy"))
+        self.error = as_api.ASApiError(403, "peer_deleted", "Профиль удалён пользователем — написать нельзя")
+        resp = self.write(20, "Привет")
+        self.assertEqual((resp.status_code, resp.json()["detail"]), (403, "peer_deleted"))
         self.error = as_api.ASApiError(429, "rate_limited", retry_after=30)
         resp = self.write(20, "Привет")
         self.assertEqual((resp.status_code, resp.headers.get("retry-after")), (429, "30"))

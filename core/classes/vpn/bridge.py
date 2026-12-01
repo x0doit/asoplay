@@ -4,10 +4,10 @@ VPN-мост: запасной путь для запросов к хосту, �
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Запросы идут напрямую; только хост, недоступный напрямую, повторяется через локальный HTTP-прокси моста
-(core/classes/http.py, route_order и _source_call в core/core.py). Конфиг и процесс xray — в core/classes/vpn/xray.py;
-его функции и константы берутся через модуль (xray.launch и т. д.), чтобы у каждой была одна точка подмены. При
-импорте ничего не запускается: activate() зовёт обработчик старта FastAPI.
+Запросы идут напрямую; только хост, недоступный напрямую, повторяется через локальный HTTP-прокси моста (route_order в
+core/classes/http.py, source_call в core/functions/source_routing.py). Конфиг и процесс xray — в
+core/classes/vpn/xray.py; его функции и константы берутся через модуль (xray.launch и т. д.), чтобы у каждой была одна
+точка подмены. При импорте ничего не запускается: activate() зовёт обработчик старта FastAPI.
 
 destinations_pinned() — xray запущен этим процессом с рабочим конфигом, где назначение не подменяется именем из
 TLS (routeOnly, core/classes/vpn/xray.py prepare_runtime). Чужой уже работающий xray (порт занят — «reusing») может

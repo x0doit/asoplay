@@ -20,8 +20,8 @@ from typing import Any, Callable
 
 from fastapi import HTTPException, Request
 
-from core.classes import as_api, as_sessions
-from core.functions import rate_limit, sessions
+from core.classes import as_api, as_sessions, as_tokens
+from core.functions import rate_limit, session_people, sessions
 
 log = logging.getLogger("asoplay.as_login")
 
@@ -83,12 +83,15 @@ def auth_result(result: Any) -> tuple[dict[str, Any], int, dict[str, Any]] | Non
     return tokens, uid, user
 
 
-def open_session(uid: int, tokens: dict[str, Any], request: Request, user_ip: str, user_agent: str) -> str | None:
-    """Сессия AsoPlay с привязанной сессией соцсети. Не вышло — None, сессия соцсети отозвана."""
+def open_session(uid: int, tokens: dict[str, Any], user: dict[str, Any], request: Request, user_ip: str,
+                 user_agent: str) -> str | None:
+    """Сессия AsoPlay с привязанной сессией соцсети; человек из ответа входа (user) — сразу в память сессии. Не вышло —
+    None, сессия соцсети отозвана."""
     session = None
     try:
         session = sessions.create_session(uid, request)
-        as_sessions.insert(session, uid, tokens)
+        as_tokens.insert(session, uid, tokens)
+        session_people.remember(session, user)
         return session
     except Exception:  # noqa: BLE001 — база недоступна или нет таблицы: вход не открываем, хвосты убираем
         log.exception("Could not open a session after sign-in with Anime Social")
@@ -101,13 +104,22 @@ def open_session(uid: int, tokens: dict[str, Any], request: Request, user_ip: st
         return None
 
 
+def link_session(session: str, uid: int, tokens: dict[str, Any], user: dict[str, Any], user_ip: str,
+                 user_agent: str) -> None:
+    """Уже открытая сессия AsoPlay — с новой сессией соцсети (вход кнопкой после входа по почте); человек из ответа
+    обмена (user) — сразу в память сессии."""
+    as_sessions.link(session, uid, tokens, user_ip, user_agent)
+    session_people.remember(session, user)
+
+
 # ---------- вход по почте и паролю через соцсеть ----------
 def password_login(email: str, password: str, request: Request) -> tuple[str, dict[str, Any]] | None:
     """Форма почты AsoPlay. Пароль проверяет соцсеть (POST /auth/login с ключами клиента), и у человека
     появляется сессия AsoPlay в соцсети, как после входа кнопкой: «онлайн на AsoPlay», уведомления о
     сериях и события просмотра работают и для него. Возвращает (сессия, пользователь как в /auth/me);
-    None — неверная почта или пароль. Блокировку называет только тому, кто знает пароль (403), лимиты
-    соцсети — 429 с её Retry-After, соцсеть не отвечает — 503."""
+    None — неверная почта или пароль. Блокировку и удаление аккаунта (403; удалён — code account_deleted и
+    restore_until) называет только тому, кто знает пароль, лимиты соцсети — 429 с её Retry-After, соцсеть не
+    отвечает — 503."""
     user_ip, user_agent = rate_limit.client_ip(request), request.headers.get("user-agent") or ""
     try:
         result = as_api.password_login(email, password, user_ip, user_agent)
@@ -129,13 +141,14 @@ def password_login(email: str, password: str, request: Request) -> tuple[str, di
     if user.get("banned"):
         as_sessions.logout_quietly(str(tokens["access_token"]), user_ip, user_agent)
         raise HTTPException(403, "account is blocked")
-    session = open_session(uid, tokens, request, user_ip, user_agent)
+    if user.get("deleted"):
+        # Сам удалил аккаунт (СС-44.6): соцсеть впускает его, чтобы восстановить, — AsoPlay нет; до какого срока
+        # можно восстановить — форме для текста
+        as_sessions.logout_quietly(str(tokens["access_token"]), user_ip, user_agent)
+        until = user.get("restore_until")
+        raise HTTPException(403, {"code": "account_deleted", "restore_until": until if type(until) is int else None})
+    session = open_session(uid, tokens, user, request, user_ip, user_agent)
     profile = session_user(session) if session else None
-    if session and not profile:
-        # Аккаунта соцсети нет в базе AsoPlay: такой вход не открываем
-        log.error("Anime Social account %s is missing from the AsoPlay database", uid)
-        as_sessions.end_session(session, user_ip, user_agent)
-        sessions.revoke_session(session)
     if not profile:
         raise HTTPException(503, "Anime Social is unavailable")
     return session, profile

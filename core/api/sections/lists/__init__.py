@@ -4,8 +4,9 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Всё — только для вошедших (current_user_required). Домен списков и авто-правила — в core/functions/lists.py,
-время просмотра — в core/functions/watch_time.py.
+Всё — только для вошедших (current_user_required). Домен списков и авто-правила — в core/functions/lists.py
+(правило 30 дней — lists_dropped.py, открытый профиль — lists_public.py), время просмотра — в
+core/functions/watch_time.py.
 
 Части — в порядке подключения, он же порядок маршрутов (GET /counts стоит раньше GET /{mal_id}, иначе его перехватил
 бы /{mal_id}):

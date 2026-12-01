@@ -13,7 +13,9 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Query
 
-from core.functions import native_sources, site_settings, source_episodes, source_filters, sources
+from core.functions import (
+    native_sources, site_settings, source_episodes, source_filters, source_health, source_routing as routing, sources,
+)
 
 log = logging.getLogger("asoplay")  # тот же журнал, что у core.py до деления
 
@@ -38,7 +40,7 @@ async def search(
     sources.request_title.set(f"mal:{mal_id}" if mal_id else f"q:{q.strip().casefold()}")
     if source in sources.NATIVE_SOURCES:
         try:
-            results = await sources.source_call(
+            results = await routing.source_call(
                 source,
                 "search",
                 lambda route: native_sources.native_search(source, q, mal_id=mal_id, route=route),
@@ -53,19 +55,18 @@ async def search(
 
     def run_search(route):
         """Поиск у источника по маршруту route."""
-        ext = sources.extractor(source, route)
+        ext = routing.extractor(source, route)
         # The async API can be cancelled when a route runs out of time; a thread cannot.
         return sources.call(getattr(ext, "a_search", None) or ext.search, q)
 
     try:
-        results = await sources.source_call(source, "search", run_search, timeout=10.0)
+        results = await routing.source_call(source, "search", run_search, timeout=10.0)
     except Exception as exc:
-        # Source-скрейперы anicli-api (animego, dreamcast, yummy_anime_org…)
-        # регулярно падают: у них сайт-цель или блокирует запрос, или сменил
-        # вёрстку, или rate-limit'ит. Плеер перебирает источники в цепочку и
-        # уже обрабатывает «пусто» как «иду дальше» — ему не нужен 502.
-        # Возвращаем [] вместо throw, чтобы browser-консоль не пестрила
-        # красным. Причину по-прежнему видно в server-логе.
+        # Скрейперы anicli-api регулярно падают: у них сайт-цель или блокирует
+        # запрос, или сменил вёрстку, или rate-limit'ит. Плеер перебирает
+        # источники в цепочку и уже обрабатывает «пусто» как «иду дальше» — ему
+        # не нужен 502. Возвращаем [] вместо throw, чтобы browser-консоль не
+        # пестрила красным. Причину по-прежнему видно в server-логе.
         log.info("search failed on %s: %s (returning empty)", source, exc)
         return []
 
@@ -119,10 +120,11 @@ async def search(
 
 @router.get("/src/episodes")
 async def episodes(key: str, source: str = "anilibria"):
-    """Серии тайтла по ключу результата поиска: номер, название и ключ серии."""
+    """Серии тайтла по ключу результата поиска: номер, название и ключ серии. Библиотека вернула None вместо тайтла —
+    502 source_gave_no_anime и одна строка WARNING."""
     sources.request_title.set(sources.title_of(key))
     if source in sources.NATIVE_SOURCES:
-        return await sources.source_call(
+        return await routing.source_call(
             source,
             "episodes",
             lambda route: native_sources.native_episodes(source, key, route=route),
@@ -133,18 +135,23 @@ async def episodes(key: str, source: str = "anilibria"):
 
     async def run_episodes(route):
         """Тайтл и его серии у источника по маршруту route."""
-        found = sources.on_route(source, search_result, route)
+        found = routing.on_route(source, search_result, route)
         get_anime = getattr(found, "a_get_anime", None) or found.get_anime
         anime = await sources.call(get_anime)
+        if anime is None:  # у основы Search в anicli-api 0.8.6 a_get_anime — pass: скрейпер без своего отдаёт None
+            raise source_health.SourceEmpty(f"{source}: no anime for the key")
         if source == "yummy_anime":  # библиотека роняет весь список на одной дробной серии
             return await source_episodes.yummy_anime(anime)
         get_eps = getattr(anime, "a_get_episodes", None) or anime.get_episodes
         return await sources.call(get_eps)
 
     try:
-        episodes_list = await sources.source_call(source, "episodes", run_episodes, timeout=24.0)
+        episodes_list = await routing.source_call(source, "episodes", run_episodes, timeout=24.0)
     except HTTPException:
         raise
+    except source_health.SourceEmpty as exc:
+        log.warning("episodes failed: %s (title %s)", exc, sources.request_title.get())
+        raise HTTPException(502, "source_gave_no_anime") from exc
     except Exception as exc:
         log.exception("episodes failed")
         raise HTTPException(502, "episodes_failed") from exc  # подробность — в журнале

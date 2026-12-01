@@ -35,9 +35,9 @@ _SOCIAL_WHERE = ("site", "mobile")
 _STATUS_ORDER = {"watching": 0, "completed": 1, "postponed": 2, "planned": 3, "dropped": 4}
 
 
-def _social_failure(session: str | None, exc: as_api.ASApiError, unlinked: dict[str, Any]) -> dict[str, Any]:
-    """Сбой соцсети на списке друзей: её сессия умерла — ответ «нет связи»; иначе — 503."""
-    if session and as_sessions.forget_if_dead(session, exc):
+def _social_failure(session: str | None, exc: as_api.ASApiError, unlinked: dict, token: str | None) -> dict:
+    """Сбой соцсети на списке друзей: её сессия умерла (token всё ещё её) — ответ «нет связи»; иначе — 503."""
+    if session and token and as_sessions.forget_if_dead(session, exc, token):
         return unlinked
     log.warning("Anime Social friends request failed: %s %s", exc.status, exc.code)
     raise HTTPException(503, "AnimeSocial не отвечает") from exc
@@ -61,7 +61,7 @@ def friends(request: Request, user: dict[str, Any] = Depends(current_user_requir
         people = friend_data.people(friend_data.friend_ids(int(user["id"]), token, user_ip, user_agent),
                                     token, user_ip, user_agent)
     except as_api.ASApiError as exc:
-        return _social_failure(session, exc, unlinked)
+        return _social_failure(session, exc, unlinked, token)
     marks = presence.presence.current()
     here = [int(p["id"]) for p in people if int(p["id"]) in marks]
     privacy = privacy_rules.for_users(here)
@@ -71,6 +71,8 @@ def friends(request: Request, user: dict[str, Any] = Depends(current_user_requir
         uid = int(person["id"])
         mark, rules = marks.get(uid), privacy.get(uid, privacy_rules.OPEN)
         where = person.get("online_where")
+        if person.get("deleted"):  # сам удалил аккаунт: «в сети» у него нет, как у соцсети, и пока вкладки закрываются
+            mark, where = None, None
         last_seen = person.get("last_seen")
         items.append({
             **friend_data.person(person),
@@ -107,7 +109,7 @@ def friends_on_title(mal_id: int, request: Request, user: dict[str, Any] = Depen
     try:
         friend_ids = friend_data.friend_ids(int(user["id"]), token, user_ip, user_agent)
     except as_api.ASApiError as exc:
-        return _social_failure(session, exc, unlinked)
+        return _social_failure(session, exc, unlinked, token)
     marks = presence.presence.current()
     live = {uid for uid in friend_ids if uid in marks and marks[uid].mal_id == mal_id}
     statuses = friend_data.list_statuses(mal_id, friend_ids)
@@ -124,9 +126,10 @@ def friends_on_title(mal_id: int, request: Request, user: dict[str, Any] = Depen
     try:
         people = friend_data.people(sorted(picked), token, user_ip, user_agent)
     except as_api.ASApiError as exc:
-        return _social_failure(session, exc, unlinked)
+        return _social_failure(session, exc, unlinked, token)
+    # Удалил аккаунт сам — его списков не видно, как и всего профиля; «смотрит сейчас» у него не бывает
     items = [{**friend_data.person(p), "now": picked[int(p["id"])][0], "status": picked[int(p["id"])][1]}
-             for p in people if int(p["id"]) in picked]
+             for p in people if int(p["id"]) in picked and not p.get("deleted")]
     items.sort(key=lambda i: (not i["now"], _STATUS_ORDER.get(i["status"] or "", 9), i["name"].casefold()))
     return {"connected": True, "items": items[:_TITLE_FRIENDS_MAX], "total": len(items)}
 
@@ -158,11 +161,13 @@ def friend_requests(request: Request, type: str = "incoming", cursor: str = "",
 @router.get("/friends/suggestions")
 def friend_suggestions(request: Request, user: dict[str, Any] = Depends(current_user_required),
                        session: str | None = Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]:
-    """«Возможные друзья», как на странице друзей соцсети: пять человек."""
+    """«Возможные друзья», как на странице друзей соцсети: пять человек; удалившего аккаунт — нет: в друзья его
+    нельзя."""
     data = friend_data.social_call(request, session, "GET", "/friends/suggestions?limit=5")
     items = (data or {}).get("items") if isinstance(data, dict) else None
     return {"items": [_listed(u, mutual=int(u.get("mutual") or 0)) for u in items or []
-                      if isinstance(u, dict) and friend_data.positive_ids([u.get("id")]) and not u.get("deactivated")]}
+                      if isinstance(u, dict) and friend_data.positive_ids([u.get("id")]) and not u.get("deactivated")
+                      and not u.get("deleted")]}
 
 
 def _friend_action(request: Request, session: str | None, user: dict[str, Any], method: str, peer_id: int,

@@ -1,0 +1,126 @@
+/*
+ * Кадр плеера: создание — через прокси плеера, с защитой, меню по правому клику и громкостью — и уборка.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+import { BACKEND, $ } from "../app/base.js";
+import { playerVolume } from "./settings.js";
+
+export const frameMethods = {
+  /** Кадр плеера для адреса url; нет места плеера — ничего. Правый клик по месту плеера — наше меню (слушатель
+   *  ставится один раз). Кадр идёт через прокси плеера (/player/frame); Kodik с адресом серии — напрямую по его
+   *  пути с нашего хоста. Прокси на другом адресе, чем страница (локально 127.0.0.1 и localhost меняются местами),
+   *  — кадру разрешён свой источник (allow-same-origin). К адресу — громкость и хранилище кадра
+   *  (playerVolume.fragment). Кадр защищён: autoplay, fullscreen, picture-in-picture и encrypted-media — для всех,
+   *  без allowfullscreen, без referrer, песочница со скриптами и presentation. Кадр уже есть — сравниваются полные
+   *  адреса до # (свойство src всегда полное, а адрес прокси на проде относительный: BACKEND пуст). Другой — кадру
+   *  новый адрес; тот же — ничего, а с opts.reload === true («Повторить») — новое окно кадра с тем же адресом, как
+   *  в js/player/frame-reload.js (тот же адрес до # браузер открыл бы без загрузки, как якорь). «Повторить» при
+   *  любом адресе — новая попытка: ошибки кадра снова в счёт (_fallbackSrc пуст), счёт пересозданий по просьбе
+   *  кадра — с нуля (_frameReload.forget). Новый адрес или окно — снимаются отметки Kodik: громкость отправлена (при
+   *  первом play новый кадр снова получит сохранённую), старт, отложенная перемотка, — и «играет»; перемотка — по
+   *  виду кадра */
+  createIframe(url, opts) {
+    const reload = opts?.reload === true;
+    const c = $("#artplayer");
+    if (!c) return;
+    if (!this._onPlayerContextMenu) {
+      this._onPlayerContextMenu = (event) => {
+        event.preventDefault();
+        this._showPlayerContextMenu(event.clientX, event.clientY);
+      };
+      c.addEventListener("contextmenu", this._onPlayerContextMenu);
+    }
+    const playerProxyBase = (() => {
+      if (BACKEND) return BACKEND;
+      if (location.protocol === "http:" && location.port === "8787") {
+        if (location.hostname === "127.0.0.1") return "http://localhost:8787";
+        if (location.hostname === "localhost") return "http://127.0.0.1:8787";
+      }
+      return BACKEND;
+    })();
+    const proxiedOrigin = (() => {
+      if (!playerProxyBase) return false;
+      try { return new URL(playerProxyBase, location.origin).origin !== location.origin; }
+      catch (_) { return false; }
+    })();
+    let playerUrl = `${playerProxyBase}/player/frame?url=${encodeURIComponent(url)}`;
+    let allowSameOrigin = proxiedOrigin;
+    let frameHost = "";
+    try {
+      const u = new URL(url);
+      frameHost = u.hostname.toLowerCase();
+      if (/(\.|^)kodikplayer\.com$/i.test(u.hostname)
+          && /^\/(uv|video|seria|episode|season|serial)\//i.test(u.pathname)) {
+        playerUrl = new URL(u.pathname + u.search, playerProxyBase || location.origin).href;
+        try { allowSameOrigin = new URL(playerUrl).origin !== location.origin; }
+        catch (_) { allowSameOrigin = false; }
+      }
+    } catch (_) {}
+    this._frameHost = frameHost;
+    this._frameIsKodik = /(\.|^)kodikplayer\.com$/.test(frameHost);
+    playerUrl += playerVolume.fragment(frameHost);
+    let iframe = c.querySelector("iframe");
+    const hardenFrame = (node, sameOrigin = false) => {
+      // Документ плеера за прокси — в CSP-песочнице без allow-same-origin, его адрес непрозрачный. Если прокси на другом
+      // адресе, чем страница (локально), разрешение без «*» с ним не совпадало и полного экрана в плеере не было
+      node.allow = "autoplay *; fullscreen *; picture-in-picture *; encrypted-media *";
+      node.removeAttribute("allowfullscreen");
+      node.referrerPolicy = "no-referrer";
+      node.setAttribute("sandbox", `allow-scripts allow-presentation${sameOrigin ? " allow-same-origin" : ""}`);
+    };
+    let same = false;
+    if (iframe) {
+      hardenFrame(iframe, allowSameOrigin);
+      // Свойство src — полный адрес: с ним сравниваем полный, а не относительный адрес прокси (прод). После # — только
+      // громкость: она одна не повод перезагружать
+      let full = playerUrl;
+      try { full = new URL(playerUrl, location.href).href; } catch (_) {}
+      same = iframe.src.split("#")[0] === full.split("#")[0];
+      if (same && !reload) {
+        this._iframeEl = iframe;
+        return;
+      }
+    }
+    this._kodikVolumeSent = false;
+    this._kodikStarted = false;
+    this._kodikPendingSeek = null;
+    this._playing = false;
+    this._setSeek(this._frameIsKodik ? "kodik" : null);
+    if (same) {
+      // «Повторить» с тем же адресом: присвоение src было бы переходом по якорю — новое окно, документ загрузится
+      const fresh = iframe.cloneNode(false);  // те же sandbox, allow, referrerpolicy и класс
+      fresh.src = playerUrl;
+      iframe.replaceWith(fresh);
+      iframe = fresh;
+    } else if (iframe) {
+      iframe.src = playerUrl;
+    } else {
+      iframe = document.createElement("iframe");
+      // Harden third-party players: keep playback features, block popups and
+      // top-level navigation attempts from ad scripts inside the iframe.
+      hardenFrame(iframe, allowSameOrigin);
+      iframe.className = "player-frame";
+      iframe.src = playerUrl;
+      c.appendChild(iframe);
+    }
+    this._iframeEl = iframe;
+    if (reload) {
+      // «Повторить» — новая попытка при любом адресе: ошибки кадра снова в счёт (js/player/fallback.js), пересоздания
+      // по просьбе кадра — с нуля (отметки адреса, что теперь в окне)
+      this._fallbackSrc = "";
+      this._frameReload.forget();
+    }
+  },
+
+  /** Убрать кадр: слушатель правого клика снят, место плеера очищено */
+  destroyPlayer() {
+    const c = $("#artplayer");
+    if (c && this._onPlayerContextMenu) c.removeEventListener("contextmenu", this._onPlayerContextMenu);
+    this._onPlayerContextMenu = null;
+    if (c) c.innerHTML = "";
+    this._iframeEl = null;
+  },
+};

@@ -1,7 +1,7 @@
 """
-Закрытое не выходит наружу: открытый профиль — без почты и логина (запасное имя — handle), ошибки базы и схемы —
-только в журнал, а наружу 503 и 500 без подробностей; /health — без текста сбоя; страница тайтла при недоступном
-каталоге — оболочка без текста. Без сети и без базы.
+Закрытое не выходит наружу: открытый профиль — без почты и логина, даже если соцсеть их прислала (запасное имя —
+handle); ошибки базы — только в журнал, а наружу 503 без подробностей; соцсеть не ответила — профиль 503 без текста
+сбоя; /health — без текста сбоя; страница тайтла при недоступном каталоге — оболочка без текста. Без сети и без базы.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -13,14 +13,15 @@ from unittest.mock import patch
 from fastapi import HTTPException
 
 from core.api.sections import profile as profile_routes
-from core.classes import accounts, db
+from core.classes import accounts, as_api, as_health, db
 from core.modules import profile_pages, title_cache, title_pages
 from core.tests.as_events.lib import FakeConn
 
-SCHEMA = {"user_table": "Just_accounts", "id_col": "user_id", "login_col": "username", "email_col": "email",
-          "name_col": "name", "status_col": "banned", "avatar_col": "photo", "handle_col": "alias"}
 SECRET = "Access denied for user 'secret_db_user'@'localhost' (using password: YES)"
 HIDDEN = {"hide_lists": True, "hide_activity": True}
+# Соцсеть по ошибке прислала лишнее: почта и логин в открытый профиль не идут всё равно
+LEAKY = {"id": 7, "first_name": "", "last_name": "", "alias": None, "avatar": None, "deactivated": None,
+         "email": "sakura@example.com", "login": "sakura_login", "username": "sakura_login"}
 
 
 class Conn(FakeConn):
@@ -28,42 +29,83 @@ class Conn(FakeConn):
         pass
 
 
-class PublicProfile(unittest.TestCase):
-    def resolve(self, handle, row, schema=SCHEMA):
-        conn = Conn(lambda sql, params: ([row] if sql.startswith("SELECT") else [], 1))
-        with patch.object(accounts, "introspect_schema", return_value=dict(schema)), \
-                patch.object(accounts, "connect", return_value=conn):
-            return accounts.resolve_handle(handle), conn
+class Social(unittest.TestCase):
+    """Соцсеть подменена: /resolve и /users/{id} отвечают из answers, память профилей пуста."""
+    def setUp(self):
+        self.answers = {"/users/7": dict(LEAKY)}
+        self.asked = []
 
-    def test_neither_email_nor_login_is_selected_and_an_empty_name_becomes_the_handle(self):
-        user, conn = self.resolve("profile7", (7, None, None, None, 0))
-        (sql, _), = conn.sql
-        self.assertNotIn("`email`", sql)
-        self.assertNotIn("`username`", sql)
-        self.assertEqual(user["name"], "profile7")
-        self.assertFalse({"email", "login"} & set(user))
+        def call(method, path, **kw):
+            self.asked.append(path)
+            if path not in self.answers:
+                raise as_api.ASApiError(404, "not_found")
+            answer = self.answers[path]
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+        for item in (patch.object(as_api, "call", side_effect=call), patch.object(accounts, "_people", accounts.OrderedDict()),
+                     patch.object(accounts, "_ids", accounts.OrderedDict()), patch.object(accounts, "_retry", {}),
+                     patch.object(as_health, "_down_until", [0.0])):
+            item.start()
+            self.addCleanup(item.stop)
 
-    def test_an_alias_is_the_fallback_name(self):
-        user, _ = self.resolve("sakura", (7, "", None, "sakura", 0))
-        self.assertEqual((user["name"], user["handle"]), ("sakura", "sakura"))
 
-    def test_a_name_found_in_the_login_column_is_not_used(self):
-        user, conn = self.resolve("profile7", (7, None, None, 0), dict(SCHEMA, name_col="username"))
-        self.assertNotIn("`username`", conn.sql[0][0])
-        self.assertEqual(user["name"], "profile7")
+class PublicProfile(Social):
+    def test_neither_email_nor_login_is_kept_and_an_empty_name_becomes_the_handle(self):
+        user = accounts.resolve_handle("profile7")
+        self.assertEqual((user["name"], user["handle"], user["alias"]), ("profile7", "profile7", None))
+        self.assertFalse({"email", "login", "username"} & set(user))
+        self.assertNotIn("sakura", json.dumps(user))
+
+    def test_an_alias_is_the_fallback_name_and_the_address_of_the_profile(self):
+        self.answers["/resolve?alias=sakura"] = {"type": "user", "id": 7}
+        self.answers["/users/7"] = dict(LEAKY, alias="sakura")
+        user = accounts.resolve_handle("@sakura")
+        self.assertEqual((user["name"], user["handle"], user["profile_path"]), ("sakura", "sakura", "/@sakura"))
+
+    def test_a_community_address_or_a_bad_one_is_not_a_person(self):
+        self.answers["/resolve?alias=group10"] = {"type": "group", "id": 10}
+        self.assertIsNone(accounts.resolve_handle("group10"))
+        self.assertIsNone(accounts.resolve_handle("../etc/passwd"))
+        self.assertEqual(self.asked, ["/resolve?alias=group10"])  # кривой адрес в соцсеть не идёт
+
+    def test_a_name_cannot_close_the_json_ld_script_or_break_the_head(self):
+        slash = chr(92)  # обратная косая черта
+        evil = "</script><script>alert(1)</script> " + slash + "1"
+        self.answers["/users/7"] = dict(LEAKY, first_name=evil)
+        with patch.object(profile_pages, "read_privacy", return_value={"hide_lists": False, "hide_activity": False}), \
+                patch.object(profile_pages.lists_public, "counts_for", return_value={}):
+            page = profile_pages.profile_page("profile7").body.decode()
+        self.assertNotIn("<script>alert(1)", page)  # ни в JSON-LD, ни в заголовках, ни в noscript
+        self.assertIn(f"{slash}u003c/script{slash}u003e{slash}u003cscript{slash}u003ealert(1)", page)
+        self.assertIn(slash + "1 — ", page)  # обратная косая черта с цифрой — просто текст в <title>
 
     def test_the_summary_and_the_page_show_the_handle_and_no_email(self):
-        conn = Conn(lambda sql, params: ([(7, None, None, None, 0)] if sql.startswith("SELECT") else [], 1))
-        with patch.object(accounts, "introspect_schema", return_value=dict(SCHEMA)), \
-                patch.object(accounts, "connect", return_value=conn), \
-                patch.object(profile_routes, "read_privacy", return_value=HIDDEN), \
-                patch.object(profile_pages, "read_privacy", return_value=HIDDEN):
+        with patch.object(profile_routes, "read_privacy", return_value=HIDDEN),                 patch.object(profile_pages, "read_privacy", return_value=HIDDEN):
             summary = profile_routes.profile_summary("profile7", days=30, viewer=None)
             page = profile_pages.profile_page("profile7").body.decode()
         self.assertEqual(summary["user"]["name"], "profile7")
         self.assertIn("<h1>profile7</h1>", page)
-        self.assertTrue(all("`email`" not in sql and "`username`" not in sql for sql, _ in conn.sql))
         self.assertNotIn("@example", json.dumps(summary) + page)
+        self.assertNotIn("sakura_login", json.dumps(summary) + page)
+
+
+class SocialDown(Social):
+    def test_without_an_answer_the_profile_is_503_with_no_reason_and_the_page_is_not_indexed(self):
+        self.answers["/users/7"] = as_api.ASApiError(503, "unavailable", SECRET)
+        with self.assertLogs("asoplay.profile", "WARNING"), self.assertRaises(HTTPException) as error:
+            profile_routes.profile_lists("profile7", status="watching", viewer=None)
+        self.assertEqual((error.exception.status_code, error.exception.detail), (503, "social_unavailable"))
+        page = profile_pages.profile_page("profile7")  # окно после сбоя: в соцсеть не ходит, сразу 503
+        self.assertEqual(page.status_code, 503)
+        self.assertIn('content="noindex, follow"', page.body.decode())
+        self.assertNotIn("secret_db_user", page.body.decode())
+
+    def test_with_an_earlier_answer_the_profile_stays_up(self):
+        first = accounts.resolve_handle("profile7")
+        self.answers["/users/7"] = as_api.ASApiError(503, "unavailable")
+        with patch.object(accounts.time, "monotonic", return_value=accounts.time.monotonic() + accounts.TTL + 1),                 self.assertLogs("asoplay.profile", "WARNING"):
+            self.assertEqual(accounts.resolve_handle("profile7"), first)
 
 
 class DatabaseErrors(unittest.TestCase):
@@ -94,23 +136,6 @@ class DatabaseErrors(unittest.TestCase):
                 self.assertLogs("asoplay.db", "WARNING") as logs:
             self.assertEqual(db.health(), {"ok": False, "error": "unavailable"})
         self.assertTrue(any("secret_db_user" in line for line in logs.output))
-
-
-class SchemaErrors(unittest.TestCase):
-    def test_schema_errors_name_no_table_or_column_outside(self):
-        def answer(sql, params):
-            if sql == "SHOW TABLES":
-                return [("Just_accounts",)], 1
-            return ([("nothing",)] if sql.startswith("DESCRIBE") else []), 1
-        with patch.object(accounts, "_schema_cache", None), \
-                patch.object(accounts, "connect", return_value=Conn(answer)), \
-                patch.object(accounts, "db_config", return_value={"prefix": "Just"}), \
-                patch.object(accounts.config, "user_table", return_value=None), \
-                patch.object(accounts.config, "user_column", return_value=None), \
-                self.assertLogs("asoplay.auth", "ERROR") as logs, self.assertRaises(HTTPException) as error:
-            accounts.introspect_schema()
-        self.assertEqual((error.exception.status_code, error.exception.detail), (500, "accounts schema unavailable"))
-        self.assertTrue(any("Just_accounts" in line for line in logs.output))
 
 
 class TitlePage(unittest.IsolatedAsyncioTestCase):

@@ -1,6 +1,6 @@
 """
-Политика плееров для поиска у источников и для прокси плеера: белый список хостов прокси, VK, неиграющие плееры,
-предпочтения хостов.
+Политика плееров для поиска у источников и для прокси плеера: белый список хостов прокси, снятые хосты, VK,
+неиграющие плееры, предпочтения хостов.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -9,6 +9,10 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 остальное — 403. Адрес после разрешения имени проверяет сетевой слой клиента (core/classes/http_public.py). Если
 плеер перестал играть после смены CDN, его хост виден в журнале «player proxy refused»: его добавляют сюда, когда
 убедились, что это хост самого плеера.
+
+Снятые хосты (RETIRED_HOSTS) — плееры, от которых сайт отказался совсем. Их адреса всё ещё приходят от оставшихся
+источников, поэтому отбрасываются по хосту, а не по виду плеера: озвучек и видео с ними нет (source_filters), кадр —
+403, прокси к ним не ходит — в PROXY_HOSTS их нет.
 
 Плееры VK и обёртка Yummy над VK никогда не грузятся как проксируемые документы: их видео идут только через
 чистый фрейм AsoPlay, без плеера VK и рекламных скриптов обёртки. Остальные хосты ранжируются: CVH, затем Kodik,
@@ -34,27 +38,29 @@ PROXY_HOSTS = (
     "alloha.yani.tv", "vkvideo.cloud",  # Alloha: плеер и потоки HLS
     "cdn.plyr.io",  # Plyr в плеере Alloha: пустое видео blank.mp4, которым он останавливает загрузку
     "aksor.yani.tv", "aksor.tv",  # Aksor
+    "tut-video.net",  # Aksor: видео — манифесты DASH и куски; CDN сверяет Referer со страницей плеера (её даёт base)
     "cdnvideohub.com",  # CVH: API и плеер
     "okcdn.ru", "mycdn.me", "vkuser.net", "ok.ru",  # видео CVH и чистого кадра VK
     *_VK_DOMAINS,  # встраивание VK читает сам сервер; документы VK — 403 (is_disabled_player_url)
-    "sibnet.ru",  # Sibnet: страница плеера и видео с её CDN
 )
+# Снятые хосты (сами и их поддомены). Sibnet приходит от yummy_anime: страница плеера video.sibnet.ru/…/shell.php
+# и MP4 с dv*.sibnet.ru
+RETIRED_HOSTS = ("sibnet.ru",)
 
 
 # Вид плеера по хосту (и пути у CVH): по нему плееры выключаются из панели (site_settings.players_off) и считаются
 # их отказы. Хосты вида — и сам плеер, и его потоки: у выключенного вида прокси не ходит ни туда, ни туда
-PLAYER_KINDS = ("alloha", "kodik", "cvh", "sibnet", "vk")
+PLAYER_KINDS = ("alloha", "kodik", "cvh", "vk")
 _KIND_HOSTS = {
     # cdn.plyr.io — общая библиотека; сейчас её берёт только Alloha. Возьмёт другой плеер — вынести из вида alloha
     "alloha": ("alloha.yani.tv", "vkvideo.cloud", "cdn.plyr.io"),
     "kodik": ("kodikplayer.com", "kodikres.com", "solodcdn.com"),
     "cvh": ("cdnvideohub.com",),
-    "sibnet": ("sibnet.ru",),
 }
 
 
 def player_kind(url: str) -> str | None:
-    """Вид плеера по адресу его кадра или запроса: alloha, kodik, cvh, sibnet, vk; чужой адрес — None."""
+    """Вид плеера по адресу его кадра или запроса: alloha, kodik, cvh, vk; чужой адрес и снятый хост — None."""
     try:
         _, host, path = _split(url)
     except ValueError:
@@ -144,6 +150,15 @@ def is_disabled_player_url(url: str) -> bool:
         return False
     # Yummy wraps VK behind its own domain, so host checks alone are insufficient.
     return _is_vk_host(host) or path.rsplit("/", 1)[-1] in _VK_WRAPPER_NAMES
+
+
+def is_retired_player_url(url: str) -> bool:
+    """Адрес на снятом хосте (RETIRED_HOSTS) или его поддомене: страница плеера, его видео; битый адрес — нет."""
+    try:
+        _, host, _ = _split(url)
+    except ValueError:
+        return False
+    return any(host == domain or host.endswith("." + domain) for domain in RETIRED_HOSTS)
 
 
 def iframe_preference_score(url: str) -> int:

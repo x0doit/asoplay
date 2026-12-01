@@ -1,4 +1,5 @@
-# 0.12 no longer ships yummy_anime_org; keep the version the sources are tested with.
+# Pinned: core/functions/source_episodes.py repeats 0.8.6's yummy_anime episode parsing, and
+# core/api/sections/sources/media.py handles its sameband stub (the site root as the dub url).
 anicli-api==0.8.6
 fastapi>=0.110
 uvicorn[standard]>=0.27

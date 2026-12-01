@@ -4,7 +4,7 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Handle — alias из Just_accounts (например, edward), а если alias пуст — profile{user_id}. Страница — оболочка SPA
+Handle — alias человека в соцсети (например, edward), а без него — profile{user_id}. Страница — оболочка SPA
 (core/modules/title_render.py) с canonical, Open Graph, JSON-LD ProfilePage и noscript; данные профиля фронтенд
 берёт из раздела /profile/… (core/api/sections/profile.py).
 
@@ -12,19 +12,21 @@ Handle — alias из Just_accounts (например, edward), а если alia
 - если hide_lists → списки не попадают в HTML,
 - если hide_activity → блок активности тоже не попадает.
 Никакого CSS-скрытия: данные просто не отдаются. Индексируется только «живой» профиль: открыт хотя бы один блок
-и у человека есть имя.
+и у человека есть имя. Соцсеть не ответила, а прошлого ответа нет, — оболочка с 503 и noindex: минутный сбой не должен
+выкидывать профиль из поиска, как 404. Человек сам удалил аккаунт — как у соцсети: noindex и «Профиль удалён
+пользователем», без списков, активности и разметки профиля.
 """
 from __future__ import annotations
 
 import html
-import json
 
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
+from core.classes import accounts
 from core.classes.accounts import resolve_handle
 from core.config.config import SITE_NAME, SITE_URL
-from core.functions import lists
+from core.functions import lists_public
 from core.functions.privacy import read_privacy
 from core.modules import title_render
 
@@ -41,18 +43,27 @@ def _render_shell(head_extra: str, noscript: str, *,
     shell = shell.replace("<!--av:head-extra-->", head_extra, 1)
     shell = shell.replace("<!--av:preload-->", "", 1)
     shell = shell.replace("<!--av:noscript-->", noscript, 1)
-    # no-cache: см. title_render.py, та же причина — избегаем застревания
-    # пользователя на старой cache-buster версии app.js/styles.css.
+    # no-cache: см. title_render.py, та же причина — новый выпуск темы доходит до человека сразу.
     return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/@{handle}", response_class=HTMLResponse)
 @router.get("/@{handle}/", response_class=HTMLResponse)
+@router.get("/@{handle}/lists", response_class=HTMLResponse)
+@router.get("/@{handle}/lists/", response_class=HTMLResponse)
 def profile_page(handle: str):
     """Страница профиля: canonical, Open Graph, JSON-LD ProfilePage и noscript со счётчиками списков, если они
-    открыты. Неизвестный handle — оболочка SPA с 404."""
-    target = resolve_handle(handle)
-    if not target:
+    открыты. Неизвестный handle или страница в соцсети заблокирована или удалена — оболочка SPA с 404, соцсеть не
+    ответила — с 503, человек сам удалил аккаунт — с noindex и «Профиль удалён пользователем». /lists — та же
+    страница (canonical — /@handle): фронтенд прокручивает её к спискам."""
+    try:
+        target = resolve_handle(handle)
+    except accounts.Unavailable:
+        down = _render_shell("", "<noscript><h1>Профиль временно недоступен</h1></noscript>",
+                             title=f"Профиль временно недоступен — {SITE_NAME}", robots="noindex, follow")
+        down.status_code = 503
+        return down
+    if not target or target.get("deactivated"):
         # Неизвестный handle: оболочка SPA с кодом 404, а «Профиль не найден» рисует сам фронтенд.
         # Голый HTTPException отдавал браузеру JSON вместо страницы.
         missing = _render_shell(
@@ -61,6 +72,11 @@ def profile_page(handle: str):
         )
         missing.status_code = 404
         return missing
+    if target.get("deleted"):
+        name = target["name"] or target["handle"]
+        noscript = f"<noscript><h1>{html.escape(name)}</h1><p>Профиль удалён пользователем</p></noscript>"
+        return _render_shell("", noscript, title=f"{name} — {SITE_NAME}", description="Профиль удалён пользователем.",
+                             robots="noindex, follow")
 
     privacy = read_privacy(target["id"])
     show_lists = not privacy["hide_lists"]
@@ -103,12 +119,12 @@ def profile_page(handle: str):
         f'<meta property="og:url" content="{html.escape(canonical)}">\n'
         + (f'<meta property="og:image" content="{html.escape(target.get("avatar") or "")}">\n'
            if target.get("avatar") else "")
-        + f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>\n'
+        + f'<script type="application/ld+json">{title_render.script_json(jsonld)}</script>\n'
     )
 
     noscript_parts = [f'<h1>{html.escape(name)}</h1>']
     if show_lists:
-        counts = lists.counts_for(target["id"])
+        counts = lists_public.counts_for(target["id"])
         bits = [f'{k}: {v}' for k, v in counts.items() if v]
         if bits:
             noscript_parts.append(f"<p>{' · '.join(html.escape(b) for b in bits)}</p>")

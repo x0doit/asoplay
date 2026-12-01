@@ -4,6 +4,7 @@
  * Автор: Чепела Даниил Максимович.
  */
 const { SITE, check, shot, settle } = require("../lib.cjs");
+const { routeFetch } = require("../local-names.cjs");
 
 module.exports = {
   // «Войти через AnimeSocial»: hidden while the server switch is off. With it on (mocked /auth/config and
@@ -16,7 +17,7 @@ module.exports = {
     // The local server may run with the switch on (.env): force each state through /auth/config
     let asLogin = false;
     await page.route("**/auth/config", async route => {
-      const resp = await route.fetch();
+      const resp = await routeFetch(route);
       await route.fulfill({ response: resp, json: { ...(await resp.json()), as_login: asLogin, as_api_url: "https://social.test/api/v2" } });
     });
     await page.goto(SITE + "/login", { waitUntil: "domcontentloaded" }); await settle(page, 1000);

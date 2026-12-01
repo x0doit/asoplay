@@ -1,0 +1,38 @@
+/*
+ * Переходы: номер перехода (routeVersion) — по нему страница, которая ещё ждёт данных, узнаёт, что с неё ушли, — и
+ * nav, переход по пути приложения. Роутер живёт в app/router.js, а сюда его ставит вход (app.js) через setRouter:
+ * так nav зовёт роутер, не импортируя его, — app/router.js сам берёт отсюда nav и nextRoute.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+// Номер перехода: растёт с каждым запуском роутера (nextRoute)
+export let routeVersion = 0;
+// Роутер (app/router.js) — его ставит вход через setRouter до первого перехода
+let onRoute = () => {};
+
+/** Новый переход: номер растёт, и страница, которая ждала данных при прежнем номере, свой результат уже не рисует */
+export function nextRoute() {
+  routeVersion++;
+}
+
+/** Роутер приложения для nav — его ставит вход (app.js) до первого перехода */
+export function setRouter(fn) {
+  onRoute = fn;
+}
+
+/** Переход по пути приложения: не строка — ничего; старый адрес «#/…» — путём, без «/» в начале — с ним; тот же
+ *  адрес, что сейчас, — роутер заново без записи в истории, иначе — запись в истории и роутер. replace — переход,
+ *  который делает сам сайт, а не человек (старый адрес, вход для гостя, шаг после входа, случайный тайтл): запись
+ *  заменяется, и «Назад» не возвращает на адрес, с которого сайт снова увёл бы вперёд */
+export function nav(to, { replace = false } = {}) {
+  if (typeof to !== "string") return;
+  if (to.startsWith("#/")) to = to.slice(1);          // legacy hash → pathname
+  if (!to.startsWith("/")) to = "/" + to;
+  const current = location.pathname + location.search;
+  if (to === current) { onRoute(); return; }
+  if (replace) history.replaceState(null, "", to);
+  else history.pushState(null, "", to);
+  onRoute();
+}

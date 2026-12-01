@@ -76,9 +76,10 @@ class Hanging(Tunnel):
 
     def __init__(self, written):
         super().__init__([], written)
-        self.closed = False
+        self.closed, self.reading = False, False
 
     async def read(self, max_bytes, timeout=None):
+        self.reading = True  # мост ждёт ответа на CONNECT
         await asyncio.sleep(3600)
 
     async def aclose(self):
@@ -109,28 +110,48 @@ class Safety(BridgeCase):
         with self.assertRaises(httpcore.ConnectTimeout):
             await backend.connect_tcp("cdn.myanimelist.net", 443, timeout=0.2)
         task = asyncio.create_task(backend.connect_tcp("cdn.myanimelist.net", 443, timeout=30))
-        await asyncio.sleep(0.1)
+        # признак, а не часы: второе подключение открыло поток и висит на CONNECT
+        await self.until(lambda: len(streams) == 2 and streams[1].reading)
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):
             await task
         self.assertEqual([s.closed for s in streams], [True, True])
 
+    async def until(self, sign, limit=30.0):  # предел — сторож провала (З19): на зелёном прогоне не ждёт
+        """Ждать признака sign() шагами по 10 мс, не дольше limit секунд; не дождались — провал проверки."""
+        deadline = time.monotonic() + limit
+        while not sign():
+            if time.monotonic() > deadline:
+                self.fail(f"no sign within {limit} s")
+            await asyncio.sleep(0.01)
+
     async def test_doh_has_its_own_time_asks_both_records_at_once_and_keeps_the_answer_after_a_cancel(self):
+        marks, gate = [], asyncio.Event()
+
         async def slow(req):
-            await asyncio.sleep(0.3)
-            kind = req.url.params["type"]
+            name, kind = req.url.params["name"], req.url.params["type"]
+            marks.append(("start", name, kind))
+            if name == "s4.anilist.co":
+                await gate.wait()  # ответ — только после отмены ожидающего
+            else:
+                await asyncio.sleep(0.3)  # дольше срока подключения в 0,05 с
+            marks.append(("end", name, kind))
             return httpx.Response(200, json=records((1, "93.184.216.34", 60)) if kind == "A" else records())
 
         await self.doh.aclose()
         self.doh = httpx.AsyncClient(transport=httpx.MockTransport(slow))
-        started = time.monotonic()
         stream = await http_bridge.BridgeBackend(Bridge([OPEN])).connect_tcp("cdn.myanimelist.net", 443, timeout=0.05)
         await stream.aclose()
-        self.assertLess(time.monotonic() - started, 0.55)  # A и AAAA разом, а не друг за другом
+        # A и AAAA разом, а не друг за другом: оба начались раньше, чем кончился любой (по отметкам подставки)
+        cdn = [(what, kind) for what, name, kind in marks if name == "cdn.myanimelist.net"]
+        self.assertEqual(sorted(cdn[:2]), [("start", "A"), ("start", "AAAA")], cdn)
         task = asyncio.create_task(http_bridge.resolve("s4.anilist.co"))
-        await asyncio.sleep(0.05)
+        await self.until(lambda: [m[:2] for m in marks].count(("start", "s4.anilist.co")) == 2)
         task.cancel()
-        await asyncio.sleep(0.4)
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        gate.set()
+        await self.until(lambda: "s4.anilist.co" in http_bridge._names)
         self.assertEqual(http_bridge._names["s4.anilist.co"][1], ["93.184.216.34"])
 
     async def test_tls_goes_by_the_name_while_the_tunnel_goes_to_the_checked_address(self):

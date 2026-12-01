@@ -16,8 +16,8 @@ from urllib.parse import parse_qs, urlsplit
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from core.api.sections import social_login as social_routes
-from core.classes import as_api, as_sessions
-from core.functions import sessions, social_login
+from core.classes import as_api, as_sessions, as_tokens
+from core.functions import session_people, sessions, social_login
 
 from core.tests.as_login.lib import TOKENS
 
@@ -32,7 +32,7 @@ class FlowTests(unittest.TestCase):
         patches = [
             patch.object(as_sessions, "enabled", return_value=True),
             patch.object(social_login, "flows", social_login._FlowStore(600)),
-            patch.object(as_sessions, "insert", side_effect=lambda *a: self.inserted.append(a)),
+            patch.object(as_tokens, "insert", side_effect=lambda *a: self.inserted.append(a)),
             patch.object(sessions, "create_session", return_value="s" * 64),
             patch.object(as_api, "exchange_code", side_effect=lambda *a: self.exchange(*a)),
             patch.object(as_api, "logout", side_effect=lambda token, *_: self.logged_out.append(token)),
@@ -119,9 +119,17 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(self.logged_out, ["asa_access"])
         self.assertEqual(self.inserted, [])
 
+    def test_a_deleted_account_gets_no_session_and_its_social_session_ends(self):
+        deleted = {"id": 17, "deleted": True, "restore_until": 1827000000}
+        self.exchange = lambda *_: {"tokens": dict(TOKENS), "user": deleted}
+        _, query = self.start()
+        state = query["state"][0]
+        self.assertEqual(self.callback(state, state, code="a" * 64).headers["location"], "/login?as=deleted")
+        self.assertEqual((self.logged_out, self.inserted), (["asa_access"], []))
+
     def test_a_storage_failure_opens_no_session_and_ends_the_social_one(self):
         revoked = []
-        with patch.object(as_sessions, "insert", side_effect=RuntimeError("table aviev_as_sessions is missing")), \
+        with patch.object(as_tokens, "insert", side_effect=RuntimeError("table aviev_as_sessions is missing")), \
                 patch.object(sessions, "revoke_session", side_effect=revoked.append), \
                 self.assertLogs("asoplay.as_login", level="ERROR"):
             _, query = self.start()
@@ -159,6 +167,7 @@ class FlowTests(unittest.TestCase):
         self.assertNotIn(sessions.COOKIE_NAME, resp.headers.get("set-cookie", ""))
         self.assertEqual(linked, [("c" * 64, 17, TOKENS)])
         self.assertEqual(self.logged_out, [])
+        self.assertEqual(session_people._memory.pop("c" * 64)[0]["id"], 17)  # человек из ответа обмена — сразу в памяти
 
     def test_another_social_account_does_not_replace_the_signed_in_person(self):
         linked = self.signed_in(99)

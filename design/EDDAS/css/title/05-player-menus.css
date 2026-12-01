@@ -1,0 +1,123 @@
+/*
+ * Плеер: подтверждение скриншота, выбор озвучки (меню под кнопкой; лист снизу на телефоне), контекстное меню.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* Подтверждение скриншота поверх видео */
+.player-shot-notice {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  z-index: 30;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--tooltip);
+  color: var(--on-tooltip);
+  font: 500 13px/1.3 var(--font-sans);
+  box-shadow: var(--shadow-float);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.player-shot-notice.is-danger {
+  background: var(--danger-fill);
+  color: var(--on-brand-fill);
+}
+
+.sp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+}
+
+.sp-prev-next {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: calc(var(--space-3) * -1);
+}
+
+.sp-auto {
+  min-height: 40px;
+  gap: var(--space-3);
+  font-size: 14px;
+}
+
+/* Выбор озвучки: меню под кнопкой; на телефоне — лист снизу (SheetDrag) */
+.sp-dub-pop {
+  position: absolute;
+  top: 52px;
+  right: var(--space-4);
+  z-index: 40;
+}
+
+.sp-dub-scrim,
+.sp-dub-grip {
+  display: none;
+}
+
+.sp-dub-panel {
+  display: block;
+  width: 340px;
+  max-width: calc(100vw - var(--space-8));
+  max-height: min(440px, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sp-dub-section + .sp-dub-section {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--border);
+}
+
+.sp-dub-sec-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font: 500 13px/1.4 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.sp-dub-item {
+  width: 100%;
+  height: auto;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.sp-dub-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-dub-item.is-active {
+  background: var(--selected);
+  color: var(--text-strong);
+}
+
+.sp-dub-item.is-active i {
+  color: var(--brand);
+}
+
+/* Контекстное меню плеера */
+.asoplayer-menu {
+  position: fixed;
+  z-index: 2000;
+}
+
+.asoplayer-menu-brand {
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  font: 500 12px/1.35 var(--font-sans);
+  color: var(--text-faint);
+}

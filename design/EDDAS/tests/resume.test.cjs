@@ -1,5 +1,6 @@
 /*
- * «Продолжить с m:ss» (js/resume.js): какая секунда предлагается, как она пишется на кнопке и когда кнопка уходит.
+ * «Продолжить с m:ss» (js/player/resume.js): какая секунда предлагается, как она пишется на кнопке и когда кнопка
+ * уходит.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -11,7 +12,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-const source = readFileSync(join(__dirname, '../../../js/resume.js'), 'utf8');
+const source = readFileSync(join(__dirname, '../js/player/resume.js'), 'utf8');
 const resume = import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 test('the offered second is where the viewer stopped, past 30 s, in an episode not watched to the end', async () => {

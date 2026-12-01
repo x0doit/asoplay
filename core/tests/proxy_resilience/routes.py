@@ -8,6 +8,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Часть core/tests/proxy_resilience: вход (core/tests/test_proxy_resilience.py) собирает части по порядку.
 """
 import asyncio
+import contextlib
 import json
 import os
 import tempfile
@@ -18,11 +19,14 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
 from fastapi import HTTPException
-from core.functions import sources as source_registry
+from core.api.sections import health as health_section
+from core.config import config
+from core.functions import source_routing as routing, sources as source_registry
 from core.classes import http
 from core.classes.sources import oldyummy
 from core.classes.vpn import xray as vpn_xray
 from core.functions import source_health
+from core.tests.proxy_resilience.lib import Steps
 
 
 class VpnBridgeConfigTests(unittest.TestCase):
@@ -60,6 +64,24 @@ class VpnBridgeConfigTests(unittest.TestCase):
 
     def test_without_settings_the_bridge_stays_direct(self):
         self.assertIsNone(self.build({}))
+
+    def test_the_bridge_scope_comes_from_the_env_and_shows_in_health(self):
+        for env, scope in (({}, "all"), ({"AV_VPN_SCOPE": " Images "}, "images"), ({"AV_VPN_SCOPE": "sources"}, "all")):
+            with patch.dict(os.environ, env, clear=True):
+                self.assertEqual(config.vpn_scope(), scope)
+        quiet = (patch.object(health_section.source_registry, "player_sources", return_value=[]),
+                 patch.object(health_section.source_registry, "all_sources", return_value=[]),
+                 patch.object(health_section.jikan_catalog, "status", return_value={}),
+                 patch.object(health_section.db, "health", return_value={"ok": True}),
+                 patch.object(health_section.adblock, "status", return_value={}),
+                 patch.object(health_section.site_settings, "public_state", return_value={}),
+                 patch.object(health_section.vpn_bridge, "is_active", return_value=True),
+                 patch.dict(os.environ, {"AV_VPN_SCOPE": "images"}))
+        with contextlib.ExitStack() as stack:
+            for item in quiet:
+                stack.enter_context(item)
+            body = health_section.health()
+        self.assertEqual((body["vpn"], body["vpn_scope"]), (True, "images"))
 
     def test_runtime_config_creates_its_own_folder(self):
         # Папку кеша создаёт и импорт http_cache, но xray на это не полагается: пишет и в папку, которой ещё нет.
@@ -113,6 +135,14 @@ class RouteFallbackTests(unittest.IsolatedAsyncioTestCase):
                 await http.request("GET", "https://api.example.test/a")
         self.vpn.request.assert_not_awaited()
 
+    async def test_with_the_bridge_kept_for_panel_images_requests_stay_direct_with_their_full_wait(self):
+        with patch.object(http.config, "vpn_scope", return_value="images"):
+            self.assertEqual(http.route_order("api.example.test"), ["direct"])
+            with self.assertRaises(httpx.ConnectError):
+                await http.request("GET", "https://api.example.test/a", timeout=httpx.Timeout(10, connect=4))
+        self.vpn.request.assert_not_awaited()
+        self.assertEqual(self.direct.request.call_args.kwargs["timeout"].connect, 4)  # не урезан до 2,5 под второй путь
+
 
 class SourceRouteTests(unittest.IsolatedAsyncioTestCase):
     SOURCE = "oldyummy"
@@ -120,7 +150,7 @@ class SourceRouteTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         http._vpn_preferred_until.clear()
         source_health._STATES.pop(self.SOURCE, None)
-        self.bridge = patch.object(source_registry.vpn_bridge, "proxy_url", return_value="http://127.0.0.1:20809")
+        self.bridge = patch.object(routing.vpn_bridge, "proxy_url", return_value="http://127.0.0.1:20809")
         self.bridge.start()
 
     async def asyncTearDown(self):
@@ -138,27 +168,49 @@ class SourceRouteTests(unittest.IsolatedAsyncioTestCase):
             return ["hit"]
 
         for _ in range(3):
-            self.assertEqual(await source_registry.source_call(self.SOURCE, "search", run, timeout=2), ["hit"])
+            self.assertEqual(await routing.source_call(self.SOURCE, "search", run, timeout=2), ["hit"])
         self.assertEqual(calls, ["direct", "vpn", "vpn", "vpn"])
         self.assertTrue(source_health.is_available(self.SOURCE))
         self.assertEqual(source_health._STATES[self.SOURCE].consecutive_failures, 0)
 
     async def test_hung_direct_route_leaves_time_for_the_vpn(self):
+        # Признаки, а не часы (З19.3): прямой путь висит, мост отвечает сразу; срок пути истекает подменой и сдвигает
+        # часы source_routing. Прямому — половина срока, мосту — весь остаток, и мост его получает
+        steps, calls = Steps(), []
+
         async def run(route):
+            calls.append(route)
             if route == "direct":
-                await asyncio.sleep(5)
+                await asyncio.Event().wait()
             return ["hit"]
 
-        start = time.monotonic()
-        self.assertEqual(await source_registry.source_call(self.SOURCE, "search", run, timeout=0.8), ["hit"])
-        self.assertLess(time.monotonic() - start, 0.8)
+        with patch.object(routing, "time", steps.time), patch.object(routing, "asyncio", steps.asyncio):
+            self.assertIs(routing.time.perf_counter, time.perf_counter)  # задержка для здоровья — на настоящих часах
+            found = await asyncio.wait_for(routing.source_call(self.SOURCE, "search", run, timeout=0.8), 5)  # страховка
+        self.assertEqual((found, calls), (["hit"], ["direct", "vpn"]))
+        self.assertEqual(steps.waits, [0.4, 0.4])                  # wait_for на этом пути — только сроки путей
+
+    async def test_with_the_bridge_kept_for_panel_images_a_source_keeps_its_whole_wait_direct(self):
+        # Признаки, а не часы (З19.3): мост держат только для картинок панели — у источника один путь, прямой, и срок
+        # ему весь, а не половина, как при двух путях
+        steps, calls = Steps(), []
+
+        async def run(route):
+            calls.append(route)
+            return ["hit"]
+
+        with patch.object(http.config, "vpn_scope", return_value="images"), \
+                patch.object(routing, "time", steps.time), patch.object(routing, "asyncio", steps.asyncio):
+            found = await asyncio.wait_for(routing.source_call(self.SOURCE, "search", run, timeout=0.8), 5)  # страховка
+        self.assertEqual((found, calls), (["hit"], ["direct"]))
+        self.assertEqual(steps.waits, [0.8])                       # wait_for на этом пути — только сроки путей
 
     async def test_both_routes_failing_is_a_502_and_counts_once(self):
         async def run(route):
             raise httpx.ConnectError(f"{route} down")
 
         with self.assertRaises(HTTPException) as error:
-            await source_registry.source_call(self.SOURCE, "episodes", run, timeout=2)
+            await routing.source_call(self.SOURCE, "episodes", run, timeout=2)
         self.assertEqual(error.exception.status_code, 502)
         self.assertEqual(source_health._STATES[self.SOURCE].consecutive_failures, 1)
 
@@ -181,7 +233,7 @@ class SourceErrorTests(unittest.IsolatedAsyncioTestCase):
                  (lambda: media.videos("k", "anilibria"), "videos_failed"),
                  (lambda: search.episodes("k", "anilibria"), "episodes_failed"))
         with patch.object(source_registry, "get", return_value=object()), \
-                patch.object(source_registry, "source_call", AsyncMock(side_effect=RuntimeError("secret source detail"))):
+                patch.object(routing, "source_call", AsyncMock(side_effect=RuntimeError("secret source detail"))):
             for call, code in calls:
                 with self.subTest(code=code), self.assertLogs("asoplay", "ERROR") as logs, \
                         self.assertRaises(HTTPException) as error:

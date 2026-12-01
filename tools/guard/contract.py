@@ -77,7 +77,7 @@ def _walk(routes, out, prefix: str = ""):
         elif name == "Mount":
             out["static"].append(prefix + route.path)
         elif name in ("APIRoute", "Route") and re.search(r"\.(?:js|css)$", route.path):
-            out["static"].append(prefix + route.path)  # файлы темы (/app.js, /styles.css) — переезжают по плану
+            out["static"].append(prefix + route.path)  # отдельные файлы: /player/asoplay-shield.js, /player/kodik-skin.css
         elif name == "APIRoute" and not route.include_in_schema:
             out["hidden"].append(f"{','.join(sorted(route.methods))} {prefix + route.path}")
         elif name == "Route":
@@ -144,7 +144,7 @@ def main(argv: list[str]) -> int:
     now = snapshot(Path(_arg(argv, "--root", str(ROOT))).resolve(), _arg(argv, "--app", "core.core"))
     if "--save" in argv:
         BASE.parent.mkdir(exist_ok=True)
-        BASE.write_text(json.dumps(now, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+        BASE.write_text(json.dumps(now, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
         print(f"contract saved: {len(now['paths'])} paths, {len(now['websocket'])} websocket, "
               f"{len(now['hidden'])} hidden, {len(now['static'])} static, {len(now['order'])} routes in order")
         return 0

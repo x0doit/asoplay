@@ -1,5 +1,5 @@
 /*
- * Сообщения формы входа (js/account.js, _loginErrorMessage): вход через соцсеть выключен на сервере — «Вход временно
+ * Сообщения формы входа (js/account/login-page.js, _loginErrorMessage): вход через соцсеть выключен на сервере — «Вход временно
  * недоступен.», а не «соцсеть не отвечает»; остальные ответы — как были.
  *
  * Автор: Чепела Даниил Максимович.
@@ -14,7 +14,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
 
-const source = readFileSync(join(__dirname, '../../../js/account.js'), 'utf8');
+const source = readFileSync(join(__dirname, '../js/account/login-page.js'), 'utf8');
 // \r?\n: на Windows с core.autocrlf файл выгружается с CRLF
 const body = source.match(/function _loginErrorMessage\(exc\) \{[\s\S]*?\r?\n\}\r?\n/)[0];
 const context = {

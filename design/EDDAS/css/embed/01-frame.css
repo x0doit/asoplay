@@ -1,0 +1,57 @@
+/*
+ * AsoPlay внутри чужого фрейма: без меню слева и подвала, плеер в первом экране.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* ── AsoPlay внутри чужого фрейма: без меню слева и подвала, плеер в первом экране ── */
+html.is-embedded .app-nav,
+html.is-embedded .app-footer,
+html.is-embedded .to-top,
+html.is-embedded .av-support {
+  display: none;
+}
+
+html.is-embedded .app-layout {
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-3);
+}
+
+html.is-embedded .app-menu-toggle {
+  display: inline-flex;
+}
+
+html.is-embedded .app-wordmark {
+  flex: 0 0 auto;
+}
+
+/* В широком фрейме лист «Все разделы» не растягивается на всю ширину */
+@media (min-width: 768px) {
+  html.is-embedded .app-sheet__panel {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+}
+
+html.is-compact-frame .title-hero {
+  display: none;
+}
+
+html.is-compact-frame .trailer-compact-action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+html.is-compact-frame .sp-video {
+  aspect-ratio: auto;
+  height: clamp(240px, calc(100vh - 260px), 360px);
+}
+
+html.is-compact-frame .ep-panel .episodes-list {
+  max-height: min(300px, 42vh);
+}
+
+html.is-compact-frame .hero-bg {
+  aspect-ratio: 5 / 1;
+}

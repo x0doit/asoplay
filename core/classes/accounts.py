@@ -1,215 +1,176 @@
 """
-Аккаунты AnimeSocial: схема таблицы аккаунтов, @handle, человек для ответа и для открытого профиля.
+Люди соцсети через её API: человек открытого профиля по @handle и вид человека для ответов AsoPlay.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Таблица и столбцы определяются при первом обращении (у соцсети — Just_accounts); их можно задать через
-AV_USER_TABLE и AV_USER_*_COL. Пароль AsoPlay не читает и не проверяет — это делает соцсеть (core/api/sections/auth.py);
-сессии AsoPlay — core/functions/sessions.py. Открытый профиль получает только id, имя, аватар и alias: почта и логин
-есть лишь в собственной сессии человека.
+Таблиц соцсети AsoPlay не читает (АП-Л5.3). Открытый профиль — с ключами клиента, без токена человека (clients.md,
+раздел 10): /@profile{id} — сразу id, /@alias — GET /resolve?alias= (сообщество — «не найдено»), дальше
+GET /users/{id}: имя, alias, аватар, deactivated (banned, deleted — профиля нет) и deleted (сам удалил аккаунт:
+12 месяцев профиль на месте, с пометкой «Профиль удалён пользователем»). Ответы и «не найдено» помнятся, не больше
+CACHE_MAX: человек по id — TTL секунд, alias → id — ALIAS_TTL (З23: alias сменил владельца, а события соцсети не
+было — чужой профиль не дольше ALIAS_TTL); соцсеть не ответила — прошлый ответ, а без него Unavailable (профиль — 503).
+Ждём её недолго (as_api.FAST). Общий сбой (сеть, тайм-аут, обслуживание) открывает окно core/classes/as_health.py —
+в нём никого не спрашивают; отказ по одному адресу (5xx, лимит, испорченный ответ) — пауза только ему, RETRY секунд:
+какие профили спрашивать, выбирают и гости. Почты и логина в открытом профиле нет. Вошедший человек — из GET /me
+токеном его сессии (core/functions/session_people.py), вид у него тот же (person), плюс почта.
 """
 from __future__ import annotations
 
 import logging
 import re
-from typing import Any
+import threading
+import time
+from collections import OrderedDict
+from typing import Any, Callable
+from urllib.parse import quote
 
-from fastapi import HTTPException
+from core.classes import as_api, as_health
+from core.config import animesocial
 
-from core.classes.db import connect, db_config
-from core.config import animesocial, config
+log = logging.getLogger("asoplay.profile")
 
-log = logging.getLogger("asoplay.auth")
+TTL = 60.0
+ALIAS_TTL = 5.0     # alias → id: всплеск одной страницы профиля (сводка, лента, списки) — одним вопросом
+CACHE_MAX = 10_000  # записей в каждой памяти; сверх — сначала просроченные, потом самые давние
+RETRY = 30.0        # отказ по одному адресу — столько секунд прошлый ответ или 503, без запроса
+ALIAS = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}")
+_PROFILE_ID = re.compile(r"profile([1-9][0-9]{0,9})")
+# Окончательное «нет»: такого адреса или человека нет, адрес не по правилам соцсети
+_NOT_FOUND = {"not_found", "validation_failed"}
+
+_lock = threading.Lock()
+_ids: OrderedDict[str, tuple[int | None, float]] = OrderedDict()  # alias → (id человека или None, когда спросили)
+_people: OrderedDict[int, tuple[dict[str, Any] | None, float]] = OrderedDict()  # id → (человек или None, когда)
+_retry: dict[str, float] = {}  # адрес запроса → до какого времени (monotonic) его не спрашивать
 
 
-# ---------- schema introspection ----------
-_schema_cache: dict[str, Any] | None = None
+class Unavailable(Exception):
+    """Соцсеть не ответила, а прошлого ответа нет."""
 
 
-def introspect_schema() -> dict[str, Any]:
-    """Pick the AnimeSocial users-table layout: table name + essential columns.
+# ---------- вид человека ----------
+def _url(value: Any) -> str:
+    """Адрес картинки из ответа соцсети: только http(s), иначе пусто."""
+    return value if isinstance(value, str) and value.startswith(("https://", "http://")) else ""
 
-    Respects env overrides (AV_USER_TABLE / AV_USER_ID_COL / AV_USER_LOGIN_COL /
-    AV_USER_EMAIL_COL / AV_USER_NAME_COL and the rest) when auto-detection picks the wrong table / column.
-    Password columns are not picked: AsoPlay never reads them.
-    """
-    global _schema_cache
-    if _schema_cache is not None:
-        return _schema_cache
 
-    override_table = config.user_table()
-    with connect() as conn:
-        cur = conn.cursor()
-        cur.execute("SHOW TABLES")
-        all_tables = [row[0] for row in cur.fetchall()]
-
-        if override_table:
-            if override_table not in all_tables:
-                log.error("AV_USER_TABLE='%s' not found", override_table)
-                raise HTTPException(500, "accounts schema unavailable")
-            user_table = override_table
-        else:
-            prefix = db_config()["prefix"]
-            # AnimeSocial's users table is `Just_accounts`. Other Just_*_accounts
-            # tables (e.g. Just_apps_accounts, Just_auth_accounts) also match
-            # the generic regex, so we rank by exactness: a direct name like
-            # `Just_users` or `Just_accounts` always wins over compound names.
-            preferred = [f"{prefix}_{n}" for n in ("accounts", "users", "members", "account", "user", "member")]
-            user_table = next((t for t in preferred if t in all_tables), None)
-            if not user_table:
-                candidates = sorted(
-                    (t for t in all_tables
-                     if t.startswith(prefix) and re.search(r"(user|account|member)", t, re.I)),
-                    key=len,
-                )
-                if not candidates:
-                    log.error("No users-like table found; set AV_USER_TABLE")
-                    raise HTTPException(500, "accounts schema unavailable")
-                user_table = candidates[0]
-
-        cur.execute(f"DESCRIBE `{user_table}`")
-        columns = [row[0] for row in cur.fetchall()]
-
-    def _pick(env_key: str, options: list[str], optional: bool = False) -> str | None:
-        """Столбец для env_key: заданный в окружении (его нет в таблице — 500), иначе первый из options."""
-        forced = config.user_column(env_key)
-        if forced:
-            if forced not in columns:
-                log.error("%s='%s' absent from `%s`", env_key, forced, user_table)
-                raise HTTPException(500, "accounts schema unavailable")
-            return forced
-        for opt in options:
-            if opt in columns:
-                return opt
-        if optional:
-            return None
-        log.error("Could not auto-detect column for %s in `%s`", env_key, user_table)
-        raise HTTPException(500, "accounts schema unavailable")
-
-    schema = {
-        "user_table": user_table,
-        "id_col": _pick("AV_USER_ID_COL", ["id", "user_id", "uid"]),
-        "login_col": _pick(
-            "AV_USER_LOGIN_COL", ["login", "username", "user_name", "nickname", "nick"], optional=True
-        ),
-        "email_col": _pick("AV_USER_EMAIL_COL", ["email", "mail", "e_mail"], optional=True),
-        "name_col": _pick(
-            "AV_USER_NAME_COL", ["name", "display_name", "full_name", "nickname", "nick", "login", "username"],
-            optional=True,
-        ),
-        # `banned` wins over `status` / `is_active` because it has unambiguous
-        # ban semantics (1 = blocked); `status` in AnimeSocial is actually an
-        # unrelated profile-mood field. Override via AV_USER_STATUS_COL.
-        "status_col": _pick(
-            "AV_USER_STATUS_COL",
-            ["banned", "is_banned", "blocked", "is_active", "status", "state"],
-            optional=True,
-        ),
-        "avatar_col": _pick(
-            "AV_USER_AVATAR_COL", ["avatar", "avatar_url", "photo", "userpic"], optional=True
-        ),
-        # Vanity username для URL вида /@edward — в AnimeSocial это колонка
-        # `alias`. Если есть — профиль становится /@{alias}, иначе /@profile{id}.
-        "handle_col": _pick(
-            "AV_USER_HANDLE_COL", ["alias", "username", "nickname", "slug"], optional=True
-        ),
+def person(user: dict[str, Any], *, email: bool = False) -> dict[str, Any]:
+    """Человек соцсети (User или Me API v2) для ответа AsoPlay: id, имя, alias, handle, аватары и ссылки; email — ещё
+    и почта (только в ответ самому человеку). Имени нет — handle, никогда не почта. Аватара нет — заглушка из
+    настроек соцсети, адреса картинок — как их дала соцсеть."""
+    uid = int(user["id"])
+    alias = user.get("alias") if isinstance(user.get("alias"), str) else ""
+    alias = alias.strip() if ALIAS.fullmatch(alias.strip()) else ""
+    handle = alias or f"profile{uid}"
+    name = " ".join(str(user.get(k) or "").strip() for k in ("first_name", "last_name")).strip()
+    avatar = user.get("avatar") if isinstance(user.get("avatar"), dict) else {}
+    medium, small = _url(avatar.get("medium")), _url(avatar.get("small"))
+    fallback = animesocial.avatar_url(uid, None)
+    out: dict[str, Any] = {
+        "id": uid,
+        "name": name or handle,
+        "alias": alias or None,
+        "handle": handle,
+        "profile_path": f"/@{handle}",
+        "avatar": medium or small or fallback,
+        "avatar_small": small or medium or fallback,
+        "profile_url": animesocial.profile_url(uid),
     }
-    _schema_cache = schema
-    log.info("AnimeSocial schema detected: %s", schema)
-    return schema
+    if email:
+        out["email"] = str(user.get("email") or "") or None
+    return out
 
 
-# ---------- user lookup ----------
+# ---------- открытый профиль ----------
+def _remember(cache: OrderedDict, key: Any, value: Any, now: float) -> None:
+    """Запомнить ответ (под _lock); сверх CACHE_MAX выкинуть просроченные, а если мало — самые давние."""
+    cache[key] = (value, now)
+    cache.move_to_end(key)
+    if len(cache) <= CACHE_MAX:
+        return
+    for old in [k for k, (_, at) in cache.items() if now - at >= TTL]:
+        del cache[old]
+    while len(cache) > CACHE_MAX:
+        cache.popitem(last=False)
+
+
+def _ask(cache: OrderedDict, key: Any, path: str, parse: Callable[[Any], Any], ttl: float = TTL) -> Any:
+    """Ответ соцсети на GET path через память: моложе ttl — из неё, «нет» помнится так же. Соцсеть не ответила —
+    прошлый ответ любой давности, а без него Unavailable; общий сбой — окно as_health, отказ по этому адресу — его
+    пауза RETRY."""
+    now = time.monotonic()
+    with _lock:
+        known = cache.get(key)
+        paused = _retry.get(path, 0.0) > now
+    if known and now - known[1] < ttl:
+        return known[0]
+    if not (as_health.down() or paused):
+        try:
+            value = parse(as_api.call("GET", path, timeout=as_api.FAST))
+            with _lock:
+                _remember(cache, key, value, now)
+                _retry.pop(path, None)
+            return value
+        except as_api.ASApiError as exc:
+            if exc.code in _NOT_FOUND:
+                with _lock:
+                    _remember(cache, key, None, now)
+                return None
+            log.warning("Could not ask the social network for %s: %s %s", path.split("?")[0], exc.status, exc.code)
+            if as_health.transport(exc):
+                as_health.mark_down(exc.retry_after)
+            else:
+                if exc.code == "invalid_client":
+                    as_health.keys_work()  # ключи сломаны — окно для всех, иначе запросы гостей выбьют предел соцсети
+                with _lock:  # своя пауза этому адресу; брошенные паузы чистятся, когда их много
+                    if len(_retry) >= CACHE_MAX:
+                        _retry.clear()
+                    _retry[path] = now + RETRY
+    if known:
+        return known[0]
+    raise Unavailable(path.split("?")[0])
+
+
+def _user_id(data: Any) -> int | None:
+    """Ответ /resolve → id человека; сообщество или испорченный ответ — None."""
+    if isinstance(data, dict) and data.get("type") == "user" and type(data.get("id")) is int and data["id"] > 0:
+        return data["id"]
+    return None
+
+
+def _public(data: Any) -> dict[str, Any] | None:
+    """Ответ /users/{id} → человек открытого профиля, deactivated и deleted; испорченный ответ — None."""
+    if not isinstance(data, dict) or type(data.get("id")) is not int or data["id"] < 1:
+        return None
+    out = person(data)
+    out["deactivated"] = data["deactivated"] if isinstance(data.get("deactivated"), str) else None
+    out["deleted"] = data.get("deleted") is True
+    return out
+
+
+def by_id(user_id: int) -> dict[str, Any] | None:
+    """Человек открытого профиля по id (с deactivated) или None — такого нет; соцсеть не ответила — Unavailable."""
+    return _ask(_people, int(user_id), f"/users/{int(user_id)}", _public)
+
+
 def resolve_handle(handle: str) -> dict[str, Any] | None:
-    """@alias или @profile{id} — человек для открытого профиля (serialize_public) или None. Почту и логин не
-    выбирает: в открытый профиль они не попадают."""
+    """@alias или @profile{id} → человек открытого профиля (без почты и логина, с deactivated) или None — такого нет.
+    alias → id помнится ALIAS_TTL, человек по id — TTL. Соцсеть не ответила, а прошлого ответа нет, — Unavailable."""
     handle = (handle or "").strip().lstrip("@")
-    if not handle:
+    found = _PROFILE_ID.fullmatch(handle)
+    if found:
+        user_id: int | None = int(found.group(1))
+    elif ALIAS.fullmatch(handle):
+        user_id = _ask(_ids, handle, "/resolve?alias=" + quote(handle, safe=""), _user_id, ALIAS_TTL)
+    else:
         return None
-
-    schema = introspect_schema()
-    select_cols = ["id_col", "name_col", "avatar_col", "handle_col", "status_col"]
-    picked = {k: schema[k] for k in select_cols if schema.get(k)}
-    if picked.get("name_col") in (schema.get("login_col"), schema.get("email_col")):
-        picked.pop("name_col")  # «имя», найденное в столбце логина или почты, в открытый профиль не идёт
-    sql_cols = ", ".join(f"`{v}`" for v in picked.values())
-
-    # /@profile{id} — прямой резолв по user_id.
-    m = re.match(r"^profile(\d+)$", handle)
-    if m:
-        uid = int(m.group(1))
-        with connect() as conn:
-            cur = conn.cursor()
-            cur.execute(
-                f"SELECT {sql_cols} FROM `{schema['user_table']}` "
-                f"WHERE `{schema['id_col']}` = %s LIMIT 1",
-                (uid,),
-            )
-            row = cur.fetchone()
-        if not row:
-            return None
-        return serialize_public(dict(zip(picked.keys(), row)))
-
-    # /@alias — только если в схеме есть handle-колонка.
-    if not schema.get("handle_col"):
-        return None
-    with connect() as conn:
-        cur = conn.cursor()
-        cur.execute(
-            f"SELECT {sql_cols} FROM `{schema['user_table']}` "
-            f"WHERE `{schema['handle_col']}` = %s LIMIT 1",
-            (handle,),
-        )
-        row = cur.fetchone()
-    if not row:
-        return None
-    return serialize_public(dict(zip(picked.keys(), row)))
+    return by_id(user_id) if user_id else None
 
 
-def _handle_for(user_id: int, alias: str | None) -> str:
-    """Vanity-handle в стиле соцсети: @alias или @profile{id}."""
-    alias = (alias or "").strip()
-    if alias and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}", alias):
-        return alias
-    return f"profile{user_id}"
-
-
-def serialize_user(row: dict[str, Any]) -> dict[str, Any]:
-    """Человек для ответа и сессии: id, логин, почта, имя, alias, @handle, аватары и ссылка на профиль
-    в соцсети."""
-    user_id = int(row["id_col"])
-    photo = row.get("avatar_col")
-    alias = row.get("handle_col")
-    handle = _handle_for(user_id, alias)
-    return {
-        "id": user_id,
-        "login": row.get("login_col"),
-        "email": row.get("email_col"),
-        "name": row.get("name_col") or row.get("login_col") or row.get("email_col"),
-        "alias": alias if isinstance(alias, str) and alias else None,
-        "handle": handle,
-        "profile_path": f"/@{handle}",
-        "avatar": animesocial.avatar_url(user_id, photo, "medium"),
-        "avatar_small": animesocial.avatar_url(user_id, photo, "small"),
-        "profile_url": animesocial.profile_url(user_id),
-    }
-
-
-def serialize_public(row: dict[str, Any]) -> dict[str, Any]:
-    """Человек для открытого профиля: id, имя, alias, @handle, аватары и ссылки — без почты и логина. Имени нет —
-    вместо него handle (alias или profile{id}), никогда не почта и не логин."""
-    user_id = int(row["id_col"])
-    photo = row.get("avatar_col")
-    alias = row.get("handle_col")
-    handle = _handle_for(user_id, alias)
-    return {
-        "id": user_id,
-        "name": row.get("name_col") or handle,
-        "alias": alias if isinstance(alias, str) and alias else None,
-        "handle": handle,
-        "profile_path": f"/@{handle}",
-        "avatar": animesocial.avatar_url(user_id, photo, "medium"),
-        "avatar_small": animesocial.avatar_url(user_id, photo, "small"),
-        "profile_url": animesocial.profile_url(user_id),
-    }
+def forget(user_id: int) -> None:
+    """Страница человека изменилась (имя, alias, аватар, бан, удаление): следующий вопрос о нём — снова в соцсеть."""
+    with _lock:
+        _people.pop(user_id, None)
+        for alias in [a for a, (uid, _) in _ids.items() if uid == user_id]:
+            del _ids[alias]

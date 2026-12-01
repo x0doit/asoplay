@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock, patch
 import httpx
 from fastapi import HTTPException
 from core.functions import source_health
-from core.functions import sources as source_registry
+from core.functions import source_routing as routing, sources as source_registry
 
 
 class SourceFaultTests(unittest.IsolatedAsyncioTestCase):
@@ -23,7 +23,7 @@ class SourceFaultTests(unittest.IsolatedAsyncioTestCase):
 
     async def asyncSetUp(self):
         source_health._STATES.pop(self.SOURCE, None)
-        self.bridge = patch.object(source_registry.vpn_bridge, "proxy_url", return_value=None)  # только прямой маршрут
+        self.bridge = patch.object(routing.vpn_bridge, "proxy_url", return_value=None)  # только прямой маршрут
         self.bridge.start()
 
     async def asyncTearDown(self):
@@ -39,7 +39,7 @@ class SourceFaultTests(unittest.IsolatedAsyncioTestCase):
 
         token = source_registry.request_title.set(title)
         try:
-            return await source_registry.source_call(self.SOURCE, "episodes", run, timeout=2)
+            return await routing.source_call(self.SOURCE, "episodes", run, timeout=2)
         finally:
             source_registry.request_title.reset(token)
 
@@ -118,6 +118,6 @@ class SourceFaultTests(unittest.IsolatedAsyncioTestCase):
     async def test_search_keys_carry_the_mal_id(self):
         from core.api.sections.sources import search
         hit = SimpleNamespace(title="Ван-Пис", url="https://source.example.test/1", data={})
-        with patch.object(search.site_settings, "source_enabled", return_value=True),                 patch.object(source_registry, "get_extractor"),                 patch.object(source_registry, "source_call", AsyncMock(return_value=[hit])):
+        with patch.object(search.site_settings, "source_enabled", return_value=True),                 patch.object(source_registry, "get_extractor"),                 patch.object(routing, "source_call", AsyncMock(return_value=[hit])):
             out = await search.search(q="One Piece", source="anilibria", mal_id=21)
         self.assertEqual(source_registry.title_of(out[0]["key"]), "mal:21")
