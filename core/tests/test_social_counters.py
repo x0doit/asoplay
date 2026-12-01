@@ -115,22 +115,26 @@ class Counters(Base):
         self.hub.tab(7, 1)
         down = session_me.Unavailable(0, "500 server_error")
         self.answers = [down, down]
-        with self.assertLogs("asoplay.realtime", "WARNING") as logs, patch.object(session_counters, "BACKOFF", 0.25), \
-                patch.object(session_counters, "BACKOFF_MAX", 1.0):
+        # отступ сам не выйдет (BACKOFF 60): «срок вышел» — по слову проверки (expire), рост — по записанным срокам
+        with self.assertLogs("asoplay.realtime", "WARNING") as logs, patch.object(session_counters, "BACKOFF", 60.0), \
+                patch.object(session_counters, "BACKOFF_MAX", 240.0):
             counters.changed(self.hub, [7])
-            # Сбой, отступ 0.25, ещё сбой — теперь отступ 0.5: ждём, что второй запрос кончился и отступ идёт
-            await self.until(lambda: len(self.calls) == 2 and 7 not in counters._running and session_counters.wait(7))
+            await self.until(lambda: self.calls)  # запрос через DELAY ушёл: его _kick сработал
+            waiting = await self.idle(pending_ok=counters._kick)  # сбой: ждёт ровно запрос через отступ
+            self.assertEqual((len(self.calls), [call.delay for call in waiting]), (1, [60.0]))
+            self.expire(waiting[0])  # срок вышел — ещё сбой: отступ вдвое
+            waiting = await self.idle(pending_ok=counters._kick)
+            self.assertEqual((len(self.calls), [call.delay for call in waiting]), (2, [120.0]))
             for _ in range(5):
                 counters.changed(self.hub, [7])  # события в отступе — только отметка, запрос не раньше срока
-                await asyncio.sleep(0.01)
+                await asyncio.sleep(0)
             counters.catch_up(self.hub)  # и догон после снимка, и новая вкладка без памяти — тоже не раньше срока
             await self.hub.join(7, 2)
-            await self.until(lambda: self.frames(1))  # ответ — по признаку, а не за фиксированное время
-            await self.idle()  # и после ответа лишнего запроса нет: всё, что модуль поставил, сработало или снято
-        gaps = [later - earlier for earlier, later in zip(self.times, self.times[1:])]
+            waiting = await self.idle(pending_ok=counters._kick)
+            self.assertEqual((len(self.calls), len(waiting)), (2, 1))  # запросов не прибавилось, ждёт один
+            self.expire(waiting[0])
+            await self.idle()  # ответ — и лишнего запроса нет: всё, что модуль поставил, сработало или снято
         self.assertEqual(len(self.calls), 3)  # сбой, сбой, ответ — пять событий запросов не добавили
-        self.assertGreater(gaps[0], 0.2)
-        self.assertGreater(gaps[1], 0.4)
         self.assertEqual(len(logs.records), 1)  # первая строка серии
         self.assertEqual((session_counters._failing, self.frames(1)[-1]["notifications"]), ({}, 5))  # ответ — сброс
 
