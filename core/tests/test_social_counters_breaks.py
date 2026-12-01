@@ -72,7 +72,7 @@ class Breaks(Base):
 
     async def test_a_break_while_the_round_waits_for_due_keeps_the_new_tab_s_answer(self):
         self.gate = threading.Event()
-        with patch.object(counters, "DELAY", 0.3):
+        with patch.object(counters, "DELAY", 60.0):  # срок _due сам не выйдет: сон круга обрывает проверка (cut)
             await self.hub.join(7, 1)
             await self.until(lambda: len(self.calls) == 1)  # запрос первой вкладки в пути
             counters.changed(self.hub, [7])  # visible: следующий — не раньше DELAY
@@ -82,6 +82,7 @@ class Breaks(Base):
             self.answers = [FRESH]  # ответ пришёл, круг спит до _due
             self.hub.close(1)  # F5 во время сна
             await self.hub.join(7, 2)
+            self.assertEqual(self.timers.cut(), 1)  # срок _due вышел: круг просыпается
             await self.idle()
         self.assertEqual((len(self.calls), messages(self.frames(2))), (2, [0]))  # запрос после перерыва — верен
 
