@@ -41,9 +41,10 @@ async function open(browser, { viewport, colorScheme }) {
   return { ctx, page, errors };
 }
 
-// Адрес кадра в окне плеера и плашка поверх плеера
+// Адрес кадра в окне плеера (свойство src — полный адрес: на проде атрибут относительный, /player/frame?url=…, а
+// адреса документов кадров у Playwright полные) и плашка поверх плеера
 const look = page => page.evaluate(() => ({
-  src: document.querySelector("#artplayer iframe")?.getAttribute("src") || "",
+  src: document.querySelector("#artplayer iframe")?.src || "",
   notice: document.querySelector("#artplayer .player-shot-notice")?.textContent || "",
 }));
 // Документ кадра в окне плеера (дочерний кадр страницы с адресом src)
