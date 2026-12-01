@@ -139,9 +139,9 @@ class Refusals(Base):
         await self.hub.join(7, 1)
         await self.idle()
         self.answers = [session_me.Refused(403)]
-        with patch.object(session_counters, "REASK", 5.0):
+        with patch.object(session_counters, "REASK", 60.0):  # срок отказа сам не выйдет за проверку
             counters.changed(self.hub, [7])
-            # все отказали: ждёт ровно переспрос (REASK 5.0)
+            # все отказали: ждёт ровно переспрос
             self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)
             await self.hub.join(7, 2)  # новая вкладка того же визита — без старой памяти
             # новая вкладка: переспрос снят и поставлен снова — один
@@ -154,7 +154,7 @@ class Refusals(Base):
 
     async def test_another_session_is_still_asked_and_a_new_visit_asks_the_refused_one_again(self):
         self.answers = [session_me.Refused(403)]
-        with patch.object(session_counters, "REASK", 5.0):
+        with patch.object(session_counters, "REASK", 60.0):  # срок отказа сам не выйдет за проверку
             await self.hub.join(7, 1, session="unconfirmed")
             # «unconfirmed» отказала: ждёт ровно её переспрос
             self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)
