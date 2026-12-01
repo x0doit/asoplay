@@ -3,7 +3,7 @@
 
 Автор: Чепела Даниил Максимович.
 
-Прогоняет набор образцов через то, что прокси плеера собирает сам, без сети: чистые фреймы (CVH, Sibnet, VK),
+Прогоняет набор образцов через то, что прокси плеера собирает сам, без сети: чистые фреймы (CVH, VK),
 мост во фрейме для Kodik, Alloha и прочих, переписывание HTML, CSS, m3u8 и JS, страницу ошибки CVH и файлы
 /player/asoplay-shield.js и /player/kodik-skin.css. Сравниваются хеши байтов ответа и нужные заголовки. Функции
 ищутся по таблице FUNCS: сначала там, где они лежат до деления, затем в новых модулях — при переименовании правится
@@ -37,8 +37,6 @@ CSS = b'.a{background:url(/img/bg.png)} .b{background:url("../x.svg")} @import "
 M3U8 = b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\n720/index.m3u8\n#EXT-X-KEY:METHOD=AES-128,URI=\"key.bin\"\nseg1.ts\n"
 JS = b'fetch("https://plapi.cdnvideohub.com/api/v1/player?x=1");var s="/assets/a.js";import("./mod.js");'
 CASES = [
-    ("clean_video_frame", "sibnet", ("https://video.sibnet.ru/v/abc.mp4", "https://video.sibnet.ru/shell.php", "https://video.sibnet.ru/p.jpg"),
-     {"element_id": "av-sibnet-video"}),
     ("clean_video_frame", "vk", ("https://vk.example/master.m3u8", "https://vk.com/"),
      {"element_id": "av-vk-video", "sources": [{"label": "720p", "url": "https://vk.example/720.m3u8"}, {"label": "480p", "url": "https://vk.example/480.m3u8"}]}),
     ("clean_video_frame", "cvh", ("https://cdn.cvh.example/hls/master.m3u8", "https://player.cdnvideohub.com/s2/stable/video.html", "https://cdn.cvh.example/p.jpg"),

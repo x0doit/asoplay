@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, HTTPException
 
 from core.functions import dub_names, native_sources, site_settings, source_filters, source_routing as routing, sources
-from core.functions.player_hosts import is_disabled_player_url
+from core.functions.player_hosts import is_disabled_player_url, is_retired_player_url
 from core.modules.player import cvh_check
 
 log = logging.getLogger("asoplay")  # тот же журнал, что у core.py до деления
@@ -171,9 +171,11 @@ async def videos(key: str, source: str = "anilibria"):
         sem = asyncio.Semaphore(8)
 
         async def fetch_one(s):
-            """Видео одной озвучки за 8 секунд; выключенный плеер или ошибка — пусто."""
+            """Видео одной озвучки за 8 секунд; выключенный плеер, снятый хост (их видео и не спрашиваются) или
+            ошибка — пусто."""
             player_url = getattr(s, "url", None) or ""
-            if is_disabled_player_url(player_url) or site_settings.player_off(player_url):
+            if (is_disabled_player_url(player_url) or is_retired_player_url(player_url)
+                    or site_settings.player_off(player_url)):
                 return []
             async with sem:
                 try:

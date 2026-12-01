@@ -1,5 +1,6 @@
 """
 Видео озвучки (/src/videos): адрес плеера идёт кадром, а корень сайта — заглушка источника, его видео — из get_videos.
+В старой ветке «серия → все видео» озвучку на снятом хосте (Sibnet) не спрашивают вовсе.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -49,6 +50,21 @@ class SourceVideos(unittest.IsolatedAsyncioTestCase):
         videos, get_videos = await self.videos(KODIK)
         self.assertEqual([(v["url"], v["type"]) for v in videos], [(KODIK, "iframe")])
         get_videos.assert_not_called()
+
+    async def test_a_retired_host_is_not_asked_for_its_videos(self):
+        # Ключ — серия: её озвучки перебираются, у каждой свои видео; у Sibnet их не спрашивают (на проде — 8 с отказа)
+        sibnet = SimpleNamespace(url="https://video.sibnet.ru/shell.php?videoid=1", title="Sibnet",
+                                 get_videos=Mock(return_value=STREAMS))
+        band = SimpleNamespace(url="https://sameband.studio", title="sameband.studio",
+                               get_videos=Mock(return_value=STREAMS))
+        episode = SimpleNamespace(get_sources=Mock(return_value=[sibnet, band]))
+        with patch.object(source_registry, "get", return_value=episode), \
+             patch.object(routing, "source_call", AsyncMock(side_effect=direct)), \
+             patch.object(source_filters.adblock, "filter_videos", AsyncMock(side_effect=lambda v: v)):
+            videos = await media.videos("key", "sameband")
+        sibnet.get_videos.assert_not_called()
+        band.get_videos.assert_called_once()
+        self.assertEqual(sorted(v["url"] for v in videos), sorted(s.url for s in STREAMS))
 
 
 if __name__ == "__main__":

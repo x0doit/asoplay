@@ -53,8 +53,8 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   AnimeSocial и локальные HTTP-only сессии проекта.
 - **Личный кабинет**: избранное, продолжить просмотр, списки, статусы,
   оценки, выбранные озвучки, настройки и приватность. Любимая озвучка из настроек (выбор с поиском среди всех
-  озвучек, что встречались в плеере) включается сама, если на тайтле не выбрана другая; AniLibria, Dream Cast
-  и Studio Band плеер сначала ищет в их собственных плеерах.
+  озвучек, что встречались в плеере) включается сама, если на тайтле не выбрана другая; AniLibria и Studio Band
+  плеер сначала ищет в их собственных плеерах.
 - **Друзья и «онлайн на AsoPlay»**: страница «Друзья» как в AnimeSocial — кто сейчас на
   AsoPlay и что смотрит, кто в сети в соцсети, кто когда был, поиск, заявки (принять, отклонить,
   отменить), «Возможные друзья», «Удалить из друзей», «Написать» (сообщение уходит в переписку
@@ -236,7 +236,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── seo.py              /sitemap.xml и /robots.txt
 │   │   ├── profile_pages.py    /@handle: страница профиля для поисковиков и превью ссылок (SSR)
 │   │   └── player/             прокси плеера /player/…, Shield, мост в кадр: routes.py (маршруты), kodik.py
-│   │                           (зеркала Kodik), fetch.py (запрос к источнику), cvh.py и hosts.py (CVH, Sibnet, VK),
+│   │                           (зеркала Kodik), fetch.py (запрос к источнику), cvh.py и hosts.py (CVH, VK),
 │   │                           rewrite.py, rewrite_assets.py, frame.py, client.py, headers.py, urls.py, content.py,
 │   │                           ads.py
 │   ├── functions/
@@ -278,7 +278,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── rate_limit.py       лимит попыток входа и IP посетителя за прокси
 │   │   ├── source_health.py    source failure/cooldown state
 │   │   ├── sources.py          источники видео: реестр, ключи найденного, вызов напрямую или через VPN-мост
-│   │   ├── native_sources.py   свои источники (old.yummyani, animevost) в том же виде, что anicli-api
+│   │   ├── native_sources.py   свой источник (old.yummyani) в том же виде, что anicli-api
 │   │   ├── source_filters.py   фильтры найденного: год, имена озвучек, неиграбельные и VK-плееры, реклама
 │   │   ├── dub_names.py        реестр имён озвучек из /src/dubs для выбора любимой: вставка раз в минуту, до 5000
 │   │   └── player_hosts.py     политика плееров: белый список хостов прокси, VK, неиграющие плееры
@@ -307,7 +307,6 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── jikan/php/          PHP-мост, Composer manifest и lockfile
 │   │   ├── adblock/            блокировщик плеера: rules.py (разбор фильтров AdGuard), lists.py (загрузка списков), engine.py (проверка адреса)
 │   │   ├── vpn/                VPN-мост: xray.py (конфиг и процесс xray), bridge.py (жизненный цикл, сторож)
-│   │   ├── sources/animevost.py native AnimeVost source adapter
 │   │   └── sources/oldyummy.py native old.yummyani source adapter
 │   ├── config/
 │   │   ├── env.py              корень проекта и загрузка .env при старте
@@ -740,8 +739,8 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   account database with project-local HTTP-only sessions.
 - **Personal library** with favorites, continue watching, statuses, ratings,
   dub preferences, settings and privacy controls. A favourite dub from the settings (picked with a search among
-  every dub the player has met) plays by itself unless the title has another one chosen; for AniLibria, Dream
-  Cast and Studio Band the player looks in their own players first.
+  every dub the player has met) plays by itself unless the title has another one chosen; for AniLibria and
+  Studio Band the player looks in their own players first.
 - **Friends and «онлайн на AsoPlay»**: a friends page laid out like AnimeSocial's, showing who is
   on AsoPlay now and what they watch, who is online on the social network and when others were
   last seen, with a search, friend requests (accept, decline, cancel), «Возможные друзья»,
@@ -930,7 +929,7 @@ Key capabilities:
 │   │   ├── profile_pages.py    /@handle: the profile page for crawlers and link previews (SSR)
 │   │   └── player/             the player proxy /player/…, Shield, the frame bridge: routes.py (the routes),
 │   │                           kodik.py (Kodik mirrors), fetch.py (the upstream request), cvh.py and hosts.py (CVH,
-│   │                           Sibnet, VK), rewrite.py, rewrite_assets.py, frame.py, client.py, headers.py, urls.py,
+│   │                           VK), rewrite.py, rewrite_assets.py, frame.py, client.py, headers.py, urls.py,
 │   │                           content.py, ads.py
 │   ├── functions/
 │   │   ├── social_login.py     sign-in with AnimeSocial: PKCE, the AsoPlay session linked to it, password sign-in
@@ -971,7 +970,7 @@ Key capabilities:
 │   │   ├── rate_limit.py       login attempt limit and visitor IP behind the proxy
 │   │   ├── source_health.py    source failure/cooldown state
 │   │   ├── sources.py          video sources: the registry, keys of found objects, calls direct or via the VPN bridge
-│   │   ├── native_sources.py   our own sources (old.yummyani, animevost) shaped like anicli-api
+│   │   ├── native_sources.py   our own source (old.yummyani) shaped like anicli-api
 │   │   ├── source_filters.py   filters for found objects: year, dub names, unplayable and VK players, ads
 │   │   ├── dub_names.py        dub names from /src/dubs to pick a favourite from: one insert a minute, up to 5000
 │   │   └── player_hosts.py     player policy: the proxy host list, VK, players that do not play
@@ -1000,7 +999,6 @@ Key capabilities:
 │   │   ├── jikan/php/          PHP bridge, Composer manifest and lockfile
 │   │   ├── adblock/            player ad-block: rules.py (AdGuard filter parsing), lists.py (loading the lists), engine.py (URL checks)
 │   │   ├── vpn/                VPN bridge: xray.py (xray config and process), bridge.py (lifecycle, watchdog)
-│   │   ├── sources/animevost.py native AnimeVost source adapter
 │   │   └── sources/oldyummy.py native old.yummyani source adapter
 │   ├── config/
 │   │   ├── env.py              project root and loading .env at start-up
