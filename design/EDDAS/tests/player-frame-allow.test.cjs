@@ -17,7 +17,8 @@ const { join } = require('node:path');
 const source = readFileSync(join(__dirname, '../js/player/frame.js'), 'utf8');
 // Срезы ниже — от const hardenFrame в createIframe: его нет в файле — проверки прошли бы по чужому или пустому тексту
 const hardenAt = source.indexOf('const hardenFrame');
-assert.ok(hardenAt >= 0 && source.includes('createIframe(url) {'), 'js/player/frame.js: createIframe with const hardenFrame');
+assert.ok(hardenAt >= 0 && source.includes('createIframe(url, opts) {'),
+  'js/player/frame.js: createIframe with const hardenFrame');
 
 test('the player iframe allows fullscreen and the rest to its opaque document, not only to the src origin', () => {
   const allow = source.match(/node\.allow = "([^"]+)"/)?.[1];

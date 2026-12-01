@@ -55,12 +55,17 @@ export async function reachable(frameSrc, { fetchImpl = fetch, timeoutMs = PROBE
 
 /** Пересоздание кадра для Player. message(data, event) — сообщение кадра: true — оно отсюда (просьба, её желание и
  *  снятие, проверка сервера; принято, отказано или не от нашего кадра); ready() — новый кадр сказал frame-ready:
- *  перемотка, и пуск, если зритель хотел показ. frameUrl(src, { quality, rate }) — адрес нового кадра со свежей
- *  громкостью; now, probe и later — часы, проверка сервера и таймер (их подменяют проверки). */
+ *  перемотка, и пуск, если зритель хотел показ; forget() — зритель сам открыл кадр заново («Повторить»,
+ *  js/player/frame.js): отметки серии и адреса кадра стёрты, счёт пересозданий — с нуля. frameUrl(src, { quality,
+ *  rate }) — адрес нового кадра со свежей громкостью; now, probe и later — часы, проверка сервера и таймер (их
+ *  подменяют проверки). */
 export function bindFrameReload(player, { frameUrl = (src) => src, now = () => Date.now(), probe = reachable,
   later = (fn, ms) => setTimeout(fn, ms) } = {}) {
   const history = new Map();
   let resume = null, asked = null, watching = null;
+  // Отметки — на серию и адрес кадра до #: у плеера, на который перешли (js/player/midway.js), свой счёт
+  const keyOf = (iframe) =>
+    `${player.episodes?.[player.currentEp]?.num ?? ""}|${String(iframe?.src || "").split("#")[0]}`;
   const post = (frame, type) => {
     try { frame.postMessage({ type }, "*"); } catch (_) {}
   };
@@ -122,8 +127,7 @@ export function bindFrameReload(player, { frameUrl = (src) => src, now = () => D
         return true;
       }
       if (type !== "asoplay:frame-reload") return false;
-      // Отметки — на серию и адрес кадра: у плеера, на который перешли (js/player/midway.js), свой счёт
-      const key = `${player.episodes?.[player.currentEp]?.num ?? ""}|${String(iframe?.src || "").split("#")[0]}`;
+      const key = keyOf(iframe);
       const answer = decide(data, { fromOurFrame: !!iframe && event.source === iframe.contentWindow,
         recover: player._frameRecover === true, history: history.get(key) || [], now: now() });
       if (!answer) return true;
@@ -157,6 +161,9 @@ export function bindFrameReload(player, { frameUrl = (src) => src, now = () => D
       resume = null;
       // Готов не наш новый кадр — зритель успел сменить серию или плеер: позиция была не его
       if (player._iframeEl === frame && frame.src === src) player._resumePlay(at, { play });
+    },
+    forget() {
+      history.delete(keyOf(player._iframeEl));
     },
   };
 }

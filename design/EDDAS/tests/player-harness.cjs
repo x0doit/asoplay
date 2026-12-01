@@ -106,8 +106,9 @@ function harness(api = {}, globals = {}) {
     _dubsCache: new Map(), malId: 38000, anime: { year: 2019 }, titles: ['Demon Slayer'],
     _bindPlayerControls() {}, _setupAutoNext() {}, _fetchEpisodeProgress: async () => {},
     renderEpisodes() {}, playEpisode() {}, _resumeIndex: () => 0, _syncCurrentEpisodeTitle() {},
-    // Пересоздание кадра (js/player/frame-reload.js) ставит конструктор, его здесь нет — и просьб кадра нет
-    _frameReload: { message: () => false, ready() {} },
+    // Пересоздание кадра (js/player/frame-reload.js) ставит конструктор, его здесь нет — и просьб кадра нет, и
+    // забывать нечего
+    _frameReload: { message: () => false, ready() {}, forget() {} },
   });
   return p;
 }

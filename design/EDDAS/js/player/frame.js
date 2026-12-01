@@ -14,11 +14,16 @@ export const frameMethods = {
    *  пути с нашего хоста. Прокси на другом адресе, чем страница (локально 127.0.0.1 и localhost меняются местами),
    *  — кадру разрешён свой источник (allow-same-origin). К адресу — громкость и хранилище кадра
    *  (playerVolume.fragment). Кадр защищён: autoplay, fullscreen, picture-in-picture и encrypted-media — для всех,
-   *  без allowfullscreen, без referrer, песочница со скриптами и presentation. Кадр уже есть — меняется только
-   *  адрес, и только если он другой до #; новый адрес — снимаются отметки Kodik: громкость отправлена (при первом
-   *  play новый кадр снова получит сохранённую), старт, отложенная перемотка, — и «играет»; перемотка — по виду
-   *  кадра */
-  createIframe(url) {
+   *  без allowfullscreen, без referrer, песочница со скриптами и presentation. Кадр уже есть — сравниваются полные
+   *  адреса до # (свойство src всегда полное, а адрес прокси на проде относительный: BACKEND пуст). Другой — кадру
+   *  новый адрес; тот же — ничего, а с opts.reload === true («Повторить») — новое окно кадра с тем же адресом, как
+   *  в js/player/frame-reload.js (тот же адрес до # браузер открыл бы без загрузки, как якорь). «Повторить» при
+   *  любом адресе — новая попытка: ошибки кадра снова в счёт (_fallbackSrc пуст), счёт пересозданий по просьбе
+   *  кадра — с нуля (_frameReload.forget). Новый адрес или окно — снимаются отметки Kodik: громкость отправлена (при
+   *  первом play новый кадр снова получит сохранённую), старт, отложенная перемотка, — и «играет»; перемотка — по
+   *  виду кадра */
+  createIframe(url, opts) {
+    const reload = opts?.reload === true;
     const c = $("#artplayer");
     if (!c) return;
     if (!this._onPlayerContextMenu) {
@@ -66,33 +71,48 @@ export const frameMethods = {
       node.referrerPolicy = "no-referrer";
       node.setAttribute("sandbox", `allow-scripts allow-presentation${sameOrigin ? " allow-same-origin" : ""}`);
     };
+    let same = false;
     if (iframe) {
       hardenFrame(iframe, allowSameOrigin);
-      // The fragment only carries the saved volume, so it alone is no reason to reload.
-      if (iframe.src.split("#")[0] !== playerUrl.split("#")[0]) {
-        iframe.src = playerUrl;
-        this._kodikVolumeSent = false;
-        this._kodikStarted = false;
-        this._kodikPendingSeek = null;
-        this._playing = false;
-        this._setSeek(this._frameIsKodik ? "kodik" : null);
+      // Свойство src — полный адрес: с ним сравниваем полный, а не относительный адрес прокси (прод). После # — только
+      // громкость: она одна не повод перезагружать
+      let full = playerUrl;
+      try { full = new URL(playerUrl, location.href).href; } catch (_) {}
+      same = iframe.src.split("#")[0] === full.split("#")[0];
+      if (same && !reload) {
+        this._iframeEl = iframe;
+        return;
       }
-      this._iframeEl = iframe;
-      return;
     }
     this._kodikVolumeSent = false;
     this._kodikStarted = false;
     this._kodikPendingSeek = null;
     this._playing = false;
     this._setSeek(this._frameIsKodik ? "kodik" : null);
-    iframe = document.createElement("iframe");
-    // Harden third-party players: keep playback features, block popups and
-    // top-level navigation attempts from ad scripts inside the iframe.
-    hardenFrame(iframe, allowSameOrigin);
-    iframe.className = "player-frame";
-    iframe.src = playerUrl;
-    c.appendChild(iframe);
+    if (same) {
+      // «Повторить» с тем же адресом: присвоение src было бы переходом по якорю — новое окно, документ загрузится
+      const fresh = iframe.cloneNode(false);  // те же sandbox, allow, referrerpolicy и класс
+      fresh.src = playerUrl;
+      iframe.replaceWith(fresh);
+      iframe = fresh;
+    } else if (iframe) {
+      iframe.src = playerUrl;
+    } else {
+      iframe = document.createElement("iframe");
+      // Harden third-party players: keep playback features, block popups and
+      // top-level navigation attempts from ad scripts inside the iframe.
+      hardenFrame(iframe, allowSameOrigin);
+      iframe.className = "player-frame";
+      iframe.src = playerUrl;
+      c.appendChild(iframe);
+    }
     this._iframeEl = iframe;
+    if (reload) {
+      // «Повторить» — новая попытка при любом адресе: ошибки кадра снова в счёт (js/player/fallback.js), пересоздания
+      // по просьбе кадра — с нуля (отметки адреса, что теперь в окне)
+      this._fallbackSrc = "";
+      this._frameReload.forget();
+    }
   },
 
   /** Убрать кадр: слушатель правого клика снят, место плеера очищено */

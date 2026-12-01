@@ -20,10 +20,11 @@ export const playbackMethods = {
    *  любимая — там, и нашедшийся источник становится активным, дальше серии идут с него; не нашёлся — для
    *  следующих серий шаг не повторяется (после выбора озвучки _favoriteSource пуст); таймаут или устаревший ключ —
    *  не ответ, и запасной упал — остаёмся на своём. Затем выбор озвучки (_pickDubIndex), окно озвучек и пуск
-   *  (playDub). Устаревший запрос — выход на каждом шаге; сбой — «Не удалось загрузить озвучки. Попробуйте ещё
-   *  раз.» с повтором */
-  async playEpisode(i) {
+   *  (playDub; opts.reload === true — «Повторить»: кадр новым окном и при том же адресе). Устаревший запрос — выход
+   *  на каждом шаге; сбой — «Не удалось загрузить озвучки. Попробуйте ещё раз.» с повтором (он — с reload) */
+  async playEpisode(i, opts) {
     if (this.destroyed) return;
+    const reload = opts?.reload === true;
     this.closeEpisodeUnwatchConfirm();
     const reqId = ++this._reqId;
     this.currentEp = i;
@@ -105,14 +106,14 @@ export const playbackMethods = {
       const idx = this._pickDubIndex(dubs);
       this.currentDubIdx = idx;
       this.renderDubs();
-      await this.playDub(idx);
+      await this.playDub(idx, { reload });
     } catch (e) {
       if (reqId !== this._reqId || this.destroyed) return;
       console.warn("episode playback load failed", e);
       this.currentDubs = [];
       this.renderDubs();
       this.status("Не удалось загрузить озвучки. Попробуйте ещё раз.", {
-        retry: () => this.playEpisode(this.currentEp),
+        retry: () => this.playEpisode(this.currentEp, { reload: true }),
       });
     }
   },

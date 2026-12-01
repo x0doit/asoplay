@@ -118,14 +118,15 @@ export const midwayMethods = {
   },
 
   /** Пробовать больше нечего: «Не получилось продолжить с m:ss» и «Повторить» — переходы серии с чистого листа, серия
-   *  заново по выбору зрителя (playEpisode) и перемотка к той же секунде. Ушли со страницы — ничего */
+   *  заново по выбору зрителя (playEpisode) новым окном кадра (reload: сломанный кадр с тем же адресом иначе не
+   *  загрузится заново) и перемотка к той же секунде. Ушли со страницы — ничего */
   _midwayGiveUp() {
     const at = this._fallback?.at;
     if (this.destroyed || at == null) return;
     this.status(`Не получилось продолжить с ${clock(at)}`, { retry: async () => {
       this._fallback = null;
       const num = this.episodes[this.currentEp]?.num;
-      await this.playEpisode(this.currentEp);
+      await this.playEpisode(this.currentEp, { reload: true });
       if (!this.destroyed && this._iframeEl && this.episodes[this.currentEp]?.num === num) armMidwayResume(this, at);
     } });
   },

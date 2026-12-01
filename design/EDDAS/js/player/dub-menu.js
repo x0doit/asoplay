@@ -12,18 +12,18 @@ import { prefs } from "../app/state.js";
 import { api } from "../app/api.js";
 
 /** Плашка сбоя озвучки i плеера player: «Не удалось загрузить «…». Попробуйте ещё раз.» и «Повторить» — та же
- *  озвучка заново, с тем же перехватом */
+ *  озвучка заново, с тем же перехватом, кадр — новым окном и при том же адресе (reload) */
 function dubFailed(player, i) {
   const label = player.currentDubs[i]?.label;
   player.status(`Не удалось загрузить ${label ? `«${label}»` : "озвучку"}. Попробуйте ещё раз.`,
-    { retry: () => playDubOrNotice(player, i) });
+    { retry: () => playDubOrNotice(player, i, { reload: true }) });
 }
 
-/** Озвучка i плеера player с перехватом отказа: сбой включения — плашка dubFailed, а не тишина и вечное
- *  «Загружаем…». Устаревший запрос (сменили серию) или ушли со страницы — молча */
-function playDubOrNotice(player, i) {
+/** Озвучка i плеера player (opts — как у playDub) с перехватом отказа: сбой включения — плашка dubFailed, а не
+ *  тишина и вечное «Загружаем…». Устаревший запрос (сменили серию) или ушли со страницы — молча */
+function playDubOrNotice(player, i, opts) {
   const reqId = player._reqId;
-  return player.playDub(i).catch((err) => {
+  return player.playDub(i, opts).catch((err) => {
     if (player.destroyed || reqId !== player._reqId) return;
     console.warn("dub playback failed", err);
     dubFailed(player, i);
@@ -131,13 +131,15 @@ export const dubMenuMethods = {
   },
 
   /** Включить озвучку i текущей серии (нет её — ничего). Нет адреса кадра, а ключ озвучки есть (_sourceKey) —
-   *  «Загружаем «…»…» и видео озвучки (api.backendVideos). Ключ просрочен и повтор разрешён (retryStale, по
-   *  умолчанию да) — озвучки серии заново и та же озвучка по ключу (иначе первая), уже без повтора; сбой этой
+   *  «Загружаем «…»…» и видео озвучки (api.backendVideos). Ключ просрочен и повтор разрешён (opts.retryStale не
+   *  false) — озвучки серии заново и та же озвучка по ключу (иначе первая), уже без повтора; сбой этой
    *  перезагрузки — плашка «Не удалось загрузить «…»» с «Повторить» (dubFailed), у устаревшего запроса — молча.
    *  Прочие сбои видео — как «видео нет»: ключ озвучки заново по списку источника (по подписи) и ещё раз, сбой —
    *  молча. Адрес кадра — из видео типа iframe. Нет — переход к другому плееру (_fallbackNext); есть — кадр
-   *  (createIframe), слой статуса скрыт. Устаревший запрос — выход. true — кадр поставлен, иначе false */
-  async playDub(i, { retryStale = true } = {}) {
+   *  (createIframe; opts.reload === true — «Повторить»: новое окно и при том же адресе), слой статуса скрыт.
+   *  Устаревший запрос — выход. true — кадр поставлен, иначе false */
+  async playDub(i, opts) {
+    const reload = opts?.reload === true, retryStale = opts?.retryStale !== false;
     const d = this.currentDubs[i];
     if (!d) return;
     this.currentDubIdx = i;
@@ -166,7 +168,7 @@ export const dubMenuMethods = {
             const freshIdx = Math.max(0, freshDubs.findIndex(x => this._dubKey(x) === oldKey));
             this.currentDubIdx = freshIdx;
             this.renderDubs();
-            return this.playDub(freshIdx, { retryStale: false });
+            return this.playDub(freshIdx, { retryStale: false, reload });
           }
         }
       }
@@ -189,11 +191,10 @@ export const dubMenuMethods = {
     }
 
     if (!d.iframeUrl) { this._fallbackNext(); return false; }
-    this.createIframe(d.iframeUrl);
+    this.createIframe(d.iframeUrl, { reload });
     this.hideOverlay();
     return true;
-    // Ранее здесь был 10-минутный таймер, который писал фейковую запись в
-    // watch_history. Теперь всё это делает серверный progress-event при
-    // seconds >= 300 — одна правда на фронте и на бэке.
+    // Ранее здесь был 10-минутный таймер с фейковой записью в watch_history. Теперь это делает
+    // серверный progress-event при seconds >= 300 — одна правда на фронте и на бэке.
   },
 };
