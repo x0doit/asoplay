@@ -1,6 +1,7 @@
 /*
- * Поиск у источников (js/player/discovery.js, searchShared): тот же поиск, пока он ждёт ответа, второй раз не
- * уходит — волна rediscover вслед за волной init (З42); после ответа, удачного, пустого или сбоя, — снова на сервер.
+ * Поиск и серии у источников (js/player/discovery.js, searchShared и episodesShared): тот же запрос, пока он ждёт
+ * ответа, второй раз не уходит — волна rediscover вслед за волной init (З42), а с общим поиском и общим ключом — те же
+ * серии; после ответа, удачного, пустого или сбоя, — снова на сервер.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -16,14 +17,14 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 const episode = { num: 1, title: 'Episode 1', key: 'ep-key' };
 const found = [{ key: 'title-key', title: 'Frieren', mal_id: 38000 }];
 
-/** Поиски у источников, что ждут ответа: каждый вызов — в calls как «источник|запрос», его год и MAL id — в
+/** Запросы к серверу, что ждут ответа: каждый вызов — в calls под ключом keyOf(аргументы), extraOf(аргументы) — в
  *  extra; answer и fail отвечают всем ждущим вызовам с этим ключом */
-function searches() {
+function requests(keyOf, extraOf = () => []) {
   const calls = [], extra = [], waiting = new Map();
-  const backendSearch = (q, src, yr, mal) => {
-    const key = `${src}|${q}`;
+  const call = (...args) => {
+    const key = keyOf(...args);
     calls.push(key);
-    extra.push([yr, mal]);
+    extra.push(extraOf(...args));
     return new Promise((resolve, reject) => waiting.set(key, [...(waiting.get(key) || []), { resolve, reject }]));
   };
   /** Всем ждущим вызовам с ключом key — reply */
@@ -34,15 +35,22 @@ function searches() {
     for (const w of list) reply(w);
   };
   return {
-    calls, extra, backendSearch,
+    calls, extra, call,
     answer: (key, rows) => settle(key, w => w.resolve(rows)),
     fail: key => settle(key, w => w.reject(Object.assign(new Error('502'), { status: 502 }))),
   };
 }
+// Поиски: ключ «источник|запрос», в extra — год и MAL id; серии: ключ «источник|ключ найденного»
+const searches = () => {
+  const r = requests((q, src) => `${src}|${q}`, (q, src, yr, mal) => [yr, mal]);
+  return { ...r, backendSearch: r.call };
+};
+const episodesOf = () => requests((key, src) => `${src}|${key}`);
 
-/** Плеер с этими поисками, сериями источника и названиями; таймеры и uniq — настоящие, рисовать нечего */
-function player(s, titles = ['Frieren']) {
-  const p = harness({ backendSearch: s.backendSearch, backendEpisodes: async () => [episode] },
+/** Плеер с этими поисками, сериями (e — ждущие; без него серии отвечают сразу) и названиями; таймеры и uniq —
+ *  настоящие, рисовать нечего */
+function player(s, titles = ['Frieren'], e = null) {
+  const p = harness({ backendSearch: s.backendSearch, backendEpisodes: e ? e.call : async () => [episode] },
     { setTimeout, clearTimeout, uniq: a => [...new Set(a)] });
   p.titles = titles;
   p._renderFoundSource = () => {};
@@ -116,4 +124,65 @@ test('an empty answer does not hold back the next search', async () => {
   s.answer('oldyummy|Frieren', found);
   assert.equal(await next, true);
   assert.equal(p.sources['backend:oldyummy'].episodes[0].key, 'ep-key');
+});
+
+test('two discoveries that found the title by one search share one episodes request', async () => {
+  const s = searches(), e = episodesOf();
+  const p = player(s, ['Frieren'], e);
+  const first = p.discoverBackend('oldyummy');
+  const second = p.discoverBackend('oldyummy');
+  s.answer('oldyummy|Frieren', found);
+  await tick();
+  assert.deepEqual(e.calls, ['oldyummy|title-key']);
+  e.answer('oldyummy|title-key', [episode]);
+  assert.deepEqual(await Promise.all([first, second]), [true, true]);
+  assert.deepEqual(e.calls, ['oldyummy|title-key']);
+});
+
+test('once answered, the episodes go to the server again: after success and after failure', async () => {
+  for (const settle of ['success', 'failure']) {
+    const s = searches(), e = episodesOf();
+    const p = player(s, ['Frieren'], e);
+    const first = p.discoverBackend('oldyummy');
+    s.answer('oldyummy|Frieren', found);
+    await tick();
+    if (settle === 'success') e.answer('oldyummy|title-key', [episode]); else e.fail('oldyummy|title-key');
+    assert.equal(await first, settle === 'success', settle);
+    const again = p.discoverBackend('oldyummy', { refresh: true });
+    s.answer('oldyummy|Frieren', found);
+    await tick();
+    assert.deepEqual(e.calls, ['oldyummy|title-key', 'oldyummy|title-key'], settle);
+    e.answer('oldyummy|title-key', [episode]);
+    assert.equal(await again, true, settle);
+  }
+});
+
+test('the same key at another source is another episodes request', async () => {
+  const s = searches(), e = episodesOf();
+  const p = player(s, ['Frieren'], e);
+  const a = p.discoverBackend('oldyummy');
+  const b = p.discoverBackend('yummy_anime');
+  s.answer('oldyummy|Frieren', found);
+  s.answer('yummy_anime|Frieren', found);
+  await tick();
+  assert.deepEqual([...e.calls].sort(), ['oldyummy|title-key', 'yummy_anime|title-key']);
+  e.answer('oldyummy|title-key', [episode]);
+  e.answer('yummy_anime|title-key', [episode]);
+  assert.deepEqual(await Promise.all([a, b]), [true, true]);
+});
+
+test('an empty episodes answer does not hold back the next request', async () => {
+  const s = searches(), e = episodesOf();
+  const p = player(s, ['Frieren'], e);
+  const first = p.discoverBackend('oldyummy');
+  s.answer('oldyummy|Frieren', found);
+  await tick();
+  e.answer('oldyummy|title-key', []);
+  assert.equal(await first, false);  // нашёлся, а серий нет
+  const next = p.discoverBackend('oldyummy');
+  s.answer('oldyummy|Frieren', found);
+  await tick();
+  assert.deepEqual(e.calls, ['oldyummy|title-key', 'oldyummy|title-key']);
+  e.answer('oldyummy|title-key', [episode]);
+  assert.equal(await next, true);
 });
