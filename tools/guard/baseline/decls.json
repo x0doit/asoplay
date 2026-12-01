@@ -4140,6 +4140,9 @@
  "launch": [
   "def(config_path: Path) -> subprocess.Popen | None"
  ],
+ "lazy_parts": [
+  "def(root: Path, static: list[str], dynamic: list[str]) -> dict[str, list[str]]"
+ ],
  "left": [
   "def(hub: Any, user_id: int) -> None"
  ],

@@ -6,8 +6,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Как у Anime Social (core/functions/assets.functions.php): наборы — в манифесте темы design/EDDAS/assets.json, оболочка
 index.html и манифест приложения ссылаются на них подстановками: {asset:css/site} — адрес набора CSS
-/design/EDDAS/bundles/{набор}.{ключ}.css (ключ — sha256 тела); {modules:js/app} — importmap всех модулей от входа и
-modulepreload статических; {asset:js/app} и {file:путь} — адрес файла с версией. Граф модулей и тело набора —
+/design/EDDAS/bundles/{набор}.{ключ}.css (ключ — sha256 тела); {modules:js/app} — importmap всех модулей от входа,
+таблица ленивых частей (#av-lazy-parts) и modulepreload статических; {asset:js/app} и {file:путь} — адрес файла с
+версией. Граф модулей и тело набора —
 core/functions/theme_build.py, маршруты — core/static.py. Версия — sha256 содержимого, 12 знаков; в адресах оболочки
 она запоминается по времени изменения и размеру. Файла нет (значки и 01-comments.css вне git) — адрес без версии.
 

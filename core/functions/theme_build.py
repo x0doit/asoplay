@@ -1,6 +1,6 @@
 """
-Сборка темы EDDAS: граф модулей (статические импорты и import() от входа — importmap и modulepreload оболочки) и
-тело набора CSS.
+Сборка темы EDDAS: граф модулей (статические импорты и import() от входа — importmap, таблица ленивых частей и
+modulepreload оболочки) и тело набора CSS.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -58,12 +58,38 @@ def module_graph(root: Path, entry: str) -> tuple[list[str], list[str]]:
     return static, [rel for rel in dynamic if rel not in static]
 
 
+def lazy_parts(root: Path, static: list[str], dynamic: list[str]) -> dict[str, list[str]]:
+    """Части для import(): цель каждого import() в графе (не из статической части страницы) → она сама и всё, что она
+    тянет статическими импортами, кроме статической части страницы (та уже загружена), в порядке обнаружения.
+    import() внутри части — своя часть."""
+    have = set(static)
+    targets: list[str] = []
+    for rel in static + dynamic:
+        targets += [t for t in imports(root, rel)[1] if t not in have and t not in targets and (root / t).is_file()]
+    parts: dict[str, list[str]] = {}
+    for target in targets:
+        part, queue = [], [target]
+        while queue:
+            rel = queue.pop(0)
+            if rel in have or rel in part or not (root / rel).is_file():
+                continue
+            part.append(rel)
+            queue += imports(root, rel)[0]
+        parts[target] = part
+    return parts
+
+
 def tags(root: Path, url: str, entry: str, file_url: Callable[[str], str]) -> str:
-    """importmap всех модулей от входа и modulepreload статических; file_url даёт адрес файла с версией."""
+    """importmap всех модулей от входа, таблица ленивых частей #av-lazy-parts (модуль import() → адреса с версией его
+    части: js/shared/lazy.js ставит на них modulepreload, и часть грузится одной волной) и modulepreload статических;
+    file_url даёт адрес файла с версией."""
     static, dynamic = module_graph(root, entry)
     mapped = {f"{url}/{rel}": file_url(rel) for rel in static + dynamic}
+    parts = {f"{url}/{rel}": [file_url(m) for m in part] for rel, part in lazy_parts(root, static, dynamic).items()}
     preload = "\n".join(f'<link rel="modulepreload" href="{file_url(rel)}" />' for rel in static)
-    return f'<script type="importmap">{json.dumps({"imports": mapped}, separators=(",", ":"))}</script>\n{preload}'
+    table = json.dumps(parts, separators=(",", ":")).replace("</", "<\\/")
+    return (f'<script type="importmap">{json.dumps({"imports": mapped}, separators=(",", ":"))}</script>\n'
+            f'<script type="application/json" id="av-lazy-parts">{table}</script>\n{preload}')
 
 
 def absolute_urls(css: str, base: str, root: Path, file_url: Callable[[str], str]) -> str:

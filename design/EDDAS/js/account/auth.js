@@ -8,10 +8,16 @@
 import * as realtime from "../shared/realtime.js";
 import { ctx, _fetchJson } from "./context.js";
 import { _resetPersonal, _hydratePersonal } from "./personal.js";
-import { maybeOfferLocalImport } from "./local-import.js";
+import { lazy } from "../shared/lazy.js";
 import { renderHeader } from "./header.js";
 
-/** Перепроверяет вход по /auth/me: вошёл — _hydratePersonal и через 600 мс maybeOfferLocalImport,
+// Предложение перенести списки гостя: модуль ленивый (js/shared/lazy.js), в фоне — не загрузился, молча. Не через
+// account/lazy-views.js: та берёт страницу входа, а страница входа — login отсюда (вышел бы цикл импорта)
+const offerLocalImport = () =>
+  lazy("./local-import.js", import.meta.url, () => import("./local-import.js"), { background: true })
+    .then((m) => m?.maybeOfferLocalImport());
+
+/** Перепроверяет вход по /auth/me: вошёл — _hydratePersonal и через 600 мс offerLocalImport,
  *  гость — _resetPersonal; затем renderHeader. Сбой или unavailable у вошедшего — всё как было.
  *  Возвращает ctx.state.user. */
 export async function refresh() {
@@ -25,7 +31,7 @@ export async function refresh() {
     await _hydratePersonal();
     // If this browser still has old guest data in localStorage, offer a
     // one-shot import on the next tick.
-    setTimeout(() => { maybeOfferLocalImport(); }, 600);
+    setTimeout(offerLocalImport, 600);
   } else {
     _resetPersonal();
   }
@@ -45,6 +51,6 @@ export async function login(identity, password) {
   renderHeader();
   // Соединение открывалось гостем — теперь от имени человека: присутствие и события друзей
   realtime.restart();
-  setTimeout(() => { maybeOfferLocalImport(); }, 300);
+  setTimeout(offerLocalImport, 300);
   return r.user;
 }

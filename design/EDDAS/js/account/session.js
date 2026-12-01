@@ -14,7 +14,7 @@ import { maybeOfferAsAccount, resetAsHint } from "./as-hint.js";
 import { _dropTitleFriends } from "./title-friends.js";
 import { _signingOut } from "./header.js";
 import { refresh } from "./auth.js";
-import { viewLogin } from "./login-page.js";
+import { lazy } from "../shared/lazy.js";
 
 /** Точка входа, её вызывает app.js. hooks — помощники приложения (nav, render, outlet, imgUrl, esc, адрес
  *  сервера, общий объект state); всё остальное в модуле берёт их через ctx */
@@ -33,7 +33,12 @@ export async function setup(hooks) {
   // Способы входа выключили или включили в панели Anime Social — страница входа сразу показывает новые
   document.addEventListener("av:site", (e) => {
     if (!e.detail.changed.has("login")) return;
-    if (location.pathname.startsWith("/login")) viewLogin(new URLSearchParams(location.search));
+    // Страница входа — модуль ленивый (js/shared/lazy.js); пока шёл, ушли со входа — не рисуем
+    const onLogin = () => location.pathname.startsWith("/login");
+    if (onLogin()) {
+      lazy("./login-page.js", import.meta.url, () => import("./login-page.js"), { still: onLogin })
+        .then((m) => m?.viewLogin(new URLSearchParams(location.search)));
+    }
     if (!_socialLogin()) document.querySelector(".as-hint")?.remove();
   });
   await refresh();

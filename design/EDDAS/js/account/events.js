@@ -1,6 +1,7 @@
 /*
  * Подписки слоя аккаунта на события страницы и живого соединения — все десять, в порядке прежнего
- * account.js.
+ * account.js. Модули профиля и настроек — ленивые (account/lazy-views.js): их берёт import(), только когда их
+ * страница на экране, а после загрузки она заново проверяется — пока модуль шёл, страницу могли сменить.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -11,9 +12,8 @@ import { _storeListEntry, onListUpdated } from "./live-lists.js";
 import { _progressQueues } from "./progress.js";
 import { _titleFriends } from "./title-friends.js";
 import { renderHeader } from "./header.js";
-import { _accountKv } from "./settings.js";
-import { _profileShown, viewProfile } from "./profile.js";
 import { _sessionEnded } from "./session.js";
+import { lazy } from "../shared/lazy.js";
 
 document.addEventListener("av:session-ended", (e) => _sessionEnded(e.detail?.reason || ""));
 document.addEventListener("av:hello", (e) => { if (e.detail?.user_id === null) _sessionEnded(""); });
@@ -25,7 +25,9 @@ document.addEventListener("av:me", (e) => {
   ctx.state.user = user;
   renderHeader();
   const kv = document.querySelector("#avSetAccountKv");
-  if (kv) kv.innerHTML = _accountKv(user);
+  if (!kv) return;  // «Настроек» на экране нет — и модуль не нужен
+  lazy("./settings.js", import.meta.url, () => import("./settings.js"), { background: true, still: () => kv.isConnected })
+    .then((m) => { if (m) kv.innerHTML = m._accountKv(user); });
 });
 window.addEventListener("av:list-updated", onListUpdated);
 
@@ -74,8 +76,10 @@ document.addEventListener("av:presence", (e) => _titleFriends?.presence(e.detail
 document.addEventListener("av:friend-deleted", (e) => _titleFriends?.deleted(e.detail?.user_id));
 document.addEventListener("visibilitychange", () => _titleFriends?.visible());
 document.addEventListener("av:friend-deleted", (e) => {
-  const shown = _profileShown;
-  if (shown && shown.id === e.detail?.user_id && document.querySelector(".profile-page")) {
-    viewProfile(shown.handle, { lists: shown.lists });
-  }
+  const onProfile = () => !!document.querySelector(".profile-page");
+  if (!onProfile()) return;  // профиля на экране нет — и модуль не нужен
+  lazy("./profile.js", import.meta.url, () => import("./profile.js"), { background: true, still: onProfile }).then((m) => {
+    const shown = m?._profileShown;
+    if (shown && shown.id === e.detail?.user_id) m.viewProfile(shown.handle, { lists: shown.lists });
+  });
 });
