@@ -164,3 +164,16 @@ class Base(unittest.IsolatedAsyncioTestCase):
                 self.fail(f"not idle in {limit} s: calls {due}, tasks {[t.get_name() for t in tasks]}, "
                           f"retrying {counters._retrying[0]}")
             await asyncio.sleep(0.01)
+
+    def expire(self, call):
+        """Срок отложенного вызова call (_ask, _kick) «вышел» по слову проверки, а не часов (З19): сроки его человека
+        в session_counters — отступ и отказы — уже в прошлом, настоящий таймер снят, вызов сделан сейчас, как сделал
+        бы цикл."""
+        user_id = call.args[-1]  # _ask(hub, user_id), _kick(hub, user_id)
+        if user_id in session_counters._failing:
+            session_counters._failing[user_id] = (session_counters._failing[user_id][0], 0.0)
+        for session in session_counters._refused.get(user_id, {}):
+            session_counters._refused[user_id][session] = 0.0
+        call.handle.cancel()
+        call.fired = True
+        call.cb(*call.args)

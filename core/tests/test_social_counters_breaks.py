@@ -122,16 +122,16 @@ class Breaks(Base):
 class Refusals(Base):
     async def test_a_refused_session_is_not_paused_and_is_asked_again_after_reask(self):
         self.answers = [session_me.Refused(403)]
-        with patch.object(session_counters, "REASK", 0.3):
+        with patch.object(session_counters, "REASK", 60.0):  # срок отказа сам не выйдет: «вышел» — по слову проверки
             await self.hub.join(7, 1)
             # отказ: ждёт ровно один переспрос
             self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)
             self.assertEqual((len(self.calls), session_me._paused, counters._retrying[0]), (1, {}, False))
             counters.changed(self.hub, [7])  # событие до срока: эту сессию ещё не спрашивают
-            # событие разобрано, переспрос — один
-            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)
-            self.assertEqual(len(self.calls), 1)
-            await self.idle()  # срок вышел — спросили снова и получили числа
+            waiting = await self.idle(pending_ok=counters._ask)
+            self.assertEqual((len(waiting), len(self.calls)), (1, 1))  # событие разобрано, переспрос — один
+            self.expire(waiting[0])  # срок вышел — спросили снова и получили числа
+            await self.idle()
         self.assertEqual((len(self.calls), self.frames(1)[-1]["notifications"]), (2, 5))
         self.assertEqual(counters._reask, {})
 
