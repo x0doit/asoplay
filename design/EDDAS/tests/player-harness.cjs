@@ -12,7 +12,7 @@ const vm = require('node:vm');
 // Модули плеера по порядку: settings и части раньше ядра — player.js ставит методы частей на прототип Player
 const PLAYER_MODULES = ['settings', 'titles', 'dubs', 'dub-menu', 'sources', 'discovery', 'progress', 'episode-rows',
   'episodes', 'frame-messages', 'context-menu', 'controls', 'autonext', 'gates', 'playback', 'frame', 'fallback',
-  'status-watch', 'player'];
+  'midway', 'status-watch', 'player'];
 
 // Шапка модуля — от начала файла до первой строки, что не import, не комментарий и не пустая: imports у нас всегда
 // сверху. Import кончается строкой модуля (и «;», если есть), а не первой «;» — import без неё не проглотит код дальше
@@ -86,6 +86,8 @@ function harness(api = {}, globals = {}) {
     // «Продолжить с» (js/player/resume.js) рисует кнопку в шапке — в песочнице её нет
     ResumeButton: class { set() {} setCan() {} episode() {} time() {} destroy() {} },
     resumePoint: () => null,
+    // Время m:ss для плашек перехода посреди серии (js/player/midway.js) — настоящее, из того же модуля
+    clock: browserModule('js/player/resume.js').clock,
     // Имена озвучек (js/shared/dub-names.js) — настоящий модуль; выбора на тайтле и любимой нет, пока проверка не
     // задаст
     dubNames: browserModule('js/shared/dub-names.js'),
@@ -95,9 +97,9 @@ function harness(api = {}, globals = {}) {
     ...globals,
   });
   vm.runInContext(playerSource + '\nglobalThis.Player = Player;\nglobalThis.playerVolume = playerVolume;', context);
-  // На прототипе — constructor и 99 методов: часть, которую ядро не поставило, здесь видна сразу
+  // На прототипе — constructor и 105 методов: часть, которую ядро не поставило, здесь видна сразу
   const names = Object.getOwnPropertyNames(context.Player.prototype).length;
-  if (names !== 100) throw new Error(`js/player: ${names} names on the Player prototype, expected 100`);
+  if (names !== 106) throw new Error(`js/player: ${names} names on the Player prototype, expected 106`);
   lastContext = context;
   const p = Object.create(context.Player.prototype);
   Object.assign(p, { sources: {}, episodes: [], currentEp: 0, _reqId: 1,

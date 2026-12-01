@@ -108,7 +108,8 @@ export const frameMessageMethods = {
 
   /** Сообщения нашего кадра. asoplay:frame-ready — что кадр умеет: перематывать (seek), принимать клавиши (keys),
    *  ↑ и ↓ (volumeKeys: кадр со старым кодом их не берёт, ими листают страницу), просить пересоздания (recover);
-   *  пересозданный по просьбе — перемотка к позиции, а пуск — если зритель хотел показ (_frameReload.ready).
+   *  пересозданный по просьбе — перемотка к позиции, а пуск — если зритель хотел показ (_frameReload.ready); кадр
+   *  после перехода посреди серии — перемотка к той же секунде и пуск (_midwayReady).
    *  asoplay:fullscreen — раскрыть на весь экран контейнер видео вместе с полосками, а если что-то уже на весь
    *  экран — выйти; не вышло (браузер не передал странице нажатие) — кадру ответ failed, и он раскрывается сам,
    *  без полосок. true — если сообщение из этих, иначе false */
@@ -119,6 +120,7 @@ export const frameMessageMethods = {
       this._frameVolumeKeys = data.volumeKeys === true;  // кадр со старым кодом ↑ и ↓ не берёт — им листают страницу
       this._frameRecover = data.recover === true;
       this._frameReload.ready();  // пересоздан по просьбе: перемотка к позиции и пуск
+      this._midwayReady();  // поставлен переходом посреди серии (js/player/midway.js): та же секунда и пуск
       return true;
     }
     if (data?.type !== "asoplay:fullscreen") return false;

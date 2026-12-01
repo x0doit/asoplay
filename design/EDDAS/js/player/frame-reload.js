@@ -1,16 +1,15 @@
 /*
  * Просьба нашего кадра плеера пересоздать его (asoplay:frame-reload из player/frame/05-page.js): тем же источником
  * кадр показ не вернул — нужны свежие ссылки. Просьбу берём только от окна нашего кадра, который в frame-ready сказал
- * recover; позиция — конечное число ≥ 0. Не больше двух пересозданий за 10 минут на серию — сверх того кадру отказ
- * (asoplay:frame-reload-no): он покажет «Видео не загрузилось» и «Продолжить». Перед пересозданием — живость сервера
- * (/health/live за 5 с, без базы): не ответил — пересоздавать незачем (в окне плеера встала бы страница ошибки
- * браузера), кадру frame-down — ждать сервер, как при проверке, и без счёта. Пока спрашиваем сервер, кадр может
- * сообщить новое желание зрителя (frame-reload-wish) или снять просьбу: показ вернулся сам (frame-reload-cancel).
- * Пересоздаём новым окном кадра с тем же адресом, а после # — нынешняя громкость, качество и скорость прежнего кадра:
- * тот же адрес до # браузер в том же окне открыл бы без загрузки, как переход по якорю. Новый кадр скажет frame-ready
- * — перемотка к позиции, а пуск — только если зритель хотел показ. Проверка сервера по просьбе кадра (frame-check):
- * не отвечает — кадру frame-down и /health/live каждые 5 с до срока кадра (wait), ответил — frame-up; повторная
- * просьба (▶ зрителя) — проверка сразу.
+ * recover; позиция — конечное число ≥ 0. Первая просьба за 10 минут на серию и адрес кадра — пересоздание, следующая
+ * — переход к другому плееру с той же секунды (js/player/midway.js), а не вышло (зритель не хотел показ, вкладка
+ * скрыта, некуда) — второе пересоздание; сверх двух — отказ (asoplay:frame-reload-no: «Видео не загрузилось» и
+ * «Продолжить»). Сначала — живость сервера (/health/live за 5 с, без базы): не ответил — кадру frame-down, ждать
+ * сервер, без счёта. Пока спрашиваем сервер, кадр может сообщить новое желание зрителя (frame-reload-wish) или снять
+ * просьбу: показ вернулся сам (frame-reload-cancel). Новое окно кадра — тот же адрес, а после # — громкость, качество
+ * и скорость прежнего: тот же адрес до # браузер открыл бы без загрузки, как якорь. Новый кадр скажет frame-ready —
+ * перемотка к позиции, а пуск — если зритель хотел показ. Проверка сервера по просьбе кадра (frame-check): не отвечает
+ * — кадру frame-down и /health/live каждые 5 с до срока кадра (wait), ответил — frame-up; повтор (▶ зрителя) — сразу.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -123,26 +122,32 @@ export function bindFrameReload(player, { frameUrl = (src) => src, now = () => D
         return true;
       }
       if (type !== "asoplay:frame-reload") return false;
-      const episode = String(player.episodes?.[player.currentEp]?.num ?? "");
+      // Отметки — на серию и адрес кадра: у плеера, на который перешли (js/player/midway.js), свой счёт
+      const key = `${player.episodes?.[player.currentEp]?.num ?? ""}|${String(iframe?.src || "").split("#")[0]}`;
       const answer = decide(data, { fromOurFrame: !!iframe && event.source === iframe.contentWindow,
-        recover: player._frameRecover === true, history: history.get(episode) || [], now: now() });
+        recover: player._frameRecover === true, history: history.get(key) || [], now: now() });
       if (!answer) return true;
-      if (answer.refuse) {
+      const again = !!answer.refuse || answer.recent.length > 1;  // пересоздание за 10 минут уже было
+      if (answer.refuse && !player._midwaySwitch) {
         post(event.source, "asoplay:frame-reload-no");
         return true;
       }
-      const src = iframe.src, request = { frame: event.source, answer };
+      const src = iframe.src;
+      const request = { frame: event.source, answer: { ...answer, time: data.time, play: data.play !== false } };
       asked = request;
       checked(src).then((ok) => {
         // Кадр снял просьбу (показ вернулся сам), зритель сменил серию или ушёл со страницы — просьба устарела
         if (asked !== request || !live(iframe, src)) return;
         asked = null;
-        if (!ok) {  // сервер не жив — пересоздавать незачем: кадру ждать его, как при проверке, и не в счёт
+        if (!ok) {  // сервер не жив — ни пересоздавать, ни переходить: кадру ждать его, как при проверке, не в счёт
           post(event.source, "asoplay:frame-down");
           return watch(iframe, event.source, WAIT_MS, true);
         }
-        history.set(episode, answer.recent);
-        rebuild(iframe, src, answer);
+        // play — последнее желание зрителя (frame-reload-wish, пока ждали сервер)
+        if (again && player._midwaySwitch?.(request.answer.time, request.answer.play)) return;
+        if (answer.refuse) return post(event.source, "asoplay:frame-reload-no");
+        history.set(key, answer.recent);
+        rebuild(iframe, src, request.answer);
       });
       return true;
     },

@@ -15,9 +15,9 @@ const settle = async () => { for (let i = 0; i < 30; i++) await new Promise(r =>
  *  (urls[подпись] или свой у каждой озвучки) и помнит, что включил; другой источник — alt(skip). load() — документ
  *  кадра загрузился (слушатели load, с once — один раз), pause() — прошли паузы после него (таймеры), loaded() — то и
  *  другое. Плашки — в log.notices, их время — в log.ms */
-function player(labels, { alt = async () => null, api = {}, urls = {}, noVideo = [] } = {}) {
+function player(labels, { alt = async () => null, api = {}, urls = {}, noVideo = [], globals = {} } = {}) {
   const timers = [];
-  const p = harness(api, { setTimeout: fn => timers.push(fn) });
+  const p = harness(api, { setTimeout: fn => timers.push(fn), ...globals });
   const log = { played: [], notices: [], ms: [], unavailable: 0, statuses: [], skips: [] };
   const frameOf = label => urls[label] || `/player/frame?url=${encodeURIComponent(label)}`;
   const frame = { src: frameOf(labels[0]), listeners: [],
@@ -54,4 +54,22 @@ async function frameError(p, data = ERROR) {
   await settle();
 }
 
-module.exports = { ERROR, dub, player, frameError };
+// Адреса кадров для перехода посреди серии (js/player/midway.js): CVH перематывает (наш кадр), Alloha — нет
+const CVH = 'https://v.yummyani.me/iframeCVH.html?anime_id=1&dubbing_code=2&episode=3';
+const ALLOHA = 'https://alloha.yani.tv/?token=t';
+
+/** Плеер серии с озвучками labels и адресами кадров urls (по подписи); перемотки, плашки, статусы и повтор — в log.
+ *  В песочнице vm нет URL — даём настоящий: seekKindOf разбирает адреса, как в браузере */
+function midway(labels, urls = {}, opts = {}) {
+  const made = player(labels, { ...opts, globals: { URL, ...opts.globals } });
+  const { p, log } = made;
+  p.currentDubs.forEach(d => { if (urls[d.label]) d.iframeUrl = urls[d.label]; });
+  Object.assign(log, { resumes: [], episodes: 0 });
+  p._resumePlay = (at, o) => log.resumes.push([at, { ...o }]);  // копия — объект этой стороны, не песочницы
+  p.status = (m, o) => { log.statuses.push(m); log.retry = o?.retry; };
+  p.playEpisode = async () => { log.episodes += 1; };
+  p._seekKind = null;
+  return made;
+}
+
+module.exports = { ALLOHA, CVH, ERROR, dub, frameError, midway, player, settle };

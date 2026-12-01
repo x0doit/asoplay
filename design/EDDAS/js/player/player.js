@@ -26,6 +26,7 @@ import { gateMethods } from "./gates.js";
 import { playbackMethods } from "./playback.js";
 import { frameMethods } from "./frame.js";
 import { fallbackMethods } from "./fallback.js";
+import { midwayMethods } from "./midway.js";
 import { statusWatchMethods } from "./status-watch.js";
 
 /** Плеер страницы тайтла: ищет тайтл у источников и строит список серий, выбирает и включает озвучку, держит кадр
@@ -167,6 +168,7 @@ export class Player {
     this._unbindKeys?.();
     this._resume?.destroy();
     if (this._onFullscreen) document.removeEventListener("fullscreenchange", this._onFullscreen);
+    if (this._midwayVisible) document.removeEventListener("visibilitychange", this._midwayVisible);
     this._chat?.destroy();
     this._chat = null;
     if (this._shellCleanup) this._shellCleanup();
@@ -188,4 +190,4 @@ function mixin(target, ...parts) {
 mixin(Player, titleMethods,
   dubMethods, dubMenuMethods, sourceMethods, discoveryMethods, progressMethods, episodeRowMethods, episodeMethods,
   frameMessageMethods, contextMenuMethods, controlMethods, autoNextMethods, gateMethods, playbackMethods,
-  frameMethods, fallbackMethods, statusWatchMethods);
+  frameMethods, fallbackMethods, midwayMethods, statusWatchMethods);

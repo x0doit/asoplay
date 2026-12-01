@@ -3,11 +3,14 @@
  * (core/modules/player/frame.py, design/EDDAS/player/frame/05-page.js) — следующая озвучка серии без неудачных, затем
  * другой источник; переходов на серию — не больше LIMIT; «Видео пока не найдено» — только когда пробовать больше
  * нечего. Сохранённый выбор зрителя не меняется. Видео уже играло (played) — перехода нет: там восстановление кадра
- * (js/player/frame-reload.js) и его плашка.
+ * (js/player/frame-reload.js) и его плашка. Посреди серии переходы начинает js/player/midway.js (режим st.at): с той
+ * же секунды, кандидаты с перемоткой первыми, в конце — «Не получилось продолжить».
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
+
+import { armMidwayResume, seekKindOf } from "./midway.js";
 
 // Переходов к другому плееру на серию — не больше: дальше «Видео пока не найдено», а не перебор по кругу
 const LIMIT = 8;
@@ -50,26 +53,33 @@ export const fallbackMethods = {
   },
 
   /** Номер озвучки для перехода в текущем списке: первая без неудачи — сначала озвучки, затем субтитры, в порядке
-   *  списка; нет такой — -1 */
+   *  списка; посреди серии (st.at) — озвучка с перемоткой, субтитры с перемоткой, озвучка без, субтитры без
+   *  (seekKindOf); нет такой — -1 */
   _fallbackDubIndex() {
     const failed = this._fallback?.failed || new Set();
     const free = this.currentDubs.map((dub, i) => i).filter(i => !failed.has(this._fallbackKey(this.currentDubs[i])));
-    return free.find(i => !this._isSubDub(this.currentDubs[i])) ?? free[0] ?? -1;
+    const voice = i => !this._isSubDub(this.currentDubs[i]);
+    if (this._fallback?.at == null) return free.find(voice) ?? free[0] ?? -1;
+    const seeks = i => !!seekKindOf(this.currentDubs[i].iframeUrl);
+    return [i => seeks(i) && voice(i), seeks, voice, () => true].map(f => free.find(f)).find(i => i != null) ?? -1;
   },
 
   /** Текущая озвучка не сыграла (кадр ошибки или видео нет): она — в неудачи, дальше следующая озвучка серии, нет её —
    *  другой источник без тех, где пробовать нечего; у него — озвучка по выбору зрителя (_pickDubIndex). Документ
    *  нового кадра загрузился (load), и за SETTLE_MS после load кадр не сказал, что не играет, — плашка «Переключили
    *  на «…»» с коротким именем, как на кнопке озвучки (_shortDubLabel), на NOTICE_MS. Переходов уже LIMIT или
-   *  пробовать нечего — «Видео пока не найдено». Устаревший запрос (другая серия) или ушли со страницы — ничего */
+   *  пробовать нечего — «Видео пока не найдено». Посреди серии (st.at) новому кадру — перемотка к той же секунде
+   *  (armMidwayResume), плашка — _midwayPlate, а конец — _midwayGiveUp. Устаревший запрос (другая серия) или ушли
+   *  со страницы — ничего */
   async _fallbackNext() {
     const reqId = this._reqId;
     const ep = this.episodes[this.currentEp];
     if (!ep || this.destroyed) return;
     const st = this._fallbackState(ep.num);
+    const end = () => (st.at != null ? this._midwayGiveUp() : this.renderUnavailable());
     const dub = this.currentDubs[this.currentDubIdx];
     if (dub) st.failed.add(this._fallbackKey(dub));
-    if (st.moves >= LIMIT) { this.renderUnavailable(); return; }
+    if (st.moves >= LIMIT) { end(); return; }
     st.moves += 1;
     let idx = this._fallbackDubIndex();
     if (idx < 0) {
@@ -82,9 +92,12 @@ export const fallbackMethods = {
         console.warn("fallback: other sources failed", err);
       }
       if (reqId !== this._reqId || this.destroyed) return;
-      if (!found?.dubs?.length) { this.renderUnavailable(); return; }
+      if (!found?.dubs?.length) { end(); return; }
       this.currentDubs = found.dubs;
       idx = this._pickDubIndex(found.dubs);
+      // Посреди серии выбор зрителя без перемотки уступает первой озвучке с перемоткой, если она есть
+      const seekable = st.at != null && !seekKindOf(found.dubs[idx]?.iframeUrl) ? this._fallbackDubIndex() : -1;
+      if (seekable >= 0 && seekKindOf(found.dubs[seekable].iframeUrl)) idx = seekable;
     }
     this.currentDubIdx = idx;
     this.renderDubs();
@@ -98,9 +111,11 @@ export const fallbackMethods = {
     // До load в окне ещё прежний кадр. Кадр ошибки за паузу скажет, что не играет (_fallbackSrc), или переход уже
     // сменил адрес — тогда это не «переключили»; once: новый load внутри того же кадра — не переход
     const frame = this._iframeEl, src = this._frameSrc();
+    if (st.at != null) armMidwayResume(this, st.at);
     frame?.addEventListener?.("load", () => setTimeout(() => {
       if (reqId !== this._reqId || this.destroyed || this._frameSrc() !== src || this._fallbackSrc === src) return;
-      this._flashPlayerNotice(`Переключили на «${this._shortDubLabel(target)}»`, false, NOTICE_MS);
+      if (st.at != null) this._midwayPlate(target, st.at);
+      else this._flashPlayerNotice(`Переключили на «${this._shortDubLabel(target)}»`, false, NOTICE_MS);
     }, SETTLE_MS), { once: true });
   },
 };
