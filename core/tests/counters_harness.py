@@ -18,7 +18,9 @@ from core.classes import as_health, as_sessions
 from core.functions import session_counters, session_me, social_counters as counters
 from core.tests.async_waits import Timers
 
-LIMIT = 15  # секунд на одну проверку: дольше — значит зависла
+WAIT = 30.0  # секунд на признак и затишье (until, idle): сторож провала, на зелёном прогоне он не ждёт (З19)
+HOLD = 40.0  # фоновые сторожа — круг (spawn) и ворота запроса: дольше WAIT, чтобы первой отказала проверка
+LIMIT = 60  # секунд на одну проверку: дольше — значит зависла (faulthandler — последний сторож, выше всех)
 N1 = {"messages": 2, "notifications": 5, "friend_requests": 1, "balance": 900}
 N2 = {"messages": 0, "notifications": 6, "friend_requests": 1}
 
@@ -60,7 +62,7 @@ class Hub:
             for cid in sorted(self.by_user.get(uid, ())):
                 self.sent.append((cid, frame))
 
-    def spawn(self, coro, limit=5.0):
+    def spawn(self, coro, limit=HOLD):
         """Фоновая задача со своим сроком: круг без конца (потерянный return) падает за секунды, а не вешает прогон.
         Имя задачи — имя корутины: в отказе idle видно, что висит."""
         self.tasks.append(asyncio.ensure_future(asyncio.wait_for(coro, limit)))
@@ -101,7 +103,7 @@ class Base(unittest.IsolatedAsyncioTestCase):
                 self.most[0] = max(self.most[0], self.inside[0])
             try:
                 if self.gate is not None:
-                    self.gate.wait(5)
+                    self.gate.wait(HOLD)
                 answer = self.answers.pop(0) if self.answers else N1
                 if isinstance(answer, Exception):
                     raise answer
@@ -124,13 +126,13 @@ class Base(unittest.IsolatedAsyncioTestCase):
             item.start()
             self.addCleanup(item.stop)
         # Ворота открыть до снятия подмен (очистка идёт в обратном порядке): иначе запрос, упавшей проверкой
-        # оставленный в gate.wait(5), держит пул потоков, и закрытие цикла ждёт его до 5 с
+        # оставленный в gate.wait(HOLD), держит пул потоков, и закрытие цикла ждёт его до HOLD с
         self.addCleanup(lambda: self.gate and self.gate.set())
 
     def frames(self, cid=None):
         return [frame for to, frame in self.hub.sent if cid is None or to == cid]
 
-    async def until(self, sign, limit=5.0, why=None):
+    async def until(self, sign, limit=WAIT, why=None):
         """Ждать признак sign() не дольше limit секунд, отдавая ход циклу: под нагрузкой машины догон и отступ приходят
         позже, чем по часам проверки (З19). Не дождались — провал с тем, что видно сейчас; why() — что признаку не
         хватило, словами места."""
@@ -141,7 +143,7 @@ class Base(unittest.IsolatedAsyncioTestCase):
                 self.fail(f"no sign in {limit} s{lack}: calls {len(self.calls)}, frames {self.frames()}")
             await asyncio.sleep(0.01)
 
-    async def idle(self, pending_ok=None, limit=5.0):
+    async def idle(self, pending_ok=None, limit=WAIT):
         """Ждать, пока social_counters затихнет: каждый его отложенный вызов сработал или отменён, у цикла нет задач,
         кроме самой проверки, и догон не идёт. Ответ — ещё ждущие вызовы pending_ok: им можно (нарочный переспрос),
         их число проверяет место. Задачи модуль ставит только через hub.spawn, а видно все задачи цикла — и сырые.
