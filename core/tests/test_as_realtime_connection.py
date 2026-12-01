@@ -105,7 +105,7 @@ class ReconnectTests(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(link.stop)
         return link
 
-    async def until(self, cond, wait=2.0):
+    async def until(self, cond, wait=30.0):  # предел — сторож провала (З19): на зелёном прогоне не ждёт
         deadline = time.monotonic() + wait
         while not cond() and time.monotonic() < deadline:
             await asyncio.sleep(0.01)
@@ -130,7 +130,7 @@ class ReconnectTests(unittest.IsolatedAsyncioTestCase):
             link.start()
             self.assertTrue(await self.until(lambda: any("no ready within" in m for m in logs.output)))
             self.config_delay = 0.0
-            self.assertTrue(await self.until(lambda: link.ready, wait=3.0))
+            self.assertTrue(await self.until(lambda: link.ready))
 
     async def test_a_busy_shared_thread_pool_does_not_stop_reconnecting(self):
         loop = asyncio.get_running_loop()
@@ -170,7 +170,7 @@ class ReconnectTests(unittest.IsolatedAsyncioTestCase):
                 patch.object(as_realtime_connection, "asyncio", pauses), \
                 self.assertLogs("asoplay.as_realtime", "ERROR"):
             link.start()
-            self.assertTrue(await self.until(lambda: len(connect.opened) == 2 and link.ready, wait=2.0))
+            self.assertTrue(await self.until(lambda: len(connect.opened) == 2 and link.ready))
         # FIRST_RETRY (0.05), не ступень отступа и не BACKOFF_MAX
         self.assertEqual(pauses.asked, [as_realtime_connection.FIRST_RETRY])
 

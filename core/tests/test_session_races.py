@@ -36,10 +36,11 @@ class Races(unittest.TestCase):
             item.start()
             self.addCleanup(item.stop)
 
-    def wait_then_release(self, names, release, threads, limit=5.0):
+    def wait_then_release(self, names, release, threads, limit=30.0):
         """Ждать, пока потоки names не начнут ждать в session_people, не дольше limit секунд (под нагрузкой потоки
         приходят позже часов проверки, З19.3), затем отпустить release и дождаться threads — и когда признак не
-        пришёл: иначе потоки проснутся в следующей проверке и запишут в её память."""
+        пришёл: иначе потоки проснутся в следующей проверке и запишут в её память. Живые через limit секунд после
+        release — провал: предел — сторож (З19), на зелёном прогоне он не ждёт."""
         deadline = time.monotonic() + limit
         try:
             while not set(names) <= (seen := {thread for thread, _ in self.waits.asked}):
@@ -48,8 +49,12 @@ class Races(unittest.TestCase):
                 time.sleep(0.01)
         finally:
             release.set()
+            until = time.monotonic() + limit  # один срок на все потоки, а не limit на каждый
             for thread in threads:
-                thread.join(5)
+                thread.join(max(0.0, until - time.monotonic()))
+            alive = [thread.name for thread in threads if thread.is_alive()]
+            if alive:
+                self.fail(f"threads still running {limit} s after release: {alive}")
 
     def slow_me(self):
         """/me, который отвечает, только когда тест отпустит: (started, release, call)."""

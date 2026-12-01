@@ -49,7 +49,7 @@ class SenderCase(unittest.IsolatedAsyncioTestCase):
         self.queue = [r for r in self.queue if r.id not in ids]
         return before - len(self.queue)
 
-    async def until(self, sign, why, limit=5.0):
+    async def until(self, sign, why, limit=30.0):  # предел — сторож провала (З19): на зелёном прогоне не ждёт
         """Ждать признак sign() не дольше limit секунд: под нагрузкой потоки и шаги приходят позже часов проверки."""
         deadline = time.monotonic() + limit
         while not sign():
@@ -57,8 +57,8 @@ class SenderCase(unittest.IsolatedAsyncioTestCase):
                 self.fail(f"no sign in {limit} s: {why()}")
             await asyncio.sleep(0.01)
 
-    async def frames(self, n, wait=2.0):
-        """Ждать, пока уйдёт n кадров."""
+    async def frames(self, n, wait=30.0):
+        """Ждать, пока уйдёт n кадров; предел wait — сторож провала (З19), на зелёном прогоне не ждёт."""
         deadline = time.monotonic() + wait
         while len(self.link.sent) < n and time.monotonic() < deadline:
             await asyncio.sleep(0.01)
@@ -91,7 +91,7 @@ class Batches(SenderCase):
 class BigQueue(SenderCase):
     ROWS = 501
     PACE = 0.3
-    ANSWER_WAIT = 5.0  # про размер пакета и темп, не про ожидание: 0,3 с под нагрузкой истекали до ответа (З19.1)
+    ANSWER_WAIT = 60.0  # дольше сторожа frames (30 с): второй пакет придёт только от ответа, а не по сроку (З19)
 
     async def test_a_batch_has_at_most_500_events_and_the_next_goes_after_the_answer_at_its_pace(self):
         first = await self.frames(1)

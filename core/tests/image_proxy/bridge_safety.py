@@ -117,7 +117,7 @@ class Safety(BridgeCase):
             await task
         self.assertEqual([s.closed for s in streams], [True, True])
 
-    async def until(self, sign, limit=5.0):
+    async def until(self, sign, limit=30.0):  # предел — сторож провала (З19): на зелёном прогоне не ждёт
         """Ждать признака sign() шагами по 10 мс, не дольше limit секунд; не дождались — провал проверки."""
         deadline = time.monotonic() + limit
         while not sign():
