@@ -55,8 +55,7 @@ test("app.js: our frame's request rebuilds the window with quality and speed aft
     assert.deepEqual([p._seekKind, p._frameRecover], [null, false]);
     const [base, hash] = fresh.src.split("#asoplay=");
     const handoff = JSON.parse(decodeURIComponent(hash));
-    assert.deepEqual([base, handoff.quality, handoff.rate, typeof handoff.storage, handoff.rebuilt],
-      [BASE, "360p", 1.5, "object", true]);
+    assert.deepEqual([base, handoff.quality, handoff.rate, typeof handoff.storage], [BASE, "360p", 1.5, "object"]);
     send(fresh, { type: "asoplay:frame-ready", seek: true, recover: true });
     assert.deepEqual(plain(fresh.contentWindow.posted), [{ type: "asoplay:seek", time: 754 }]);
   });

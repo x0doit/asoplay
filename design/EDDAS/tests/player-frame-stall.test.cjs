@@ -3,7 +3,7 @@
  * показ, а позиция 15 с не идёт и данные не приходят — попытка; данные (progress) и идущая позиция его отодвигают;
  * до первого показа после загрузки и до первых данных после перемотки — 45 с; повисший повтор и повисшая
  * перемотка — тоже зависание; пауза, конец и ▶, которую браузер не пустил, — нет, и после паузы часы идут сначала;
- * пошло само до попытки — попытки нет. Тихое зависание после попытки и пересозданный кадр — player-frame-silent.
+ * пошло само до попытки — попытки нет. Тихое зависание после попытки и кадр без показа — player-frame-silent.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -66,9 +66,9 @@ test("before the first show after a load the limit is 45 s, the proxy's budget",
   f.meta();
   f.video.play();  // ▶ нажат, а первый байт идёт долго: playing ещё не было
   f.tick(30000);
-  assert.deepEqual(f.pending(), []);
-  f.tick(16000);
-  assert.deepEqual(f.pending(), [1000]);
+  assert.deepEqual([f.pending(), f.reloads()], [[], []]);
+  f.tick(16000);  // 45 с тишины без показа — сразу к странице, без попытки (player-frame-silent)
+  assert.deepEqual(f.reloads().map((m) => [m.time, m.why]), [[0, "retries"]]);
 });
 
 test("a reload or a seek that hangs is a stall too", () => {
