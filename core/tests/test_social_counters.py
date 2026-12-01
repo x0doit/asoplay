@@ -136,10 +136,10 @@ class Counters(Base):
 
     async def test_when_everyone_has_left_nothing_is_kept(self):
         self.answers = [N2, session_me.Refused(403), session_me.Unavailable(0, "500 server_error")]
-        # REASK 5.0: отказ сессии 8 и её переспрос к close ещё на месте — forget обязан снять и то, и другое
-        with self.assertLogs("asoplay.realtime", "WARNING"), patch.object(session_counters, "REASK", 5.0):
+        # REASK 60 сам не выйдет: отказ сессии 8 и её переспрос к close на месте — forget обязан снять и то, и другое
+        with self.assertLogs("asoplay.realtime", "WARNING"), patch.object(session_counters, "REASK", 60.0):
             await self.hub.join(7, 1), await self.hub.join(8, 2), await self.hub.join(9, 3)
-            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)  # ждёт ровно переспрос 8 (REASK 5.0)
+            self.assertEqual(len(await self.idle(pending_ok=counters._ask)), 1)  # ждёт ровно переспрос 8
             counters.changed(self.hub, [7, 8, 9])  # до close — ни шага цикла: его таймеры ещё ждут
             waiting = [c for c in self.timers.calls if not c.fired and not c.handle.cancelled()]
             for cid in (1, 2, 3):
