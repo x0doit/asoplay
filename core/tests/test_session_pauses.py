@@ -15,6 +15,7 @@ from unittest.mock import patch
 from core.classes import accounts, as_api, as_health, as_sessions, as_tokens
 from core.functions import session_me, session_people, sessions
 from core.tests.test_session_people import ME
+from core.tests.thread_waits import HOLD, WAIT, joined
 
 
 class Pauses(unittest.TestCase):
@@ -91,7 +92,7 @@ class Pauses(unittest.TestCase):
 
         def slow(method, path, **kw):
             self.calls.append((path,))
-            release.wait(5)
+            release.wait(HOLD)
             return {"items": []}
         with patch.object(as_api, "call", side_effect=slow), patch.object(as_health, "_probe", Probe()):
             answers = []
@@ -99,14 +100,13 @@ class Pauses(unittest.TestCase):
             for probe in probes:
                 probe.start()
             try:
-                deadline = time.monotonic() + 5  # признак, а не часы (З19.3): все четыре у замка, первая — в пробе
+                deadline = time.monotonic() + WAIT  # признак, а не часы (З19.3): все четыре у замка, первая — в пробе
                 while not (len(entered) == 4 and len(self.calls) == 1):
                     self.assertLess(time.monotonic(), deadline, f"at the lock {len(entered)}, calls {len(self.calls)}")
                     time.sleep(0.01)
             finally:  # и без признака: иначе пробы проснутся в следующей проверке и запишут в её as_health._keys
                 release.set()
-                for probe in probes:
-                    probe.join(5)
+                joined(self, probes)
         self.assertEqual((len(self.calls), answers), (1, [True] * 4))
 
     def test_a_profile_refused_for_the_keys_checks_them_and_opens_the_window(self):

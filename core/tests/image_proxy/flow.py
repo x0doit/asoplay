@@ -17,6 +17,7 @@ from core.api.sections import images
 from core.classes import image_proxy, image_store
 from core.functions import image_upkeep, rate_limit
 from core.tests.image_proxy.lib import MAL, PNG, ProxyCase, image, stored_files
+from core.tests.thread_waits import WAIT
 
 
 class Gate:
@@ -71,7 +72,7 @@ class Flow(ProxyCase):
         with patch.object(image_proxy, "asyncio", joins):
             waiting = [asyncio.create_task(self.get()) for _ in range(5)]
             loop = asyncio.get_running_loop()
-            deadline = loop.time() + 5  # признак, а не часы (З19.3): все пятеро ждут одну выборку, она у хоста
+            deadline = loop.time() + WAIT  # признак, а не часы (З19.3): все пятеро ждут одну выборку, она у хоста
             while not (joins.shields == 5 and gate.seen == [MAL]):
                 self.assertLess(loop.time(), deadline, f"joined {joins.shields} of 5, upstream {gate.seen}")
                 await asyncio.sleep(0.01)

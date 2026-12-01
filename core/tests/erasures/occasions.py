@@ -13,6 +13,7 @@ from core.classes import as_api
 from core.functions import daily_slots, erasure_schedule as schedule, erasures
 from core.tests.as_events.lib import FakeConn
 from core.tests.erasures.lib import DONE, NOW, Started, wait_until
+from core.tests.thread_waits import HOLD, WAIT, joined
 
 
 class Threads:
@@ -40,7 +41,7 @@ class Occasions(Started):
             self.passes.append(full)
             if holds(full):
                 self.started.set()
-                self.release.wait(5)
+                self.release.wait(HOLD)
             return DONE
         return patch.object(erasures, "run_pass", side_effect=run_pass)
 
@@ -48,7 +49,7 @@ class Occasions(Started):
         threads = Threads()
         with self.slow(lambda full: not self.passes[1:]), patch.object(schedule, "threading", threads):
             schedule.soon()
-            self.assertTrue(self.started.wait(5))
+            self.assertTrue(self.started.wait(WAIT))
             schedule.soon()  # проход идёт — повод не теряется и не множится
             schedule.soon()
             self.release.set()
@@ -63,11 +64,11 @@ class Occasions(Started):
               patch.object(as_api, "configured", return_value=True)):
             daily = threading.Thread(target=schedule.run_daily, args=(NOW,))
             daily.start()
-            self.assertTrue(self.started.wait(5))
+            self.assertTrue(self.started.wait(WAIT))
             schedule.soon()  # суточный держит замок: повод ждёт его, а не идёт рядом
             self.assertEqual(self.passes, [True])
             self.release.set()
-            daily.join(5)
+            joined(self, [daily])
             wait_until(lambda: len(self.passes) == 2 and not schedule._running.locked())
         self.assertEqual(self.passes, [True, False])
 

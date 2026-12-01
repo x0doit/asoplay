@@ -17,9 +17,8 @@ from unittest.mock import patch
 from core.classes import as_health, as_sessions
 from core.functions import session_counters, session_me, social_counters as counters
 from core.tests.async_waits import Timers
+from core.tests.thread_waits import HOLD, WAIT  # WAIT — until и idle; HOLD — круг (spawn) и ворота запроса (З19)
 
-WAIT = 30.0  # секунд на признак и затишье (until, idle): сторож провала, на зелёном прогоне он не ждёт (З19)
-HOLD = 40.0  # фоновые сторожа — круг (spawn) и ворота запроса: дольше WAIT, чтобы первой отказала проверка
 LIMIT = 60  # секунд на одну проверку: дольше — значит зависла (faulthandler — последний сторож, выше всех)
 N1 = {"messages": 2, "notifications": 5, "friend_requests": 1, "balance": 900}
 N2 = {"messages": 0, "notifications": 6, "friend_requests": 1}

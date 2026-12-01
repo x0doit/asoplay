@@ -13,6 +13,7 @@ from collections import OrderedDict
 from unittest.mock import patch
 
 from core.classes import accounts, as_api
+from core.tests.thread_waits import HOLD, joined
 
 
 class Network:
@@ -97,13 +98,12 @@ class AliasMemory(unittest.TestCase):
         self.assertEqual(self.net.count("/resolve"), 1)  # в окне сбоя соцсеть не спрашивают
 
     def test_three_lookups_at_once_on_an_empty_memory_ask_three_times(self):
-        self.net.barrier = threading.Barrier(3, timeout=2)
+        self.net.barrier = threading.Barrier(3, timeout=HOLD)  # встреча трёх держит дольше сторожа joined
         found = []
         threads = [threading.Thread(target=lambda: found.append(self.resolve())) for _ in range(3)]
         for thread in threads:
             thread.start()
-        for thread in threads:
-            thread.join(5)
+        joined(self, threads)
         self.assertEqual(found, [10, 10, 10])
         self.assertEqual(self.net.count("/resolve"), 3)  # не склеиваются: каждый вопрос с пустой памятью — /resolve
 

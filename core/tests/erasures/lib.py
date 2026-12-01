@@ -15,6 +15,7 @@ from core.classes import as_api
 from core.config import config
 from core.functions import erasure_schedule, erasures, video_reports
 from core.tests.as_events.lib import FakeConn
+from core.tests.thread_waits import WAIT
 
 NOW = datetime(2026, 11, 24, 5, 0)
 PEOPLE = {r: 999999900 + r for r in (39, 41, 42, 43)}  # запись стирания → человек (таких id нет)
@@ -124,7 +125,7 @@ class Base(unittest.TestCase):
 DONE = {"people": 0, "rows": {}, "cursor": (40, 40), "complete": True}  # итог прохода, дошедшего до конца
 
 
-def wait_until(check, seconds=5.0):
+def wait_until(check, seconds=WAIT):
     """Ждать, пока check() не станет правдой: проход идёт в своём потоке."""
     deadline = time.monotonic() + seconds
     while not check():
