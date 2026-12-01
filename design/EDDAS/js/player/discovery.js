@@ -10,13 +10,31 @@ import { ruEpisodeTitle, titleSimilarity } from "../app/text.js";
 import { state } from "../app/state.js";
 import { api } from "../app/api.js";
 
+/** Поиски у источников, что ещё ждут ответа: ключ (источник, запрос, год, MAL id) → общий ответ. Ключ уходит с
+ *  ответом, удачным или нет: сервер отдаёт сбой поиска пустым списком, и сохранённый ответ закрепил бы сбой как
+ *  «ничего нет» для «Повторить», повтора H2.1 и rediscover */
+const searchesInFlight = new Map();
+
+/** Поиск у источника (api.backendSearch), один на ключ, пока ждёт ответа: тот же поиск в это время (волна
+ *  rediscover вслед за волной init) берёт его ответ, а не шлёт второй запрос. После ответа — снова на сервер */
+function searchShared(q, src, yr, mal) {
+  const key = JSON.stringify([src, q, yr || null, mal || null]);
+  let pending = searchesInFlight.get(key);
+  if (!pending) {
+    pending = api.backendSearch(q, src, yr, mal).finally(() => searchesInFlight.delete(key));
+    searchesInFlight.set(key, pending);
+  }
+  return pending;
+}
+
 export const discoveryMethods = {
   /** Поиск тайтла у источника src: серии уже есть и не refresh (по умолчанию нет) — true. Запросы (_expandQueries)
-   *  — по два разом, сбой запроса — пусто; кандидат оценивается: похожесть названий, тот же MAL id — 1, чужой —
-   *  минус 0,25, год (совпал +0,15, рядом +0,05, дальше трёх лет −0,2); оценка не ниже 1 — дальше не ищется;
-   *  кандидаты без повторов (адрес, ключ или название). Лучший ниже 0,3 — false. Его серии (api.backendEpisodes):
-   *  сбой — false; серий нет — false, а при оценке не ниже 1 — пометка «нашёлся без серий» (_matchedNoEps). Иначе
-   *  серии с русскими названиями — в sources; true */
+   *  — по два разом; тот же запрос, что ещё ждёт ответа, второй раз не шлётся (searchShared); сбой запроса — пусто.
+   *  Кандидат оценивается: похожесть названий, тот же MAL id — 1, чужой — минус 0,25, год (совпал +0,15, рядом
+   *  +0,05, дальше трёх лет −0,2); оценка не ниже 1 — дальше не ищется; кандидаты без повторов (адрес, ключ или
+   *  название). Лучший ниже 0,3 — false. Его серии (api.backendEpisodes): сбой — false; серий нет — false, а при
+   *  оценке не ниже 1 — пометка «нашёлся без серий» (_matchedNoEps). Иначе серии с русскими названиями — в
+   *  sources; true */
   async discoverBackend(src, { refresh = false } = {}) {
     this._askedSources?.add(src);  // источник спрошен — status-watch по нему второй раз не ищет
     if (!refresh && this.sources[`backend:${src}`]?.episodes?.length) return true;
@@ -57,7 +75,7 @@ export const discoveryMethods = {
 
     for (let i = 0; i < queries.length; i += 2) {
       const results = await Promise.all(
-        queries.slice(i, i + 2).map(t => api.backendSearch(t, src, yr, mal).catch(() => []))
+        queries.slice(i, i + 2).map(t => searchShared(t, src, yr, mal).catch(() => []))
       );
       for (const r of results) consider(r);
       if (bestScore >= 1.0) break;
