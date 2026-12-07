@@ -16,17 +16,21 @@ module.exports = {
     await accountMocks(state)(page);
 
     await page.goto(SITE + "/", { waitUntil: "domcontentloaded" }); await settle(page, 2000);
+    const theme = () => page.evaluate(() => ({ attr: document.documentElement.dataset.theme || null, key: localStorage.getItem("as-theme") }));
+    const start = await theme();
+    await check(page, "theme: dark before any choice, the start writes nothing", start.attr === "dark" && start.key === null, JSON.stringify(start));
     await page.click("#avAccountBtn"); await page.waitForTimeout(300);
     await check(page, "user menu opens", await page.isVisible("#avAccountDrop"));
     await shot(page, "user-menu");
     await page.click("#avAccountDrop [data-theme-cycle]"); await page.waitForTimeout(300);
     await check(page, "theme item switches to light and keeps the menu open",
-      (await page.evaluate(() => document.documentElement.dataset.theme)) === "light" && await page.isVisible("#avAccountDrop"));
+      (await theme()).attr === "light" && await page.isVisible("#avAccountDrop"));
     await page.click("#avAccountDrop [data-theme-cycle]"); await page.waitForTimeout(300);
-    await check(page, "theme item switches to dark", (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark");
+    const system = await theme();
+    await check(page, "theme item switches to system, kept explicitly", system.attr === null && system.key === "system", JSON.stringify(system));
+    await page.click("#avAccountDrop [data-theme-cycle]"); await page.waitForTimeout(300);
+    await check(page, "theme back to dark", (await theme()).attr === "dark");
     await shot(page, "home-dark-account");
-    await page.click("#avAccountDrop [data-theme-cycle]"); await page.waitForTimeout(300);
-    await check(page, "theme back to system", !(await page.evaluate(() => document.documentElement.dataset.theme)));
     await page.keyboard.press("Escape"); await page.waitForTimeout(200);
     await check(page, "user menu closes with Escape", !(await page.isVisible("#avAccountDrop")));
     const asLoginOn = (await page.evaluate(() => fetch("/auth/config").then(r => r.json()))).as_login;
@@ -74,11 +78,13 @@ module.exports = {
     await check(page, "favorites: tiles rendered", (await page.$$("#avFavGrid .av-card")).length > 0);
 
     await page.goto(SITE + "/my/settings", { waitUntil: "domcontentloaded" }); await settle(page, 1000);
-    await page.click('.theme-tabs [data-theme-value="dark"]'); await page.waitForTimeout(300);
+    await page.click('.theme-tabs [data-theme-value="light"]'); await page.waitForTimeout(300);
+    await check(page, "settings: theme tabs set light", (await page.evaluate(() => document.documentElement.dataset.theme)) === "light"
+      && (await page.getAttribute('.theme-tabs [data-theme-value="light"]', "aria-checked")) === "true");
+    await page.click('.theme-tabs [data-theme-value="dark"]'); await page.waitForTimeout(300);  // and back to the default
     await check(page, "settings: theme tabs set dark", (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark"
       && (await page.getAttribute('.theme-tabs [data-theme-value="dark"]', "aria-checked")) === "true");
     await shot(page, "settings-dark");
-    await page.click('.theme-tabs [data-theme-value="system"]');
     await page.click("#avAutoAddToggle"); await page.waitForTimeout(300);
     await check(page, "settings: auto-add switch sends PUT", state.calls.some(c => c.startsWith("PUT /account/settings")));
     await page.goto(SITE + "/my/settings/privacy", { waitUntil: "domcontentloaded" }); await settle(page, 800);
