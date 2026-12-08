@@ -40,7 +40,7 @@ function _loginErrorMessage(exc) {
   return "Не удалось войти. Проверьте соединение и попробуйте снова.";
 }
 
-export const AS_LOGIN_ERRORS = {
+const AS_LOGIN_ERRORS = {
   denied: site => `Вход отменён на странице ${site}.`,
   expired: site => `Время на вход истекло. Нажмите «Войти через ${site}» ещё раз.`,
   banned: site => `Аккаунт заблокирован в ${site}.`,
@@ -53,6 +53,12 @@ export const AS_LOGIN_ERRORS = {
   disabled: site => `Вход через ${site} сейчас выключен. Войдите по почте и паролю.`,
 };
 
+/** Текст ошибки входа через соцсеть по коду из адреса (?as=) для site; чужой код — "". Код берётся только из своих
+ *  ключей AS_LOGIN_ERRORS: «toString», «constructor» или «__proto__» в адресе — тоже чужие, а не функции объекта */
+export function _asLoginError(code, site) {
+  return Object.prototype.hasOwnProperty.call(AS_LOGIN_ERRORS, code) ? AS_LOGIN_ERRORS[code](site) : "";
+}
+
 /** Страница входа (/login): кнопка соцсети («Продолжить как …», если человек уже вошёл в неё) и форма почты с
  *  паролем — какие из них, решает панель; после входа — на страницу из next */
 export async function viewLogin(params) {
@@ -64,7 +70,7 @@ export async function viewLogin(params) {
   // Какие способы входа включены в панели Anime Social: кнопка соцсети, форма почты или оба
   const social = _socialLogin();
   const password = siteState.login().password;
-  const asError = AS_LOGIN_ERRORS[params.get("as")]?.(socialSiteName()) || "";
+  const asError = _asLoginError(params.get("as"), socialSiteName());
   // Вошедшему в Anime Social — кнопка с его именем, остальным — сразу почта. Соцсеть отвечает быстро,
   // но ждать её дольше 0,7 секунды не будем: без ответа показываем кнопку без имени
   const asUser = social ? await Promise.race([_asHint(), new Promise(r => setTimeout(() => r(null), 700))]) : null;
