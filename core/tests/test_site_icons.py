@@ -40,7 +40,8 @@ class SiteIconTests(unittest.TestCase):
 
     def test_the_manifest_names_asoplay_with_its_colour_and_maskable_icons(self):
         manifest = json.loads(theme.expanded("manifest.webmanifest"))
-        self.assertEqual((manifest["name"], manifest["short_name"], manifest["theme_color"]), ("AsoPlay", "AsoPlay", "#4c637b"))
+        self.assertEqual((manifest["name"], manifest["short_name"]), ("AsoPlay", "AsoPlay"))
+        self.assertEqual((manifest["background_color"], manifest["theme_color"]), ("#111820", "#1b2532"))
         self.assertEqual([(i["src"].split("?")[0], i["sizes"]) for i in manifest["icons"]],
                          [(f"{URL}/icon-192.png", "192x192"), (f"{URL}/icon-512.png", "512x512")])
         self.assertEqual([i["src"] for i in manifest["icons"]],
