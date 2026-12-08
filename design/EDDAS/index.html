@@ -3,7 +3,7 @@
   AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://crazydev.pro/).
   All rights reserved. See /COPYRIGHT for full terms.
 -->
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
@@ -18,12 +18,18 @@
 <link rel="apple-touch-icon" sizes="180x180" href="{file:img/icons/apple-touch-icon.png}" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <script>
-  // Тема до отрисовки: сохранённый выбор (ключ as-theme, как в AnimeSocial) или системная, без вспышки светлого фона
+  // Тема до отрисовки (ключ as-theme, как в AnimeSocial): light — светлая; system — атрибута нет, решает media, обе
+  // meta theme-color остаются по своему media; dark, нет ключа или хранилище закрыто — тёмная. Для light и dark
+  // обе meta сразу по действующей теме — без вспышки светлого фона и панели.
   (function () {
-    try {
-      var t = localStorage.getItem("as-theme");
-      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
-    } catch (e) {}
+    var t = null;
+    try { t = localStorage.getItem("as-theme"); } catch (e) {}
+    var root = document.documentElement;
+    if (t === "system") { root.removeAttribute("data-theme"); return; }
+    var theme = t === "light" ? "light" : "dark";
+    root.setAttribute("data-theme", theme);
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < metas.length; i++) metas[i].setAttribute("content", theme === "light" ? "#ffffff" : "#1b2532");
   })();
 </script>
 
@@ -92,7 +98,7 @@
     <a class="app-nav__item" data-nav="random" href="/random"><i class="fas fa-shuffle" aria-hidden="true"></i><span>Случайное</span></a>
     <div id="avNavPersonal" hidden></div>
     <div class="app-nav__sep" role="separator"></div>
-    <button type="button" class="app-nav__item" data-theme-cycle><i class="fas fa-circle-half-stroke" aria-hidden="true"></i><span>Тема</span><span class="app-menu__value" data-theme-label>Как в системе</span></button>
+    <button type="button" class="app-nav__item" data-theme-cycle><i class="fas fa-circle-half-stroke" aria-hidden="true"></i><span>Тема</span><span class="app-menu__value" data-theme-label>Тёмная</span></button>
     <div class="app-nav__foot">
       <a href="https://animesocial.online" target="_blank" rel="noopener" data-social-link>AnimeSocial</a>
       <a href="https://crazydev.pro/" target="_blank" rel="noopener">Разработка x0doit</a>
@@ -132,7 +138,7 @@
     <a class="ed-menu__item" data-nav="random" href="/random"><i class="fas fa-shuffle" aria-hidden="true"></i>Случайное</a>
     <div id="avSheetPersonal"></div>
     <div class="ed-menu__divider" role="separator"></div>
-    <button type="button" class="ed-menu__item" data-theme-cycle><i class="fas fa-circle-half-stroke" aria-hidden="true"></i>Тема<span class="app-menu__value" data-theme-label>Как в системе</span></button>
+    <button type="button" class="ed-menu__item" data-theme-cycle><i class="fas fa-circle-half-stroke" aria-hidden="true"></i>Тема<span class="app-menu__value" data-theme-label>Тёмная</span></button>
     <a class="ed-menu__item" href="https://animesocial.online" target="_blank" rel="noopener" data-social-link><i class="fas fa-users" aria-hidden="true"></i>AnimeSocial</a>
   </div>
 </div>

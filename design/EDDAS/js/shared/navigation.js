@@ -7,7 +7,7 @@
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
-import { applyTheme, cycleTheme, getTheme } from "./color-theme.js";
+import { cycleTheme, getTheme, showTheme } from "./color-theme.js";
 import { SheetDrag } from "./sheet-drag.js";
 
 /** Marks every link of a section (side menu, tab bar, sheet) as current. */
@@ -170,7 +170,7 @@ export function setupNavigation({ nav } = {}) {
       ? new URLSearchParams(location.search).get("q") || "" : "";
   };
 
-  applyTheme(getTheme());
+  showTheme(getTheme());  // запуск только показывает выбор, ничего не записывая
   return () => {
     closeSheet(false);
     closeSearch();

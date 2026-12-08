@@ -6,7 +6,8 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-Байты и версия — на маленьком приложении с папкой js темы во временной папке; остальное — на настоящей теме через
+Байты и версия — на маленьком приложении с папкой js темы во временной папке (байты помнятся на theme.FRESH_FOR,
+часы кеша — static._clock; сам кеш — core/tests/test_theme_static_cache.py); остальное — на настоящей теме через
 приложение целиком.
 """
 import asyncio
@@ -52,6 +53,10 @@ class ServedBytes(unittest.TestCase):
         (self.dir / "js").mkdir()
         self.file = self.dir / "js" / "a.js"
         self.file.write_bytes(b"export const a = 'red';\n")
+        self.now = [1000.0]
+        clock = patch.object(static, "_clock", lambda: self.now[0])  # часы кеша путей и байтов
+        clock.start()
+        self.addCleanup(clock.stop)
         with patch.object(theme, "THEME", self.dir):
             app = FastAPI()
             app.mount("/design/EDDAS/js", static._Resources("js"))
@@ -64,12 +69,18 @@ class ServedBytes(unittest.TestCase):
         st = self.file.stat()
         self.file.write_bytes(b"export const a = 'blu';\n")  # тот же размер
         os.utime(self.file, ns=(st.st_atime_ns, st.st_mtime_ns))  # и то же время изменения
+        # Пока байты моложе FRESH_FOR, прежний ?v= получает прежние байты: их версия и есть он, immutable им верен
+        held = self.client.get(f"/design/EDDAS/js/a.js?v={old}")
+        self.assertEqual((held.content, held.headers["cache-control"]), (b"export const a = 'red';\n", IMMUTABLE))
+        # Новый ?v= (оболочка уже пересобрана) — файл сверяется сразу, не дожидаясь конца окна: новые байты, immutable
+        new = theme.digest(b"export const a = 'blu';\n")
+        fresh = self.client.get(f"/design/EDDAS/js/a.js?v={new}")
+        self.assertEqual((fresh.content, fresh.headers["cache-control"], fresh.headers["etag"]),
+                         (b"export const a = 'blu';\n", IMMUTABLE, f'"{new}"'))
+        self.assertTrue(fresh.headers["content-type"].startswith("text/javascript"))
+        # Теперь прежний ?v= — чужой: новые байты и no-cache
         stale = self.client.get(f"/design/EDDAS/js/a.js?v={old}")
         self.assertEqual((stale.content, stale.headers["cache-control"]), (b"export const a = 'blu';\n", "no-cache"))
-        fresh = self.client.get(f"/design/EDDAS/js/a.js?v={theme.digest(stale.content)}")
-        self.assertEqual(fresh.headers["cache-control"], IMMUTABLE)
-        self.assertEqual(fresh.headers["etag"], f'"{theme.digest(stale.content)}"')
-        self.assertTrue(fresh.headers["content-type"].startswith("text/javascript"))
 
     def test_a_304_keeps_the_cache_control_of_its_200(self):
         current = theme.digest(self.file.read_bytes())

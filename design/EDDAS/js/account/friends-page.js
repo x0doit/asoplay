@@ -10,7 +10,7 @@ import { ctx, socialSiteUrl, socialSiteName, esc } from "./context.js";
 import { _pageHead } from "./ui.js";
 import { FRIENDS_STALE, _applySocialPresence, _applyFriendPresence } from "./friend-items.js";
 import { openGate } from "./gate.js";
-import { AS_LOGIN_ERRORS } from "./login-page.js";
+import { _asLoginError } from "./login-page.js";
 import { _paintFriends, _closeFriendMenus } from "./friends-view.js";
 import { _loadFriends } from "./friends-data.js";
 import { _onFriendsClick, _onSuggestClick } from "./friends-actions.js";
@@ -23,7 +23,7 @@ export async function viewMyFriends() {
   if (!ctx.state.user) { openGate("friends"); ctx.nav("/login?next=/my/friends", { replace: true }); return; }
   const site = socialSiteName();
   const outcome = new URLSearchParams(location.search).get("as");
-  const notice = AS_LOGIN_ERRORS[outcome]?.(site) || "";
+  const notice = _asLoginError(outcome, site);
   // Сообщение о входе показываем один раз: после обновления страницы его не должно быть
   if (outcome) history.replaceState(null, "", "/my/friends");
   const searchUrl = `${socialSiteUrl()}/search`;

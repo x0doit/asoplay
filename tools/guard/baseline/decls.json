@@ -729,6 +729,9 @@
   "= dd7c1a3d9d56",
   "= e1822db470e6"
  ],
+ "LIMIT_MS": [
+  "= 6f5080758471"
+ ],
  "LIST_KINDS": [
   "= e8f4b9b6b0df"
  ],
@@ -873,6 +876,15 @@
  "NoticeIn.until": [
   "int | None = b084b11a4f87"
  ],
+ "NullOriginCors": [
+  "class()"
+ ],
+ "NullOriginCors.__call__": [
+  "async def(self, scope, receive, send) -> None"
+ ],
+ "NullOriginCors.__init__": [
+  "def(self, app)"
+ ],
  "OBJECT": [
   "= 69c81bb224ef"
  ],
@@ -946,6 +958,9 @@
  ],
  "PLAYER_MAX_TEXT_REWRITE": [
   "= 1f132d14ed70"
+ ],
+ "PLAYER_PATHS": [
+  "= d23cf52494dc"
  ],
  "POLL": [
   "= 9351b61c4edb"
@@ -1550,6 +1565,9 @@
  "THEME": [
   "= a2aa5af3ba8e"
  ],
+ "THEME_FILES": [
+  "= c5ef639ed641"
+ ],
  "TICK": [
   "= afea213dc1b7"
  ],
@@ -2055,8 +2073,14 @@
  "_Resources.__init__": [
   "def(self, folder: str)"
  ],
+ "_Resources._respond": [
+  "def(self, full_path, stat_result, scope, status_code: int=200) -> Response"
+ ],
  "_Resources.file_response": [
   "def(self, full_path, stat_result, scope, status_code: int=200) -> Response"
+ ],
+ "_Resources.get_response": [
+  "async def(self, path: str, scope) -> Response"
  ],
  "_SCHEME_CHAR": [
   "= d94c1b3488b4"
@@ -2284,6 +2308,9 @@
   "def(cache: OrderedDict, key: Any, path: str, parse: Callable[[Any], Any], ttl: float=TTL) -> Any",
   "def(hub: Any, user_id: int) -> None"
  ],
+ "_asked": [
+  "def(scope) -> str"
+ ],
  "_attach_redirect": [
   "def(app, path: str, target: str) -> None"
  ],
@@ -2362,7 +2389,9 @@
  ],
  "_clock": [
   "= 8a5dd1921c57",
-  "= 8a5dd1921c57"
+  "= 8a5dd1921c57",
+  "= 8a5dd1921c57",
+  "= c499a19d167c"
  ],
  "_confirmed": [
   "def(good: list[tuple[int, int]]) -> list[tuple[int, int]]"
@@ -2768,6 +2797,9 @@
  "_number": [
   "def(value: Any) -> float"
  ],
+ "_on_gc": [
+  "def(phase: str, info: dict) -> None"
+ ],
  "_one_pass": [
   "async def(url: str, allowed: Callable[[httpx.URL], bool], via: str, key: str) -> tuple[bytes, str]"
  ],
@@ -2854,9 +2886,6 @@
  ],
  "_player_page": [
   "def(url: str) -> bool"
- ],
- "_player_proxy_null_origin_cors": [
-  "async def(request: Request, call_next)"
  ],
  "_playlist": [
   "async def(anime_id: str, iframe_url: str) -> list[dict] | None"
@@ -3142,7 +3171,8 @@
   "def(hub: Any) -> None"
  ],
  "_started": [
-  "= 65ca2c3f8054"
+  "= 65ca2c3f8054",
+  "= 97d170e1550e"
  ],
  "_startup": [
   "@app.on_event('startup') async def() -> None"
@@ -4051,6 +4081,9 @@
  "insert": [
   "def(session: str, uid: int, tokens: dict[str, Any]) -> None"
  ],
+ "install": [
+  "def() -> None"
+ ],
  "is_active": [
   "def() -> bool"
  ],
@@ -4231,6 +4264,7 @@
   "= 760f162a90c0",
   "= 7ae8987f1cdf",
   "= 7ae8987f1cdf",
+  "= 860217795052",
   "= 8d79196ccde5",
   "= 96797f0c7e5f",
   "= 9a6a5b08b0f5",
@@ -4333,7 +4367,10 @@
  "module_graph": [
   "def(root: Path, entry: str) -> tuple[list[str], list[str]]"
  ],
- "mount": [
+ "mount_shell": [
+  "def(app: FastAPI) -> None"
+ ],
+ "mount_theme": [
   "def(app: FastAPI) -> None"
  ],
  "native": [

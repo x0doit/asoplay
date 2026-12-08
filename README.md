@@ -118,9 +118,10 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 - **Шрифты**: Onest везде, Unbounded — только логотип и hero на странице входа.
   Внешние CDN, Google Fonts и kit.fontawesome.com не используются: всё грузится с
   того же сервера.
-- **Тема**: как в системе, светлая или тёмная. Переключатель есть в меню слева, в
-  листе «Ещё», в меню профиля и в настройках. Выбор хранится в `localStorage` под
-  ключом `as-theme`, как в AnimeSocial, и применяется до отрисовки, без вспышки.
+- **Тема**: тёмная, светлая или как в системе; пока зритель не выбрал — тёмная.
+  Переключатель есть в меню слева, в листе «Ещё», в меню профиля и в настройках.
+  Выбор, и «как в системе» тоже, хранится в `localStorage` под ключом `as-theme`,
+  как в AnimeSocial, и применяется до отрисовки, без вспышки.
 - **Телефон**:
   - страница не масштабируется;
   - шапка закреплена;
@@ -183,7 +184,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке
 │   │   ├── chat/               чат серии: episode-chat.js и его части (data, view, actions, strips, panel, dom, logic)
 │   │   └── shared/             общее для app.js и account.js:
-│   │       ├── color-theme.js  цветовая тема: светлая, тёмная или как в системе (as-theme, как у AnimeSocial)
+│   │       ├── color-theme.js  цветовая тема: тёмная (по умолчанию), светлая или как в системе (as-theme, как у AnimeSocial)
 │   │       ├── dub-names.js    имена озвучек: сравнение, любимая среди озвучек серии, список для настроек
 │   │       ├── images.js       картинки чужих хостов: через /proxy/img, при ошибке — повтор напрямую
 │   │       ├── navigation.js   каркас: лист «Ещё», поиск в шапке, активный раздел, ряды вбок
@@ -808,9 +809,10 @@ network, so both services look like one family. The functionality is unchanged.
 - **Fonts:** Onest everywhere, Unbounded only for the wordmark and the sign-in
   hero. No external CDN, Google Fonts or kit.fontawesome.com: everything is served
   by the same server.
-- **Theme:** system, light or dark. The switch is in the side menu, the "Ещё"
-  sheet, the profile menu and the settings. The choice is stored in `localStorage`
-  under `as-theme`, as in AnimeSocial, and is applied before the first paint.
+- **Theme:** dark, light or system; dark until the viewer picks one. The switch
+  is in the side menu, the "Ещё" sheet, the profile menu and the settings. The
+  choice, "system" included, is stored in `localStorage` under `as-theme`, as in
+  AnimeSocial, and is applied before the first paint.
 - **Phone:**
   - the page does not zoom;
   - the header stays fixed;
@@ -875,7 +877,7 @@ Key capabilities:
 │   │   ├── chat/               the episode chat: episode-chat.js and its parts (data, view, actions, strips, panel,
 │   │   │                       dom, logic)
 │   │   └── shared/             shared by app.js and account.js:
-│   │       ├── color-theme.js  colour theme: light, dark or as the system (as-theme, as in AnimeSocial)
+│   │       ├── color-theme.js  colour theme: dark (default), light or as the system (as-theme, as in AnimeSocial)
 │   │       ├── dub-names.js    dub names: matching, the favourite among an episode's dubs, the list for settings
 │   │       ├── images.js       images from other hosts: through /proxy/img, retried directly on an error
 │   │       ├── navigation.js   shell: "Ещё" sheet, header search, active section, sideways rows

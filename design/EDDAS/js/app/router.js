@@ -30,7 +30,7 @@ import { viewAnime } from "./anime-view.js";
  *  ведёт на /my/favorites, а /watching, /history, /my/watching и /my/history — на /my/continue, заменой записи
  *  истории; разделы /my/: избранное, «Продолжить», списки (и список одного вида), настройки (и их раздел
  *  приватности), друзья; /@имя — профиль, /@имя/lists — он же, сразу у списков; /anime/{id} и /anime/{id}-{slug} —
- *  тайтл; /genre/{id}/{имя} — жанр; другой путь — главная */
+ *  тайтл; /genre/{id}/{имя} — жанр (битое %-кодирование в имени — как есть, текстом); другой путь — главная */
 export async function router() {
   closeMobileMenu();
   nextRoute();
@@ -77,9 +77,15 @@ export async function router() {
   if (m) return viewAnime(Number(m[1]));
 
   m = path.match(/^\/genre\/(\d+)\/(.+)$/);
-  if (m) return viewGenre(Number(m[1]), decodeURIComponent(m[2]));
+  if (m) return viewGenre(Number(m[1]), _decodePart(m[2]));
 
   return viewHome();
+}
+
+/** Часть пути текстом: decodeURIComponent, а битое %-кодирование (URIError, например «%E0%A4%A») — как есть, чтобы
+ *  роутер не падал */
+function _decodePart(part) {
+  try { return decodeURIComponent(part); } catch (_) { return part; }
 }
 
 /** Старый адрес с решёткой, «/#/путь»: запись истории заменяется на путь из решётки и строку запроса адреса, без
