@@ -121,8 +121,8 @@ class SelfcheckRules(unittest.TestCase):
 
     def test_viewers_window(self):
         """Окно зрителей у обработчиков: документ кадра — по коду ответа и только у видов плеера; кадр CVH — 4xx API не
-        в счёт, 5xx — неудача; VK — сбой сети встраивания — неудача; вызов источника — успех, отказ 4xx не в счёт,
-        сбой всех маршрутов — неудача."""
+        в счёт, 5xx — неудача, и на адресе, который urlsplit не разбирает; VK — сбой сети встраивания — неудача;
+        вызов источника — успех, отказ 4xx не в счёт, сбой всех маршрутов — неудача."""
         seen = window.Window()
 
         def counts(key):
@@ -144,10 +144,10 @@ class SelfcheckRules(unittest.TestCase):
 
         async def calls():
             """Кадры CVH и VK на подставных ответах и три вызова источника."""
-            frame = "https://ru.yummyani.me/iframeCVH.html?anime_id=52991&episode=1"
-            for status in (403, 502):
+            frame = "https://ru.yummyani.me/iframeCVH.html?episode=1&anime_id="
+            for status, anime_id in ((403, "52991"), (502, "//[x")):  # «cvh://[x» urlsplit не разбирает
                 with patch.object(player_client, "_send", AsyncMock(return_value=answer(status))):
-                    await cvh._cvh_frame(None, frame)
+                    await cvh._cvh_frame(None, frame + anime_id)
             with patch.object(player_client, "_send", AsyncMock(side_effect=httpx.ConnectError("down"))):
                 await hosts._vk_frame(None, {"oid": "-1", "id": "2"})
             await source_routing.source_call("oldyummy", "videos", lambda route: asyncio.sleep(0, ["v"]), 5)

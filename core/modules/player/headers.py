@@ -3,12 +3,14 @@
 
 Автор: Чепела Даниил Максимович.
 
-Заголовки запроса к источнику и ответа браузеру, CSP кадра плеера и пустая песочница для страниц вне него; origin
-сайта, каким его видит браузер, и адреса его страниц для кадра.
+Заголовки запроса к источнику (upstream_headers — и без запроса зрителя, для проб самопроверки) и ответа браузеру,
+CSP кадра плеера и пустая песочница для страниц вне него; origin сайта, каким его видит браузер, и адреса его
+страниц для кадра.
 """
 from __future__ import annotations
 
 import re
+from typing import Iterable
 from urllib.parse import urlparse
 
 import httpx
@@ -58,15 +60,18 @@ _VIDEO_HOST_SUFFIXES = (
 
 def _headers_for_upstream(request: Request, url: str, base: str | None,
                           referer: str | None = None, *, document: bool = False) -> dict[str, str]:
-    """Заголовки запроса к источнику: из запроса браузера — только _PASSTHROUGH_REQUEST_HEADERS; видеохостам — свои
+    """Заголовки запроса к источнику от запроса браузера — upstream_headers по его заголовкам."""
+    return upstream_headers(request.headers.items(), url, base, referer, document=document)
+
+
+def upstream_headers(client_headers: Iterable[tuple[str, str]], url: str, base: str | None,
+                     referer: str | None = None, *, document: bool = False) -> dict[str, str]:
+    """Заголовки запроса к источнику: из заголовков клиента — только _PASSTHROUGH_REQUEST_HEADERS; видеохостам — свои
     Accept и User-Agent; Referer и Origin — от страницы (referer, base) или самого источника; без сжатия. Верхний
     запрос документа кадра (document) — без Referer и Origin: так его шлёт сам браузер в нашем кадре (у кадра
-    referrerpolicy="no-referrer", design/EDDAS/js/player/frame.js; Origin на GET-навигацию не шлётся)."""
-    headers: dict[str, str] = {}
-    for key, value in request.headers.items():
-        lk = key.lower()
-        if lk in _PASSTHROUGH_REQUEST_HEADERS:
-            headers[key] = value
+    referrerpolicy="no-referrer", design/EDDAS/js/player/frame.js; Origin на GET-навигацию не шлётся). Без запроса
+    зрителя (проба самопроверки) заголовков клиента нет: агент — _CHROME_UA, остальное — по тем же правилам."""
+    headers = {key: value for key, value in client_headers if key.lower() in _PASSTHROUGH_REQUEST_HEADERS}
     upstream_host = urlparse(url).netloc.lower()
     if upstream_host.endswith(_VIDEO_HOST_SUFFIXES):
         for key in [key for key in headers if key.lower() in {"accept", "user-agent"}]:

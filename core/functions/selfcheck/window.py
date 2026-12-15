@@ -65,10 +65,15 @@ class Window:
 
 
 def fingerprint(address: str) -> str:
-    """8 знаков sha256 от хоста и пути адреса, без запроса и фрагмента; не адрес (ключ CVH или VK) — от строки."""
-    parts = urlsplit(address or "")
-    raw = f"{parts.hostname.lower()}{parts.path}" if parts.scheme and parts.hostname else (address or "")
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:8]
+    """8 знаков sha256 от хоста и пути адреса, без запроса и фрагмента; не адрес (ключ CVH или VK) и адрес, который
+    urlsplit не разбирает («cvh://[x»: anime_id — от зрителя), — от самой строки. Окно не ломает запрос зрителя ни на
+    каком адресе: строка с одиночным суррогатом тоже даёт отпечаток (replace)."""
+    try:
+        parts = urlsplit(address or "")
+        raw = f"{parts.hostname.lower()}{parts.path}" if parts.scheme and parts.hostname else (address or "")
+    except ValueError:
+        raw = address or ""
+    return hashlib.sha256(raw.encode("utf-8", "replace")).hexdigest()[:8]
 
 
 WINDOW = Window()
