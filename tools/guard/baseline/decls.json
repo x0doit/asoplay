@@ -2251,6 +2251,15 @@
  "_VK_DOMAINS": [
   "= 190bed4f14f7"
  ],
+ "_VK_EMBED_API": [
+  "= eb177e46fa84"
+ ],
+ "_VK_EMBED_QUERY": [
+  "= 8e4469e79f28"
+ ],
+ "_VK_HASHES_RE": [
+  "= e1df325b947d"
+ ],
  "_VK_MEDIA_HOSTS": [
   "= 9ca4f4466a8d"
  ],
@@ -2259,6 +2268,9 @@
  ],
  "_VK_STREAM_KEYS": [
   "= 1fd989785761"
+ ],
+ "_VK_TOKEN_RE": [
+  "= 9d686be1bc73"
  ],
  "_VK_VIDEO_RE": [
   "= c7a38401b531"
@@ -3333,6 +3345,12 @@
  ],
  "_visible": [
   "= 08fd15ac4243"
+ ],
+ "_vk_embed_fields": [
+  "def(text: str, ref: dict[str, str]) -> dict[str, str] | None"
+ ],
+ "_vk_embed_master": [
+  "async def(text: str, ref: dict[str, str]) -> str"
  ],
  "_vk_frame": [
   "async def(request: Request, ref: dict[str, str]) -> Response"

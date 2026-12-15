@@ -8,6 +8,7 @@ import itertools
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
+from urllib.parse import parse_qsl
 
 import httpx
 from fastapi import HTTPException
@@ -152,8 +153,20 @@ https://evil.example.test/track.m3u8
 """
 
 
+# Новое встраивание VK (SPA): потока нет, есть токен (webToken) и хеш видео в кеше вызовов (video.getHashes)
+SPA = ('<script>window.cur.apiPrefetchCache = [{"method":"video.getHashes","request":{"video":"-1_2"},'
+       '"version":"5.291","response":{"csrf":"c0","video":"ab12"}}];</script>'
+       '<script>window.vk = { webToken: {"access_token":"anonym.t0k.s1g","expires":1} };</script>')
+SPA_MASTER = 'https://vkvd1.okcdn.ru/srcIp/1/master.m3u8?x=1&y=2'
+EMBED_API = 'https://api.vk.ru/method/video.getEmbed'
+
+
 def response(text, status=200, url='https://vk.com/video_ext.php'):
     return httpx.Response(status, text=text, request=httpx.Request('GET', url))
+
+
+def api_answer(data):
+    return httpx.Response(200, json=data, request=httpx.Request('POST', EMBED_API))
 
 
 class VkFrame(unittest.IsolatedAsyncioTestCase):
@@ -208,6 +221,28 @@ class VkFrame(unittest.IsolatedAsyncioTestCase):
     async def test_embed_failure_shows_load_error(self):
         body, _ = await self.render(response('', status=500))
         self.assertIn('Видео не загрузилось', body)
+
+    async def test_spa_embed_takes_the_stream_from_video_get_embed(self):
+        # Как сам SPA: токен и хеш из страницы, без кук, Origin и Referer; к потоку — от его адреса, не от vk.com
+        files = {'hls_ondemand': SPA_MASTER, 'failover_host': 'x'}
+        body, seen = await self.render(response(SPA), api_answer({'response': {'video': {'files': files}}}),
+                                       response(MASTER))
+        call = seen[1]
+        self.assertEqual((call.method, str(call.url.copy_with(query=None))), ('POST', EMBED_API))
+        self.assertEqual(dict(call.url.params), {'v': '5.291', 'client_id': '6287487'})
+        self.assertEqual(dict(parse_qsl(call.content.decode())),
+                         {'owner_id': '-1', 'video_id': '2', 'hash': 'ab12', 'access_token': 'anonym.t0k.s1g'})
+        self.assertEqual([k for k in call.headers if k.lower() in ('origin', 'referer', 'cookie')], [])
+        self.assertEqual((str(seen[2].url), seen[2].headers['referer']), (SPA_MASTER, SPA_MASTER))
+        self.assertIn('id="av-vk-video"', body)
+        self.assertIn('"label":"720p"', body)
+
+    async def test_spa_embed_without_a_vk_stream_is_unavailable(self):
+        foreign = {'response': {'video': {'files': {'hls_ondemand': 'https://evil.example.test/master.m3u8'}}}}
+        for answer in ({'error': {'error_code': 15, 'error_msg': 'Access denied'}}, foreign):
+            body, seen = await self.render(response(SPA), api_answer(answer))
+            self.assertIn('Видео недоступно', body)
+            self.assertEqual(len(seen), 2)
 
     async def test_raw_vk_documents_never_load(self):
         with patch.object(player_client, '_get_client', AsyncMock()) as client:
