@@ -22,11 +22,11 @@ function dubFailed(player, i) {
 /** Озвучка i плеера player (opts — как у playDub) с перехватом отказа: сбой включения — плашка dubFailed, а не
  *  тишина и вечное «Загружаем…». Устаревший запрос (сменили серию) или ушли со страницы — молча */
 function playDubOrNotice(player, i, opts) {
-  const reqId = player._reqId;
+  const reqId = player._reqId, d = player.currentDubs[i];
   return player.playDub(i, opts).catch((err) => {
     if (player.destroyed || reqId !== player._reqId) return;
     console.warn("dub playback failed", err);
-    dubFailed(player, i);
+    dubFailed(player, player.currentDubs.indexOf(d));  // по объекту: список мог сдвинуться
   });
 }
 
@@ -142,8 +142,8 @@ export const dubMenuMethods = {
     const reload = opts?.reload === true, retryStale = opts?.retryStale !== false;
     const d = this.currentDubs[i];
     if (!d) return;
-    this.currentDubIdx = i;
-    this.renderDubs();
+    // Текущая — d; озвучки выключенных видов, кроме неё, — из меню (js/player/kinds.js): номер дальше — по объекту d
+    this._takeDub(d);
     const reqId = this._reqId;
 
     if (!d.iframeUrl && d._sourceKey) {
@@ -160,7 +160,7 @@ export const dubMenuMethods = {
             // Озвучки серии не перезагрузились (сеть, сервер) — плашка с «Повторить», а не вечное «Загружаем…»
             if (reqId !== this._reqId || this.destroyed) return;
             console.warn("dub reload failed", reloadErr);
-            dubFailed(this, i);
+            dubFailed(this, this.currentDubs.indexOf(d));
             return;
           }
           if (reqId !== this._reqId) return;

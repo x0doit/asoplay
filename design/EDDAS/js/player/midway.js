@@ -126,7 +126,11 @@ export const midwayMethods = {
     this.status(`Не получилось продолжить с ${clock(at)}`, { retry: async () => {
       this._fallback = null;
       const num = this.episodes[this.currentEp]?.num;
-      await this.playEpisode(this.currentEp, { reload: true });
+      const loading = this.playEpisode(this.currentEp, { reload: true });
+      // Вид плеера выключен — кадр ошибки player_off этой загрузки серии (_reqId) уведёт дальше с той же секунды
+      // (js/player/kinds.js, _offAt)
+      this._retryAt = { at, reqId: this._reqId };
+      await loading;
       if (!this.destroyed && this._iframeEl && this.episodes[this.currentEp]?.num === num) armMidwayResume(this, at);
     } });
   },

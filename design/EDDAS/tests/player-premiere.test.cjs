@@ -31,7 +31,8 @@ function harness(a, nodes = {}) {
     console: { warn() {} }, Set, Map, esc: s => s, uniq: list => [...new Set(list)],
     document: { addEventListener() {}, removeEventListener() {} },  // плеер слушает av:status (status-watch.js)
     state: { backendAvailable: true, backendSources: ['oldyummy'] },
-    site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [] },
+    // players — виды плеера: init подписывается на них (js/player/kinds.js)
+    site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [], players: () => ({}) },
     NON_ANIME_TYPES: new Set(['Music', 'CM', 'PV']),
     ruEpisodeTitle: (name, num) => name || `Episode ${num}`,
     errorPage: ({ title, message }) => `<empty>${title}|${message || ''}</empty>`,

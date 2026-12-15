@@ -4,7 +4,8 @@
  * другой источник; переходов на серию — не больше LIMIT; «Видео пока не найдено» — только когда пробовать больше
  * нечего. Сохранённый выбор зрителя не меняется. Видео уже играло (played) — перехода нет: там восстановление кадра
  * (js/player/frame-reload.js) и его плашка. Посреди серии переходы начинает js/player/midway.js (режим st.at): с той
- * же секунды, кандидаты с перемоткой первыми, в конце — «Не получилось продолжить».
+ * же секунды, кандидаты с перемоткой первыми, в конце — «Не получилось продолжить». Кадр ошибки player_off (вид
+ * плеера выключен, js/player/kinds.js) посреди серии — тоже с той же секунды.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -31,6 +32,10 @@ export const fallbackMethods = {
     if (data.played) return true;
     const src = this._frameSrc();
     if (src && src === this._fallbackSrc) return true;
+    // Вид плеера выключен (П18), а серию уже смотрели — переход с той же секунды, не с начала: и после просьбы кадра
+    // о перезапуске, и после «Повторить» (js/player/kinds.js, _offAt)
+    const at = data.reason === "player_off" ? this._offAt() : 0;
+    if (at > 0) { this._midwayGo(at); return true; }
     this._fallbackSrc = src;
     this._fallbackNext();
     return true;
