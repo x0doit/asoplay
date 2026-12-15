@@ -19,6 +19,11 @@ from collections import deque
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+import httpx
+
+from core.classes import http_public
+from core.functions import player_hosts, source_health
+
 SPAN = 15 * 60
 CAP = 5000  # записей на ключ: окно — 15 минут, потолок — от наплыва
 
@@ -69,6 +74,35 @@ def fingerprint(address: str) -> str:
 WINDOW = Window()
 
 
-def record(key: str, ok: bool, address: str) -> None:
-    """Попытка в общее окно процесса — его читает автомат."""
-    WINDOW.record(key, ok, address)
+def attempt(key: str, ok: bool | None, address: str) -> None:
+    """Попытка в общее окно процесса — его читает автомат; None — не в счёт, ничего не пишется."""
+    if ok is not None:
+        WINDOW.record(key, ok, address)
+
+
+def by_status(status: int) -> bool | None:
+    """Исход по коду ответа апстрима: до 400 — успех, 5xx — неудача, 4xx (снятая серия) — не в счёт."""
+    return None if 400 <= status < 500 else status < 400
+
+
+def by_error(exc: BaseException) -> bool | None:
+    """Исход по ошибке запроса к плееру: Refused (хост не из списка) и ответ 4xx (raise_for_status) — не в счёт,
+    остальное — неудача."""
+    if isinstance(exc, http_public.Refused):
+        return None
+    if isinstance(exc, httpx.HTTPStatusError):
+        return None if 400 <= exc.response.status_code < 500 else False
+    return False
+
+
+def document(url: str, ok: bool | None) -> None:
+    """Загрузка документа кадра: вид — по адресу (player_hosts.player_kind); адрес не вида (Aksor) — мимо."""
+    if (kind := player_hosts.player_kind(url)) is not None:
+        attempt(f"player:{kind}", ok, url)
+
+
+def source_attempt(name: str, op: str, title: str | None, error: object = None) -> None:
+    """Вызов источника, те же, что кормят source_health: error None — успех; отказ источника (source_health.kind —
+    refusal) — не в счёт; остальное — неудача. Адрес — шаг и тайтл."""
+    ok = True if error is None else None if source_health.kind(error) == "refusal" else False
+    attempt(f"source:{name}", ok, f"{op}:{title or ''}")

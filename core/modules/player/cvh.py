@@ -6,7 +6,9 @@
 Кадр CVH с сайта Yummy — в чистом кадре: плейлист по anime_id, запись серии и озвучки, адреса видео. Тот же запрос
 плейлиста (fetch_playlist) и тот же разбор адреса кадра (_cvh_params) берёт выбор плеера озвучки (cvh_check.py).
 Оба запроса к API CVH — от нашей страницы тайтла (api_headers): Origin — наш сайт, Referer — страница тайтла;
-чужой страницы в заголовках нет (решение 01.12, куратор 15.12).
+чужой страницы в заголовках нет (решение 01.12, куратор 15.12). Плейлист и адреса видео (fetch_video) — без
+запроса зрителя: теми же функциями идёт проба самопроверки. Кадр — попытка вида cvh в окне самопроверки: собран —
+успех; сбой сети, 5xx и разбор — неудача; 4xx, Refused и «Видео не найдено» — не в счёт.
 """
 from __future__ import annotations
 
@@ -21,6 +23,7 @@ from fastapi.responses import Response
 
 from core.classes import http
 from core.config.config import SITE_URL
+from core.functions.selfcheck import window as selfcheck_window
 from core.modules.player import client as player_client
 from core.modules.player.ads import _strip_cvh_ads
 from core.modules.player.frame import _clean_video_frame, _cvh_error_frame
@@ -141,6 +144,21 @@ async def fetch_playlist(anime_id: str) -> list:
     return items if isinstance(items, list) else []
 
 
+def _video_url(vk_id: str) -> str:
+    """Адрес API с адресами видео записи плейлиста CVH по её vkId."""
+    return f"https://plapi.cdnvideohub.com/api/v1/player/sv/video/{quote(vk_id)}"
+
+
+async def fetch_video(anime_id: str, vk_id: str) -> object:
+    """Адреса видео записи плейлиста по её vkId — от нашей страницы тайтла (api_headers), как плейлист. Сбой сети и
+    статус ошибки — исключение (http.NETWORK_ERRORS), не JSON — ValueError."""
+    # С 28.11.2026 (около 23:16 UTC) API видео CVH отвечает 403 {"error":"forbidden"} на Origin самого плеера
+    # (player.cdnvideohub.com), а Origin нашего сайта принимает (15.12) — те же заголовки, что у плейлиста
+    video_resp = await player_client._send("GET", _video_url(vk_id), headers=api_headers(anime_id))
+    video_resp.raise_for_status()
+    return video_resp.json()
+
+
 async def _cvh_frame(request: Request, iframe_url: str) -> Response:
     """CVH в чистом кадре: плейлист по anime_id (fetch_playlist), запись серии и озвучки, затем адреса видео по vkId;
     сбой — кадр с сообщением."""
@@ -148,13 +166,16 @@ async def _cvh_frame(request: Request, iframe_url: str) -> Response:
     if not anime_id:
         return _cvh_error_frame("Видео не найдено", "not_found")
 
+    address = f"cvh:{anime_id}"
     try:
         items = await fetch_playlist(anime_id)
     except http.NETWORK_ERRORS as exc:  # сеть и статус ошибки — строка без трассы, с пределом на хост
         _log_playlist_failure(_CVH_API_HOST, _network_reason(exc))
+        selfcheck_window.attempt("player:cvh", selfcheck_window.by_error(exc), address)
         return _cvh_error_frame("Видео не загрузилось", "load_failed")
     except Exception:  # не JSON, чужая кодировка — «не загрузилось», а не 500; отмена проходит
         log.exception("cvh playlist failed")
+        selfcheck_window.attempt("player:cvh", False, address)
         return _cvh_error_frame("Видео не загрузилось", "load_failed")
 
     item = _pick_cvh_item(items, episode, voice_code)
@@ -162,28 +183,26 @@ async def _cvh_frame(request: Request, iframe_url: str) -> Response:
     if not vk_id:
         return _cvh_error_frame("Видео не найдено", "not_found")
 
-    video_url = f"https://plapi.cdnvideohub.com/api/v1/player/sv/video/{quote(vk_id)}"
     try:
-        # С 28.11.2026 (около 23:16 UTC) API видео CVH отвечает 403 {"error":"forbidden"} на Origin самого плеера
-        # (player.cdnvideohub.com), а Origin нашего сайта принимает (15.12) — те же заголовки, что у плейлиста выше
-        video_resp = await player_client._send("GET", video_url, headers=api_headers(anime_id))
-        video_resp.raise_for_status()
-        video_data = video_resp.json()
+        video_data = await fetch_video(anime_id, vk_id)
     except http.NETWORK_ERRORS as exc:  # как у плейлиста: сеть и статус — строка без трассы
         _log_video_failure(_CVH_API_HOST, _network_reason(exc))
+        selfcheck_window.attempt("player:cvh", selfcheck_window.by_error(exc), address)
         return _cvh_error_frame("Видео не загрузилось", "load_failed")
     except Exception:  # как у плейлиста: чужая кодировка в ответе — тоже «не загрузилось»
         log.exception("cvh video source failed")
+        selfcheck_window.attempt("player:cvh", False, address)
         return _cvh_error_frame("Видео не загрузилось", "load_failed")
 
     source_items = _cvh_video_sources(video_data)
     if not source_items:
         return _cvh_error_frame("Видео не найдено", "not_found")
 
+    selfcheck_window.attempt("player:cvh", True, address)
     poster_url = video_data.get("thumbUrl") if isinstance(video_data, dict) else ""
     return _clean_video_frame(
         source_items[0]["url"],
-        video_url,
+        _video_url(vk_id),
         poster_url,
         element_id="av-cvh-video",
         sources=source_items,

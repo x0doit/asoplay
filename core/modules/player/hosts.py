@@ -18,6 +18,7 @@ import httpx
 from fastapi import Request
 from fastapi.responses import Response
 
+from core.functions.selfcheck import window as selfcheck_window
 from core.modules.player import client as player_client
 from core.modules.player.content import _decode_text
 from core.modules.player.frame import _clean_video_frame, _cvh_error_frame
@@ -111,28 +112,39 @@ async def _vk_embed_master(text: str, ref: dict[str, str]) -> str:
     return next((url for url in urls if isinstance(url, str) and _is_vk_media_url(url)), "")
 
 
-async def _vk_frame(request: Request, ref: dict[str, str]) -> Response:
-    """Видео VK в чистом плеере AsoPlay: без интерфейса VK и без рекламных скриптов обёртки."""
+async def vk_master(ref: dict[str, str]) -> str:
+    """Адрес потока видео VK: из встраивания (video_ext.php), а нет в нём — из video.getEmbed; потока нет — пусто. Сбой
+    сети и статус ошибки встраивания — исключение httpx. Без запроса зрителя: тем же шагом идёт проба самопроверки."""
     params = {"oid": ref["oid"], "id": ref["id"], "hd": "2"}
     if ref.get("hash"):
         params["hash"] = ref["hash"]
-    try:
-        embed = await player_client._send(
-            "GET", "https://vk.com/video_ext.php", params=params,
-            headers={"Accept": "text/html,application/xhtml+xml", "User-Agent": _CHROME_UA},
-            timeout=httpx.Timeout(12.0, connect=5.0),
-        )
-        embed.raise_for_status()
-    except httpx.HTTPError as exc:
-        log.info("vk embed unavailable: %s", type(exc).__name__)
-        return _cvh_error_frame("Видео не загрузилось", "load_failed")
+    embed = await player_client._send(
+        "GET", "https://vk.com/video_ext.php", params=params,
+        headers={"Accept": "text/html,application/xhtml+xml", "User-Agent": _CHROME_UA},
+        timeout=httpx.Timeout(12.0, connect=5.0),
+    )
+    embed.raise_for_status()
     text = _decode_text(embed)
     # Адреса потока привязаны к IP сервера, поэтому браузер играет их через /player/proxy. Старое встраивание держит
     # поток в странице, новое (SPA) — нет: его даёт video.getEmbed.
-    master = next((url for url in (_json_string_field(text, key) for key in _VK_STREAM_KEYS)
-                   if _is_vk_media_url(url)), "") or await _vk_embed_master(text, ref)
+    return next((url for url in (_json_string_field(text, key) for key in _VK_STREAM_KEYS)
+                 if _is_vk_media_url(url)), "") or await _vk_embed_master(text, ref)
+
+
+async def _vk_frame(request: Request, ref: dict[str, str]) -> Response:
+    """Видео VK в чистом плеере AsoPlay: без интерфейса VK и без рекламных скриптов обёртки. Кадр — попытка вида vk в
+    окне самопроверки: поток найден — успех; сбой сети и 5xx встраивания — неудача; 4xx, Refused и «Видео
+    недоступно» — не в счёт (сбой video.getEmbed ловят пробы)."""
+    address = f"vk:{ref['oid']}_{ref['id']}"
+    try:
+        master = await vk_master(ref)
+    except httpx.HTTPError as exc:
+        log.info("vk embed unavailable: %s", type(exc).__name__)
+        selfcheck_window.attempt("player:vk", selfcheck_window.by_error(exc), address)
+        return _cvh_error_frame("Видео не загрузилось", "load_failed")
     if not master:
         return _cvh_error_frame("Видео недоступно", "not_found")
+    selfcheck_window.attempt("player:vk", True, address)
     sources = [{"label": "Auto", "url": master}]
     try:
         # К потоку — от его собственного адреса (base = master), не от страниц VK

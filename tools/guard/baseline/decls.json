@@ -1295,6 +1295,12 @@
  "ReportPatch.status": [
   "str = da39a3ee5e6b"
  ],
+ "RoutesFailed": [
+  "class(Exception)"
+ ],
+ "RoutesFailed.__init__": [
+  "def(self, last: BaseException | None) -> None"
+ ],
  "Row": [
   "class(NamedTuple)"
  ],
@@ -3554,6 +3560,9 @@
  "_version": [
   "def() -> str"
  ],
+ "_video_url": [
+  "def(vk_id: str) -> str"
+ ],
  "_visible": [
   "= 08fd15ac4243"
  ],
@@ -3771,6 +3780,9 @@
  "asoplay_shield_js": [
   "@router.get('/asoplay-shield.js', include_in_schema=False) def()"
  ],
+ "attempt": [
+  "def(key: str, ok: bool | None, address: str) -> None"
+ ],
  "audit": [
   "def(cur: Any, user_id: int, action: str, target: str, details: dict[str, Any] | None=None) -> None"
  ],
@@ -3852,8 +3864,14 @@
  "bundle_body": [
   "def(name: str, items: list, root: Path, rewrite: Callable[[str, str], str]) -> str"
  ],
+ "by_error": [
+  "def(exc: BaseException) -> bool | None"
+ ],
  "by_id": [
   "def(user_id: int) -> dict[str, Any] | None"
+ ],
+ "by_status": [
+  "def(status: int) -> bool | None"
  ],
  "cache_drop": [
   "def(key: str) -> bool"
@@ -4021,6 +4039,9 @@
  "digest": [
   "def(data: bytes) -> str"
  ],
+ "document": [
+  "def(url: str, ok: bool | None) -> None"
+ ],
  "done": [
   "def(mal_id: int) -> None"
  ],
@@ -4135,6 +4156,9 @@
  ],
  "fetch_recent_paged": [
   "def(user_id: int, *, offset: int, limit: int, group: str | None, day: str | None=None, without: Collection[str]=()) -> dict[str, Any]"
+ ],
+ "fetch_video": [
+  "async def(anime_id: str, vk_id: str) -> object"
  ],
  "file_of": [
   "def(key: str, content_type: str) -> Path"
@@ -4923,8 +4947,7 @@
   "= 4641e5957bc3"
  ],
  "record": [
-  "def(conn: Any, user_id: int, kind: str, mal_id: int, *, episode: int=0, score: int | None=None, at: datetime | None=None) -> bool",
-  "def(key: str, ok: bool, address: str) -> None"
+  "def(conn: Any, user_id: int, kind: str, mal_id: int, *, episode: int=0, score: int | None=None, at: datetime | None=None) -> bool"
  ],
  "record_event": [
   "def(conn, user_id: int, *, kind: str, mal_id: int | None=None, meta: str | None=None, at: datetime | None=None) -> None"
@@ -5037,6 +5060,9 @@
  ],
  "route_order": [
   "def(host: str) -> list[str]"
+ ],
+ "routed": [
+  "async def(source: str, op: str, run, timeout: float)"
  ],
  "router": [
   "= 01621af1b1f4",
@@ -5219,6 +5245,9 @@
  ],
  "soon": [
   "def() -> None"
+ ],
+ "source_attempt": [
+  "def(name: str, op: str, title: str | None, error: object=None) -> None"
  ],
  "source_call": [
   "async def(source: str, op: str, run, timeout: float)"
@@ -5411,6 +5440,9 @@
  ],
  "vk_last": [
   "def(identities: list, scores: dict) -> list"
+ ],
+ "vk_master": [
+  "async def(ref: dict[str, str]) -> str"
  ],
  "vk_video_ref": [
   "def(url: str) -> dict[str, str] | None"

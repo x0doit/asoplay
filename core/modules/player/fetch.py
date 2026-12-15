@@ -6,6 +6,8 @@
 _fetch — ресурс источника через прокси: проверки, заголовки, переходы; текст переписывается, медиа идёт потоком. Его
 зовут маршруты, aksor и kodik — через модуль (player_fetch._fetch), так подмена в проверках доходит до всех. Обрыв
 источника посреди тела — строка _log_stream_break без трассы: у текста — 502, у потока — UpstreamBodyBroke (breaks.py).
+Загрузка документа кадра (frame, GET) — попытка вида плеера в окне самопроверки (selfcheck/window.py): сбой сети,
+обрыв тела и 5xx — неудача, ответ до 400 — успех; 4xx, Refused и уход зрителя — не в счёт.
 """
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ from core.classes import http_public
 from core.classes.adblock import engine as adblock
 from core.functions import site_settings
 from core.functions.player_hosts import is_disabled_player_url
+from core.functions.selfcheck import window as selfcheck_window
 from core.modules.player import client as player_client
 from core.modules.player.ads import _strip_cvh_ads
 from core.modules.player.breaks import UpstreamBodyBroke
@@ -47,6 +50,7 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
         return Response(status_code=204, headers={"Access-Control-Allow-Origin": "*"})
 
     body = await request.body() if request.method not in {"GET", "HEAD"} else None
+    document = frame and request.method == "GET"
     # Страницы и запросы с телом читаются целиком, медиа идёт потоком.
     stream = not frame and request.method in {"GET", "HEAD"}
     try:
@@ -56,11 +60,13 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
             _ascii_url(url),
             stream=stream,
             content=body,
-            headers=_headers_for_upstream(request, url, base, referer, document=frame and request.method == "GET"),
+            headers=_headers_for_upstream(request, url, base, referer, document=document),
         )
     except http_public.Refused as exc:
         raise HTTPException(403, "player host not allowed") from exc
     except httpx.HTTPError as exc:
+        if document:
+            selfcheck_window.document(url, False)
         player_client._log_upstream_failure(urlparse(url).netloc, f"{type(exc).__name__}: {_without_query(str(exc))}")
         raise HTTPException(502, "player_upstream_failed") from exc
 
@@ -102,9 +108,13 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
             # Тело читается целиком, ответ зрителю ещё не начат: обрыв — та же строка, что у потока, и 502
             player_client._log_stream_break(upstream.request.url.host,
                                             f"{type(exc).__name__} after {upstream.num_bytes_downloaded} bytes")
+            if document:
+                selfcheck_window.document(url, False)
             raise HTTPException(502, "player_upstream_failed") from exc
         finally:
             await upstream.aclose()
+        if document:
+            selfcheck_window.document(url, selfcheck_window.by_status(upstream.status_code))
         playlist = not frame and _is_playlist(content_type, final_url, content)
         dash = not frame and not playlist and _is_dash(content_type, final_url, content)
         content = _strip_cvh_ads(content, content_type, final_url)

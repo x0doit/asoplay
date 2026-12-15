@@ -1,14 +1,22 @@
 """
-Самопроверка плееров и источников (П18) без сети и базы: весь путь правил §4 на подменённых часах и полная строка
-selfcheck.
+Самопроверка плееров и источников (П18) без сети и базы: весь путь правил §4 на подменённых часах, полная строка
+selfcheck и окно зрителей у обработчиков.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
+import asyncio
+import time
 import unittest
+from unittest.mock import AsyncMock, patch
 
+import httpx
+from fastapi import HTTPException
+
+from core.functions import source_health, source_routing
 from core.functions.selfcheck import rules, state, window
 from core.functions.selfcheck.model import Probe, TitleProbe
+from core.modules.player import client as player_client, cvh, hosts
 
 T0 = 1_765_800_000
 ROUND = 300
@@ -109,6 +117,51 @@ class SelfcheckRules(unittest.TestCase):
         groups["players"].targets["kodik"].history *= 20
         with self.assertLogs("asoplay.selfcheck", "ERROR"), self.assertRaises(state.RowTooBig):
             state.encode(groups)
+
+
+    def test_viewers_window(self):
+        """Окно зрителей у обработчиков: документ кадра — по коду ответа и только у видов плеера; кадр CVH — 4xx API не
+        в счёт, 5xx — неудача; VK — сбой сети встраивания — неудача; вызов источника — успех, отказ 4xx не в счёт,
+        сбой всех маршрутов — неудача."""
+        seen = window.Window()
+
+        def counts(key):
+            """Попытки и неудачи ключа за 15 минут."""
+            got = seen.stats(key, time.time())
+            return got.attempts, got.failures
+
+        def answer(status):
+            """Ответ API CVH с кодом status."""
+            return httpx.Response(status, request=httpx.Request("GET", "https://plapi.cdnvideohub.com/api"))
+
+        async def refused(route):
+            """Источник отказал (4xx)."""
+            raise source_health.SourceRefused("404")
+
+        async def down(route):
+            """Источник недоступен ни одним маршрутом."""
+            raise httpx.ConnectError("down")
+
+        async def calls():
+            """Кадры CVH и VK на подставных ответах и три вызова источника."""
+            frame = "https://ru.yummyani.me/iframeCVH.html?anime_id=52991&episode=1"
+            for status in (403, 502):
+                with patch.object(player_client, "_send", AsyncMock(return_value=answer(status))):
+                    await cvh._cvh_frame(None, frame)
+            with patch.object(player_client, "_send", AsyncMock(side_effect=httpx.ConnectError("down"))):
+                await hosts._vk_frame(None, {"oid": "-1", "id": "2"})
+            await source_routing.source_call("oldyummy", "videos", lambda route: asyncio.sleep(0, ["v"]), 5)
+            for run, error in ((refused, source_health.SourceRefused), (down, HTTPException)):
+                with self.assertRaises(error):
+                    await source_routing.source_call("oldyummy", "videos", run, 5)
+
+        with patch.object(window, "WINDOW", seen):
+            window.document("https://kodikplayer.com/seria/1/a/720p", window.by_status(200))
+            window.document("https://kodikplayer.com/seria/1/b/720p", window.by_status(404))
+            window.document("https://aksor.tv/video/1", window.by_status(502))
+            asyncio.run(calls())
+        self.assertEqual([counts(key) for key in ("player:kodik", "player:cvh", "player:vk", "source:oldyummy")],
+                         [(1, 0), (1, 1), (1, 1), (2, 1)])
 
 
 if __name__ == "__main__":
