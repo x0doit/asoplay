@@ -107,7 +107,7 @@ export const autoNextMethods = {
     }, {
       playing: () => this._playing,
       fullscreen: () => !!document.fullscreenElement
-        && (document.fullscreenElement === $(".sp-video") || document.fullscreenElement === this._iframeEl),
+        && (document.fullscreenElement === $("#avPlayerCard") || document.fullscreenElement === this._iframeEl),
       box: "#avPlayerCard, .ep-panel",
     });
   },

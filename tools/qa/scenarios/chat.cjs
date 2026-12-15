@@ -189,7 +189,7 @@ module.exports = {
     await page.waitForTimeout(800);
     if (await fullscreenOf(page)) await page.evaluate(() => document.exitFullscreen());
     await check(page, "chat: our player goes full screen together with the strips (button, double click) and back",
-      full?.cls === "sp-video" && full.strips >= 3 && left === null && dbl?.cls === "sp-video", JSON.stringify({ full, left, dbl }));
+      full?.id === "avPlayerCard" && full.strips >= 3 && left === null && dbl?.id === "avPlayerCard", JSON.stringify({ full, left, dbl }));
 
     await page.click(".sp-chat__btn");
     await check(page, "chat: closed — «Эпизоды» are back and nothing is drawn over the video",

@@ -53,7 +53,7 @@ const frameColumns = page => page.evaluate(() => {
 const stripTexts = page => page.$$eval(".chat-strip.is-in", list => list.map(s => s.textContent));
 const fullscreenOf = page => page.evaluate(() => {
   const el = document.fullscreenElement;
-  return el ? { cls: el.className, strips: el.querySelectorAll(".chat-strip.is-in").length } : null;
+  return el ? { id: el.id, cls: el.className, strips: el.querySelectorAll(".chat-strip.is-in").length } : null;
 });
 
 module.exports = { videoFrame, playAt, pause, videoTime, until, openTitle, frameColumns, stripTexts, fullscreenOf };

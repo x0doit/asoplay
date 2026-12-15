@@ -6,13 +6,14 @@
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  * Полоски живут в нашей странице поверх iframe плеера: собственный полноэкранный режим чужого плеера (Kodik) их не
- * показывает, наш кадр раскрывает на весь экран контейнер .sp-video вместе с ними. Для чтения с экрана полоски
- * скрыты — те же комментарии есть в списке.
+ * показывает, наш кадр раскрывает на весь экран карточку плеера вместе с ними (js/chat/fullscreen.js). Телефон — и
+ * узкий, и боком (как в css/devices/05-landscape.css). Для чтения с экрана полоски скрыты — те же комментарии есть в
+ * списке.
  */
 import { h } from "./dom.js";
 import { STRIP, StripScheduler, cutStrip, lanesFor } from "./strips-logic.js";
 
-const PHONE = "(max-width: 767px)";
+const PHONE = "(max-width: 767px), (orientation: landscape) and (max-height: 500px)";
 const TOP = 64;
 const FADE_MS = 220;
 const SAMPLE = "Лучшая сцена серии";

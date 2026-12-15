@@ -1,5 +1,5 @@
 /*
- * Чат серии, панель — поверх страницы и видео: меню «Ещё», полоски, во весь экран.
+ * Чат серии, панель — поверх страницы и видео: меню «Ещё», полоски. Во весь экран — css/chat/05-chat-fullscreen.css.
  * Только токены EDDAS; продолжение css/chat/02-chat.css, в наборе — сразу за ним.
  *
  * Автор: Чепела Даниил Максимович.
@@ -54,7 +54,8 @@
 	font-weight: 800;
 }
 
-@media (max-width: 767px) {
+/* Телефон — и узкий, и боком (как в css/devices/05-landscape.css; js/chat/strips.js — то же правило) */
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
 	.chat-strip {
 		max-width: 85%;
 		padding: 4px var(--space-2);
@@ -66,11 +67,4 @@
 	.chat-strip {
 		transition: none;
 	}
-}
-
-/* Во весь экран раскрывается контейнер видео — вместе с полосками */
-.sp-video:fullscreen {
-	width: 100vw;
-	height: 100vh;
-	aspect-ratio: auto;
 }

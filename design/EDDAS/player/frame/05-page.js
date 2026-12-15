@@ -8,7 +8,8 @@
  * клик по видео — тоже «Продолжить». С первой попыткой — странице проверить сервер
  * (frame-check со сроком): не жив (frame-down; так же страница отвечает и вместо пересоздания) — «Нет связи с сервером»
  * без попыток, ▶ — проверить сразу, жив (frame-up) — заново; страница проверяет 30 с, кадр ждёт её ещё 10 с — и отказ.
- * Время странице не идёт, пока показ не вернулся. В конце — сигнал странице и первый показ (закрывает обёртку кадра).
+ * Время странице не идёт, пока показ не вернулся. Видна ли панель кадра — странице (asoplay:controls): значок чата во
+ * весь экран гаснет вместе с ней. В конце — сигнал странице и первый показ (закрывает обёртку кадра).
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -95,6 +96,20 @@
     else if (data.type === "asoplay:frame-down") serverDown();
     else if (data.type === "asoplay:frame-up" && waitingServer) restoreNow();
   });
+  // Странице — видна ли панель кадра (скрыта она, только пока видео идёт): значок чата во весь экран гаснет вместе с
+  // ней (js/chat/fullscreen.js). Сначала — как есть, дальше — при каждой смене
+  if (typeof MutationObserver === "function") {
+    let controlsShown = null;
+    const sendControls = () => {
+      const body = document.body.classList;
+      const shown = !(body.contains("playing") && body.contains("controls-hidden"));
+      if (shown === controlsShown) return;
+      controlsShown = shown;
+      post({ type: "asoplay:controls", shown });
+    };
+    new MutationObserver(sendControls).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    sendControls();
+  }
   // Пересозданный кадр: качество — по подписи, скорость — как была (страница передала их в #asoplay)
   const handed = handoff && typeof handoff.quality === "string"
     ? sources.findIndex((item) => item && item.label === handoff.quality) : -1;

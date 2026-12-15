@@ -16,23 +16,31 @@ import { state, prefs } from "../app/state.js";
 import { renderRatingStars } from "../app/anime-extras.js";
 import { playerVolume } from "./settings.js";
 
+// Сначала выйти из полного экрана, потом then(); не во весь экран — сразу
+const leaveFullscreen = (then) => {
+  if (!document.fullscreenElement || !document.exitFullscreen) { then(); return; }
+  document.exitFullscreen().then(then, then);
+};
+
 export const controlMethods = {
   /** Чат серии (js/chat/episode-chat.js) — на серию num: значок у «Эпизод N», комментарии этой серии, полоски
    *  поверх видео. Чат создаётся один раз, с перемоткой, входом, окнами и подписками на комментарии; с ним —
-   *  слушатель полноэкранного режима: кадру уходит, раскрыт ли контейнер видео. Открыли по ссылке с ?ep= — чат
-   *  показывается сам, один раз. Ушли со страницы или нет номера — ничего */
+   *  слушатель полноэкранного режима: кадру уходит, раскрыта ли карточка плеера. Гость нажал «Войти» во весь
+   *  экран — сначала выход из полного экрана, потом обычное окно входа (ответ владельца 07.12). Открыли по ссылке
+   *  с ?ep= — чат показывается сам, один раз. Ушли со страницы или нет номера — ничего */
   _chatEpisode(num) {
     if (this.destroyed || !num) return;
     if (!this._chat) {
       this._chat = new EpisodeChat({
         malId: this.malId, backend: BACKEND, user: () => state.user, seek: t => this._seekPlayer(t),
-        ago: account.ago, site: () => account.socialSiteUrl(), gate: () => account.openGate("comments"),
+        ago: account.ago, site: () => account.socialSiteUrl(),
+        gate: () => leaveFullscreen(() => account.openGate("comments")),
         confirm: account.confirmWithCountdown, dialog: account.openDialog,
         watch: objects => realtime.watchComments(objects), sheetDrag: SheetDrag,
       });
       this._chat.setSeek(!!this._seekKind);
       this._onFullscreen = () => {
-        const on = !!document.fullscreenElement && document.fullscreenElement === $(".sp-video");
+        const on = !!document.fullscreenElement && document.fullscreenElement === $("#avPlayerCard");
         this._iframeEl?.contentWindow?.postMessage({ type: "asoplay:fullscreen-state", on }, "*");
       };
       document.addEventListener("fullscreenchange", this._onFullscreen);

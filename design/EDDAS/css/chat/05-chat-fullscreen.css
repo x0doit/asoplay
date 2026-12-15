@@ -1,0 +1,170 @@
+/*
+ * Чат серии во весь экран (js/chat/fullscreen.js): раскрыта карточка плеера — видео и колонка чата справа (компьютер —
+ * 360 px, телефон боком — 300 px), голова, низ карточки и выбор озвучки не видны; телефон вертикально — видео сверху и
+ * лист под ним, как на странице. Значок чата слева сверху на видео, пока колонки нет. Тема во весь экран — тёмная.
+ * Только токены EDDAS; продолжение css/chat/04-chat-overlays.css, в наборе — сразу за ним.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+.sp-player:fullscreen {
+	--fs-col: 360px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
+	width: 100vw;
+	height: 100vh;
+	border-radius: 0;
+	background: var(--media);
+	box-shadow: none;
+}
+
+.sp-player:fullscreen.is-fs-col {
+	grid-template-columns: minmax(0, 1fr) var(--fs-col);
+}
+
+.sp-player:fullscreen > .sp-head,
+.sp-player:fullscreen > .sp-foot,
+.sp-player:fullscreen > .sp-dub-pop {
+	display: none;
+}
+
+.sp-player:fullscreen > .sp-video {
+	grid-area: 1 / 1;
+	height: 100%;
+	aspect-ratio: auto;
+}
+
+/* Телефон вертикально с листом: видео сверху в 16:9, лист — под ним (js/chat/place.js) */
+.sp-player:fullscreen.is-fs-sheet > .sp-video {
+	align-self: start;
+	height: auto;
+	aspect-ratio: 16 / 9;
+}
+
+/* Колонка — та же панель, что на странице, во всю высоту, без скругления и тени; клавиатура телефона поднимает её низ
+   (высота — из js/chat/fullscreen.js), голова на время ввода прячется */
+.sp-player:fullscreen > .chat-panel:not(.is-sheet) {
+	grid-area: 1 / 2;
+	align-self: start;
+	height: 100%;
+	min-width: 0;
+	min-height: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.sp-player:fullscreen > .chat-panel:not(.is-sheet) .ed-panel__head {
+	padding: var(--space-3) var(--space-2) 0 var(--space-4);
+}
+
+.sp-player:fullscreen > .chat-panel:not(.is-sheet) .ed-panel__body {
+	padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+.sp-player:fullscreen .chat-title {
+	white-space: nowrap;
+}
+
+.sp-player:fullscreen .chat-close {
+	display: inline-flex;
+}
+
+.sp-player:fullscreen > .chat-panel.is-typing .ed-panel__head {
+	display: none;
+}
+
+/* Телефон боком: колонка уже и плотнее, справа — вырез экрана */
+@media (orientation: landscape) and (max-height: 500px) {
+	.sp-player:fullscreen {
+		--fs-col: 300px;
+	}
+
+	.sp-player:fullscreen > .chat-panel:not(.is-sheet) {
+		padding-right: env(safe-area-inset-right);
+	}
+
+	.sp-player:fullscreen > .chat-panel:not(.is-sheet) .ed-panel__head {
+		gap: var(--space-1);
+		padding: var(--space-1) var(--space-1) 0 var(--space-3);
+	}
+
+	.sp-player:fullscreen .chat-count {
+		margin-left: var(--space-1);
+	}
+
+	.sp-player:fullscreen > .chat-panel:not(.is-sheet) .ed-panel__body {
+		padding: 0 var(--space-3) var(--space-2);
+	}
+
+	.sp-player:fullscreen .chat-list .comments__item {
+		padding: var(--space-2) 0;
+	}
+
+	.sp-player:fullscreen .chat-compose,
+	.sp-player:fullscreen .chat-guest {
+		padding-top: var(--space-2);
+	}
+}
+
+/* Значок чата на видео, пока колонки нет: слева сверху, где в кадре плеера пусто (снимок — справа, панель — снизу);
+   число открывает колонку, выключатель включает и выключает чат с полосками; гаснет вместе с панелью кадра */
+.fs-chat {
+	position: absolute;
+	top: var(--space-3);
+	left: max(var(--space-3), env(safe-area-inset-left));
+	z-index: 4;
+	display: inline-flex;
+	align-items: center;
+	height: 40px;
+	padding-right: var(--space-3);
+	border-radius: var(--radius-pill);
+	background: var(--scrim);
+	color: var(--on-brand-fill);
+	transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out);
+}
+
+.fs-chat[hidden] {
+	display: none;
+}
+
+.fs-chat.is-idle {
+	opacity: 0;
+	transform: translateY(-8px);
+	pointer-events: none;
+}
+
+.fs-chat__open {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	height: 100%;
+	padding: 0 var(--space-2) 0 var(--space-3);
+	border: 0;
+	border-radius: var(--radius-pill);
+	background: none;
+	color: inherit;
+	font: 600 14px/1 var(--font-sans);
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+}
+
+.fs-chat__open i {
+	font-size: 16px;
+}
+
+.fs-chat__open:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+}
+
+.fs-chat__switch {
+	min-height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.fs-chat {
+		transition: none;
+	}
+}

@@ -30,12 +30,12 @@ export const eventMethods = {
     }, Math.random() * 3000);
   },
 
-  /** Изменение данных — список, полоски, число. */
+  /** Изменение данных — список, полоски, число (у значка, в голове панели, на значке во весь экран). */
   _changed(change) {
     const s = this.store;
     if (change.type === "count") {
       const n = s.count || 0;
-      for (const b of [this.badge, this.count]) { b.textContent = String(n); b.hidden = !n; }
+      for (const b of [this.badge, this.count, this.fsCount]) { b.textContent = String(n); b.hidden = !n; }
       return;
     }
     if (change.type === "update") { this.view.patch(change.item); return; }

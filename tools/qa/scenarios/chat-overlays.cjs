@@ -4,10 +4,10 @@
  * и лист на телефоне; во весь экран — на 1600, как в chat.cjs, а то, что после выхода из него страница и список чата
  * стоят, где стояли перед входом, — на 1600 и 1280 (на телефоне headless ведёт себя во весь экран иначе): страница
  * заранее встаёт так, что кнопка кадра видна, иначе Playwright докрутит её сам. Утверждения от раскладки не зависят:
- * ширину полосок (75 % и 85 % на телефоне) не сверяют. Chrome сам растягивает элемент во весь экран своими стилями,
- * поэтому правило проверяется по вычисленному aspect-ratio, а размер — по всему окну, innerWidth × innerHeight (жёлоб
- * полосы прокрутки во весь экран снимает css/base/01-layout.css). Жалобу только открывают и закрывают: запроса /report
- * в мок не уходит.
+ * ширину полосок (75 % и 85 % на телефоне) не сверяют. Во весь экран раскрывается карточка плеера (видео и колонка
+ * чата, css/chat/05-chat-fullscreen.css); Chrome сам растягивает элемент во весь экран своими стилями, поэтому размер
+ * проверяется по всему окну, innerWidth × innerHeight (жёлоб полосы прокрутки во весь экран снимает
+ * css/base/01-layout.css). Жалобу только открывают и закрывают: запроса /report в мок не уходит.
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -155,12 +155,12 @@ module.exports = {
     await enterFullscreen(desk);
     const full = await desk.page.evaluate(() => {
       const el = document.fullscreenElement, b = el.getBoundingClientRect();
-      return { cls: el.className, ratio: getComputedStyle(el).aspectRatio, size: [b.width, b.height],
+      return { id: el.id, ratio: getComputedStyle(el).aspectRatio, size: [b.width, b.height],
         screen: [innerWidth, innerHeight],
         whole: Math.abs(b.width - innerWidth) <= 1 && Math.abs(b.height - innerHeight) <= 1 };
     });
-    await check(desk.page, "chat overlays 1600: full screen opens the video container to the whole screen with no "
-      + "aspect ratio", full.cls === "sp-video" && full.ratio === "auto" && full.whole, JSON.stringify(full));
+    await check(desk.page, "chat overlays 1600: full screen opens the player card to the whole screen with no "
+      + "aspect ratio", full.id === "avPlayerCard" && full.ratio === "auto" && full.whole, JSON.stringify(full));
     await stays(desk.page, "1600", at);
     await desk.ctx.close();
     const others = [[{ width: 1280, height: 860 }, "1280", 3], [{ width: 375, height: 812, phone: true }, "phone", 2]];

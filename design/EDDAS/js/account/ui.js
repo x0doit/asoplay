@@ -69,7 +69,9 @@ export function _openDialog(className, inner, { onClose, label, scroll } = {}) {
   const onKey = (e) => { if (e.key === "Escape") close(); };
   wrap.addEventListener("click", (e) => { if (e.target.closest("[data-dialog-close]")) close(); });
   document.addEventListener("keydown", onKey);
-  document.body.appendChild(wrap);
+  // Во весь экран видно только раскрытое (карточка плеера с чатом) — окно кладётся туда; раскрыт чужой кадр — в body
+  const fs = document.fullscreenElement;
+  (fs && fs.tagName !== "IFRAME" ? fs : document.body).appendChild(wrap);
   document.body.style.overflow = "hidden";
   const panel = wrap.querySelector(".av-dialog__panel");
   SheetDrag.bind(panel, {

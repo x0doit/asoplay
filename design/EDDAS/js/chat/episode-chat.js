@@ -9,7 +9,8 @@
  * серии (setEpisode). Данные — js/chat/data.js (запросы к серверу — js/chat/api.js, ветки и живые изменения —
  * js/chat/store-live.js), список — js/chat/view.js, действия — js/chat/actions.js, полоски — js/chat/strips.js,
  * разметка значка и панели — js/chat/panel.js; раскладка и события — методы класса из
- * js/chat/place.js и js/chat/events.js (js/shared/mixin.js). Открытие, закрытие и новая высота колонки
+ * js/chat/place.js, js/chat/events.js и js/chat/fullscreen.js (во весь экран; js/shared/mixin.js). Открытие, закрытие
+ * и новая высота колонки
  * объявляются событием av:chat на document: по нему кнопка «Наверх» (app/router.js) не ложится поверх чата.
  * Раскладка: от 1024 px чат стоит в колонке справа от плеера (на 1024–1311 колонка встаёт туда только с чатом),
  * уже — лист снизу под видео, без затемнения; страница под ним не прокручивается, поле держится над клавиатурой.
@@ -20,6 +21,7 @@ import { mixin } from "../shared/mixin.js";
 import { ChatActions } from "./actions.js";
 import { ChatStore } from "./data.js";
 import { eventMethods } from "./events.js";
+import { fullscreenMethods } from "./fullscreen.js";
 import { buildChat, spoilersShown } from "./panel.js";
 import { placeMethods } from "./place.js";
 import { ChatStrips } from "./strips.js";
@@ -43,10 +45,10 @@ export class EpisodeChat {
     this.card = document.getElementById("avPlayerCard");
     this.video = this.card?.querySelector(".sp-video") || null;
     Object.assign(this, buildChat(this.sidebar, {
-      toggle: () => (this.open ? this.close() : this.show()), close: () => this.close(),
+      toggle: () => (this.open ? this.close() : this.show()), close: () => this._dismiss(),
       toNow: () => this.view.toNow(), spoilers: shown => this.view.setHide(!shown),
     }));
-    deps.sheetDrag?.bind(this.panel, { close: () => this.close(), active: () => this.sheet,
+    deps.sheetDrag?.bind(this.panel, { close: () => this._dismiss(), active: () => this.sheet,
       scroll: ".chat-list", skip: "textarea, .chat-compose, .chat-replybox" });
     this.view = new ChatView(this.list, {
       site: () => deps.site(), ago: unix => deps.ago(unix), guest: () => !deps.user(), canSeek: () => this.canSeek,
@@ -61,11 +63,12 @@ export class EpisodeChat {
       posted: c => this._posted(c),
     });
     this.strips = new ChatStrips(this.video);
+    this._fsBind();
     this._onComment = e => { if (e.detail?.object === this.object) this.store?.event(e.detail); };
     this._onLink = e => this._link(e.detail);
     document.addEventListener("av:comment", this._onComment);
     document.addEventListener("av:link", this._onLink);
-    this._onResize = () => { if (this.open) this._place(); };
+    this._onResize = () => { if (this.fs) this._fsLayout(); else if (this.open) this._place(); };
     window.addEventListener("resize", this._onResize);
     window.visualViewport?.addEventListener("resize", this._onResize);
     this._cardObserver = typeof ResizeObserver === "function" ? new ResizeObserver(() => this._fitHeight()) : null;
@@ -118,6 +121,7 @@ export class EpisodeChat {
     this.actions.mountCompose(this.composeSlot);
     this.actions.tickPlaceholder(this.t);
     this._place();
+    if (this.fs) this._fsLayout();
     this._cardObserver?.observe(this.card);
     if (this.card?.parentElement) this._cardObserver?.observe(this.card.parentElement);
     this.strips.start();
@@ -142,6 +146,7 @@ export class EpisodeChat {
     this.actions.closeMenu();
     this.strips.stop();
     clearInterval(this._dates);
+    if (this.fs) this._fsLayout();
     this._announce();
   }
 
@@ -161,6 +166,7 @@ export class EpisodeChat {
   /** Страница уходит: слушатели, слой полосок, подписка. */
   destroy() {
     this.close();
+    this._fsUnbind();
     if (this.store) this.store.alive = false;
     this.deps.watch([]);
     document.removeEventListener("av:comment", this._onComment);
@@ -172,4 +178,4 @@ export class EpisodeChat {
   }
 }
 
-mixin(EpisodeChat, placeMethods, eventMethods);
+mixin(EpisodeChat, placeMethods, eventMethods, fullscreenMethods);
