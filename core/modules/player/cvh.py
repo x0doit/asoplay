@@ -5,6 +5,8 @@
 
 Кадр CVH с сайта Yummy — в чистом кадре: плейлист по anime_id, запись серии и озвучки, адреса видео. Тот же запрос
 плейлиста (fetch_playlist) и тот же разбор адреса кадра (_cvh_params) берёт выбор плеера озвучки (cvh_check.py).
+Оба запроса к API CVH — от нашей страницы тайтла (api_headers): Origin — наш сайт, Referer — страница тайтла;
+чужой страницы в заголовках нет (решение 01.12, куратор 15.12).
 """
 from __future__ import annotations
 
@@ -18,11 +20,11 @@ from fastapi import Request
 from fastapi.responses import Response
 
 from core.classes import http
+from core.config.config import SITE_URL
 from core.modules.player import client as player_client
 from core.modules.player.ads import _strip_cvh_ads
 from core.modules.player.frame import _clean_video_frame, _cvh_error_frame
 from core.modules.player.headers import _page_origins
-from core.modules.player.urls import _ascii_url
 
 log = logging.getLogger("asoplay.player_proxy")
 
@@ -114,20 +116,19 @@ def _cvh_video_sources(data: dict) -> list[dict[str, str]]:
     return out
 
 
-async def fetch_playlist(anime_id: str, iframe_url: str) -> list:
-    """Записи плейлиста CVH по anime_id — от имени страницы, где плеер встроен: Referer — кадр Yummy iframe_url,
-    Origin — ru.yummyani.me. 204 и ответ без списка items — пусто; сбой сети, статус ошибки и не JSON — исключение
-    (сеть и статус — из http.NETWORK_ERRORS, разбор — ValueError и другие; кадр ловит любое)."""
+def api_headers(anime_id: str) -> dict[str, str]:
+    """Заголовки запросов к API CVH — от нашей страницы тайтла: Origin — наш сайт (SITE_URL из настроек), Referer —
+    страница тайтла {SITE_URL}/anime/{anime_id} (anime_id CVH — номер MAL). Ими — плейлист (fetch_playlist, через
+    него и cvh_check) и адреса видео."""
+    return {"Origin": SITE_URL, "Referer": f"{SITE_URL}/anime/{quote(anime_id)}", "Accept": "application/json"}
+
+
+async def fetch_playlist(anime_id: str) -> list:
+    """Записи плейлиста CVH по anime_id — от нашей страницы тайтла (api_headers). 204 и ответ без списка items —
+    пусто; сбой сети, статус ошибки и не JSON — исключение (сеть и статус — из http.NETWORK_ERRORS, разбор —
+    ValueError и другие; кадр ловит любое)."""
     playlist_url = f"https://plapi.cdnvideohub.com/api/v1/player/sv/playlist?pub=745&aggr=mali&id={quote(anime_id)}"
-    playlist_resp = await player_client._send(
-        "GET",
-        playlist_url,
-        headers={
-            "Referer": _ascii_url(iframe_url),
-            "Origin": "https://ru.yummyani.me",
-            "Accept": "application/json",
-        },
-    )
+    playlist_resp = await player_client._send("GET", playlist_url, headers=api_headers(anime_id))
     if playlist_resp.status_code == 204:
         return []
     playlist_resp.raise_for_status()
@@ -147,9 +148,8 @@ async def _cvh_frame(request: Request, iframe_url: str) -> Response:
     if not anime_id:
         return _cvh_error_frame("Видео не найдено", "not_found")
 
-    safe_iframe_url = _ascii_url(iframe_url)
     try:
-        items = await fetch_playlist(anime_id, iframe_url)
+        items = await fetch_playlist(anime_id)
     except http.NETWORK_ERRORS as exc:  # сеть и статус ошибки — строка без трассы, с пределом на хост
         _log_playlist_failure(_CVH_API_HOST, _network_reason(exc))
         return _cvh_error_frame("Видео не загрузилось", "load_failed")
@@ -165,16 +165,8 @@ async def _cvh_frame(request: Request, iframe_url: str) -> Response:
     video_url = f"https://plapi.cdnvideohub.com/api/v1/player/sv/video/{quote(vk_id)}"
     try:
         # С 28.11.2026 (около 23:16 UTC) API видео CVH отвечает 403 {"error":"forbidden"} на Origin самого плеера
-        # (player.cdnvideohub.com). Страницу, где плеер встроен, он принимает — те же заголовки, что у плейлиста выше
-        video_resp = await player_client._send(
-            "GET",
-            video_url,
-            headers={
-                "Referer": safe_iframe_url,
-                "Origin": "https://ru.yummyani.me",
-                "Accept": "application/json",
-            },
-        )
+        # (player.cdnvideohub.com), а Origin нашего сайта принимает (15.12) — те же заголовки, что у плейлиста выше
+        video_resp = await player_client._send("GET", video_url, headers=api_headers(anime_id))
         video_resp.raise_for_status()
         video_data = video_resp.json()
     except http.NETWORK_ERRORS as exc:  # как у плейлиста: сеть и статус — строка без трассы

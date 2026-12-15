@@ -61,12 +61,12 @@ def _remember(anime_id: str, items: list[dict] | None) -> None:
     _seen[anime_id] = (now + (TTL if items is not None else REFUSAL_TTL), items)
 
 
-async def _load(anime_id: str, iframe_url: str) -> list[dict] | None:
+async def _load(anime_id: str) -> list[dict] | None:
     """Плейлист для проверки — не дольше CHECK_TIMEOUT секунд, из записей только _FIELDS. Любой сбой (сеть, статус
     ошибки, не JSON, чужая кодировка в Content-Type, таймаут) — в журнал и отказ None, а не ошибка /src/dubs; отмена
     проходит. Ответ и отказ — в память (_remember)."""
     try:
-        raw = await asyncio.wait_for(player_cvh.fetch_playlist(anime_id, iframe_url), CHECK_TIMEOUT)
+        raw = await asyncio.wait_for(player_cvh.fetch_playlist(anime_id), CHECK_TIMEOUT)
         items = [{name: item.get(name) for name in _FIELDS} for item in raw if isinstance(item, dict)]
     except Exception as exc:  # CancelledError — не Exception, отмена проходит
         log.warning("cvh playlist check failed for anime_id %s: %s", anime_id, type(exc).__name__)
@@ -75,7 +75,7 @@ async def _load(anime_id: str, iframe_url: str) -> list[dict] | None:
     return items
 
 
-async def _playlist(anime_id: str, iframe_url: str) -> list[dict] | None:
+async def _playlist(anime_id: str) -> list[dict] | None:
     """Записи плейлиста тайтла: из памяти, пока она не истекла (_remember); иначе запрос (_load), и такие же запросы в
     это время ждут его. Отмена ожидающего запрос в полёте не отменяет."""
     hit = _seen.get(anime_id)
@@ -83,7 +83,7 @@ async def _playlist(anime_id: str, iframe_url: str) -> list[dict] | None:
         return hit[1]
     task = _flight.get(anime_id)
     if task is None:
-        task = asyncio.ensure_future(_load(anime_id, iframe_url))
+        task = asyncio.ensure_future(_load(anime_id))
         _flight[anime_id] = task
         task.add_done_callback(lambda done: _flight.pop(anime_id) if _flight.get(anime_id) is done else None)
     return await asyncio.shield(task)
@@ -92,13 +92,11 @@ async def _playlist(anime_id: str, iframe_url: str) -> list[dict] | None:
 async def has_video(iframe_url: str) -> bool:
     """Сыграет ли кадр CVH по адресу iframe_url свою серию: anime_id, озвучка и серия — из адреса, как у кадра
     (cvh._cvh_params); плейлист получен, и в нём запись серии с vkId (episode_has_video). Нет anime_id — нет.
-    Адрес без схемы — с https, как его получит кадр (native_sources.native_videos)."""
-    if iframe_url.startswith("//"):
-        iframe_url = "https:" + iframe_url
+    Адрес без схемы («//…», так их даёт old.yummyani.me) разбирается так же: urlparse берёт у него тот же query."""
     anime_id, voice_code, episode = player_cvh._cvh_params(iframe_url)
     if not anime_id:
         return False
-    items = await _playlist(anime_id, iframe_url)
+    items = await _playlist(anime_id)
     return items is not None and episode_has_video(items, episode, voice_code)
 
 

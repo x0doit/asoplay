@@ -2695,7 +2695,7 @@
   "def(user_id: int, tokens: list[str]) -> None"
  ],
  "_load": [
-  "async def(anime_id: str, iframe_url: str) -> list[dict] | None"
+  "async def(anime_id: str) -> list[dict] | None"
  ],
  "_load_lock": [
   "= c6d6acc28078"
@@ -2909,7 +2909,7 @@
   "def(url: str) -> bool"
  ],
  "_playlist": [
-  "async def(anime_id: str, iframe_url: str) -> list[dict] | None"
+  "async def(anime_id: str) -> list[dict] | None"
  ],
  "_points_lock": [
   "= c6d6acc28078"
@@ -3494,6 +3494,9 @@
  "answered": [
   "def(user_id: int) -> None"
  ],
+ "api_headers": [
+  "def(anime_id: str) -> dict[str, str]"
+ ],
  "app": [
   "= 29d68d469c61"
  ],
@@ -3887,7 +3890,7 @@
   "def(conn, user_id: int, mal_id: int) -> dict[str, Any] | None"
  ],
  "fetch_playlist": [
-  "async def(anime_id: str, iframe_url: str) -> list"
+  "async def(anime_id: str) -> list"
  ],
  "fetch_recent_paged": [
   "def(user_id: int, *, offset: int, limit: int, group: str | None, day: str | None=None, without: Collection[str]=()) -> dict[str, Any]"
