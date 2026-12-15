@@ -36,6 +36,7 @@ from core.api import http as api_http
 from core.api.sections import account, activity, auth, catalog, friends, health, lists, messages, profile, social_login
 from core.api.sections import comments, images, random as random_api, realtime as realtime_ws, reports
 from core.api.sections import sources as source_api
+from core.api.sections.sources import probes as source_probes
 from core.classes import http, http_cache, image_proxy
 from core.classes.adblock import engine as adblock
 from core.classes.jikan import catalog as jikan_catalog
@@ -44,8 +45,9 @@ from core.functions import (
     as_events_sender, erasure_schedule, image_cleanup, image_schedule, image_upkeep, lists_sweep, presence_batch,
     realtime, realtime_social, sessions, site_settings, source_routing as routing, sources, title_completion,
 )
+from core.functions.selfcheck import loop as selfcheck_loop
 from core.modules import profile_pages, seo, title_cache, title_pages
-from core.modules.player import cors as player_cors, routes as player_proxy
+from core.modules.player import cors as player_cors, probes as player_probes, routes as player_proxy
 
 
 from fastapi import FastAPI
@@ -72,7 +74,8 @@ app.add_middleware(player_cors.NullOriginCors)  # Origin: null плееров в
 @app.on_event("startup")
 async def _startup() -> None:
     """Запуск: мост VPN и его сторож, источники видео, решения панели, каталог, реклама, плеер, пакет присутствия,
-    realtime и отправка событий просмотра по его связи с соцсетью, правило 30 дней, хранилище картинок."""
+    realtime и отправка событий просмотра по его связи с соцсетью, правило 30 дней, хранилище картинок,
+    самопроверка плееров и источников."""
     # Start xray here, not at import time — tests and tooling can now import
     # the server module without spawning processes.
     if vpn_bridge.activate():
@@ -101,11 +104,13 @@ async def _startup() -> None:
     await image_upkeep.startup()
     await image_cleanup.startup()
     await image_schedule.startup()
+    await selfcheck_loop.startup()
 
 
 @app.on_event("shutdown")
 async def _shutdown() -> None:
     """Остановка в обратном порядке; клиенты источников через мост VPN закрывает source_routing.shutdown()."""
+    await selfcheck_loop.shutdown()
     await image_schedule.shutdown()
     await image_cleanup.shutdown()
     await image_upkeep.shutdown()
@@ -139,6 +144,9 @@ realtime_ws.extra_origins = {o.rstrip("/") for o in config.ALLOWED_ORIGINS if o 
 sessions.on_closed = realtime.drop_session
 site_settings.listeners.append(lambda _what: realtime.status_changed())
 admin_summary.loaded_sources = sources.all_sources
+# Самопроверка (core/functions/selfcheck) пробует виды плеера и источники функциями modules и api — их даёт обвязка
+selfcheck_loop.probe_player = player_probes.probe
+selfcheck_loop.probe_source = source_probes.probe
 # Каталог (core/classes/jikan) ниже site_settings и не импортирует его: скрытые по жалобе правообладателя
 # тайтлы он берёт из функций, которые core.py регистрирует здесь, до первого запроса.
 jikan_catalog.register_title_filter(hidden=site_settings.hidden, visible=site_settings.visible)

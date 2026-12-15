@@ -65,8 +65,9 @@ _BRIDGE_PAGE = _template("bridge.html", {"kodik_skin", "base_js", "is_kodik_js",
                                     "bridge/04-dom.js", "bridge/05-kodik.js"))
 _ERROR_PAGE = _template("error.html", {"message", "reason"})
 # Почему кадр не играет — кадр ошибки говорит странице (asoplay:frame-error): видео нет, не загрузилось, плеер не
-# поддерживается. Страница по ней идёт к следующей озвучке или источнику
-_ERROR_REASONS = ("not_found", "load_failed", "unsupported")
+# поддерживается, вид плеера выключен (в панели или автоматом самопроверки). Страница по ней идёт к следующей озвучке
+# или источнику
+_ERROR_REASONS = ("not_found", "load_failed", "unsupported", "player_off")
 _SHIELD_LOGGER_JS = _text("shield.js")
 
 
@@ -78,6 +79,11 @@ def _cvh_error_frame(message: str, reason: str, status_code: int = 200) -> Respo
     safe = html.escape(message, quote=True)
     body = _fill(_ERROR_PAGE, message=safe, reason=reason)
     return Response(body, status_code=status_code, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+def _player_off_frame() -> Response:
+    """Кадр ошибки выключенного вида плеера (player_off, 403): кадр и документ Kodik — страница перейдёт дальше."""
+    return _cvh_error_frame("Плеер выключен", "player_off", status_code=403)
 
 
 def _clean_video_frame(

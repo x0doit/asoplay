@@ -71,7 +71,9 @@ class SiteEffectTests(unittest.TestCase):
             state = site_settings.public_state()
         self.assertEqual(state, {"notice": {"text": "Профилактика", "until": until}, "hidden": [2, 1535], "adult": [7],
                                  "pinned": [52991], "login": {"social": True, "password": False},
-                                 "sources": [s for s, _ in site_settings.SOURCES], "proxy_hosts": [],
+                                 "sources": [s for s, _ in site_settings.SOURCES],
+                                 "players": {"alloha": "off_manual", "kodik": "on", "cvh": "on", "vk": "on"},
+                                 "proxy_hosts": [],
                                  "img_hosts": list(image_hosts.IMG_HOSTS)})
         site_settings.state.settings = site_settings.Settings(notice={"text": "Профилактика", "until": int(time.time()) - 1})
         self.assertIsNone(site_settings.notice())

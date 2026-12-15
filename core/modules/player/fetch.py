@@ -28,6 +28,7 @@ from core.modules.player.ads import _strip_cvh_ads
 from core.modules.player.breaks import UpstreamBodyBroke
 from core.modules.player.content import _HLS_TYPE, _is_playlist, _looks_textual
 from core.modules.player.dash import _DASH_TYPE, _dash_hint, _is_dash
+from core.modules.player.frame import _player_off_frame
 from core.modules.player.headers import _headers_for_upstream, _response_headers, _site_origin
 from core.modules.player.rewrite import _rewrite_body
 from core.modules.player.urls import _ascii_url, _guess_base, _path_proxy_url, _valid_http_url, _without_query
@@ -41,8 +42,14 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
     вне кадра — переход на /player/documents; текст переписывается, медиа идёт потоком."""
     if not _valid_http_url(url):
         raise HTTPException(400, "invalid player url")
-    # Выключенный вид плеера (панель) — и его запросы: старые вкладки с открытым кадром не гоняют их через сервер
-    if is_disabled_player_url(url) or site_settings.player_off(url):
+    if is_disabled_player_url(url):
+        raise HTTPException(403, "player disabled")
+    document = frame and request.method == "GET"
+    # Выключенный вид: документ кадра (Kodik идёт мимо /player/frame) — кадр ошибки, страница перейдёт к другой
+    # озвучке; медиа и запросы плеера режет только выключение в панели — играющее автомат не рвёт (П18 §5)
+    if document and site_settings.player_off(url):
+        return _player_off_frame()
+    if not document and site_settings.player_cut(url):
         raise HTTPException(403, "player disabled")
     blocked, reason = adblock.should_block(url)
     if blocked:
@@ -50,7 +57,6 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
         return Response(status_code=204, headers={"Access-Control-Allow-Origin": "*"})
 
     body = await request.body() if request.method not in {"GET", "HEAD"} else None
-    document = frame and request.method == "GET"
     # Страницы и запросы с телом читаются целиком, медиа идёт потоком.
     stream = not frame and request.method in {"GET", "HEAD"}
     try:

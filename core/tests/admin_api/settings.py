@@ -67,7 +67,8 @@ class SettingsTests(PanelCase):
         self.assertEqual([s["id"] for s in data["sources"]][:3], ["yummy_anime", "oldyummy", "anilibria"])
         self.assertEqual(data["sources"][0], {"id": "yummy_anime", "name": "YummyAnime", "enabled": True, "order": 1})
         self.assertEqual(data["available"], {"as_login": False, "password_login": True, "comments": False, "vpn": True,
-                                             "players": ["alloha", "kodik", "cvh", "vk"]})
+                                             "selfcheck": True, "players": ["alloha", "kodik", "cvh", "vk"]})
+        self.assertFalse(data["features"]["selfcheck"])  # автомат самопроверки сначала только наблюдает
         self.assertEqual(data["players_off"], ["alloha"])  # пока панель не сохранила: Alloha не пускает серверы
         self.assertEqual(data["notice"], {"text": "", "until": None})
         self.assertEqual(data["proxy_hosts"], [])

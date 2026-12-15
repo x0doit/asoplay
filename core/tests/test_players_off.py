@@ -1,18 +1,22 @@
 """
-Выключенные виды плееров (site_settings.players_off): вид по адресу, их озвучек нет в выборе, их кадры и запросы
-прокси — 403; пустой список включает всё обратно, VK живёт по своим правилам. Снятый хост (Sibnet) — не вид: его
-страниц плеера и видео нет в выборе при любом списке, его кадр — 403. Без сети и без базы.
+Выключенные виды плееров (site_settings.players_off): вид по адресу, их озвучек нет в выборе, их кадры — кадр ошибки
+player_off (403), запросы прокси — 403; пустой список включает всё обратно, VK живёт по своим правилам. Выключенное
+автоматом самопроверки — так же, но только в act и без среза медиа. Снятый хост (Sibnet) — не вид: его страниц плеера
+и видео нет в выборе при любом списке, его кадр — 403. Без сети и без базы.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import asyncio
+import re
 import unittest
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from fastapi import HTTPException
 
 from core.functions import player_hosts, site_settings, source_filters
+from core.functions.selfcheck import offs as selfcheck_offs
 from core.modules.player import fetch as player_fetch
 from core.modules.player import routes
 
@@ -22,6 +26,11 @@ KODIK = "https://kodikplayer.com/serial/7963/abc/720p"
 # Sibnet приходит от yummy_anime: страница плеера и MP4 с его CDN
 SIBNET_PAGE = "https://video.sibnet.ru/shell.php?videoid=1"
 SIBNET_MP4 = "https://dv97.sibnet.ru/42/89/31/4289317.mp4?st=abc&e=1700000000"
+
+
+def reason_of(response):
+    """Причина в кадре ошибки (asoplay:frame-error)."""
+    return re.search(r'reason:"([a-z_]+)"', response.body.decode("utf-8")).group(1)
 
 
 def video(url, kind="iframe", quality=None):
@@ -59,11 +68,31 @@ class PlayersOff(unittest.TestCase):
 
     def test_the_frame_and_the_proxy_refuse_a_switched_off_player(self):
         self.switched_off("alloha")
-        for call in (routes.frame(None, ALLOHA),
-                     player_fetch._fetch(None, "https://r504.vkvideo.cloud/0/x/seg1.ts", ALLOHA)):
-            with self.assertRaises(HTTPException) as caught:
-                asyncio.run(call)
-            self.assertEqual((caught.exception.status_code, caught.exception.detail), (403, "player disabled"))
+        frame = asyncio.run(routes.frame(None, ALLOHA))  # кадр ошибки: страница перейдёт к другой озвучке
+        self.assertEqual((frame.status_code, reason_of(frame)), (403, "player_off"))
+        with self.assertRaises(HTTPException) as caught:
+            asyncio.run(player_fetch._fetch(None, "https://r504.vkvideo.cloud/0/x/seg1.ts", ALLOHA))
+        self.assertEqual((caught.exception.status_code, caught.exception.detail), (403, "player disabled"))
+
+    def test_the_automaton_switches_off_dubs_and_frames_but_not_playing_media(self):
+        """Выключенное автоматом (selfcheck/offs.py): в наблюдении сайт его не видит; в act озвучек вида нет, кадр и
+        документ Kodik (мимо /player/frame) — кадр ошибки player_off, а медиа прокси не режет; источник — как
+        enabled = false."""
+        self.switched_off()
+        auto = selfcheck_offs.Offs(frozenset({"kodik"}), frozenset({"oldyummy"}))
+        with patch.object(selfcheck_offs, "current", auto):
+            self.assertFalse(source_filters.unplayable_player_url(KODIK))
+            self.assertIn("oldyummy", site_settings.source_order())
+            features = {**site_settings.Settings().features, "selfcheck": True}
+            site_settings.state.settings = site_settings.Settings(players_off=(), features=features)
+            self.assertTrue(source_filters.unplayable_player_url(KODIK))
+            self.assertEqual(site_settings.players_view(), {"alloha": "on", "kodik": "off", "cvh": "on", "vk": "on"})
+            self.assertEqual((site_settings.source_enabled("oldyummy"), "oldyummy" in site_settings.source_order()),
+                             (False, False))
+            for response in (asyncio.run(routes.frame(None, KODIK)),
+                             asyncio.run(player_fetch._fetch(SimpleNamespace(method="GET"), KODIK, KODIK, frame=True))):
+                self.assertEqual((response.status_code, reason_of(response)), (403, "player_off"))
+            self.assertFalse(site_settings.player_cut("https://kodikres.com/x/seg1.ts"))
 
     def test_a_retired_host_is_unplayable_whatever_the_panel_says(self):
         self.switched_off()  # панель включила всё

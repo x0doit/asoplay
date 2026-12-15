@@ -31,7 +31,7 @@ from core.modules.player import client as player_client, cvh as player_cvh, fetc
 from core.modules.player.aksor import aksor_video_path
 from core.modules.player.client import _log_refusal
 from core.modules.player.cvh import _is_cvh_iframe_url
-from core.modules.player.frame import _KODIK_SKIN_CSS, _SHIELD_LOGGER_JS, _cvh_error_frame
+from core.modules.player.frame import _KODIK_SKIN_CSS, _SHIELD_LOGGER_JS, _cvh_error_frame, _player_off_frame
 from core.modules.player.headers import _headers_for_upstream
 from core.modules.player.hosts import _vk_frame
 from core.modules.player.urls import _is_kodik_base, _path_proxy_url, _proxy_url, _valid_http_url
@@ -68,10 +68,12 @@ def kodik_skin_css():
 
 @router.get("/frame")
 async def frame(request: Request, url: str = Query(..., min_length=8)):
-    """Кадр плеера по адресу: VK и CVH — в чистом кадре; снятый хост и выключенный в панели вид — 403 сразу; прочее —
-    после проверки хоста переход на /player/documents."""
-    if is_retired_player_url(url) or site_settings.player_off(url):
+    """Кадр плеера по адресу: VK и CVH — в чистом кадре; снятый хост — 403 сразу; выключенный вид (в панели или
+    автоматом) — кадр ошибки player_off; прочее — после проверки хоста переход на /player/documents."""
+    if is_retired_player_url(url):
         raise HTTPException(403, "player disabled")
+    if site_settings.player_off(url):
+        return _player_off_frame()
     vk_ref = vk_video_ref(url)
     if vk_ref:
         return await _vk_frame(request, vk_ref)

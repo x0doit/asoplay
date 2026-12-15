@@ -57,9 +57,10 @@ $sig = hash_hmac('sha256', $ts."\n".$method."\n".$pathWithQuery."\n".$adminId."\
 - `PUT /titles/{mal_id}` {hidden?, pinned?, adult?, note?} — можно все четыре сразу (так шлёт панель) или часть;
   сохраняется и пишется в журнал только изменившееся. Нет в MAL → 404 `title_not_found`.
 - `POST /titles/{mal_id}/purge` → {mal_id, removed}: кеш карточки и серий из каталога, Shikimori и страница тайтла.
-- `GET /settings` → notice {text, until|null}, features {comments, password_login, as_login}, sources [{id, + name,
-  enabled, order}] — все источники плеера, + available {as_login, password_login, comments}: что можно включить
-  (комментариев на AsoPlay пока нет).
+- `GET /settings` → notice {text, until|null}, features {comments, password_login, as_login, selfcheck}, sources [{id,
+  + name, enabled, order}] — все источники плеера, + available {as_login, password_login, comments, selfcheck}: что
+  можно включить (комментариев на AsoPlay пока нет). features.selfcheck — автомат самопроверки плееров и источников
+  (П18): false (по умолчанию) — наблюдает, true — сам выключает и включает виды плеера и источники.
 - `PUT /settings` {notice?, features?, sources?} — весь объект (так шлёт панель) или часть; сохраняется, видно на
   сайте и пишется в журнал только изменившееся. Оба входа выключить нельзя (`no_sign_in_left`); notice.text — до 500
   символов, until — Unix или null; sources — полный список, order с 1; источник не из списка → `unknown_source`.
