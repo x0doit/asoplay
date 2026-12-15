@@ -1,15 +1,18 @@
 """
 Журнал входящих запросов без людей (core/classes/access_log.py). По всем маршрутам приложения: у каждого параметра
 пути — решение (человек или нет), маршрут с человеком — с маской, без людей — путь как есть; строка запроса уходит
-целиком. Шаблоны скриптов выпуска находят свои строки после фильтра: проверка зрителей (remote_release.sh) — по
-uvicorn.access, «WebSocket /ws accepted» (remote_after.sh) — по uvicorn.error, его фильтр не трогает; сами скрипты
-вне git — сверка шаблонов с ними там, где они есть. Фильтр ставит core/__main__.py до uvicorn.run, и настройка
-журнала uvicorn его не снимает. Строки — через настоящий логгер uvicorn.access тем же вызовом, что у uvicorn (сверено
-с его исходником), — после его настройки журнала (dictConfig LOGGING_CONFIG), его обработчиком. Без сети и базы.
+целиком. Скрипты выпуска: «WebSocket /ws accepted» (remote_after.sh) — по uvicorn.error, его фильтр не трогает;
+строка прогресса (progress_2min, одна и та же в remote_release.sh и remote_static.sh) считает по журналу nginx записи
+прогресса — пары PROGRESS_SAVES (метод и начало пути), это маршруты приложения; журнал nginx в них, в quiet_check.sh
+и в воротах выпуска quiet_viewers.sh разбирает один кусок nginx-log, байт в байт. Сами скрипты вне git — сверка с
+ними там, где они есть. Фильтр ставит core/__main__.py до uvicorn.run, и настройка журнала uvicorn его не снимает.
+Строки — через настоящий логгер uvicorn.access тем же вызовом, что у uvicorn (сверено с его исходником), — после его
+настройки журнала (dictConfig LOGGING_CONFIG), его обработчиком. Без сети и базы.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
+import ast
 import importlib
 import inspect
 import io
@@ -36,7 +39,11 @@ NOT_PERSON = {"comment_id": "7", "episode_num": "3", "file": "site.0123456789ab.
 QUERY = "?q=qa-hidden-person&ids=999999901"
 PARAM = re.compile(r"\{(\w+)(?::\w+)?\}")
 RELEASE = ROOT / "tools" / "release"  # скрипты выпуска — вне git, есть только на машине выпуска
-VIEWERS = '"(GET|POST|PUT) /(player|account/progress|account/lists/progress-event)'  # remote_release.sh: зрители
+# Строка прогресса скриптов выпуска (её saves): пары «метод, начало пути», которыми плеер записывает прогресс; начало
+# с «/» на конце — по началу пути, без — путь целиком
+PROGRESS_SAVES = (("PUT", "/account/progress/"), ("POST", "/account/lists/progress-event"))
+PROGRESS_2MIN = re.compile(r"^progress_2min\(\) \{\n.*?^\}\n", re.M | re.S)  # функция строки прогресса целиком
+NGINX_LOG = re.compile(r"^# >>> nginx-log: .*?^# <<< nginx-log\n", re.M | re.S)  # разбор журнала nginx: кусок с метками
 WS_ACCEPTED = "WebSocket /ws.*accepted"  # remote_after.sh: вкладки после перезапуска (uvicorn.error)
 
 
@@ -124,16 +131,38 @@ class AccessLog(unittest.TestCase):
             self.assertTrue(any(kept in line for line in lines), kept)
 
     def test_the_release_scripts_still_find_their_lines(self):
-        for method, path in (("GET", "/player/proxy?url=https%3A%2F%2Fcdn.example.test%2Fv.m3u8"),
-                             ("PUT", "/account/progress/52991?ep=3"), ("POST", "/account/lists/progress-event")):
-            self.assertRegex(access_line(method, path), VIEWERS)
-        # «WebSocket /ws … accepted» пишет uvicorn.error — фильтр туда не ставится
+        # «WebSocket /ws … accepted» (remote_after.sh) пишет uvicorn.error — фильтр туда не ставится
         self.assertFalse(any(isinstance(f, access_log.HidePeople) for f in logging.getLogger("uvicorn.error").filters))
+
+    def test_the_progress_saves_are_the_app_progress_routes(self):
+        # Каждая пара из PROGRESS_SAVES — настоящий маршрут приложения с этим методом, по его роутеру, а не по строкам
+        # файлов, по правилам блока: с «/» на конце — по началу пути (PUT /account/progress/{mal_id}), без — путь
+        # целиком (POST /account/lists/progress-event). Переименованный маршрут — красная проверка, а не тихий 0
+        for method, start in PROGRESS_SAVES:
+            found = [path for path, methods in app_routes(core.app.routes)
+                     if method in methods and (path.startswith(start) if start.endswith("/") else path == start)]
+            self.assertTrue(found, f"нет маршрута {method} {start}")
 
     def test_the_release_scripts_use_these_patterns(self):
         if not RELEASE.is_dir():
             self.skipTest("tools/release — вне git: его нет в этой копии")
-        self.assertIn(f"grep -cE '{VIEWERS}'", (RELEASE / "remote_release.sh").read_text(encoding="utf-8"))
+        texts = {name: (RELEASE / name).read_bytes().decode("utf-8")  # как есть: байт в байт, без перевода концов строк
+                 for name in ("remote_release.sh", "remote_static.sh", "quiet_check.sh", "quiet_viewers.sh")}
+        blocks = []
+        for name in ("remote_release.sh", "remote_static.sh"):  # строка прогресса: в обоих, вызвана после функции
+            block = PROGRESS_2MIN.search(texts[name])
+            self.assertTrue(block, f"{name}: нет функции progress_2min")
+            self.assertIn("$(progress_2min)", texts[name][block.end():], name)
+            blocks.append(block.group(0))
+        self.assertEqual(blocks[0], blocks[1], "progress_2min в remote_release.sh и remote_static.sh — не одна и та же")
+        chunks = {name: NGINX_LOG.findall(text) for name, text in texts.items()}  # кусок nginx-log: в каждом, один
+        counts = {name: len(found) for name, found in chunks.items()}
+        self.assertEqual(counts, dict.fromkeys(texts, 1), "кусок nginx-log — не ровно один в каждом")
+        self.assertEqual(len({found[0] for found in chunks.values()}), 1, "кусок nginx-log в четырёх скриптах — разный")
+        self.assertIn(chunks["remote_release.sh"][0], blocks[0], "кусок nginx-log — вне progress_2min")
+        saves = re.search(r"^saves = (\(.*\))$", blocks[0], re.M)
+        self.assertTrue(saves, "progress_2min: нет строки saves")
+        self.assertEqual(ast.literal_eval(saves.group(1)), PROGRESS_SAVES)
         self.assertIn(f"grep -c '{WS_ACCEPTED}'", (RELEASE / "remote_after.sh").read_text(encoding="utf-8"))
 
     def test_main_puts_it_before_uvicorn_and_uvicorn_keeps_it(self):
