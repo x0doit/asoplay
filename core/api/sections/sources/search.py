@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 
+import httpx
 from fastapi import APIRouter, HTTPException, Query
 
 from core.functions import (
@@ -121,15 +122,19 @@ async def search(
 @router.get("/src/episodes")
 async def episodes(key: str, source: str = "anilibria"):
     """Серии тайтла по ключу результата поиска: номер, название и ключ серии. Библиотека вернула None вместо тайтла —
-    502 source_gave_no_anime и одна строка WARNING."""
+    502 source_gave_no_anime, свой источник ответил не 200 — 502 episodes_failed; оба раза одна строка WARNING."""
     sources.request_title.set(sources.title_of(key))
     if source in sources.NATIVE_SOURCES:
-        return await routing.source_call(
-            source,
-            "episodes",
-            lambda route: native_sources.native_episodes(source, key, route=route),
-            timeout=12.0,
-        )
+        try:
+            return await routing.source_call(
+                source,
+                "episodes",
+                lambda route: native_sources.native_episodes(source, key, route=route),
+                timeout=12.0,
+            )
+        except httpx.HTTPStatusError as exc:  # сбой уже засчитан источнику, страница возьмёт следующий
+            log.warning("episodes failed: %s (title %s)", exc, sources.request_title.get())
+            raise HTTPException(502, "episodes_failed") from exc
 
     search_result = sources.get(key)
 
