@@ -18,42 +18,42 @@
   "status": 200
  },
  "bridge_script/alloha": {
-  "bytes": 38038,
+  "bytes": 46529,
   "headers": {},
-  "sha256": "e8ca10a4de73afa356cc62de2194d82d5f50c8e9b6bbac85b063c2fd698c4534"
+  "sha256": "08d50c81cf9264a27390ba8c12c109e348609afce7598c1050d8a548324022bf"
  },
  "bridge_script/cvh": {
-  "bytes": 38052,
+  "bytes": 46543,
   "headers": {},
-  "sha256": "3b0f802292a3ef3641deaa1d1a253b01d2d639dfa716c425ed0905c490b43a3f"
+  "sha256": "5d9329265b3a922c045c2b26af93265a800482974ef41db0e58c3ab1ffbf57e6"
  },
  "bridge_script/generic": {
-  "bytes": 38035,
+  "bytes": 46526,
   "headers": {},
-  "sha256": "e90018e1d4482239ec4bbbf5139dbcf2ad40aad4c9d729dcdeadf7048cc9a1e1"
+  "sha256": "e2567ea9adc672feafb5d7cc02cb2c8b81ea179db0af78cd56e52d273fa8675c"
  },
  "bridge_script/kodik": {
-  "bytes": 38114,
+  "bytes": 46604,
   "headers": {},
-  "sha256": "c3858d66244abdfff97e0e3f584359a3fd915420a9b5bc53705365c01b7224db"
+  "sha256": "26a2560cbd5835e9f1005923e3cdeae10c77be9f9f420dae30adb326f5cac9db"
  },
  "clean_video_frame/cvh": {
-  "bytes": 50579,
+  "bytes": 50610,
   "headers": {
    "cache-control": "no-store",
    "content-security-policy": "default-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "95b5998a0cb0b3848664a1e06e9029f9e136e92bdaf7406d403acfec67413bd5"
+  "sha256": "898d920a01756bf829e84c512b3f044c120a56252c9112a5def66153c4a3dd24"
  },
  "clean_video_frame/vk": {
-  "bytes": 50441,
+  "bytes": 50472,
   "headers": {
    "cache-control": "no-store",
    "content-security-policy": "default-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "03cfa61b78a4a8c0c52f09b7ebe53053a873aafab3dca8f99162a7fdb0db5810"
+  "sha256": "4aabc707424e1cc342135f21c91395b301e73101f3e39a16fc8985abf8c75125"
  },
  "cvh_error_frame/message": {
   "bytes": 531,
@@ -69,14 +69,14 @@
   "sha256": "70936550bdff7d5dd33f19b3188f491cea6ed230d7ac726954501fb23b61b9c3"
  },
  "rewrite_body/frame": {
-  "bytes": 38989,
+  "bytes": 47479,
   "headers": {},
-  "sha256": "9b6728d4f7edd4ad64799d5d215ad60b24ceb68c269902678706aa7fb282a7d0"
+  "sha256": "36252066c2b56dc7feeafb2b56f68e8f74d8f53718bb7e9ecbf1cc7dee318302"
  },
  "rewrite_body/html": {
-  "bytes": 38872,
+  "bytes": 47363,
   "headers": {},
-  "sha256": "5c90bdc984c9be4ec30d19658c8b6f8986951789defaad11d42ab148370e2b38"
+  "sha256": "3e7f358ee038e2f96b2518deedb5f9889f04f874f5bcd07745da5de585ec15e4"
  },
  "rewrite_body/js": {
   "bytes": 97,

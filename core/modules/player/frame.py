@@ -62,7 +62,7 @@ _FRAME_PAGE = _template("frame.html", {"safe_id", "proxied_src", "poster_attr", 
                                   "frame/03-tip.js", "frame/04-recover.js", "frame/05-page.js"))
 _BRIDGE_PAGE = _template("bridge.html", {"kodik_skin", "base_js", "is_kodik_js", "is_alloha_js", "proxy_version"},
                          bridge_js=("bridge/01-shield.js", "bridge/02-urls.js", "bridge/03-network.js",
-                                    "bridge/04-dom.js"))
+                                    "bridge/04-dom.js", "bridge/05-kodik.js"))
 _ERROR_PAGE = _template("error.html", {"message", "reason"})
 # Почему кадр не играет — кадр ошибки говорит странице (asoplay:frame-error): видео нет, не загрузилось, плеер не
 # поддерживается. Страница по ней идёт к следующей озвучке или источнику

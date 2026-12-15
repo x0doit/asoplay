@@ -109,7 +109,9 @@
 }
 
 /* Значок чата на видео, пока колонки нет: слева сверху, где в кадре плеера пусто (снимок — справа, панель — снизу);
-   число открывает колонку, выключатель включает и выключает чат с полосками; гаснет вместе с панелью кадра */
+   число открывает колонку, выключатель включает и выключает чат с полосками; гаснет вместе с панелью кадра.
+   Подложка — как у панели и снимка кадра (player/frame.html: --panel и --shadow-float): видна и на чёрной полосе над
+   картинкой; полупрозрачная пропадала на чёрном и обрезалась по краю картинки */
 .fs-chat {
 	position: absolute;
 	top: var(--space-3);
@@ -120,7 +122,8 @@
 	height: 40px;
 	padding-right: var(--space-3);
 	border-radius: var(--radius-pill);
-	background: var(--scrim);
+	background: var(--surface);
+	box-shadow: var(--shadow-float);
 	color: var(--on-brand-fill);
 	transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out);
 }
