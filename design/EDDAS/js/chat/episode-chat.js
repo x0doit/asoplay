@@ -6,7 +6,8 @@
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  * Плеер (js/player/: чат заводит controls.js) сообщает время видео (time), умеет ли он перематывать (setSeek) и смену
- * серии (setEpisode). Данные — js/chat/data.js (запросы к серверу — js/chat/api.js, ветки и живые изменения —
+ * серии (setEpisode), а ещё — идёт ли видео (setPlaying: стоит — полосок нет).
+ * Данные — js/chat/data.js (запросы к серверу — js/chat/api.js, ветки и живые изменения —
  * js/chat/store-live.js), список — js/chat/view.js, действия — js/chat/actions.js, полоски — js/chat/strips.js,
  * разметка значка и панели — js/chat/panel.js; раскладка и события — методы класса из
  * js/chat/place.js, js/chat/events.js и js/chat/fullscreen.js (во весь экран; js/shared/mixin.js). Открытие, закрытие
@@ -107,6 +108,11 @@ export class EpisodeChat {
   setSeek(can) {
     this.canSeek = !!can;
     this.view.setSeek(this.canSeek);
+  }
+
+  /** Идёт ли видео (сигналы плеера «играет» и «пауза»; новый кадр стоит до пуска): стоит — полоски спрятаны. */
+  setPlaying(on) {
+    this.strips.setPlaying(on);
   }
 
   /** Открыть чат: вместо «Эпизодов» (или листом снизу), полоски поверх видео. */

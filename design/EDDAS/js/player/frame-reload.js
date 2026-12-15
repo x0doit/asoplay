@@ -74,6 +74,7 @@ export function bindFrameReload(player, { frameUrl = (src) => src, now = () => D
   const checked = (src) => Promise.resolve(probe(src)).catch(() => false);
   const rebuild = (iframe, src, answer) => {
     player._playing = false;
+    player._chat?.setPlaying(false);
     player._setSeek(null);
     const fresh = iframe.cloneNode(false);  // те же sandbox, allow, referrerpolicy и класс
     fresh.src = frameUrl(src, { quality: answer.quality, rate: answer.rate });

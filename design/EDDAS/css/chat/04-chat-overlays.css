@@ -49,6 +49,12 @@
 	opacity: 0.7;
 }
 
+/* Видео стоит (пауза с большой ▶ кадра, конец, новый кадр до пуска) — полосок нет на всех экранах; место под них то
+   же: js/chat/strips.js меряет их и в паузе */
+.chat-strips.is-paused {
+	visibility: hidden;
+}
+
 .chat-strip b {
 	font-size: 1.1em;
 	font-weight: 800;

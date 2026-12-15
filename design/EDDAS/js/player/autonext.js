@@ -114,7 +114,8 @@ export const autoNextMethods = {
   },
 
   /** Играет ли видео — по сигналам play, pause и конца серии от нашего кадра и Kodik (ключи kodik_player_*): нужно
-   *  правилу ↑ и ↓ со страницы; пошло видео — адрес кадра снова принимает сообщение об ошибке (fallback.js) */
+   *  правилу ↑ и ↓ со страницы и полоскам чата (видео стоит — их нет); пошло видео — адрес кадра снова принимает
+   *  сообщение об ошибке (fallback.js) */
   _trackPlaying(d) {
     const key = String(d.key || "");
     if (key === "kodik_player_play" || key === "kodik_player_video_started") {
@@ -122,6 +123,8 @@ export const autoNextMethods = {
       this._fallbackSrc = "";  // кадр сыграл — с его адреса снова примем сообщение об ошибке (js/player/fallback.js)
     }
     else if (key === "kodik_player_pause" || key === "kodik_player_video_ended") this._playing = false;
+    else return;
+    this._chat?.setPlaying(this._playing);
   },
 
   /** Автопереход на следующую серию по концу серии (kind ended, иначе ничего): один раз за серию, с включённым

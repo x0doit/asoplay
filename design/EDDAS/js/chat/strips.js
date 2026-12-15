@@ -8,7 +8,8 @@
  * Полоски живут в нашей странице поверх iframe плеера: собственный полноэкранный режим чужого плеера (Kodik) их не
  * показывает, наш кадр раскрывает на весь экран карточку плеера вместе с ними (js/chat/fullscreen.js). Телефон — и
  * узкий, и боком (как в css/devices/05-landscape.css). Для чтения с экрана полоски скрыты — те же комментарии есть в
- * списке.
+ * списке. Видео стоит (пауза — у кадра большая ▶, конец, новый кадр до пуска) — слой спрятан на всех экранах
+ * (setPlaying), расписание стоит вместе с видео: пошло — те же полоски на месте.
  */
 import { h } from "./dom.js";
 import { STRIP, StripScheduler, cutStrip, lanesFor } from "./strips-logic.js";
@@ -25,6 +26,7 @@ export class ChatStrips {
     this.video = video;
     this.box = h("div", "chat-strips");
     this.box.setAttribute("aria-hidden", "true");
+    this.box.classList.add("is-paused");  // до сигнала «играет» видео стоит
     this.nodes = new Map();
     this.sched = new StripScheduler();
     this.step = 39;
@@ -49,6 +51,12 @@ export class ChatStrips {
     this.box.remove();
     this.nodes.clear();
     this.sched.reset(null);
+  }
+
+  /** Видео идёт или стоит: стоит — слой спрятан, полоски не лежат на большой ▶ кадра; место под них то же, measure()
+   *  меряет и в паузе. */
+  setPlaying(on) {
+    this.box.classList.toggle("is-paused", !on);
   }
 
   /** Телефон или нет и сколько дорожек влезает в кадр (полный экран, поворот, ширина окна). */
