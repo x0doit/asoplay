@@ -132,7 +132,7 @@ export const dubMenuMethods = {
 
   /** Включить озвучку i текущей серии (нет её — ничего). Нет адреса кадра, а ключ озвучки есть (_sourceKey) —
    *  «Загружаем «…»…» и видео озвучки (api.backendVideos). Ключ просрочен и повтор разрешён (opts.retryStale не
-   *  false) — озвучки серии заново и та же озвучка по ключу (иначе первая), уже без повтора; сбой этой
+   *  false) — озвучки серии заново и та же озвучка по подписи (иначе по _dubKey, иначе первая), без повтора; сбой этой
    *  перезагрузки — плашка «Не удалось загрузить «…»» с «Повторить» (dubFailed), у устаревшего запроса — молча.
    *  Прочие сбои видео — как «видео нет»: ключ озвучки заново по списку источника (по подписи) и ещё раз, сбой —
    *  молча. Адрес кадра — из видео типа iframe. Нет — переход к другому плееру (_fallbackNext); есть — кадр
@@ -152,7 +152,6 @@ export const dubMenuMethods = {
       try { vids = await api.backendVideos(d._sourceKey, d._src) || []; }
       catch (err) {
         if (retryStale && this._isStaleBackendKeyError(err)) {
-          const oldKey = this._dubKey(d);
           let freshDubs;
           try {
             freshDubs = await this._reloadCurrentEpisodeDubs(reqId);
@@ -165,7 +164,8 @@ export const dubMenuMethods = {
           }
           if (reqId !== this._reqId) return;
           if (freshDubs?.length) {
-            const freshIdx = Math.max(0, freshDubs.findIndex(x => this._dubKey(x) === oldKey));
+            let freshIdx = freshDubs.findIndex(x => x.label === d.label);  // _dubKey у «Озвучка X» и «Дубляж X» общий
+            if (freshIdx < 0) freshIdx = Math.max(0, freshDubs.findIndex(x => this._dubKey(x) === this._dubKey(d)));
             this.currentDubIdx = freshIdx;
             this.renderDubs();
             return this.playDub(freshIdx, { retryStale: false, reload });
