@@ -9,7 +9,8 @@
  * (frame-check со сроком): не жив (frame-down; так же страница отвечает и вместо пересоздания) — «Нет связи с сервером»
  * без попыток, ▶ — проверить сразу, жив (frame-up) — заново; страница проверяет 30 с, кадр ждёт её ещё 10 с — и отказ.
  * Время странице не идёт, пока показ не вернулся. Видна ли панель кадра — странице (asoplay:controls): значок чата во
- * весь экран гаснет вместе с ней. В конце — сигнал странице и первый показ (закрывает обёртку кадра).
+ * весь экран гаснет вместе с ней. В конце — сигнал странице и первый показ (закрывает обёртку кадра); ▶ нажали раньше,
+ * чем пришёл этот скрипт (клик поймал frame.html), — показ сам, после load().
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -127,6 +128,10 @@
     parent.postMessage({ type: "asoplay:frame-ready", seek: true, keys: true, volumeKeys: true, recover: true }, "*");
   } catch (_) {}
   try { video.load(); } catch (_) {}
+  // ▶ или видео нажали, пока этот скрипт шёл по сети (клик поймал frame.html): показ — сейчас, после load() — тот
+  // оборвал бы обещанный показ; видео пойдёт, когда подключится поток
+  if (document.avEarly) document.removeEventListener("click", document.avEarly, true);
+  if (document.documentElement.getAttribute("data-av-early-play") === "1") tryPlay();
   syncToggle();
   syncProgress();
   setTimeout(() => { if (video.paused) showStart(); }, 500);

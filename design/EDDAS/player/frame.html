@@ -2,6 +2,8 @@
   Чистый кадр плеера AsoPlay: video, кнопки, подсказка времени над полосой, показ громкости и стили; скрипт кадра
   (frame/*.js) встаёт на место frame_js.
   Подстановки @@…@@ заполняет core/modules/player (одним проходом); CSP кадра пускает только inline.
+  Разметка приходит по сети раньше скрипта кадра, ▶ уже видна: клик по ней или по видео до скрипта ловит короткий
+  скрипт в начале body (data-av-early-play), показ пустит скрипт кадра (frame/05-page.js).
 
   Автор: Чепела Даниил Максимович.
 -->
@@ -60,6 +62,7 @@ body.muted .av-volume-off{display:block}
 @media (prefers-reduced-motion:reduce){#av-controls,#av-shot{transition:none}}
 @media (max-width:700px){#av-controls{left:8px;right:8px;bottom:8px;grid-template-columns:44px minmax(70px,1fr) 92px 44px;gap:6px;padding:6px}#av-toggle,#av-fullscreen{width:44px;height:38px}#av-time,#av-volume{display:none}#av-quality-btn{width:92px;height:38px}}
 </style></head><body>
+<script>document.avEarly=function(e){var t=e.target;if(t&&t.closest&&t.closest("#av-start,video"))document.documentElement.setAttribute("data-av-early-play","1")};document.addEventListener("click",document.avEarly,true)</script>
 <video id="@@safe_id@@" src="@@proxied_src@@"@@poster_attr@@ playsinline preload="metadata" crossorigin="anonymous"></video>
 <div id="av-note" role="status" hidden></div>
 <button id="av-start" type="button" aria-label="Смотреть"><span></span></button>

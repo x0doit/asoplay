@@ -87,15 +87,22 @@ function videoElement(firefox) {
 
 /** Запущенный кадр и ручки к нему: run(ms) — таймеры этой задержки, tick(ms) — часы вперёд и сторож, meta() —
  *  метаданные (24 минуты) пришли, playAt, fail(code), bar(доля) — ползунок зрителя, fromPage(data), pick(i) — качество
- *  из меню, toggle() — ▶/пауза в панели; pending, times и reloads — что кадр ждёт и что написал странице. */
-function frame({ firefox = false, hash = "" } = {}) {
+ *  из меню, toggle() — ▶/пауза в панели; pending, times и reloads — что кадр ждёт и что написал странице.
+ *  early — ▶ нажали раньше, чем пришёл скрипт кадра: слушатель и пометка, как их ставит frame.html. */
+function frame({ firefox = false, hash = "", early = false } = {}) {
   const menu = element("av-quality-menu", { buttons: [], appendChild(button) { this.buttons.push(button); } });
   Object.defineProperty(menu, "innerHTML", { get: () => "", set() { menu.buttons = []; } });
   const els = { "av-test-video": videoElement(firefox), "av-quality-menu": menu };
   for (const id of ["av-note", "av-tip", "av-level", "av-recover"]) els[id] = element(id, { hidden: true });
   const doc = { handlers: {}, body: element("body"), documentElement: element("html"), fullscreenElement: null,
     getElementById: (id) => (els[id] ||= element(id)), createElement: (tag) => element(tag),
-    addEventListener(type, fn) { (this.handlers[type] ||= []).push(fn); } };
+    addEventListener(type, fn) { (this.handlers[type] ||= []).push(fn); },
+    removeEventListener(type, fn) { this.handlers[type] = (this.handlers[type] || []).filter((h) => h !== fn); } };
+  if (early) {
+    doc.avEarly = () => {};
+    doc.addEventListener("click", doc.avEarly);
+    doc.documentElement.setAttribute("data-av-early-play", "1");
+  }
   const video = els["av-test-video"];
   const posted = [], timers = [], intervals = [], win = {}, clock = { now: 1000 }, nav = { onLine: true };
   let lastId = 0;
