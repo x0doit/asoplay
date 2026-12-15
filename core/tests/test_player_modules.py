@@ -148,17 +148,20 @@ class ModuleRoute(unittest.IsolatedAsyncioTestCase):
             final_req = self.request(raw_path=target.path.encode('ascii'), query=target.query.encode('ascii'))
             result = await player.player_document(final_req, 'https', 'player.aksor.tv', 'embed.html')
             self.assertEqual(result.status_code, 200)
-            fetch.assert_awaited_once_with(final_req, url, url, frame=True, referer=None)
+            fetch.assert_awaited_once_with(final_req, url, url, frame=True)
             self.assertEqual(final_req.query_params['id'], '123')
             self.assertEqual(final_req.query_params['title'], 'Test title')
 
-    async def test_alloha_page_is_requested_as_embedded_on_yummy(self):
-        # Alloha prints the Referer into the page as the domain its token is checked against.
+    async def test_alloha_page_is_requested_without_a_foreign_referer(self):
+        # No foreign Referer (ru.yummyani.me) for Alloha: its page goes like any other document, from its own
+        # address.
         url = 'https://alloha.yani.tv/?token_movie=abc&translation=79&season=1&episode=1&token=t'
         req = self.request(raw_path=b'/player/documents/https/alloha.yani.tv/', query=urlsplit(url).query.encode())
         with patch.object(player_fetch, '_fetch', AsyncMock(return_value=Response('frame'))) as fetch:
             await player.player_document(req, 'https', 'alloha.yani.tv', '')
-        fetch.assert_awaited_once_with(req, url, url, frame=True, referer='https://ru.yummyani.me/')
+        fetch.assert_awaited_once_with(req, url, url, frame=True)
+        headers = player_headers._headers_for_upstream(req, url, url)
+        self.assertEqual((headers['Referer'], headers['Origin']), (url, 'https://alloha.yani.tv'))
 
     def test_upstream_gets_one_user_agent_and_alloha_signature(self):
         req = Request({"type": "http", "method": "POST", "path": "/player/proxy", "query_string": b"",

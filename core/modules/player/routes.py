@@ -34,7 +34,7 @@ from core.modules.player.cvh import _is_cvh_iframe_url
 from core.modules.player.frame import _KODIK_SKIN_CSS, _SHIELD_LOGGER_JS, _cvh_error_frame
 from core.modules.player.headers import _headers_for_upstream
 from core.modules.player.hosts import _vk_frame
-from core.modules.player.urls import _is_alloha_base, _is_kodik_base, _path_proxy_url, _proxy_url, _valid_http_url
+from core.modules.player.urls import _is_kodik_base, _path_proxy_url, _proxy_url, _valid_http_url
 # Вход пакета для core.py: он берёт отсюда router, kodik_router, startup и shutdown
 from core.modules.player.client import shutdown, startup  # noqa: F401
 from core.modules.player.kodik import kodik_router  # noqa: F401
@@ -42,8 +42,6 @@ from core.modules.player.kodik import kodik_router  # noqa: F401
 log = logging.getLogger("asoplay.player_proxy")
 
 router = APIRouter(prefix="/player", dependencies=[Depends(crawlers.refuse)])
-
-_YUMMY_SITE = "https://ru.yummyani.me/"
 
 
 @router.get("/asoplay-shield.js", include_in_schema=False)
@@ -121,9 +119,7 @@ async def _path_resource(request: Request, scheme: str, host: str, *, document: 
     query = request.scope.get("query_string", b"").decode("ascii")
     if query:
         url += "?" + query
-    # Alloha вписывает Referer в свою страницу как домен встраивания и сверяет с ним токен Yummy.
-    referer = _YUMMY_SITE if document and _is_alloha_base(url) else None
-    response = (await player_fetch._fetch(request, url, url, frame=True, referer=referer) if document
+    response = (await player_fetch._fetch(request, url, url, frame=True) if document
                 else await player_fetch._fetch(request, url, url))
     response.headers["Cache-Control"] = "no-store"
     return response
