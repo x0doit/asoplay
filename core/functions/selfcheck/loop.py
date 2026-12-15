@@ -1,18 +1,18 @@
 """
 Самопроверка (П18): круг проб раз в 5 минут — пробы по сдвигам, решение правилами в конце круга, смены — журналу,
-строке selfcheck и сайту.
+строке selfcheck, сайту и панели.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Пробы даёт обвязка (core.py): probe_player и probe_source — сторож импортов не даёт core/functions звать modules и
 api. У каждой цели свой сдвиг в круге: её номер × 30 с + случайно до 20 с; источник без кадров пробуется раз в
-6 кругов (30 минут), только для панели. Конец круга — rules.apply_round по группам под asyncio.Lock (под ним же
-пойдут команды панели); окно зрителей — по ключам player:<вид> и source:<источник>. Смены: строка журнала на
-каждую, строка selfcheck в базу (смена состояния или кадров), выключенное — сайту (offs.py; в act вкладки узнают
-сразу). Круг — под GET_LOCK('asoplay:selfcheck', 0): замок у другого процесса — круг пропускается. Состояние — из
-строки selfcheck: пока её не прочли, кругов нет (иначе первая запись затёрла бы историю). Первый круг — через 1–2
-минуты после старта.
+6 кругов (30 минут), только для панели. Конец круга — rules.apply_round по группам под asyncio.Lock (под ним же идут
+команды панели — commands.py); окно зрителей — по ключам player:<вид> и source:<источник>. Смены и снимок для обзора —
+publish.py: строка журнала на каждую смену, строка selfcheck в базу, выключенное — сайту, панели — admin_changed.
+Круг — под GET_LOCK('asoplay:selfcheck', 0): замок у другого процесса — круг пропускается. Состояние — из строки
+selfcheck: пока её не прочли, кругов нет (иначе первая запись затёрла бы историю). Первый круг — через 1–2 минуты
+после старта.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ import time
 from typing import Any, Awaitable, Callable
 
 from core.functions import site_settings
-from core.functions.selfcheck import offs, state, titles, window
+from core.functions.selfcheck import publish, state, titles, window
 from core.functions.selfcheck.model import Change, Group, Probe
 from core.functions.selfcheck.rules import apply_round
 
@@ -34,7 +34,6 @@ STEP, JITTER = 30, 20
 FRAMELESS_EVERY = 6
 FIRST = (60, 120)
 KEYS = {"players": "player:", "sources": "source:"}
-SAVED = {"state", "frames"}  # смены, которые меняют строку selfcheck; остальные отметки живут в памяти
 
 Prober = Callable[[str, tuple[titles.Title, ...]], Awaitable[Probe]]
 Sleep = Callable[[float], Awaitable[Any]]
@@ -79,7 +78,8 @@ async def _load() -> bool:
     fresh = state.new_groups(int(time.time()))
     state.decode(text, fresh)
     groups, _loaded = fresh, True
-    _share()
+    publish.share(groups)
+    publish.take(groups, last)
     return True
 
 
@@ -130,16 +130,17 @@ async def run_round(number: int, sleep: Sleep | None = None) -> list[Change]:
         if probe is not None:
             probes[what][name] = probe
     async with lock:
-        now, mode = int(time.time()), "act" if site_settings.selfcheck_acts() else "observe"
+        now, how = int(time.time()), mode()
         changes: list[Change] = []
         for what, group in groups.items():
             def seen(name: str, since: int | None, key: str = KEYS[what]) -> window.Stats:
                 """Окно зрителей цели за 15 минут (пробно — с начала пробы)."""
                 return window.WINDOW.stats(key + name, now, since)
-            changes += apply_round(group, probes[what], seen, _manual(what), now, mode)
+            changes += apply_round(group, probes[what], seen, _manual(what), now, how)
         last.update({(what, name): (now, probe) for what, items in probes.items() for name, probe in items.items()})
         if changes:
-            await _publish(changes)
+            await publish.changed(groups, changes)
+        publish.take(groups, last)
     return changes
 
 
@@ -169,26 +170,6 @@ def _manual(what: str) -> set[str]:
     return {item["id"] for item in site_settings.sources_view() if not item["enabled"]}
 
 
-async def _publish(changes: list[Change]) -> None:
-    """Смены круга: строка журнала на каждую, строка selfcheck в базу, выключенное — сайту."""
-    for change in changes:
-        log.info("selfcheck %s%s: %s", change.what, f" {change.name}" if change.name else "", change.text)
-    if any(change.kind in SAVED for change in changes):
-        try:
-            text = state.encode(groups)
-        except state.RowTooBig:
-            text = None  # encode уже сказал в журнал
-        if text is not None:
-            try:
-                await asyncio.to_thread(state.save, text)
-            except Exception:  # noqa: BLE001 — база недоступна: состояние в памяти, запишет следующая смена
-                log.exception("selfcheck: the row is not written")
-    _share()
-
-
-def _share() -> None:
-    """Выключенное автоматом — сайту (offs.py); в act вкладки узнают сразу, со статусом сервера."""
-    off = {what: [name for name, target in group.targets.items() if target.state == "off_auto"]
-           for what, group in groups.items()}
-    if offs.set_offs(off.get("players", ()), off.get("sources", ())) and site_settings.selfcheck_acts():
-        site_settings.changed({"selfcheck"})
+def mode() -> str:
+    """Режим автомата: act — сайт видит выключенное им; observe — только панель (features.selfcheck не включён)."""
+    return "act" if site_settings.selfcheck_acts() else "observe"

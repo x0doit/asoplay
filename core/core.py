@@ -45,7 +45,7 @@ from core.functions import (
     as_events_sender, erasure_schedule, image_cleanup, image_schedule, image_upkeep, lists_sweep, presence_batch,
     realtime, realtime_social, sessions, site_settings, source_routing as routing, sources, title_completion,
 )
-from core.functions.selfcheck import loop as selfcheck_loop
+from core.functions.selfcheck import loop as selfcheck_loop, publish as selfcheck_publish
 from core.modules import profile_pages, seo, title_cache, title_pages
 from core.modules.player import cors as player_cors, probes as player_probes, routes as player_proxy
 
@@ -147,6 +147,9 @@ admin_summary.loaded_sources = sources.all_sources
 # Самопроверка (core/functions/selfcheck) пробует виды плеера и источники функциями modules и api — их даёт обвязка
 selfcheck_loop.probe_player = player_probes.probe
 selfcheck_loop.probe_source = source_probes.probe
+# Смены самопроверки — панели кадр соцсети admin_changed {tab: players | sources | overview} (§16), как у жалоб
+selfcheck_publish.announce = lambda tab: realtime.hub.later_from_thread(
+    0, realtime.hub.social.send, {"type": "admin_changed", "tab": tab})
 # Каталог (core/classes/jikan) ниже site_settings и не импортирует его: скрытые по жалобе правообладателя
 # тайтлы он берёт из функций, которые core.py регистрирует здесь, до первого запроса.
 jikan_catalog.register_title_filter(hidden=site_settings.hidden, visible=site_settings.visible)

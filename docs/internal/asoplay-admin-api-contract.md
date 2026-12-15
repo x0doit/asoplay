@@ -1,6 +1,6 @@
 # Админ-API AsoPlay для раздела «AsoPlay» в /cpanel (этап 4, пункт 10) — контракт для движка
 
-Готово на стороне AsoPlay 30.10.2026 (локально, `http://127.0.0.1:8787/api/admin/…`). Код — `core/admin/` (вход `router.py` и части `auth`, `reports`, `audit`, `settings`, `titles`, `summary`),
+Готово на стороне AsoPlay 30.10.2026 (локально, `http://127.0.0.1:8787/api/admin/…`). Код — `core/admin/` (вход `router.py` и части `auth`, `reports`, `audit`, `settings`, `titles`, `summary`, `health`),
 `server/site_settings.py`, `server/video_reports.py`, проверки — `tools/test-admin-api.py`.
 
 ## Подпись (отличие от задачи: id администратора входит в подпись)
@@ -29,18 +29,40 @@ $sig = hash_hmac('sha256', $ts."\n".$method."\n".$pathWithQuery."\n".$adminId."\
 
 `{ok: true, data}` или `{ok: false, error: {code, message}}`. Коды: `not_found` 404, `not_configured` 503,
 `bad_signature` / `expired` / `replayed` 401, `bad_admin_user` 400, `validation_failed` 422 (message — поле),
-`no_sign_in_left` 422, `unknown_source` 422, `title_not_found` 404; неизвестный метод — `not_found` 404 «Нет такого
-метода» или `method_not_allowed` 405, сбой AsoPlay — `internal_error` 500. message — короткий, по-русски, без секретов
-(панель показывает его под своим текстом). Время во всех полях — Unix-секунды.
+`no_sign_in_left` 422, `unknown_source` 422, `title_not_found` 404, `not_flapping` 409; неизвестный метод —
+`not_found` 404 «Нет такого метода» или `method_not_allowed` 405, сбой AsoPlay — `internal_error` 500. message —
+короткий, по-русски, без секретов (панель показывает его под своим текстом). Время во всех полях — Unix-секунды.
 `fail_rate_24h` — доля от 0 до 1, null — за сутки запросов не было. AsoPlay отвечает быстрее 8 секунд (столько ждёт
 панель): каталог MyAnimeList спрашивается не дольше 5 секунд, дальше — без названия, запрос досчитывается в фоне.
 
 ## Методы (что сверх задачи — помечено «+»)
 
 - `GET /summary` → version (сборка сайта, например `20261030-admin1`), started_at, health {ok, sources: [{id, name,
-  enabled, ok, fail_rate_24h, latency_ms, + requests_24h}]}, users {total, active_1d, active_7d, active_30d, new_7d},
-  watch {episodes_1d, minutes_1d}, top_titles_7d [{mal_id, title, viewers, + hidden}], + online {users, tabs},
-  + reports_open. Люди и просмотры — вошедшие; «активен» — была открыта вкладка AsoPlay.
+  enabled, ok, fail_rate_24h, latency_ms, + requests_24h, + поля самопроверки}], + players, + our_side, + mode},
+  users {total, active_1d, active_7d, active_30d, new_7d}, watch {episodes_1d, minutes_1d}, top_titles_7d [{mal_id,
+  title, viewers, + hidden}], + online {users, tabs}, + reports_open. Люди и просмотры — вошедшие; «активен» — была
+  открыта вкладка AsoPlay.
+- + Самопроверка плееров и источников (П18, `core/admin/health.py`):
+  - health.players — все виды плеера: [{kind, state, reason, trial, since, held, stale_title, probe: {at, ok,
+    titles: [{mal_id, title, result, status, ms}]}, viewers_15m: {attempts, failures, addresses_failed, window_from},
+    history: [{at, state, reason, trial, mode}]}]. У Alloha probe — null: её не пробуем.
+  - Каждый элемент health.sources — те же поля (без kind) и auto, gives_frames: false — страница источник не играет,
+    автомат его не трогает.
+  - state: on, off_auto или off_manual — выключено в панели (players_off или enabled = false), ручное сильнее, reason
+    и since у него — null. reason у off_auto: probe_failed, viewers_failed или flapping («Выключен до решения
+    человека»). trial — «Включён пробно»; held: "last" — «Последний работающий: не выключен»; stale_title — номер
+    MAL тайтла пробы, который пора заменить, иначе null.
+  - probe.ok: true — прошёл хоть один тайтл, false — не прошли оба, null — проба не разобрала ответ; цель ещё не
+    пробовали — probe: null. history — последние 50 смен; mode в ней — observe или act в момент смены.
+  - health.our_side — [{since, what: players | sources}]: группы со «Сбоем на нашей стороне» (автомат в них ничего
+    не выключает), у каждой своё время; сбоя нет — []. health.mode — observe (features.selfcheck выключен: off_auto
+    видно только здесь, сайт его не видит) или act.
+  - Смены у автомата — состояние, отметки, наша сторона, но не каждая проба — AsoPlay шлёт кадрами admin_changed
+    {tab: "players"} или {tab: "sources"} и {tab: "overview"}.
+- + `POST /health/players/{kind}/reset`, `POST /health/sources/{id}/reset` — «Включить снова»: только у off_auto
+  с reason flapping, иначе 409 `not_flapping` «Сброс нужен только после дребезга»; нет такого вида или источника —
+  404 `not_found`. Цель включается пробно, автовыключения считаются с нуля. Ответ — вид, как в health.players, или id
+  источника и его поля самопроверки. Журнал: health.reset, target player:kodik или source:yummy_anime, details {from}.
 - `GET /reports?status=open|fixed|rejected&cursor=` → items [{id, mal_id, title, episode, dub, source, + source_name,
   + player (хост плеера), kind, + kind_title, text, user_id, created, + status, + note, + updated_by, + updated_at,
   + url}], next_cursor (id; null — конец), + counts {open, fixed, rejected}.
@@ -66,7 +88,7 @@ $sig = hash_hmac('sha256', $ts."\n".$method."\n".$pathWithQuery."\n".$adminId."\
   символов, until — Unix или null; sources — полный список, order с 1; источник не из списка → `unknown_source`.
 - `GET /audit?cursor=` → items [{+ id, user_id (всегда администратор), action, target, + details, at}], next_cursor.
   action — как их показывает панель: report.fixed | report.rejected | report.open, title.update, title.purge,
-  settings.notice | settings.features | settings.sources.
+  settings.notice | settings.features | settings.sources, health.reset.
 - Курсоры — строки из цифр (непрозрачные для панели); next_cursor: null — дальше нет.
 
 ## Что видит сайт

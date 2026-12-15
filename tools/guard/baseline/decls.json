@@ -786,6 +786,7 @@
   "= 50ee0d3665eb"
  ],
  "KEYS": [
+  "= 66b168804398",
   "= 6d9504245d4c"
  ],
  "KEYS_TTL": [
@@ -1298,6 +1299,9 @@
  "RatingIn.score": [
   "conint(ge=1, le=10) = da39a3ee5e6b"
  ],
+ "Record": [
+  "= fdf59976beb8"
+ ],
  "Refused": [
   "= a51ad8f3824a",
   "class(Exception)",
@@ -1471,6 +1475,36 @@
  "SWEEP_EVERY": [
   "= ac3478d69a3c"
  ],
+ "Seen": [
+  "class()"
+ ],
+ "Seen.gives_frames": [
+  "bool = da39a3ee5e6b"
+ ],
+ "Seen.held": [
+  "bool = da39a3ee5e6b"
+ ],
+ "Seen.history": [
+  "tuple[dict, ...] = da39a3ee5e6b"
+ ],
+ "Seen.probe": [
+  "tuple[int, Probe] | None = da39a3ee5e6b"
+ ],
+ "Seen.reason": [
+  "str | None = da39a3ee5e6b"
+ ],
+ "Seen.since": [
+  "int = da39a3ee5e6b"
+ ],
+ "Seen.stale_title": [
+  "int | None = da39a3ee5e6b"
+ ],
+ "Seen.state": [
+  "str = da39a3ee5e6b"
+ ],
+ "Seen.trial": [
+  "bool = da39a3ee5e6b"
+ ],
  "Sender": [
   "class()"
  ],
@@ -1612,6 +1646,15 @@
  ],
  "Slots.release": [
   "def(self, visitor: str, host: str) -> None"
+ ],
+ "Snapshot": [
+  "class()"
+ ],
+ "Snapshot.our_side": [
+  "dict[str, int | None] = da39a3ee5e6b"
+ ],
+ "Snapshot.targets": [
+  "dict[str, dict[str, Seen]] = da39a3ee5e6b"
  ],
  "SocialLink": [
   "class(LinkConnection)"
@@ -3279,7 +3322,8 @@
  ],
  "_probe": [
   "= c6d6acc28078",
-  "async def(what: str, name: str, delay: float, sleep: Sleep) -> Probe | None"
+  "async def(what: str, name: str, delay: float, sleep: Sleep) -> Probe | None",
+  "def(last: tuple[int, Probe] | None) -> dict[str, Any] | None"
  ],
  "_proxy_hosts_diff": [
   "def(old: Any, new: list[dict[str, str]]) -> dict[str, Any]"
@@ -3289,9 +3333,6 @@
  ],
  "_public": [
   "def(data: Any) -> dict[str, Any] | None"
- ],
- "_publish": [
-  "async def(changes: list[Change]) -> None"
  ],
  "_purge": [
   "def(mal_id: int, admin: int) -> dict[str, Any]",
@@ -3398,6 +3439,9 @@
  "_report_loop": [
   "async def() -> None"
  ],
+ "_reset": [
+  "async def(what: str, name: str, admin: int) -> None"
+ ],
  "_resolve_kinds": [
   "def(group: str | None) -> list[str] | None"
  ],
@@ -3485,6 +3529,9 @@
  "_safe_next": [
   "def(value: str) -> str"
  ],
+ "_save": [
+  "async def(groups: dict[str, Group]) -> None"
+ ],
  "_save_title": [
   "def(mal_id: int, changes: dict[str, Any], admin: int, name: str) -> tuple[dict[str, Any], bool]"
  ],
@@ -3523,9 +3570,6 @@
  ],
  "_settings_view": [
   "def() -> dict[str, Any]"
- ],
- "_share": [
-  "def() -> None"
  ],
  "_shiki": [
   "async def(params: dict[str, Any]) -> list[dict[str, Any]] | None"
@@ -3607,7 +3651,8 @@
   "def(user_id: int | None, after: tuple[int, int] | None) -> str"
  ],
  "_target": [
-  "def(handle: str, *, deleted_ok: bool=False) -> dict[str, Any]"
+  "def(handle: str, *, deleted_ok: bool=False) -> dict[str, Any]",
+  "def(snap: publish.Snapshot, what: str, name: str, manual: bool) -> dict[str, Any]"
  ],
  "_task": [
   "= 6eef6648406c",
@@ -3890,6 +3935,7 @@
  ],
  "announce": [
   "= 6eef6648406c",
+  "= 6eef6648406c",
   "def(*, force: bool=False) -> None",
   "def(entries: list[tuple[int, dict[str, Any]]]) -> None",
   "def(events: int, moved: list[tuple[int, dict[str, Any]]]) -> None"
@@ -4074,6 +4120,7 @@
   "def(hub: Any) -> None"
  ],
  "changed": [
+  "async def(groups: dict[str, Group], changes: list[Change], saved: bool=False) -> None",
   "def() -> None",
   "def(hub: Any, user_ids: list[int]) -> None",
   "def(since: datetime, limit: int=200) -> list[tuple[int, str, datetime]]",
@@ -4787,6 +4834,7 @@
   "= ef7042762262",
   "= ef7042762262",
   "= ef7042762262",
+  "= ef7042762262",
   "= f74e8eca001d"
  ],
  "log_http": [
@@ -4837,6 +4885,10 @@
  ],
  "missing": [
   "def(after: int, limit: int=BATCH) -> list[tuple[int, str]]"
+ ],
+ "mode": [
+  "def() -> str",
+  "def() -> str"
  ],
  "module_graph": [
   "def(root: Path, entry: str) -> tuple[list[str], list[str]]"
@@ -4914,6 +4966,9 @@
  "ospanel_dir": [
   "def() -> Path"
  ],
+ "our_side": [
+  "def() -> list[dict[str, Any]]"
+ ],
  "over_limit": [
   "= 3fc45cc8dde3"
  ],
@@ -4979,6 +5034,9 @@
  ],
  "player_sources": [
   "def() -> list[str]"
+ ],
+ "players": [
+  "def() -> list[dict[str, Any]]"
  ],
  "players_view": [
   "def() -> dict[str, str]"
@@ -5238,7 +5296,14 @@
   "= cd3fb9862232"
  ],
  "reset": [
+  "async def(what: str, name: str, record: Record) -> Change",
   "def(group: Group, name: str, now: int, mode: str) -> Change"
+ ],
+ "reset_player": [
+  "@router.post('/health/players/{kind}/reset') async def(kind: str, admin: int=Depends(admin_user)) -> dict[str, Any]"
+ ],
+ "reset_source": [
+  "@router.post('/health/sources/{source}/reset') async def(source: str, admin: int=Depends(admin_user)) -> dict[str, Any]"
  ],
  "resolve": [
   "async def(name: str) -> list[str]"
@@ -5270,6 +5335,7 @@
   "= 38a8009d6ab6",
   "= 603dd6e11367",
   "= 60402b34e88b",
+  "= 82e1a4f1c862",
   "= 82e1a4f1c862",
   "= 82e1a4f1c862",
   "= 82e1a4f1c862",
@@ -5328,7 +5394,7 @@
   "async def(number: int, sleep: Sleep | None=None) -> list[Change]"
  ],
  "save": [
-  "def(text: str) -> None"
+  "def(text: str, extra: Callable[[Any], None] | None=None) -> None"
  ],
  "script_json": [
   "def(data: Any, *, compact: bool=False) -> str"
@@ -5356,6 +5422,9 @@
  ],
  "selfcheck_loop.probe_source": [
   "= 049046213d5b"
+ ],
+ "selfcheck_publish.announce": [
+  "= b2257f533a37"
  ],
  "send_message": [
   "@router.post('/messages/{peer_id}') def(peer_id: int, payload: MessageIn, request: Request, user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
@@ -5389,6 +5458,9 @@
  "settings_put": [
   "@router.put('/settings') def(body: SettingsIn, admin: int=Depends(admin_user)) -> dict[str, Any]",
   "@router.put('/settings') def(payload: SettingsIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
+ ],
+ "share": [
+  "def(groups: dict[str, Group]) -> None"
  ],
  "shell": [
   "def() -> str"
@@ -5447,6 +5519,7 @@
   "= 6784d0834b7c"
  ],
  "snapshot": [
+  "= 1fb199fd06e5",
   "def(sources: Iterable[str] | None=None) -> dict[str, dict[str, object]]"
  ],
  "sniff": [
@@ -5481,7 +5554,8 @@
   "def() -> list[str]"
  ],
  "sources": [
-  "@router.get('/sources') def()"
+  "@router.get('/sources') def()",
+  "def() -> dict[str, dict[str, Any]]"
  ],
  "sources_view": [
   "def() -> list[dict[str, Any]]"
@@ -5566,6 +5640,7 @@
  ],
  "take": [
   "async def() -> Job",
+  "def(groups: dict[str, Group], last: dict[tuple[str, str], tuple[int, Probe]]) -> None",
   "def(limit: int=BATCH) -> list[Row]"
  ],
  "take_lock": [

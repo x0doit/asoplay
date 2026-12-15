@@ -1,7 +1,7 @@
 """
 Круг самопроверки (П18) без сети и базы: сдвиги целей и источники без кадров раз в 6 кругов, тайтлы проб, окно
 зрителей по ключам player:<вид>, строки журнала только при смене, строка selfcheck в базу, выключенное — сайту в act,
-замок у другого процесса.
+панели — admin_changed при смене и снимок обзора, замок у другого процесса.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from core.functions import site_settings
-from core.functions.selfcheck import loop, offs, state, titles, window
+from core.functions.selfcheck import loop, offs, publish, state, titles, window
 from core.functions.selfcheck.model import Probe, TitleProbe
 
 KODIK = "https://kodikplayer.com/seria/1/a/720p"
@@ -26,9 +26,9 @@ class SelfcheckLoop(unittest.TestCase):
     def test_rounds(self):
         """Круг 0 пробует все 7 целей со сдвигом номер × 30 с + до 20 с, круг 1 — без источников без кадров. Отказы
         зрителей по ключу player:cvh выключают CVH в круге 0, три неудачи Kodik — в круге 2: по строке журнала на
-        смену, строка selfcheck пишется, в act выключенное уходит сайту (кадр Kodik выключен, медиа — нет). Замок у
-        другого процесса — круга нет, строка журнала одна."""
-        calls, delays, announced = [], [], []
+        смену, строка selfcheck пишется, в act выключенное уходит сайту (кадр Kodik выключен, медиа — нет), панели —
+        admin_changed на смену, а не на пробу. Замок у другого процесса — круга нет, строка журнала одна."""
+        calls, delays, announced, tabs = [], [], [], []
 
         async def players(name, pair):
             """Проба вида: Kodik не проходит, остальные проходят."""
@@ -58,6 +58,7 @@ class SelfcheckLoop(unittest.TestCase):
                                take_lock=MagicMock(side_effect=[taken, taken, taken, None])), \
                 patch.object(site_settings, "state", site), patch.object(offs, "current", offs.Offs()), \
                 patch.object(site_settings, "listeners", [announced.append]), patch.object(window, "WINDOW", seen), \
+                patch.object(publish, "announce", tabs.append), patch.object(publish, "snapshot", publish.snapshot), \
                 self.assertLogs("asoplay.selfcheck", "INFO") as logs:
             rounds = []
             for number in range(4):
@@ -78,6 +79,8 @@ class SelfcheckLoop(unittest.TestCase):
             self.assertEqual({name: item["state"] for name, item in stored.items()},
                              {"kodik": "off_auto", "cvh": "off_auto", "vk": "on"})
             self.assertEqual(announced, [{"selfcheck"}, {"selfcheck"}])
+            self.assertEqual(tabs, ["players", "overview"] * 2)
+            self.assertEqual(publish.snapshot.targets["players"]["kodik"].probe[1].outcome, "fail")  # снимок обзора
             self.assertTrue(site_settings.player_off(KODIK))
             self.assertFalse(site_settings.player_cut(KODIK))
             self.assertEqual(taken.close.call_count, 3)

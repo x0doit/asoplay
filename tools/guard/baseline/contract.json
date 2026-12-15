@@ -144,6 +144,8 @@
   "GET /api/admin/images",
   "DELETE /api/admin/images/titles/{mal_id}",
   "GET /api/admin/summary",
+  "POST /api/admin/health/players/{kind}/reset",
+  "POST /api/admin/health/sources/{source}/reset",
   "GET /api/social/lists/{user_id}",
   "GET /",
   "GET /top",
@@ -2689,6 +2691,82 @@
      }
     },
     "summary": "Audit List"
+   }
+  },
+  "/api/admin/health/players/{kind}/reset": {
+   "post": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "kind",
+      "required": true,
+      "schema": {
+       "title": "Kind",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Reset Player Api Admin Health Players  Kind  Reset Post",
+         "type": "object"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Reset Player"
+   }
+  },
+  "/api/admin/health/sources/{source}/reset": {
+   "post": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "source",
+      "required": true,
+      "schema": {
+       "title": "Source",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Reset Source Api Admin Health Sources  Source  Reset Post",
+         "type": "object"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Reset Source"
    }
   },
   "/api/admin/images": {

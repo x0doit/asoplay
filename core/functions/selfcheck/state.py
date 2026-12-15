@@ -8,14 +8,15 @@ value — JSON: у каждого вида плеера и источника st
 auto_offs (за сутки) и gives_frames; updated_by = NULL — пишет автомат. Перед записью — размер в байтах UTF-8:
 больше 48 КБ — громкий отказ в журнал, строка не пишется, тихой обрезки нет (П18 §6, Е). Счёт проб, окно зрителей
 и отметки (held, наша сторона, тайтл пробы) — в памяти: после перезапуска их даёт первый круг. Чтение и запись
-строки — read и save, замок круга в базе — take_lock (GET_LOCK без ожидания, как у lists_sweep); всё это — в потоке.
+строки — read и save (запись журнала панели у команды — в той же транзакции), замок круга в базе — take_lock
+(GET_LOCK без ожидания, как у lists_sweep); всё это — в потоке.
 """
 from __future__ import annotations
 
 import contextlib
 import json
 import logging
-from typing import Any
+from typing import Any, Callable
 
 from core.classes.clock import utc_now
 from core.classes.db import connect
@@ -95,13 +96,16 @@ def read() -> str | None:
     return row[0] if row else None
 
 
-def save(text: str) -> None:
-    """Записать строку selfcheck: updated_by NULL — пишет автомат."""
+def save(text: str, extra: Callable[[Any], None] | None = None) -> None:
+    """Записать строку selfcheck: updated_by NULL — пишет автомат; extra(cur) — в той же транзакции (запись журнала
+    панели у «Включить снова», commands.py): не вышла она — нет и строки."""
     with connect() as conn:
         cur = conn.cursor()
         cur.execute("INSERT INTO aviev_site_settings (name, value, updated_by, updated_at) VALUES (%s, %s, NULL, %s)"
                     " ON DUPLICATE KEY UPDATE value = VALUES(value), updated_by = NULL,"
                     " updated_at = VALUES(updated_at)", (NAME, text, utc_now()))
+        if extra is not None:
+            extra(cur)
         conn.commit()
 
 
