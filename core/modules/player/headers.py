@@ -57,9 +57,11 @@ _VIDEO_HOST_SUFFIXES = (
 
 
 def _headers_for_upstream(request: Request, url: str, base: str | None,
-                          referer: str | None = None) -> dict[str, str]:
+                          referer: str | None = None, *, document: bool = False) -> dict[str, str]:
     """Заголовки запроса к источнику: из запроса браузера — только _PASSTHROUGH_REQUEST_HEADERS; видеохостам — свои
-    Accept и User-Agent; Referer и Origin — от страницы (referer, base) или самого источника; без сжатия."""
+    Accept и User-Agent; Referer и Origin — от страницы (referer, base) или самого источника; без сжатия. Верхний
+    запрос документа кадра (document) — без Referer и Origin: так его шлёт сам браузер в нашем кадре (у кадра
+    referrerpolicy="no-referrer", design/EDDAS/js/player/frame.js; Origin на GET-навигацию не шлётся)."""
     headers: dict[str, str] = {}
     for key, value in request.headers.items():
         lk = key.lower()
@@ -74,10 +76,11 @@ def _headers_for_upstream(request: Request, url: str, base: str | None,
     elif not any(key.lower() == "user-agent" for key in headers):
         # setdefault не видел ключа браузера в нижнем регистре: CDN получали два агента, и часть отвечала 403.
         headers["User-Agent"] = _CHROME_UA
-    referer = referer or (base if base and _valid_http_url(base) else _origin(url))
-    referer = _ascii_url(referer)
-    headers["Referer"] = referer
-    headers["Origin"] = _origin(referer).rstrip("/")
+    if not document:
+        referer = referer or (base if base and _valid_http_url(base) else _origin(url))
+        referer = _ascii_url(referer)
+        headers["Referer"] = referer
+        headers["Origin"] = _origin(referer).rstrip("/")
     headers["Accept-Encoding"] = "identity"
     return headers
 

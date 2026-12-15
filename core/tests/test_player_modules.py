@@ -153,15 +153,24 @@ class ModuleRoute(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(final_req.query_params['title'], 'Test title')
 
     async def test_alloha_page_is_requested_without_a_foreign_referer(self):
-        # No foreign Referer (ru.yummyani.me) for Alloha: its page goes like any other document, from its own
-        # address.
+        # No foreign Referer (ru.yummyani.me) for Alloha: its page goes like any other document. Since Е-Р the top
+        # request of a frame document has no Referer and no Origin, as the browser's own in our frame.
         url = 'https://alloha.yani.tv/?token_movie=abc&translation=79&season=1&episode=1&token=t'
         req = self.request(raw_path=b'/player/documents/https/alloha.yani.tv/', query=urlsplit(url).query.encode())
         with patch.object(player_fetch, '_fetch', AsyncMock(return_value=Response('frame'))) as fetch:
             await player.player_document(req, 'https', 'alloha.yani.tv', '')
         fetch.assert_awaited_once_with(req, url, url, frame=True)
-        headers = player_headers._headers_for_upstream(req, url, url)
-        self.assertEqual((headers['Referer'], headers['Origin']), (url, 'https://alloha.yani.tv'))
+        sent = []
+
+        def answer(upstream):
+            sent.append(upstream.headers)
+            return httpx.Response(200, headers={'content-type': 'text/html'}, content=b'<head></head><body></body>')
+
+        with patch.object(player_client, '_get_client', AsyncMock(return_value=mock_client(answer))), \
+             patch.object(adblock, 'should_block', return_value=(False, '')), \
+             patch('core.functions.site_settings.player_off', return_value=False):
+            await player_fetch._fetch(req, url, url, frame=True)
+        self.assertEqual([k for k in sent[0] if k.lower() in ('referer', 'origin')], [])
 
     def test_upstream_gets_one_user_agent_and_alloha_signature(self):
         req = Request({"type": "http", "method": "POST", "path": "/player/proxy", "query_string": b"",

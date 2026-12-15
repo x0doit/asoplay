@@ -50,12 +50,13 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
     # Страницы и запросы с телом читаются целиком, медиа идёт потоком.
     stream = not frame and request.method in {"GET", "HEAD"}
     try:
+        # Верхний запрос документа кадра (frame, GET) — без Referer и Origin, как у браузера в нашем кадре (headers.py)
         upstream = await player_client._send(
             request.method,
             _ascii_url(url),
             stream=stream,
             content=body,
-            headers=_headers_for_upstream(request, url, base, referer),
+            headers=_headers_for_upstream(request, url, base, referer, document=frame and request.method == "GET"),
         )
     except http_public.Refused as exc:
         raise HTTPException(403, "player host not allowed") from exc

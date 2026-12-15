@@ -2565,7 +2565,7 @@
   "= bf21a9e8fbc5"
  ],
  "_headers_for_upstream": [
-  "def(request: Request, url: str, base: str | None, referer: str | None=None) -> dict[str, str]"
+  "def(request: Request, url: str, base: str | None, referer: str | None=None, *, document: bool=False) -> dict[str, str]"
  ],
  "_hidden": [
   "= 08fd15ac4243"
