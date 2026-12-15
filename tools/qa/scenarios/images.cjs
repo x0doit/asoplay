@@ -41,17 +41,26 @@ async function cacheCheck(browser, viewport, name) {
     body: Buffer.from(JSON.stringify({ ok: true, data: { logged_in: false, user: null } })).toString("base64"),
   }).catch(() => {}));
   await cdp.send("Network.enable");
-  const urls = new Map(), hits = new Set();
+  const urls = new Map(), hits = new Set(), done = new Set();
   cdp.on("Network.requestWillBeSent", e => { if (e.request.url.includes(PROXY)) urls.set(e.requestId, e.request.url); });
   cdp.on("Network.requestServedFromCache", e => hits.add(e.requestId));
   cdp.on("Network.responseReceived", e => { if (e.response.fromDiskCache) hits.add(e.requestId); });
+  cdp.on("Network.loadingFinished", e => done.add(e.requestId));
   await page.goto(SITE + "/catalog", { waitUntil: "domcontentloaded" }); await settle(page, 5000);
   const first = new Set(urls.keys());
+  const firstAsked = new Set(urls.values());
+  const firstDone = new Set([...first].filter(id => done.has(id)).map(id => urls.get(id)));
   await page.goto(SITE + "/catalog", { waitUntil: "domcontentloaded" }); await settle(page, 4000);
+  // Считаются только обложки, чей запрос в первом заходе дошёл до конца (Network.loadingFinished): обложку, которую
+  // первый заход не просил или не догрузил, второму взять из кеша неоткуда — например, карточку убрали до ответа.
   const again = [...urls.keys()].filter(id => !first.has(id));
-  const cached = again.filter(id => hits.has(id));
+  const known = again.filter(id => firstDone.has(urls.get(id)));
+  const unfinished = again.filter(id => !firstDone.has(urls.get(id)) && firstAsked.has(urls.get(id)));
+  const cached = known.filter(id => hits.has(id));
   await check(page, `images (${name}): a second visit takes the covers from the browser cache`,
-    again.length >= 4 && cached.length === again.length, `${cached.length}/${again.length} from the cache`);
+    known.length >= 4 && cached.length === known.length,
+    `${cached.length}/${known.length} from the cache; first visit did not finish ${unfinished.length}; ` +
+    `asked only the second time ${again.length - known.length - unfinished.length}`);
   await ctx.close();
 }
 

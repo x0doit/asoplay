@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 from urllib.parse import parse_qs, urlparse
 
+import anyio
 import httpx
 from fastapi import HTTPException
 from core.classes import http, http_cache
@@ -175,6 +176,17 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
         # Тот же случай второй раз: пауза прошлой проверки сброшена в asyncSetUp (pages._retry_after), иначе первый
         # запрос этой проверки не ушёл бы в сеть
         await self.rate_limited_twice()
+
+    async def test_any_network_failure_of_a_mal_page_is_502_without_an_error_line(self):
+        # http.request перебрасывает сбой последнего маршрута — не только httpx (http.NETWORK_ERRORS)
+        with patch.object(php_bridge, "call", new=AsyncMock(return_value={"url": "https://myanimelist.net/anime.php",
+                                                                          "page_size": 50})):
+            for error in (OSError("network is unreachable"), asyncio.TimeoutError(), anyio.ClosedResourceError()):
+                with self.subTest(error=type(error).__name__), self.assertNoLogs(level="ERROR"), \
+                        patch.object(http, "request", new=AsyncMock(side_effect=error)), \
+                        self.assertRaises(HTTPException) as caught:
+                    await pages._fetch_native("anime", {})
+                self.assertEqual(caught.exception.status_code, 502)
 
 
 if __name__ == "__main__":

@@ -13,9 +13,11 @@ import logging
 import re
 from urllib.parse import parse_qs, quote, urlparse
 
+import httpx
 from fastapi import Request
 from fastapi.responses import Response
 
+from core.classes import http
 from core.modules.player import client as player_client
 from core.modules.player.ads import _strip_cvh_ads
 from core.modules.player.frame import _clean_video_frame, _cvh_error_frame
@@ -23,6 +25,12 @@ from core.modules.player.headers import _page_origins
 from core.modules.player.urls import _ascii_url
 
 log = logging.getLogger("asoplay.player_proxy")
+
+# Сбой сети или статус ошибки у API CVH (оба запроса — к этому хосту) — строкой INFO без трассы, не чаще раза в минуту
+# на хост: 403 на каждый кадр 28.11 иначе растил журнал трассами. Разбор ответа (не JSON, кодировка) — ERROR, как был
+_CVH_API_HOST = "plapi.cdnvideohub.com"
+_log_playlist_failure = player_client._RefusalLog("cvh playlist failed for")
+_log_video_failure = player_client._RefusalLog("cvh video source failed for")
 
 
 def _is_cvh_iframe_url(url: str) -> bool:
@@ -44,6 +52,13 @@ def _cvh_params(iframe_url: str) -> tuple[str, str, int]:
     except ValueError:
         episode = 1
     return anime_id, voice_code, episode
+
+
+def _network_reason(exc: BaseException) -> str:
+    """Тип сетевой ошибки и код ответа, если он есть (raise_for_status): «HTTPStatusError, HTTP 403»."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"{type(exc).__name__}, HTTP {exc.response.status_code}"
+    return type(exc).__name__
 
 
 def _cvh_item_episode(item: dict) -> int:
@@ -102,7 +117,7 @@ def _cvh_video_sources(data: dict) -> list[dict[str, str]]:
 async def fetch_playlist(anime_id: str, iframe_url: str) -> list:
     """Записи плейлиста CVH по anime_id — от имени страницы, где плеер встроен: Referer — кадр Yummy iframe_url,
     Origin — ru.yummyani.me. 204 и ответ без списка items — пусто; сбой сети, статус ошибки и не JSON — исключение
-    (сеть — httpx.HTTPError, разбор — ValueError и другие; кадр ловит любое)."""
+    (сеть и статус — из http.NETWORK_ERRORS, разбор — ValueError и другие; кадр ловит любое)."""
     playlist_url = f"https://plapi.cdnvideohub.com/api/v1/player/sv/playlist?pub=745&aggr=mali&id={quote(anime_id)}"
     playlist_resp = await player_client._send(
         "GET",
@@ -135,7 +150,10 @@ async def _cvh_frame(request: Request, iframe_url: str) -> Response:
     safe_iframe_url = _ascii_url(iframe_url)
     try:
         items = await fetch_playlist(anime_id, iframe_url)
-    except Exception:  # сеть, статус, не JSON, чужая кодировка — «не загрузилось», а не 500; отмена проходит
+    except http.NETWORK_ERRORS as exc:  # сеть и статус ошибки — строка без трассы, с пределом на хост
+        _log_playlist_failure(_CVH_API_HOST, _network_reason(exc))
+        return _cvh_error_frame("Видео не загрузилось", "load_failed")
+    except Exception:  # не JSON, чужая кодировка — «не загрузилось», а не 500; отмена проходит
         log.exception("cvh playlist failed")
         return _cvh_error_frame("Видео не загрузилось", "load_failed")
 
@@ -159,6 +177,9 @@ async def _cvh_frame(request: Request, iframe_url: str) -> Response:
         )
         video_resp.raise_for_status()
         video_data = video_resp.json()
+    except http.NETWORK_ERRORS as exc:  # как у плейлиста: сеть и статус — строка без трассы
+        _log_video_failure(_CVH_API_HOST, _network_reason(exc))
+        return _cvh_error_frame("Видео не загрузилось", "load_failed")
     except Exception:  # как у плейлиста: чужая кодировка в ответе — тоже «не загрузилось»
         log.exception("cvh video source failed")
         return _cvh_error_frame("Видео не загрузилось", "load_failed")

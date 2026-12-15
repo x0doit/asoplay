@@ -12,8 +12,9 @@ const KEYS = ["__proto__", "toString", "valueOf", "constructor"];
 
 module.exports = {
   // ?as= with a key of Object.prototype — no banner and no page error on /login (guest) and /my/friends (signed in);
-  // a real code (denied, other) still shows its text. /genre/1/<key> — the name as typed; /genre/1/%E0%A4%A (a broken
-  // escape) — the genre page still draws, the name as typed; /genre/1/Action — «Экшен» as before.
+  // a real code (denied, other) still shows its text. /genre/1/<key> — the name as typed; /genre/1/%E0%A4 (half a
+  // character: decodeURIComponent throws URIError, like «%E0%A4%A»; nginx of the prod answers that one 400 itself, this
+  // one reaches the site) — the genre page still draws, the name as typed; /genre/1/Action — «Экшен» as before.
   async addressKeys(browser) {
     const guest = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "ru-RU" });
     const page = await guest.newPage();
@@ -38,7 +39,7 @@ module.exports = {
     await check(page, "address-keys: /login?as=denied — its banner as before", /^Вход отменён на странице /.test(denied), denied);
 
     for (const [path, want] of [["/genre/1/constructor", "constructor"], ["/genre/1/__proto__", "__proto__"],
-      ["/genre/1/%E0%A4%A", "%E0%A4%A"], ["/genre/1/Action", "Экшен"]]) {
+      ["/genre/1/%E0%A4", "%E0%A4"], ["/genre/1/Action", "Экшен"]]) {
       const text = await open(page, path);
       const title = (await page.textContent(".page-head__title", { timeout: 3000 }).catch(() => "")).trim();
       await check(page, `address-keys: ${path} — «Жанр: ${want}», no page errors`,

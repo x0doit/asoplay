@@ -21,7 +21,6 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-import httpx
 from fastapi import APIRouter, HTTPException
 
 from core.classes import http
@@ -90,7 +89,7 @@ async def _shuffled(attempt: _Attempt) -> list[dict]:
     причина — в счётчик."""
     try:
         r = await http.request("GET", _CATALOG, timeout=TIMEOUT, headers={"User-Agent": "Mozilla/5.0"})
-    except httpx.HTTPError as exc:
+    except http.NETWORK_ERRORS as exc:  # http.request перебрасывает сбой последнего маршрута: не только httpx
         log.debug("random watchable request failed: %s", exc)
         attempt.counts["network"] += 1
         return []
