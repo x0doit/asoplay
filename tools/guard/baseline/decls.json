@@ -172,6 +172,9 @@
   "= 8a12a315082a",
   "= 8a12a315082a"
  ],
+ "CAP": [
+  "= f8237d8959e0"
+ ],
  "CATALOG": [
   "= 89f8a418f503"
  ],
@@ -201,6 +204,21 @@
  ],
  "COOLDOWN_SECONDS": [
   "= df1f005bd0e9"
+ ],
+ "Change": [
+  "class()"
+ ],
+ "Change.kind": [
+  "str = da39a3ee5e6b"
+ ],
+ "Change.name": [
+  "str = da39a3ee5e6b"
+ ],
+ "Change.text": [
+  "str = da39a3ee5e6b"
+ ],
+ "Change.what": [
+  "str = da39a3ee5e6b"
  ],
  "CommentIn": [
   "class(BaseModel)"
@@ -364,6 +382,12 @@
  "FIRST_RETRY": [
   "= 356a192b7913"
  ],
+ "FLAP_OFFS": [
+  "= 8ae3e1e5b93c"
+ ],
+ "FLAP_SPAN": [
+  "= 8ae3e1e5b93c"
+ ],
  "FLOW_COOKIE": [
   "= 81211f7d3047"
  ],
@@ -372,6 +396,9 @@
  ],
  "FLUSH": [
   "= afea213dc1b7"
+ ],
+ "FRAMES": [
+  "= 1d40db27ed47"
  ],
  "FRAME_LIMIT": [
   "= 41c6e99b9747"
@@ -487,6 +514,21 @@
  ],
  "Gone.__init__": [
   "def(self, banned: bool=False, deleted: bool=False)"
+ ],
+ "Group": [
+  "class()"
+ ],
+ "Group.our_side": [
+  "int | None = 6eef6648406c"
+ ],
+ "Group.targets": [
+  "dict[str, Target] = da39a3ee5e6b"
+ ],
+ "Group.what": [
+  "str = da39a3ee5e6b"
+ ],
+ "HISTORY": [
+  "= e1822db470e6"
  ],
  "HOUR": [
   "= f694530210a6"
@@ -713,6 +755,9 @@
  "Job.tries": [
   "int = b6589fc6ab0d"
  ],
+ "KEPT": [
+  "= 50ee0d3665eb"
+ ],
  "KEYS_TTL": [
   "= df1f005bd0e9"
  ],
@@ -803,6 +848,7 @@
   "= e6c3dd630428"
  ],
  "MAX_BYTES": [
+  "= 0c9fc5c83646",
   "= 81ed0b2d74b5"
  ],
  "MAX_ERROR_LENGTH": [
@@ -845,6 +891,7 @@
   "str = cb400581ac9f"
  ],
  "NAME": [
+  "= 1c132d4443e9",
   "= 31fab459dabf",
   "= a73094449e34",
   "= c6e6cd80a786"
@@ -873,6 +920,9 @@
  "NOTICE_MAX": [
   "= f83a383c0fa8"
  ],
+ "NotFlapping": [
+  "class(ValueError)"
+ ],
  "NoticeIn": [
   "class(BaseModel)"
  ],
@@ -894,8 +944,17 @@
  "OBJECT": [
   "= 69c81bb224ef"
  ],
+ "OFF_PROBES": [
+  "= 77de68daecd8"
+ ],
  "OLD_PATHS": [
   "= d193ebf74de0"
+ ],
+ "ON_AFTER": [
+  "= 173045e0c98a"
+ ],
+ "ON_PROBES": [
+  "= 77de68daecd8"
  ],
  "OPEN": [
   "= b49dc5f80dc2"
@@ -955,6 +1014,9 @@
  ],
  "PER_VISITOR": [
   "= 1b6453892473"
+ ],
+ "PLAYERS": [
+  "= 59ca06b561fc"
  ],
  "PLAYER_DIR": [
   "= 525c827940ab"
@@ -1043,6 +1105,18 @@
  "PrivacyIn.show_watching": [
   "bool | None = 6eef6648406c"
  ],
+ "Probe": [
+  "class()"
+ ],
+ "Probe.frames": [
+  "bool | None = 6eef6648406c"
+ ],
+ "Probe.outcome": [
+  "@property def(self) -> str"
+ ],
+ "Probe.titles": [
+  "tuple[TitleProbe, ...] = da39a3ee5e6b"
+ ],
  "ProgressEventIn": [
   "class(BaseModel)"
  ],
@@ -1123,6 +1197,9 @@
  ],
  "REASK": [
   "= 957e22e4f240"
+ ],
+ "REASONS": [
+  "= 060b926597de"
  ],
  "REFRESH_PER_MINUTE": [
   "= 22d200f8670d"
@@ -1242,6 +1319,9 @@
  "Row.user_id": [
   "int = da39a3ee5e6b"
  ],
+ "RowTooBig": [
+  "class(ValueError)"
+ ],
  "SAMPLE": [
   "= b888b29826bb"
  ],
@@ -1291,8 +1371,14 @@
  "SOURCE_NAMES": [
   "= fe3cc1ce4934"
  ],
+ "SPAN": [
+  "= f142b51ba867"
+ ],
  "STALE_MAX_AGE": [
   "= e26973e6ee8a"
+ ],
+ "STALE_ROUNDS": [
+  "= 7b52009b64fd"
  ],
  "STARTED_AT": [
   "= f553d16f1e93"
@@ -1549,6 +1635,21 @@
  "SourceState.successes": [
   "int = b6589fc6ab0d"
  ],
+ "Stats": [
+  "class()"
+ ],
+ "Stats.addresses_failed": [
+  "int = b6589fc6ab0d"
+ ],
+ "Stats.attempts": [
+  "int = b6589fc6ab0d"
+ ],
+ "Stats.failures": [
+  "int = b6589fc6ab0d"
+ ],
+ "Stats.window_from": [
+  "int = b6589fc6ab0d"
+ ],
  "Stored": [
   "= 2b02db8595b9",
   "class(NamedTuple)"
@@ -1594,6 +1695,9 @@
  "TOTAL": [
   "= 1574bddb75c7"
  ],
+ "TRIAL": [
+  "= f142b51ba867"
+ ],
  "TRIES": [
   "= 77de68daecd8"
  ],
@@ -1630,6 +1734,54 @@
  "Tab.visible": [
   "bool = da39a3ee5e6b"
  ],
+ "Target": [
+  "class()"
+ ],
+ "Target.auto_offs": [
+  "list[int] = b1e8f0f90a08"
+ ],
+ "Target.fails": [
+  "int = b6589fc6ab0d"
+ ],
+ "Target.gives_frames": [
+  "bool = 88b33e4e12f7"
+ ],
+ "Target.held": [
+  "bool = 97cdbdc7feff"
+ ],
+ "Target.history": [
+  "list[dict] = b1e8f0f90a08"
+ ],
+ "Target.label": [
+  "def(self) -> str"
+ ],
+ "Target.name": [
+  "str = da39a3ee5e6b"
+ ],
+ "Target.oks": [
+  "int = b6589fc6ab0d"
+ ],
+ "Target.reason": [
+  "str | None = 6eef6648406c"
+ ],
+ "Target.since": [
+  "int = b6589fc6ab0d"
+ ],
+ "Target.stale_title": [
+  "int | None = 6eef6648406c"
+ ],
+ "Target.state": [
+  "str = 2db5adbf83ad"
+ ],
+ "Target.title_fails": [
+  "dict[int, int] = bb0779f614fd"
+ ],
+ "Target.title_oks": [
+  "dict[int, int] = bb0779f614fd"
+ ],
+ "Target.trial": [
+  "bool = 97cdbdc7feff"
+ ],
  "TitleIn": [
   "class(BaseModel)"
  ],
@@ -1644,6 +1796,21 @@
  ],
  "TitleIn.pinned": [
   "bool | None = 6eef6648406c"
+ ],
+ "TitleProbe": [
+  "class()"
+ ],
+ "TitleProbe.mal_id": [
+  "int = da39a3ee5e6b"
+ ],
+ "TitleProbe.ms": [
+  "int = b6589fc6ab0d"
+ ],
+ "TitleProbe.result": [
+  "str = da39a3ee5e6b"
+ ],
+ "TitleProbe.status": [
+  "str = b6ee60926c0a"
  ],
  "UA": [
   "= 243042ee209b"
@@ -1680,6 +1847,15 @@
  "VIA": [
   "= c082f5493569"
  ],
+ "VIEW_ADDRESSES": [
+  "= ca96bc100ab8"
+ ],
+ "VIEW_ATTEMPTS": [
+  "= ca96bc100ab8"
+ ],
+ "VIEW_TRIAL_ATTEMPTS": [
+  "= ca96bc100ab8"
+ ],
  "VK_SCORE": [
   "= 35c0ba310bf1"
  ],
@@ -1705,6 +1881,9 @@
  "VPN_STICKY_SECONDS": [
   "= afea213dc1b7"
  ],
+ "Viewers": [
+  "= be85bb6a9252"
+ ],
  "WAIT": [
   "= c23f7da70705"
  ],
@@ -1715,6 +1894,7 @@
   "= 9401503e431c"
  ],
  "WINDOW": [
+  "= 055976815ebc",
   "= 70142f66475a",
   "= b463555d4f85",
   "= d4ae30ec8577",
@@ -1731,6 +1911,18 @@
  ],
  "Wait.__init__": [
   "def(self, until: float, *, own: bool=False)"
+ ],
+ "Window": [
+  "class()"
+ ],
+ "Window.__init__": [
+  "def(self) -> None"
+ ],
+ "Window.record": [
+  "def(self, key: str, ok: bool, address: str, now: float | None=None) -> None"
+ ],
+ "Window.stats": [
+  "def(self, key: str, now: float, since: float | None=None) -> Stats"
  ],
  "XRAY_LOG": [
   "= 78969d464fe8"
@@ -2420,6 +2612,9 @@
  "_context": [
   "def(session: str, field: str) -> str"
  ],
+ "_count": [
+  "def(target: Target, outcome: str) -> None"
+ ],
  "_csv": [
   "def(name: str) -> tuple[str, ...]"
  ],
@@ -2443,6 +2638,9 @@
  ],
  "_dash_hint": [
   "def(content_type: str, url: str) -> bool"
+ ],
+ "_decide": [
+  "def(group: Group, target: Target, viewers: Viewers, manual: set[str], now: int, mode: str, changes: list[Change]) -> None"
  ],
  "_decode_text": [
   "def(response: httpx.Response) -> str"
@@ -2849,6 +3047,9 @@
  "_orphans": [
   "def() -> int"
  ],
+ "_our_side": [
+  "def(group: Group, probes: dict[str, Probe], now: int, changes: list[Change]) -> None"
+ ],
  "_over_limit": [
   "def(text: str, base: str) -> str"
  ],
@@ -3025,6 +3226,9 @@
  "_register_url": [
   "def() -> str"
  ],
+ "_release": [
+  "def(group: Group, target: Target, changes: list[Change]) -> None"
+ ],
  "_relevant": [
   "def(items: list[dict[str, Any]], q: str) -> tuple[list[dict[str, Any]], bool]"
  ],
@@ -3158,6 +3362,9 @@
  "_server_error": [
   "async def(request: Request, exc: Exception)"
  ],
+ "_set": [
+  "def(group: Group, target: Target, state: str, reason: str | None, trial: bool, now: int, mode: str, changes: list[Change], note: str | None=None) -> None"
+ ],
  "_settings_view": [
   "def() -> dict[str, Any]"
  ],
@@ -3283,7 +3490,8 @@
   "async def(mal_id: int) -> str | None"
  ],
  "_titles": [
-  "= 9aadf8ef192d"
+  "= 9aadf8ef192d",
+  "def(group: Group, target: Target, probe: Probe, changes: list[Change]) -> None"
  ],
  "_tls": [
   "@functools.lru_cache(maxsize=4) def(ca: str) -> ssl.SSLContext | bool",
@@ -3327,6 +3535,9 @@
  ],
  "_user_id": [
   "def(data: Any) -> int | None"
+ ],
+ "_valid": [
+  "def(item: dict) -> bool"
  ],
  "_valid_http_url": [
   "def(url: str) -> bool"
@@ -3397,6 +3608,9 @@
  ],
  "_who": [
   "def(request: Request) -> tuple[str, str]"
+ ],
+ "_why_off": [
+  "def(target: Target, viewers: Viewers) -> str | None"
  ],
  "_wildcard_to_regex": [
   "def(pattern: str) -> str"
@@ -3517,6 +3731,9 @@
  ],
  "app": [
   "= 29d68d469c61"
+ ],
+ "apply_round": [
+  "def(group: Group, probes: dict[str, Probe], viewers: Viewers, manual: set[str], now: int, mode: str) -> list[Change]"
  ],
  "as_api_url": [
   "def() -> str"
@@ -3792,6 +4009,9 @@
  "debug_check": [
   "@router.get('/debug/check') def(url: str=Query(..., min_length=4))"
  ],
+ "decode": [
+  "def(text: str | None, groups: dict[str, Group]) -> None"
+ ],
  "delete": [
   "def(session: str) -> None"
  ],
@@ -3831,6 +4051,9 @@
  "enabled": [
   "def() -> bool",
   "def() -> bool"
+ ],
+ "encode": [
+  "def(groups: dict[str, Group]) -> str"
  ],
  "end_session": [
   "def(session: str, user_ip: str='', user_agent: str='') -> None"
@@ -3931,6 +4154,9 @@
  "find": [
   "async def(q: str) -> tuple[list[dict[str, Any]], bool]",
   "def(key: str) -> Stored | None"
+ ],
+ "fingerprint": [
+  "def(address: str) -> str"
  ],
  "first_playable": [
   "async def(urls: list[str]) -> int | None"
@@ -4356,6 +4582,7 @@
   "= ee32d4684644",
   "= ee32d4684644",
   "= ee32d4684644",
+  "= ef7042762262",
   "= f74e8eca001d"
  ],
  "log_http": [
@@ -4430,6 +4657,9 @@
  ],
  "native_videos": [
   "async def(source: str, key: str)"
+ ],
+ "new_groups": [
+  "def(now: int) -> dict[str, Group]"
  ],
  "next_of": [
   "def(key: str) -> list[Any]"
@@ -4693,7 +4923,8 @@
   "= 4641e5957bc3"
  ],
  "record": [
-  "def(conn: Any, user_id: int, kind: str, mal_id: int, *, episode: int=0, score: int | None=None, at: datetime | None=None) -> bool"
+  "def(conn: Any, user_id: int, kind: str, mal_id: int, *, episode: int=0, score: int | None=None, at: datetime | None=None) -> bool",
+  "def(key: str, ok: bool, address: str) -> None"
  ],
  "record_event": [
   "def(conn, user_id: int, *, kind: str, mal_id: int | None=None, meta: str | None=None, at: datetime | None=None) -> None"
@@ -4782,6 +5013,9 @@
  ],
  "request_title": [
   "= cd3fb9862232"
+ ],
+ "reset": [
+  "def(group: Group, name: str, now: int, mode: str) -> Change"
  ],
  "resolve": [
   "async def(name: str) -> list[str]"
