@@ -1,6 +1,7 @@
 /*
  * Тексты: русские подписи статусов, типов и жанров Jikan (tr, trGenre), есть ли в строке кириллица, размер заголовка
- * тайтла по длине названия, названия и длительность серий, похожесть двух названий и текст Shikimori без BB-кодов.
+ * тайтла по длине названия, названия и длительность серий, похожесть двух названий, повторы тайтлов по названиям Jikan
+ * и текст Shikimori без BB-кодов.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -114,6 +115,37 @@ export const normTitle = s => (s || "").toLowerCase()
   .replace(/\s+(season|part|cour|tv|ova|ona|movie|sp|special)\s*\d*$/i, "")
   .replace(/\s+\d+$/, "")
   .replace(/\s+/g, " ").trim();
+
+/** Ключ серии для повторов: normTitle, затем, пока на конце ключа порядковый номер («2nd», «3rd»), — без него и снова
+ *  normTitle; без снятого номера normTitle не повторяется. «X 2nd Season» → «x 2nd» → «x»; «X Season 3 Part 2» →
+ *  «x season», «Hunter x Hunter (2011)» → «hunter x hunter 2011», «86» → «86». Сам normTitle не меняется: по нему
+ *  titleSimilarity различает сезоны у источников плеера */
+function seriesKey(title) {
+  let key = normTitle(title);
+  for (;;) {
+    const cut = key.replace(/\s+\d+(st|nd|rd|th)$/, "");
+    if (cut === key) return key;
+    key = normTitle(cut);
+  }
+}
+
+/** Ключи тайтла Jikan для повторов: ключ серии (seriesKey) исходного (title) и английского (title_english) названий,
+ *  без пустых и без двойников. В списках каталога наш Jikan отдаёт только title */
+export function titleKeys(a) {
+  return [...new Set([a?.title, a?.title_english].map(seriesKey).filter(Boolean))];
+}
+
+/** Тайтлы list без повторов по названиям Jikan, порядок прежний: тайтл — повтор, если любой его ключ (titleKeys) уже
+ *  в seen, иначе все его ключи идут в seen; тайтл без названий повтором не бывает. seen — один на сетку: renderGrid
+ *  заводит свой на каждую отрисовку */
+export function dropTitleRepeats(list, seen = new Set()) {
+  return list.filter(a => {
+    const keys = titleKeys(a);
+    if (keys.some(k => seen.has(k))) return false;
+    keys.forEach(k => seen.add(k));
+    return true;
+  });
+}
 
 /** Похожесть двух названий от 0 до 1 после нормализации: равны — 1; одно внутри другого — от 0,6 до 1 по доле длины;
  *  иначе — доля общих слов длиннее двух букв, а при одном общем слове — не больше 0,5 */

@@ -7,7 +7,7 @@
  */
 
 import { SHIKI_ORIGIN, JIKAN, imgUrl, $, $$, esc, errorPage } from "./base.js";
-import { STATUS_RU, TYPE_RU, tr, parseEpDurationMin, normTitle } from "./text.js";
+import { STATUS_RU, TYPE_RU, tr, parseEpDurationMin, dropTitleRepeats } from "./text.js";
 import { state } from "./state.js";
 import { api } from "./api.js";
 
@@ -57,9 +57,10 @@ export function makeCard(a) {
   return link;
 }
 
-/** Карточки контейнера по данным Shikimori (один запрос shikiBatch): русские названия, обложка вместо пустой или
- *  битой; повторы по названию и лишние сверх limit — вон; без сервера — ничего */
-export async function enrichWithShiki(container, list, limit) {
+/** Карточки контейнера по данным Shikimori (один запрос shikiBatch): русские названия и alt, обложка вместо пустой или
+ *  битой; без сервера — ничего. Карточек не удаляет: удаление после отрисовки — это мелькание и сдвиг сетки. Повторы,
+ *  которые видны только по русским названиям (названия Jikan у них разные), так и остаются */
+export async function enrichWithShiki(container, list) {
   if (!state.backendAvailable) return;
   const ids = list.map(a => a.mal_id).filter(Boolean);
   if (!ids.length) return;
@@ -94,18 +95,6 @@ export async function enrichWithShiki(container, list, limit) {
       }
     }
   });
-  const seenTitle = new Set();
-  $$(".av-card", container).forEach(c => {
-    const t = $(".av-card-title", c);
-    const key = normTitle(t?.textContent || c.dataset.mal);
-    if (!key) return;
-    if (seenTitle.has(key)) c.remove();
-    else seenTitle.add(key);
-  });
-  if (limit) {
-    const cards = $$(".av-card", container);
-    for (let i = limit; i < cards.length; i++) cards[i].remove();
-  }
 }
 
 export const NON_ANIME_TYPES = new Set(["Music", "CM", "PV"]);
@@ -125,8 +114,8 @@ function _isRealAnime(a, ctx = "") {
   return true;
 }
 
-/** Сетка карточек в контейнере: только настоящие тайтлы с mal_id и без повторов, не больше limit, затем названия
- *  Shikimori; пусто — пустое состояние для поиска или для подборки */
+/** Сетка карточек в контейнере: только настоящие тайтлы с mal_id, без повторов по mal_id и по названиям Jikan — до
+ *  отрисовки, не больше limit, затем названия Shikimori; пусто — пустое состояние для поиска или для подборки */
 export function renderGrid(el, list, limit, ctx = "") {
   el.innerHTML = "";
   el.removeAttribute("aria-busy");
@@ -154,11 +143,14 @@ export function renderGrid(el, list, limit, ctx = "") {
     return true;
   });
   if (!unique.length) { renderEmpty(); return; }
-  const sliced = limit ? unique.slice(0, limit) : unique;
+  // Повторы по названиям Jikan («… Season 2» за первым сезоном) — в данных, до отрисовки, и только потом срез до limit:
+  // нарисованная карточка больше не удаляется. Контейнер очищен выше, поэтому «виденные» — на эту отрисовку
+  const distinct = dropTitleRepeats(unique);
+  const sliced = limit ? distinct.slice(0, limit) : distinct;
   const frag = document.createDocumentFragment();
   sliced.forEach(a => frag.appendChild(makeCard(a)));
   el.appendChild(frag);
-  enrichWithShiki(el, sliced, limit);
+  enrichWithShiki(el, sliced);
 }
 /** Заглушки n карточек на время загрузки; контейнер помечен aria-busy */
 export function renderSkeletons(el, n = 12) {

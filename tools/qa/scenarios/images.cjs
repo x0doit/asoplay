@@ -52,8 +52,7 @@ async function cacheCheck(browser, viewport, name) {
   const firstDone = new Set([...first].filter(id => done.has(id)).map(id => urls.get(id)));
   await page.goto(SITE + "/catalog", { waitUntil: "domcontentloaded" }); await settle(page, 4000);
   // Считаются только обложки, чей запрос в первом заходе дошёл до конца (Network.loadingFinished): обложку, которую
-  // первый заход не просил или не догрузил, второму взять из кеша неоткуда. Так бывает с повторами каталога: их карточки
-  // убираются после ответа Shikimori, и ленивая загрузка успевает (или нет) попросить их обложки
+  // первый заход не просил или не догрузил, второму взять из кеша неоткуда — например, карточку убрали до ответа.
   const again = [...urls.keys()].filter(id => !first.has(id));
   const known = again.filter(id => firstDone.has(urls.get(id)));
   const unfinished = again.filter(id => !firstDone.has(urls.get(id)) && firstAsked.has(urls.get(id)));
