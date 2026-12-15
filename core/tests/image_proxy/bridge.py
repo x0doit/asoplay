@@ -53,7 +53,7 @@ class Bridge(httpcore.AsyncMockBackend):
 
 class BridgeCase(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.asked, self.answers, self.failing = [], {}, set()
+        self.asked, self.answers, self.failing, self.listing = [], {}, set(), set()
         own_dns = AsyncMock(side_effect=AssertionError("own DNS must not be asked"))
         for item in (patch.object(vpn_bridge, "proxy_url", lambda: "http://127.0.0.1:9"),
                      patch.object(vpn_bridge, "destinations_pinned", lambda: True),
@@ -74,6 +74,8 @@ class BridgeCase(unittest.IsolatedAsyncioTestCase):
         self.asked.append((req.url.host, name, kind))
         if req.url.host in self.failing:
             return httpx.Response(500)
+        if req.url.host in self.listing:  # JSON, но не объект: список вместо ответа DoH
+            return httpx.Response(200, json=[self.answers.get((name, kind), records())])
         return httpx.Response(200, json=self.answers.get((name, kind), records()))
 
     async def tunnel(self, host, buffer=(OPEN,)):
@@ -116,6 +118,17 @@ class Resolve(BridgeCase):
         self.assertEqual(await http_bridge.resolve("ok.example.com"), ["93.184.216.34"])
         self.assertEqual(self.asked[-1][0], "8.8.8.8")
         self.failing = {"1.1.1.1", "8.8.8.8"}
+        with self.assertRaises(httpcore.ConnectError) as caught:
+            await http_bridge.resolve("other.example.com")
+        self.assertNotIsInstance(caught.exception, http_public.Refused)
+
+    async def test_an_answer_that_is_not_a_json_object_fails_that_server_only(self):
+        # Раньше answer.get на списке — AttributeError мимо перебора серверов, наружу — 500
+        self.answers = {("ok.example.com", "A"): records((1, "93.184.216.34", 60))}
+        self.listing = {"1.1.1.1"}
+        self.assertEqual(await http_bridge.resolve("ok.example.com"), ["93.184.216.34"])
+        self.assertEqual(self.asked[-1][0], "8.8.8.8")
+        self.listing = {"1.1.1.1", "8.8.8.8"}
         with self.assertRaises(httpcore.ConnectError) as caught:
             await http_bridge.resolve("other.example.com")
         self.assertNotIsInstance(caught.exception, http_public.Refused)

@@ -56,7 +56,7 @@ async def _fetch_native(path: str, params: dict) -> dict:
         try:
             response = await http.request("GET", url, timeout=httpx.Timeout(12, connect=4),
                                              headers={"User-Agent": "AsoPlay/1.0 (Jikan/5.0)"})
-        except httpx.HTTPError as exc:
+        except http.NETWORK_ERRORS as exc:  # http.request перебрасывает сбой последнего маршрута: не только httpx
             raise HTTPException(502, "MyAnimeList connection failed") from exc
         empty_page = response.status_code == 404 and (path == "anime" or path.endswith("/episodes"))
         if response.status_code == 404 and not empty_page:

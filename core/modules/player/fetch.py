@@ -4,7 +4,8 @@
 Автор: Чепела Даниил Максимович.
 
 _fetch — ресурс источника через прокси: проверки, заголовки, переходы; текст переписывается, медиа идёт потоком. Его
-зовут маршруты, aksor и kodik — через модуль (player_fetch._fetch), так подмена в проверках доходит до всех.
+зовут маршруты, aksor и kodik — через модуль (player_fetch._fetch), так подмена в проверках доходит до всех. Обрыв
+источника посреди тела — строка _log_stream_break без трассы: у текста — 502, у потока — UpstreamBodyBroke (breaks.py).
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from core.functions import site_settings
 from core.functions.player_hosts import is_disabled_player_url
 from core.modules.player import client as player_client
 from core.modules.player.ads import _strip_cvh_ads
+from core.modules.player.breaks import UpstreamBodyBroke
 from core.modules.player.content import _HLS_TYPE, _is_playlist, _looks_textual
 from core.modules.player.dash import _DASH_TYPE, _dash_hint, _is_dash
 from core.modules.player.headers import _headers_for_upstream, _response_headers, _site_origin
@@ -93,8 +95,15 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
 
     if (frame or _looks_textual(content_type) or final_url.lower().endswith((".m3u8", ".m3u"))
             or _dash_hint(content_type, final_url)):
-        content = await upstream.aread()
-        await upstream.aclose()
+        try:
+            content = await upstream.aread()
+        except httpx.HTTPError as exc:
+            # Тело читается целиком, ответ зрителю ещё не начат: обрыв — та же строка, что у потока, и 502
+            player_client._log_stream_break(upstream.request.url.host,
+                                            f"{type(exc).__name__} after {upstream.num_bytes_downloaded} bytes")
+            raise HTTPException(502, "player_upstream_failed") from exc
+        finally:
+            await upstream.aclose()
         playlist = not frame and _is_playlist(content_type, final_url, content)
         dash = not frame and not playlist and _is_dash(content_type, final_url, content)
         content = _strip_cvh_ads(content, content_type, final_url)
@@ -125,15 +134,17 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
 
         async def stream_body():
             """Тело источника кусками; соединение закрывается в конце или при обрыве. Исключение апстрима посреди тела —
-            строкой в журнал (хост, сколько байт отдано, тип), без адреса; уход зрителя — отмена, её не пишем."""
+            строкой в журнал (хост, сколько байт отдано, тип), без адреса, и UpstreamBodyBroke: начатый ответ иначе
+            не кончить, а его запись uvicorn снимает фильтр (breaks.py). Уход зрителя — отмена, её не пишем."""
             sent = 0
             try:
                 async for chunk in upstream.aiter_bytes():
                     sent += len(chunk)
                     yield chunk
             except httpx.HTTPError as exc:
-                player_client._log_stream_break(upstream.request.url.host, f"{type(exc).__name__} after {sent} bytes")
-                raise
+                reason = f"{type(exc).__name__} after {sent} bytes"
+                player_client._log_stream_break(upstream.request.url.host, reason)
+                raise UpstreamBodyBroke(reason) from exc
             finally:
                 await upstream.aclose()
 

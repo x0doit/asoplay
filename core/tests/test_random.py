@@ -10,6 +10,7 @@ import json
 import unittest
 from unittest.mock import AsyncMock, patch
 
+import anyio
 import httpx
 from fastapi import HTTPException
 
@@ -36,6 +37,7 @@ def card(kind="TV", duration="23 min per ep"):
 
 
 MAL_404 = (b'{"data":null}', "application/json", 404)
+NETWORK = (OSError("network is unreachable"), asyncio.TimeoutError(), anyio.ClosedResourceError())
 
 
 class RandomTests(unittest.IsolatedAsyncioTestCase):
@@ -103,6 +105,15 @@ class RandomTests(unittest.IsolatedAsyncioTestCase):
     async def test_a_network_error_moves_to_the_next_request(self):
         result = await self.pick([httpx.ConnectError("down"), page(row(mal_id=20))], [card()])
         self.assertEqual((result["mal_id"], self.request.await_count), (20, 2))
+
+    async def test_any_network_failure_moves_to_the_next_request_without_an_error_line(self):
+        # http.request перебрасывает сбой последнего маршрута — не только httpx: OSError, тайм-аут asyncio, закрытый
+        # поток anyio (http.NETWORK_ERRORS). Раньше они проходили мимо — 500 с трассой
+        for error in NETWORK:
+            with self.subTest(error=type(error).__name__), self.assertNoLogs(level="ERROR"):
+                result = await self.pick([error, page(row(mal_id=20))], [card()])
+                self.assertEqual((result["mal_id"], self.request.await_count), (20, 2))
+                self.assertEqual(await self.pick([error, error, error]), 502)
 
     async def test_a_bad_answer_moves_to_the_next_request(self):
         answers = [httpx.Response(503), httpx.Response(200, text="<html>"), page(row(mal_id=20))]

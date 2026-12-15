@@ -119,6 +119,12 @@
  "BUSY": [
   "= 18f672a09c10"
  ],
+ "BodyBreakFilter": [
+  "class(logging.Filter)"
+ ],
+ "BodyBreakFilter.filter": [
+  "def(self, record: logging.LogRecord) -> bool"
+ ],
  "Breaker": [
   "class()"
  ],
@@ -1668,6 +1674,9 @@
  "UnknownBundle": [
   "class(KeyError)"
  ],
+ "UpstreamBodyBroke": [
+  "class(Exception)"
+ ],
  "VIA": [
   "= c082f5493569"
  ],
@@ -1804,6 +1813,9 @@
  ],
  "_CSS_URL": [
   "= b1e02c496e0b"
+ ],
+ "_CVH_API_HOST": [
+  "= 5c46c15439fc"
  ],
  "_DASH_TYPE": [
   "= 113ce71a99e6"
@@ -2721,6 +2733,9 @@
  "_log_pass": [
   "def(at: dict[str, Any], full: bool) -> None"
  ],
+ "_log_playlist_failure": [
+  "= 151d7c6224de"
+ ],
  "_log_refusal": [
   "= 2490ebf6e2b0"
  ],
@@ -2729,6 +2744,9 @@
  ],
  "_log_upstream_failure": [
   "= 3b9359d87b84"
+ ],
+ "_log_video_failure": [
+  "= 860d0f142e2f"
  ],
  "_logged": [
   "= 9aadf8ef192d"
@@ -2784,6 +2802,9 @@
  "_network": [
   "= c50c2fdd5566"
  ],
+ "_network_reason": [
+  "def(exc: BaseException) -> str"
+ ],
  "_night": [
   "async def() -> None"
  ],
@@ -2802,6 +2823,9 @@
  ],
  "_one_pass": [
   "async def(url: str, allowed: Callable[[httpx.URL], bool], via: str, key: str) -> tuple[bytes, str]"
+ ],
+ "_only_breaks": [
+  "def(exc: BaseException) -> bool"
  ],
  "_open": [
   "async def(route: str, url: str, allowed: Callable[[httpx.URL], bool], timeout: httpx.Timeout) -> httpx.Response"
@@ -4082,6 +4106,7 @@
   "def(session: str, uid: int, tokens: dict[str, Any]) -> None"
  ],
  "install": [
+  "def() -> None",
   "def() -> None"
  ],
  "is_active": [

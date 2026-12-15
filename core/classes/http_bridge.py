@@ -75,6 +75,8 @@ async def _ask(server: str, name: str, code: int, kind: str) -> tuple[list[str],
                                    headers={"accept": "application/dns-json"})
     resp.raise_for_status()
     answer = resp.json()
+    if not isinstance(answer, dict):  # список или число в JSON — сбой этого сервера (ValueError), а не 500
+        raise ValueError(f"DoH answer is {type(answer).__name__}, not an object")
     if answer.get("Status") not in (0, 3):  # 3 — NXDOMAIN, остальное — сбой сервера
         raise ValueError(f"DoH status {answer.get('Status')}")
     addresses, ttl = [], TTL_MAX
