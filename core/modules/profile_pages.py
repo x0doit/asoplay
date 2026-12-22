@@ -127,7 +127,7 @@ def profile_page(handle: str):
         counts = lists_public.counts_for(target["id"])
         bits = [f'{k}: {v}' for k, v in counts.items() if v]
         if bits:
-            noscript_parts.append(f"<p>{' · '.join(html.escape(b) for b in bits)}</p>")
+            noscript_parts.append(f"<p>{', '.join(html.escape(b) for b in bits)}</p>")
     else:
         noscript_parts.append("<p>Списки пользователя ограничены настройками приватности.</p>")
     if not show_activity:
