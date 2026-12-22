@@ -18,7 +18,7 @@
   "= 3e614fd36757"
  ],
  "ALLOWED_KINDS": [
-  "= 75282d553b0b"
+  "= 333e15ca8681"
  ],
  "ALLOWED_ORIGINS": [
   "= 90b6dc87bf8d"
@@ -317,7 +317,7 @@
   "= 645696070419"
  ],
  "DEDUP_BY_TITLE_PER_DAY": [
-  "= 98d9b151f9ed"
+  "= 2963797c74fa"
  ],
  "DEFAULT_AT": [
   "= 2d230e76bd6f"
@@ -797,7 +797,7 @@
   "= 3a60903c9581"
  ],
  "KIND_GROUPS": [
-  "= 21767560556a"
+  "= e0887ec6901e"
  ],
  "LAST_PAGE": [
   "= e1822db470e6"

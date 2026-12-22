@@ -126,10 +126,12 @@ class Rating(unittest.TestCase):
         wake.assert_called_once()
 
     def test_removing_a_rating_sends_nothing(self):
-        with patch.object(ratings, "connect", return_value=FakeConn()), patch.object(ratings, "record_event"), \
-                patch.object(as_events, "record") as record:
+        with patch.object(ratings, "connect", return_value=FakeConn()), \
+                patch.object(ratings, "record_event") as activity, patch.object(as_events, "record") as record:
             ratings.rating_clear(52991, USER)
         record.assert_not_called()
+        # В ленте профиля — своё «Убрал оценку» (владелец, 20.04), не «Оценил аниме»
+        self.assertEqual(activity.call_args.kwargs, {"kind": "unrate", "mal_id": 52991})
 
 
 class Imports(unittest.TestCase):

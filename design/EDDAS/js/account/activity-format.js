@@ -19,6 +19,7 @@ export const KIND_RU = {
   favorite: "Добавил в избранное",
   unfavorite: "Убрал из избранного",
   rate: "Оценил аниме",
+  unrate: "Убрал оценку",
   complete: "Завершил",
 };
 
