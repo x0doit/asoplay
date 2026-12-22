@@ -11,7 +11,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
   - настройки (aviev_site_settings): notice — плашка на сайте, features — какие функции включены,
     sources — какие источники видео включены и в каком порядке, proxy_hosts — хосты, чьи картинки браузер
     сразу берёт через /proxy/img (core/functions/image_hosts.py), players_off — выключенные виды плееров:
-    их озвучек нет в выборе, их кадры и запросы прокси — 403.
+    их озвучек нет в выборе, их кадры — кадр ошибки player_off, их медиа в прокси — 403. Выключенное автоматом
+    самопроверки (selfcheck/offs.py) действует так же, но только в act и без среза медиа: играющее он не рвёт.
 
 Сайт спрашивает это на каждой странице, поэтому всё держится в памяти процесса: читается из базы при старте и
 меняется вместе с базой в момент правки из панели (бэкенд работает одним процессом). Вкладкам состояние уходит
@@ -29,6 +30,7 @@ from typing import Any, Callable
 from core.classes import as_sessions
 from core.classes.db import connect
 from core.functions import image_hosts, player_hosts
+from core.functions.selfcheck import offs as selfcheck_offs
 
 log = logging.getLogger("asoplay.site_settings")
 
@@ -58,7 +60,9 @@ class Settings:
     """Настройки из панели: плашка, включённые функции, источники видео и их порядок, хосты картинок через прокси."""
 
     notice: dict[str, Any] = field(default_factory=lambda: {"text": "", "until": None})
-    features: dict[str, bool] = field(default_factory=lambda: {"comments": True, "password_login": True, "as_login": True})
+    # selfcheck — автомат самопроверки (П18): False — наблюдает, True — выключает сам
+    features: dict[str, bool] = field(default_factory=lambda: {"comments": True, "password_login": True,
+                                                               "as_login": True, "selfcheck": False})
     sources: tuple[dict[str, Any], ...] = ()
     proxy_hosts: tuple[dict[str, str], ...] = ()  # [{host, via}]; пусто, пока панель не сохранила список
     # Выключенные виды плееров (player_hosts.PLAYER_KINDS). Пока панель не сохранила — Alloha: его API не отвечает
@@ -177,6 +181,16 @@ def feature(name: str) -> bool:
     return bool(state.settings.features.get(name, True))
 
 
+def selfcheck_acts() -> bool:
+    """Автомат самопроверки действует (act); не решено — наблюдает (feature() о незнакомом имени сказал бы «да»)."""
+    return bool(state.settings.features.get("selfcheck", False))
+
+
+def _auto_off() -> selfcheck_offs.Offs:
+    """Выключенное автоматом — сайту только в act."""
+    return selfcheck_offs.current if selfcheck_acts() else selfcheck_offs.Offs()
+
+
 def sources_view() -> list[dict[str, Any]]:
     """Все источники плеера с тем, что про них решила панель: включён ли и какое место в порядке."""
     stored = {s["id"]: s for s in state.settings.sources}
@@ -191,20 +205,33 @@ def sources_view() -> list[dict[str, Any]]:
 
 
 def source_order() -> list[str]:
-    """Включённые источники в том порядке, в каком их перебирает плеер."""
-    return [s["id"] for s in sources_view() if s["enabled"]]
+    """Включённые источники в том порядке, в каком их перебирает плеер: без выключенных в панели и автоматом."""
+    return [s["id"] for s in sources_view() if s["enabled"] and s["id"] not in _auto_off().sources]
 
 
 def source_enabled(source: str) -> bool:
-    """Включён ли источник в панели; источник не из списка плеера — включён."""
+    """Включён ли источник: в панели и не выключен автоматом; источник не из списка плеера — включён."""
     if source not in SOURCE_NAMES:
         return True
     return source in source_order()
 
 
 def player_off(url: str) -> bool:
-    """Адрес кадра или запроса плеера выключенного вида (players_off)."""
+    """Озвучка, кадр или документ плеера выключенного вида: в панели (players_off) или автоматом."""
+    kind = player_hosts.player_kind(url)
+    return kind is not None and (kind in state.settings.players_off or kind in _auto_off().players)
+
+
+def player_cut(url: str) -> bool:
+    """Медиа и запросы плеера в прокси: режет только выключение в панели — играющее автомат не рвёт (П18 §5)."""
     return player_hosts.player_kind(url) in state.settings.players_off
+
+
+def players_view() -> dict[str, str]:
+    """Виды плеера для страницы: on, off (автоматом) или off_manual (в панели)."""
+    manual, auto_off = state.settings.players_off, _auto_off().players
+    return {kind: "off_manual" if kind in manual else "off" if kind in auto_off else "on"
+            for kind in player_hosts.PLAYER_KINDS}
 
 
 def proxy_hosts() -> list[str]:
@@ -225,7 +252,7 @@ def proxy_via(host: str) -> str:
 
 def public_state() -> dict[str, Any]:
     """Что нужно каждой странице: плашка, скрытые, 18+ и закреплённые тайтлы, способы входа, порядок источников,
-    хосты картинок через прокси."""
+    виды плеера, хосты картинок через прокси."""
     flags = state.flags
     return {
         "notice": notice(),
@@ -234,6 +261,7 @@ def public_state() -> dict[str, Any]:
         "pinned": list(flags.pinned),
         "login": {"social": as_sessions.enabled() and feature("as_login"), "password": feature("password_login")},
         "sources": source_order(),
+        "players": players_view(),
         "proxy_hosts": proxy_hosts(),
         "img_hosts": img_hosts(),
     }

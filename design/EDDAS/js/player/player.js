@@ -28,6 +28,7 @@ import { frameMethods } from "./frame.js";
 import { fallbackMethods } from "./fallback.js";
 import { midwayMethods } from "./midway.js";
 import { statusWatchMethods } from "./status-watch.js";
+import { kindMethods } from "./kinds.js";
 
 /** Плеер страницы тайтла: ищет тайтл у источников и строит список серий, выбирает и включает озвучку, держит кадр
  *  плеера (наш или сторонний) и разбирает его сообщения — время, конец серии, громкость, снимок, меню, перемотку;
@@ -86,6 +87,7 @@ export class Player {
     this.status("Ищем аниме…");
     this._bindReport();
     this._watchBackendStatus();
+    this._watchKinds();
     // Скрыт в панели Anime Social по жалобе правообладателя: страница есть, видео нет
     if (site.isHidden(this.malId)) { this.renderTakedown(); return; }
     // Сервер не ответил при старте (/health дольше 1,5 с) — ещё не вывод: ждём ok по живому соединению
@@ -160,6 +162,7 @@ export class Player {
   destroy() {
     this.destroyed = true;
     this._unwatchBackendStatus();
+    this._unwatchKinds();
     if (this._fallbackInt) clearInterval(this._fallbackInt);
     if (this._countdownInt) clearInterval(this._countdownInt);
     if (this._shotNoticeTimer) clearTimeout(this._shotNoticeTimer);
@@ -190,4 +193,4 @@ function mixin(target, ...parts) {
 mixin(Player, titleMethods,
   dubMethods, dubMenuMethods, sourceMethods, discoveryMethods, progressMethods, episodeRowMethods, episodeMethods,
   frameMessageMethods, contextMenuMethods, controlMethods, autoNextMethods, gateMethods, playbackMethods,
-  frameMethods, fallbackMethods, midwayMethods, statusWatchMethods);
+  frameMethods, fallbackMethods, midwayMethods, statusWatchMethods, kindMethods);

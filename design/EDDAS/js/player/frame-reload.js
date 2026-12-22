@@ -1,7 +1,8 @@
 /*
  * Просьба нашего кадра плеера пересоздать его (asoplay:frame-reload из player/frame/05-page.js): тем же источником
  * кадр показ не вернул — нужны свежие ссылки. Просьбу берём только от окна нашего кадра, который в frame-ready сказал
- * recover; позиция — конечное число ≥ 0. Первая просьба за 10 минут на серию и адрес кадра — пересоздание, следующая
+ * recover; позиция — конечное число ≥ 0. Вид плеера озвучки выключен (П18, js/player/kinds.js) — переход сразу, с
+ * первой просьбы. Первая просьба за 10 минут на серию и адрес кадра — пересоздание, следующая
  * — переход к другому плееру с той же секунды (js/player/midway.js), а не вышло (зритель не хотел показ, вкладка
  * скрыта, некуда) — второе пересоздание; сверх двух — отказ (asoplay:frame-reload-no: «Видео не загрузилось» и
  * «Продолжить»). Сначала — живость сервера (/health/live за 5 с, без базы): не ответил — кадру frame-down, ждать
@@ -73,6 +74,7 @@ export function bindFrameReload(player, { frameUrl = (src) => src, now = () => D
   const checked = (src) => Promise.resolve(probe(src)).catch(() => false);
   const rebuild = (iframe, src, answer) => {
     player._playing = false;
+    player._chat?.setPlaying(false);
     player._setSeek(null);
     const fresh = iframe.cloneNode(false);  // те же sandbox, allow, referrerpolicy и класс
     fresh.src = frameUrl(src, { quality: answer.quality, rate: answer.rate });
@@ -131,7 +133,8 @@ export function bindFrameReload(player, { frameUrl = (src) => src, now = () => D
       const answer = decide(data, { fromOurFrame: !!iframe && event.source === iframe.contentWindow,
         recover: player._frameRecover === true, history: history.get(key) || [], now: now() });
       if (!answer) return true;
-      const again = !!answer.refuse || answer.recent.length > 1;  // пересоздание за 10 минут уже было
+      // Пересоздание за 10 минут уже было — или вид плеера выключен (П18, js/player/kinds.js): тогда переход сразу
+      const again = !!answer.refuse || answer.recent.length > 1 || player._kindOff?.() === true;
       if (answer.refuse && !player._midwaySwitch) {
         post(event.source, "asoplay:frame-reload-no");
         return true;

@@ -13,6 +13,7 @@ core/functions/source_filters.py.
     media.py    /src/dubs, /src/videos
     names.py    /src/dub-names
 Заявленный краулер на любом из них — 403 до обработчика (core/functions/crawlers.py), и на новых частях тоже.
+probes.py — пробы самопроверки источников (П18), без маршрутов: их зовёт core.py, сюда она не подключается.
 """
 from __future__ import annotations
 

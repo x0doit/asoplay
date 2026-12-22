@@ -14,7 +14,7 @@ from unittest.mock import AsyncMock, Mock, patch
 from core.api.sections.sources import media
 from core.functions import source_filters
 from core.functions import sources as source_registry  # у проверок есть свои переменные sources
-from core.modules.player import client as player_client, cvh_check
+from core.modules.player import client as player_client, cvh as player_cvh, cvh_check
 from core.tests.cvh_harness import BOGUS, CVH, KODIK, Api, Base, guard, playlist, trip_player_client
 
 
@@ -54,11 +54,13 @@ class Dubs(Base):
                 self.assertEqual(len(api.calls), 1)
 
     async def test_an_address_without_scheme_is_asked_as_the_frame_gets_it(self):
-        # old.yummyani.me даёт адреса «//…»; кадр получает их с https (native_videos) — и проверка спрашивает так же
+        # old.yummyani.me даёт адреса «//…»; кадр получает их с https (native_videos) — проверка спрашивает тот же
+        # плейлист, что и кадр: по anime_id из адреса, от нашей страницы тайтла (cvh.api_headers)
         api = Api(body=playlist())
         dubs = await self.dubs("oldyummy", [("AniLibria", CVH[len("https:"):]), ("AniLibria", KODIK)], api)
         self.assertEqual([d["key"] for d in dubs], [KODIK])
-        self.assertEqual(api.calls[0][1]["Referer"], CVH)
+        self.assertTrue(api.calls[0][0].endswith("&id=4224"))
+        self.assertEqual(api.calls[0][1], player_cvh.api_headers("4224"))
 
     async def test_a_dub_with_nothing_but_cvh_without_video_is_not_shown_and_a_failure_is_no_500(self):
         apis = {"504": Api(status=504), "charset=bogus": Api(raw=b'{"items": []}', headers=BOGUS),

@@ -7,7 +7,8 @@
 решения стирания (у каждой таблицы aviev_* и столбца человека в миграциях — одно), обращения к модулям
 (каждое «псевдоним.имя» модуля core.* и from core.x import имя — среди имён модуля), подмены в проверках
 (каждая — по имени, которое через этот модуль читают в момент вызова), модули темы (версии адресов; ни одной
-записи в импортированное имя и ни одного цикла импорта — acorn из tools/guard/vendor, вне git).
+записи в импортированное имя и ни одного цикла импорта — acorn из tools/guard/vendor, вне git), адреса в заголовках
+Origin и Referer (только из настроек и общих функций, не строкой в коде).
 С --full ещё проверки ядра
 (core/tests, каждый раздел — в своём процессе) и фронтенда (design/EDDAS/tests), ответы живого сервера, снимок
 вычисленных стилей и браузерный QA (tools/qa): им нужен запущенный локальный сервер, Chrome и playwright-core
@@ -32,6 +33,7 @@ QUICK = [
     ("contract", [PY, "-B", "tools/guard/contract.py"]),
     ("decls", [PY, "-B", "tools/guard/decls.py"]),
     ("player", [PY, "-B", "tools/guard/player_snapshot.py"]),
+    ("header_urls", [PY, "-B", "tools/guard/header_urls.py"]),
     ("sql_snapshot", [PY, "-B", "tools/guard/sql_snapshot.py"]),
     ("erasure_tables", [PY, "-B", "tools/guard/erasure_tables.py"]),
     ("attrs", [PY, "-B", "tools/guard/alias_attrs.py"]),

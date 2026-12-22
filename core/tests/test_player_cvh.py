@@ -1,7 +1,7 @@
 """
-Кадр CVH: плейлист и адреса видео запрашиваются от имени страницы, где плеер встроен (кадр Yummy); сбой сети или
-статус ошибки у API — кадр «Видео не загрузилось» и строка INFO без трассы, не чаще раза в минуту на хост; ответ,
-который не разобрать, — ERROR с трассой, как прежде.
+Кадр CVH: плейлист и адреса видео запрашиваются от нашей страницы тайтла (api_headers: Origin — SITE_URL из
+настроек, Referer — страница тайтла); сбой сети или статус ошибки у API — кадр «Видео не загрузилось» и строка INFO
+без трассы, не чаще раза в минуту на хост; ответ, который не разобрать, — ERROR с трассой, как прежде.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -18,6 +18,7 @@ from unittest.mock import AsyncMock, patch
 import httpx
 from starlette.requests import Request
 
+from core.config import config
 from core.modules.player import client as player_client, cvh as player_cvh
 
 IFRAME = "https://ru.yummyani.me/iframeCVH.html?anime_id=52991&episode=1"
@@ -76,15 +77,21 @@ class CvhFrame(unittest.IsolatedAsyncioTestCase):
             result, _ = await self.frame(**kwargs)
         return result.body.decode("utf-8"), logs
 
-    async def test_video_addresses_are_asked_for_the_embedding_page(self):
+    async def test_playlist_and_video_are_asked_for_our_title_page(self):
         result, calls = await self.frame()
         self.assertEqual(result.status_code, 200)
         self.assertIn("vd1.okcdn.ru", result.body.decode("utf-8"))
         self.assertEqual([url.split("?")[0].rsplit("/", 2)[-2] for url, _ in calls], ["sv", "video"])
         for url, headers in calls:
             with self.subTest(url=url):
-                self.assertEqual(headers["Origin"], "https://ru.yummyani.me")
-                self.assertEqual(headers["Referer"], IFRAME)
+                self.assertEqual(headers, player_cvh.api_headers("52991"))
+
+    def test_the_headers_are_our_site_and_its_title_page(self):
+        self.assertEqual(player_cvh.api_headers("52991")["Origin"], config.SITE_URL)
+        with patch.object(player_cvh, "SITE_URL", "https://site.test"):
+            self.assertEqual(player_cvh.api_headers("52991"), {"Origin": "https://site.test",
+                                                             "Referer": "https://site.test/anime/52991",
+                                                             "Accept": "application/json"})
 
     async def test_refused_video_addresses_give_the_error_frame_and_one_line_without_a_trace(self):
         body, logs = await self.logged(video_status=403)

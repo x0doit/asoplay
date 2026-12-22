@@ -12,7 +12,7 @@ const vm = require('node:vm');
 // Модули плеера по порядку: settings и части раньше ядра — player.js ставит методы частей на прототип Player
 const PLAYER_MODULES = ['settings', 'titles', 'dubs', 'dub-menu', 'sources', 'discovery', 'progress', 'episode-rows',
   'episodes', 'frame-messages', 'context-menu', 'controls', 'autonext', 'gates', 'playback', 'frame', 'fallback',
-  'midway', 'status-watch', 'player'];
+  'midway', 'status-watch', 'kinds', 'player'];
 
 // Шапка модуля — от начала файла до первой строки, что не import, не комментарий и не пустая: imports у нас всегда
 // сверху. Import кончается строкой модуля (и «;», если есть), а не первой «;» — import без неё не проглотит код дальше
@@ -58,11 +58,12 @@ function playerModules() {
 const playerSource = playerModules();
 let lastContext = null;
 
-/** Модуль страницы без своих import (js/*.js) — объектом его export, как `import * as` в app.js. */
-function browserModule(rel) {
+/** Модуль страницы без своих import (js/*.js) — объектом его export, как `import * as` в app.js; globals — что из
+ *  окружения браузера ему нужно (в песочнице vm, например, нет URL). */
+function browserModule(rel, globals = {}) {
   const code = readFileSync(join(__dirname, '..', rel), 'utf8');
   const names = [...code.matchAll(/^export (?:async )?(?:function|const|let|class) (\w+)/gm)].map(m => m[1]);
-  const context = vm.createContext({});
+  const context = vm.createContext({ ...globals });
   vm.runInContext(`${code.replace(/^export /gm, '')}\nglobalThis.__module = { ${names.join(', ')} };`, context);
   return context.__module;
 }
@@ -71,7 +72,8 @@ function harness(api = {}, globals = {}) {
   const nodes = new Map();
   const context = vm.createContext({ api, console: { warn() {} }, Set, Map, esc: s => s,
     state: { backendSources: ['oldyummy', 'yummy_anime'] },
-    site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [] },
+    // Вид плеера по адресу кадра (js/shared/player-kinds.js) — настоящий модуль с настоящим URL
+    playerKindOf: browserModule('js/shared/player-kinds.js', { URL }).playerKindOf,
     ruEpisodeTitle: (name, num) => name || `Episode ${num}`,
     titleSimilarity: () => 1,
     $: selector => {
@@ -80,7 +82,7 @@ function harness(api = {}, globals = {}) {
     },
     $$: () => [],
     // Чат серии (js/chat/episode-chat.js) создаётся при показе серии — в песочнице он пустой
-    EpisodeChat: class { setSeek() {} setEpisode() {} show() {} time() {} destroy() {} },
+    EpisodeChat: class { setSeek() {} setEpisode() {} show() {} time() {} setPlaying() {} destroy() {} },
     // Клавиши плеера (js/player/keys.js) слушают страницу — в песочнице слушать нечего
     bindPlayerKeys: () => () => {},
     // «Продолжить с» (js/player/resume.js) рисует кнопку в шапке — в песочнице её нет
@@ -95,11 +97,13 @@ function harness(api = {}, globals = {}) {
     account: {}, realtime: {}, SheetDrag: {}, BACKEND: '',
     document: { addEventListener() {}, removeEventListener() {} },
     ...globals,
+    // Решения панели (js/shared/site.js): чего проверка не задала — по умолчанию (видов плеера выключенных нет)
+    site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [], players: () => ({}), ...globals.site },
   });
   vm.runInContext(playerSource + '\nglobalThis.Player = Player;\nglobalThis.playerVolume = playerVolume;', context);
-  // На прототипе — constructor и 105 методов: часть, которую ядро не поставило, здесь видна сразу
+  // На прототипе — constructor и 115 методов: часть, которую ядро не поставило, здесь видна сразу
   const names = Object.getOwnPropertyNames(context.Player.prototype).length;
-  if (names !== 106) throw new Error(`js/player: ${names} names on the Player prototype, expected 106`);
+  if (names !== 116) throw new Error(`js/player: ${names} names on the Player prototype, expected 116`);
   lastContext = context;
   const p = Object.create(context.Player.prototype);
   Object.assign(p, { sources: {}, episodes: [], currentEp: 0, _reqId: 1,

@@ -22,11 +22,11 @@ function dubFailed(player, i) {
 /** Озвучка i плеера player (opts — как у playDub) с перехватом отказа: сбой включения — плашка dubFailed, а не
  *  тишина и вечное «Загружаем…». Устаревший запрос (сменили серию) или ушли со страницы — молча */
 function playDubOrNotice(player, i, opts) {
-  const reqId = player._reqId;
+  const reqId = player._reqId, d = player.currentDubs[i];
   return player.playDub(i, opts).catch((err) => {
     if (player.destroyed || reqId !== player._reqId) return;
     console.warn("dub playback failed", err);
-    dubFailed(player, i);
+    dubFailed(player, player.currentDubs.indexOf(d));  // по объекту: список мог сдвинуться
   });
 }
 
@@ -132,7 +132,7 @@ export const dubMenuMethods = {
 
   /** Включить озвучку i текущей серии (нет её — ничего). Нет адреса кадра, а ключ озвучки есть (_sourceKey) —
    *  «Загружаем «…»…» и видео озвучки (api.backendVideos). Ключ просрочен и повтор разрешён (opts.retryStale не
-   *  false) — озвучки серии заново и та же озвучка по ключу (иначе первая), уже без повтора; сбой этой
+   *  false) — озвучки серии заново и та же озвучка по подписи (иначе по _dubKey, иначе первая), без повтора; сбой этой
    *  перезагрузки — плашка «Не удалось загрузить «…»» с «Повторить» (dubFailed), у устаревшего запроса — молча.
    *  Прочие сбои видео — как «видео нет»: ключ озвучки заново по списку источника (по подписи) и ещё раз, сбой —
    *  молча. Адрес кадра — из видео типа iframe. Нет — переход к другому плееру (_fallbackNext); есть — кадр
@@ -142,8 +142,8 @@ export const dubMenuMethods = {
     const reload = opts?.reload === true, retryStale = opts?.retryStale !== false;
     const d = this.currentDubs[i];
     if (!d) return;
-    this.currentDubIdx = i;
-    this.renderDubs();
+    // Текущая — d; озвучки выключенных видов, кроме неё, — из меню (js/player/kinds.js): номер дальше — по объекту d
+    this._takeDub(d);
     const reqId = this._reqId;
 
     if (!d.iframeUrl && d._sourceKey) {
@@ -152,7 +152,6 @@ export const dubMenuMethods = {
       try { vids = await api.backendVideos(d._sourceKey, d._src) || []; }
       catch (err) {
         if (retryStale && this._isStaleBackendKeyError(err)) {
-          const oldKey = this._dubKey(d);
           let freshDubs;
           try {
             freshDubs = await this._reloadCurrentEpisodeDubs(reqId);
@@ -160,12 +159,13 @@ export const dubMenuMethods = {
             // Озвучки серии не перезагрузились (сеть, сервер) — плашка с «Повторить», а не вечное «Загружаем…»
             if (reqId !== this._reqId || this.destroyed) return;
             console.warn("dub reload failed", reloadErr);
-            dubFailed(this, i);
+            dubFailed(this, this.currentDubs.indexOf(d));
             return;
           }
           if (reqId !== this._reqId) return;
           if (freshDubs?.length) {
-            const freshIdx = Math.max(0, freshDubs.findIndex(x => this._dubKey(x) === oldKey));
+            let freshIdx = freshDubs.findIndex(x => x.label === d.label);  // _dubKey у «Озвучка X» и «Дубляж X» общий
+            if (freshIdx < 0) freshIdx = Math.max(0, freshDubs.findIndex(x => this._dubKey(x) === this._dubKey(d)));
             this.currentDubIdx = freshIdx;
             this.renderDubs();
             return this.playDub(freshIdx, { retryStale: false, reload });

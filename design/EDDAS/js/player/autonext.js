@@ -11,8 +11,8 @@ import { $ } from "../app/base.js";
 import { state } from "../app/state.js";
 
 export const autoNextMethods = {
-  /** Слушатели плеера, один раз на плеер. Сообщения кадров (yummyani, Kodik, Aksor и наш), когда кадр есть,
-   *  принимаются только от него — от его окна или его источника: иначе чужая страница могла бы включить
+  /** Слушатели плеера, один раз на плеер. Сообщения кадров (yummyani, Kodik, Aksor и наш) принимаются только от
+   *  кадра — от его окна или его источника, а без кадра никакие: иначе чужая страница могла бы включить
    *  автопереход и подделать прогресс. По порядку: пересоздание кадра, меню, снимок, громкость, сообщения нашего
    *  кадра; остальное — сигналы «Продолжить» и «играет», отметка, что плеер озвучки подаёт сигналы. Первые 5 с
    *  после пуска серии дальше не считаются. Время — позиция, чат и точка прогресса; длительность — если больше 30
@@ -33,6 +33,7 @@ export const autoNextMethods = {
     this._onMessage = (e) => {
       if (this.destroyed) return;
       const iframe = this._iframeEl;
+      if (!iframe) return;  // без кадра законных сообщений нет
       if (iframe) {
         const fromDirectFrame = e.source === iframe.contentWindow;
         let fromFrameOrigin = false;
@@ -107,13 +108,14 @@ export const autoNextMethods = {
     }, {
       playing: () => this._playing,
       fullscreen: () => !!document.fullscreenElement
-        && (document.fullscreenElement === $(".sp-video") || document.fullscreenElement === this._iframeEl),
+        && (document.fullscreenElement === $("#avPlayerCard") || document.fullscreenElement === this._iframeEl),
       box: "#avPlayerCard, .ep-panel",
     });
   },
 
   /** Играет ли видео — по сигналам play, pause и конца серии от нашего кадра и Kodik (ключи kodik_player_*): нужно
-   *  правилу ↑ и ↓ со страницы; пошло видео — адрес кадра снова принимает сообщение об ошибке (fallback.js) */
+   *  правилу ↑ и ↓ со страницы и полоскам чата (видео стоит — их нет); пошло видео — адрес кадра снова принимает
+   *  сообщение об ошибке (fallback.js) */
   _trackPlaying(d) {
     const key = String(d.key || "");
     if (key === "kodik_player_play" || key === "kodik_player_video_started") {
@@ -121,6 +123,8 @@ export const autoNextMethods = {
       this._fallbackSrc = "";  // кадр сыграл — с его адреса снова примем сообщение об ошибке (js/player/fallback.js)
     }
     else if (key === "kodik_player_pause" || key === "kodik_player_video_ended") this._playing = false;
+    else return;
+    this._chat?.setPlaying(this._playing);
   },
 
   /** Автопереход на следующую серию по концу серии (kind ended, иначе ничего): один раз за серию, с включённым

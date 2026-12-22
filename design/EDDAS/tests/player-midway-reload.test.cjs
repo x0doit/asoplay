@@ -1,7 +1,8 @@
 /*
  * Переход посреди серии (js/player/midway.js) в связке с пересозданием кадра (js/player/frame-reload.js): первая
- * просьба — пересоздание, вторая за 10 минут — в _midwaySwitch со временем и желанием зрителя, отказ — после проверки
- * сервера; плашка без позиции — без времени; destroy снимает ожидание вкладки. Решения и плашки —
+ * просьба — пересоздание, вторая за 10 минут — в _midwaySwitch со временем и желанием зрителя (вид плеера выключен,
+ * П18, — уже первая), отказ — после проверки сервера; плашка без позиции — без времени; destroy снимает ожидание
+ * вкладки. Решения и плашки —
  * player-midway.test.cjs.
  *
  * Автор: Чепела Даниил Максимович.
@@ -50,6 +51,18 @@ test('frame-reload: the first request rebuilds; the second in 10 minutes goes to
     await request(binding, p, { play: false });
     assert.deepEqual(calls, [[754, false]]);
     assert.equal(box[0], rebuilt, 'switched: no second rebuild');
+  });
+
+test('frame-reload: the kind of the playing dub is off (П18, _kindOff) — the first request already switches',
+  async () => {
+    const { bindFrameReload } = await reload;
+    const { p, calls, box } = framePlayer([true]);
+    p._kindOff = () => true;
+    const binding = bindFrameReload(p, { probe: () => Promise.resolve(true), now: () => 1e6 });
+    const first = box[0];
+    await request(binding, p, {});
+    assert.deepEqual(calls, [[754, true]]);
+    assert.equal(box[0], first, 'no rebuild');
   });
 
 test('frame-reload: a switch that cannot happen — a second rebuild, then a refusal after the server check',

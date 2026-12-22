@@ -1,6 +1,6 @@
 """
-Админ-API: обзор — версия и источники, люди, просмотры, популярное за неделю, кто сейчас на сайте, как идут
-картинки через /proxy/img.
+Админ-API: обзор — версия, источники и виды плеера (с самопроверкой — health.py), люди, просмотры, популярное за
+неделю, кто сейчас на сайте, как идут картинки через /proxy/img.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -16,7 +16,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from core.admin import titles
+from core.admin import health, titles
 from core.admin.auth import admin_user, ok
 from core.classes import image_proxy
 from core.classes.clock import utc_now
@@ -42,6 +42,7 @@ def _summary() -> dict[str, Any]:
     now = utc_now()
     day, week, month = now - timedelta(days=1), now - timedelta(days=7), now - timedelta(days=30)
     loaded = set(loaded_sources())
+    checked = health.sources()
     sources = []
     for source in site_settings.sources_view():
         window = source_health.window(source["id"])
@@ -49,7 +50,7 @@ def _summary() -> dict[str, Any]:
             "id": source["id"], "name": source["name"], "enabled": source["enabled"],
             "ok": source["id"] in loaded and source_health.is_available(source["id"]),
             "fail_rate_24h": window["fail_rate_24h"], "latency_ms": window["latency_ms"],
-            "requests_24h": window["requests_24h"],
+            "requests_24h": window["requests_24h"], **checked.get(source["id"], {}),
         })
     with connect() as conn:
         cur = conn.cursor()
@@ -86,7 +87,8 @@ def _summary() -> dict[str, Any]:
     return {
         "version": _version(),
         "started_at": int(STARTED_AT),
-        "health": {"ok": any(s["enabled"] and s["ok"] for s in sources), "sources": sources},
+        "health": {"ok": any(s["enabled"] and s["ok"] for s in sources), "sources": sources,
+                   "players": health.players(), "our_side": health.our_side(), "mode": health.mode()},
         "users": {"total": total, "active_1d": active_1d, "active_7d": active_7d, "active_30d": active_30d,
                   "new_7d": new_7d},
         "watch": {"episodes_1d": episodes_1d, "minutes_1d": minutes_1d},

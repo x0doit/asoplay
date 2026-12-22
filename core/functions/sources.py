@@ -22,6 +22,7 @@ from typing import Any
 from fastapi import HTTPException
 
 from core.functions import site_settings, source_health
+from core.functions.selfcheck import window as selfcheck_window
 from core.functions.source_registry import (  # noqa: F401 — реестр; снаружи его имена берут через sources
     ANICLI, NATIVE_SOURCES, SOURCES, all_sources, get_extractor, startup,
 )
@@ -92,8 +93,8 @@ def _source_unavailable(source: str) -> HTTPException:
 
 
 async def guard_source(source: str, op: str, awaitable, timeout: float):
-    """Дождаться шага источника за timeout и засчитать ему успех или сбой (source_health). Остывающий источник —
-    сразу 503, а сам шаг отменяется."""
+    """Дождаться шага источника за timeout и засчитать ему успех или сбой (source_health и окно зрителей
+    самопроверки). Остывающий источник — сразу 503, а сам шаг отменяется."""
     if not source_health.is_available(source):
         cancel = getattr(awaitable, "cancel", None)
         close = getattr(awaitable, "close", None)
@@ -109,13 +110,16 @@ async def guard_source(source: str, op: str, awaitable, timeout: float):
         raise
     except asyncio.TimeoutError as exc:
         source_health.mark_failure(source, f"{op} timeout after {timeout}s")
+        selfcheck_window.source_attempt(source, op, request_title.get(), f"{op} timeout after {timeout}s")
         raise HTTPException(504, f"{op} timeout") from exc
     except Exception as exc:
         source_health.mark_failure(source, exc, request_title.get())
+        selfcheck_window.source_attempt(source, op, request_title.get(), exc)
         raise
     else:
         elapsed = int((time.perf_counter() - started) * 1000)
         source_health.mark_success(source, elapsed)
+        selfcheck_window.source_attempt(source, op, request_title.get())
         return result
 
 

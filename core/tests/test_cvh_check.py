@@ -89,6 +89,17 @@ class Playlist(Base):
             self.assertEqual(await asyncio.gather(*(cvh_check.has_video(CVH) for _ in range(5))), [True] * 5)
         self.assertEqual(len(api.calls), 1)
 
+    async def test_an_address_without_a_scheme_is_checked_as_with_https(self):
+        # old.yummyani.me даёт кадр «//…»: urlparse берёт у него тот же query — тот же запрос и тот же ответ
+        for body, want in ((playlist({"episode": 2, "vkId": "77"}), True), (playlist(), False)):
+            with self.subTest(want=want):
+                with_https, bare = Api(body=body), Api(body=body)
+                cvh_check._seen.clear()
+                self.assertEqual(await self.check(with_https), want)
+                cvh_check._seen.clear()
+                self.assertEqual(await self.check(bare, CVH.removeprefix("https:")), want)
+                self.assertEqual(bare.calls, with_https.calls)
+
     async def test_the_check_asks_exactly_as_the_frame(self):
         check, frame = Api(body=playlist()), Api(body=playlist())
         await self.check(check)
@@ -96,7 +107,7 @@ class Playlist(Base):
         with patch.object(player_client, "_send", AsyncMock(side_effect=frame.send)):
             self.assertIn("Видео не найдено", (await player_cvh._cvh_frame(page, CVH)).body.decode("utf-8"))
         self.assertEqual(check.calls, frame.calls)
-        self.assertEqual(check.calls[0][1]["Origin"], "https://ru.yummyani.me")
+        self.assertEqual(check.calls[0][1], player_cvh.api_headers("4224"))
 
 
 if __name__ == "__main__":

@@ -6,8 +6,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Своё REST-API (/api/*, описано в Swagger): покрытие больше, чем у yummy_anime из anicli-api, и часто есть тайтлы,
 которых нет в других источниках (включая спин-оффы вроде «Re:Zero. Перерыв с нуля 3»). Недоступный хост —
-исключение сети: вызывающий (core/functions/sources.py) может повторить через мост VPN; остальные сбои — пустой
-список.
+исключение сети: вызывающий (core/functions/source_routing.py) может повторить через мост VPN. Ответ на видео тайтла
+не 200 — тоже сбой источника (httpx.HTTPStatusError), кроме 404: такого тайтла у API нет, это пусто. Остальные сбои —
+пустой список.
 """
 from __future__ import annotations
 
@@ -68,13 +69,18 @@ class OldYummy:
 
     # ---- videos (возвращает сразу все эпизоды со всеми озвучками) ----
     async def videos(self, anime_id: int | str) -> list[dict]:
-        """Все видео тайтла — серии со всеми озвучками сразу; ответ не 200 или сбой — пусто."""
+        """Все видео тайтла — серии со всеми озвучками сразу. 404 — такого тайтла у API нет (NotFoundError его
+        описания): пусто. Другой ответ не 200 — httpx.HTTPStatusError, сбой источника: source_routing.source_call
+        засчитывает его по коду (5xx и 429 — в охлаждение и окно зрителей), страница берёт следующий источник. Ответ
+        не разобрать — пусто."""
         try:
             r = await self._client.get(f"{BASE}/anime/{anime_id}/videos")
-            if r.status_code != 200:
+            if r.status_code == 404:
                 return []
+            if r.status_code != 200:
+                raise httpx.HTTPStatusError(f"oldyummy videos: status {r.status_code}", request=r.request, response=r)
             data = r.json()
-        except httpx.TransportError:
+        except (httpx.TransportError, httpx.HTTPStatusError):
             raise
         except Exception as exc:
             log.warning("oldyummy videos failed (id=%s): %s", anime_id, exc)

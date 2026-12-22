@@ -16,12 +16,13 @@
   seek.addEventListener("pointerdown", () => { seeking = true; });
   seek.addEventListener("pointerup", () => { seeking = false; syncProgress(); });
   seek.addEventListener("change", () => { seeking = false; syncProgress(); });
-  // Во весь экран раскрывает страница — свой контейнер вместе с полосками чата серии. Не смогла (браузер не передал ей
-  // нажатие) или молчит 600 мс (вкладка со старым кодом) — кадр раскрывается сам; на iPhone — родной режим видео.
-  // Раскрыта ли страница, видно и по размеру кадра: ответ страницы может не пройти проверку адреса
+  // Во весь экран раскрывает страница — карточку плеера с полосками и колонкой чата серии. Не смогла (браузер не
+  // передал ей нажатие) или молчит 600 мс (вкладка со старым кодом) — кадр раскрывается сам; на iPhone — родной режим
+  // видео. Раскрыта ли страница, видно и по размеру кадра: ответ страницы может не пройти проверку адреса. Рядом с
+  // колонкой чата кадр уже экрана — в счёт вся высота экрана и больше половины его ширины
   let pageFullscreen = false;
   let askTimer = 0;
-  const screenSized = () => Math.abs(innerWidth - screen.width) < 8 && Math.abs(innerHeight - screen.height) < 8;
+  const screenSized = () => Math.abs(innerHeight - screen.height) < 8 && innerWidth > screen.width / 2;
   const ownFullscreen = () => {
     const root = document.documentElement;
     if (!document.fullscreenElement && root.requestFullscreen) root.requestFullscreen().catch(() => {});

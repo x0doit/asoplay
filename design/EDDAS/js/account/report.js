@@ -32,7 +32,7 @@ function _loadReportKinds() {
 export async function openVideoReport(report) {
   if (!ctx.state.user) { openGate("report"); return; }
   const { kinds, text_max: textMax = 300 } = await _loadReportKinds();
-  const shown = [report.episode ? `${report.episode} серия` : "", report.dub, report.sourceName].filter(Boolean).join(" · ");
+  const shown = [report.episode ? `${report.episode} серия` : "", report.dub, report.sourceName].filter(Boolean).join(", ");
   const dialog = _openDialog("report-overlay", `
     <button type="button" class="ed-iconbtn av-dialog__close" aria-label="Закрыть" title="Закрыть" data-dialog-close><i class="fas fa-xmark" aria-hidden="true"></i></button>
     <h2 class="ed-dialog__title" id="avReportTitle">Что не так с видео?</h2>

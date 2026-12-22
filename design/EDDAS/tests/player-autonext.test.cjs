@@ -1,7 +1,8 @@
 /*
  * Автопереключение серий в плеере (js/player/autonext.js): следующая серия включается, когда позиция плеера дошла до
  * конца серии от более ранней (наименьшей за серию), — досмотрели её целиком, начали с середины, отмотали назад или
- * перемотали к концу. Голый сигнал конца без позиции ждёт часов: минута и половина серии с её открытия.
+ * перемотали к концу. Голый сигнал конца без позиции ждёт часов: минута и половина серии с её открытия. Там же —
+ * сигналы «играет» и «пауза» чату: видео стоит — полосок нет.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -105,4 +106,16 @@ test('no switch with the setting off or on the last episode, and only once per e
   playThrough(twice.send, [8, DURATION]);
   twice.send('ended');
   assert.deepEqual(twice.switched, [1]);
+});
+
+test('the chat hears play, pause and the end: a standing video shows no strips', () => {
+  const { p, send } = opened(20_000);
+  const heard = [];
+  p._chat = { time() {}, setPlaying: on => heard.push(on) };
+  send('kodik_player_play');
+  send('kodik_player_time_update', 600);
+  send('kodik_player_pause');
+  send('kodik_player_video_started');
+  send('kodik_player_video_ended');
+  assert.deepEqual(heard, [true, false, true, false], 'time and other messages leave the strips as they are');
 });

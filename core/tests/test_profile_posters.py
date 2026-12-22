@@ -12,7 +12,8 @@ from typing import Any, Collection
 
 source = ast.parse((Path(__file__).resolve().parents[2] / 'core/functions/activity_feed.py').read_text(encoding='utf-8'))
 functions = [node for node in source.body if isinstance(node, ast.FunctionDef) and node.name in ('_fetch_recent', '_resolve_kinds', '_activity_title', '_without_kinds')]
-namespace = {'Any': Any, 'Collection': Collection, 'KIND_GROUPS': {'watch': ['watch_start', 'watch_continue', 'complete']}, 'WATCH_EVENT_HAS_PROGRESS_SQL': 'PROGRESS_EXISTS'}
+namespace = {'Any': Any, 'Collection': Collection, 'KIND_GROUPS': {'watch': ['watch_start', 'watch_continue', 'complete']}, 'WATCH_EVENT_HAS_PROGRESS_SQL': 'PROGRESS_EXISTS',
+             'SAME_DAY_CONTINUE_HIDDEN_SQL': 'SAME_DAY_HIDDEN'}
 exec(compile(ast.Module(body=functions, type_ignores=[]), '<activity functions>', 'exec'), namespace)
 
 
@@ -46,6 +47,7 @@ class PosterTests(unittest.TestCase):
         self.assertEqual(rows[1]['poster_url'], '/saved.jpg')
         sql, params = cur.queries[0]
         self.assertIn('PROGRESS_EXISTS', sql)
+        self.assertIn('SAME_DAY_HIDDEN', sql)
         self.assertIn('ORDER BY a.at DESC', sql)
         self.assertEqual(params, (123, 'watch_start', 'watch_continue', 'complete', '2026-10-26', 11, 10))
 

@@ -19,6 +19,7 @@ export const KIND_RU = {
   favorite: "Добавил в избранное",
   unfavorite: "Убрал из избранного",
   rate: "Оценил аниме",
+  unrate: "Убрал оценку",
   complete: "Завершил",
 };
 
@@ -60,12 +61,16 @@ export function _ruActionsWord(n) {
   if ([2, 3, 4].includes(mod10) && ![12, 13, 14].includes(mod100)) return "действия";
   return "действий";
 }
+/** Подпись клетки дня: «19 апреля 2026, 7 действий» — дата без «г.», как в образце владельца (21.04) */
+export function _ruDayActions(isoDate, n) {
+  return `${_ruDateLong(isoDate).replace(/\s*г\.$/, "")}, ${n} ${_ruActionsWord(n)}`;
+}
 
-/** Кнопки периода из ACT_PERIODS («30 дней» … «Год») с data-days; у current — is-active и aria-pressed */
+/** Кнопки периода из ACT_PERIODS («30 дней» … «365 дней») с data-days; у current — is-active и aria-pressed */
 export function _renderActPeriodTabs(current) {
   return ACT_PERIODS.map(d => {
     const cls = d === current ? "ed-tabs__item act-period is-active" : "ed-tabs__item act-period";
-    return `<button type="button" class="${cls}" data-days="${d}" aria-pressed="${d === current}">${d === 365 ? "Год" : `${d} дней`}</button>`;
+    return `<button type="button" class="${cls}" data-days="${d}" aria-pressed="${d === current}">${d} дней</button>`;
   }).join("");
 }
 

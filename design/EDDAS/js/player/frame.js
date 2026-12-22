@@ -88,6 +88,7 @@ export const frameMethods = {
     this._kodikStarted = false;
     this._kodikPendingSeek = null;
     this._playing = false;
+    this._chat?.setPlaying(false);  // новый кадр стоит до пуска — полосок чата нет
     this._setSeek(this._frameIsKodik ? "kodik" : null);
     if (same) {
       // «Повторить» с тем же адресом: присвоение src было бы переходом по якорю — новое окно, документ загрузится

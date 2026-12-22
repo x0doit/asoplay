@@ -110,7 +110,8 @@ async def dubs_for_episode(key: str, source: str = "anilibria"):
 @router.get("/src/videos")
 async def videos(key: str, source: str = "anilibria"):
     """Видео по ключу озвучки или серии: фрейм плеера, файлы и потоки — сначала m3u8 и лучшее качество; всё —
-    через фильтр неиграбельных плееров и рекламы. Кадр CVH без видео серии — видео следующего плеера озвучки."""
+    через фильтр неиграбельных плееров и рекламы. Кадр CVH без видео серии — видео следующего плеера озвучки.
+    Ключ не озвучки и не серии (поиск, родной источник при другом source) — 400 wrong_source_key до источника."""
     sources.request_title.set(sources.title_of(key))
     if source in sources.NATIVE_SOURCES:
         vids = await sources.guard_source(
@@ -159,6 +160,9 @@ async def videos(key: str, source: str = "anilibria"):
 
     # Legacy branch — extractor gave us an Episode, we'd enumerate sources × videos.
     episode = obj
+    if not (hasattr(episode, "get_sources") or hasattr(episode, "a_get_sources")):
+        # Без трассы в журнале и без счёта сбоя источнику: ключ просто не тот
+        raise HTTPException(400, "wrong_source_key")
 
     def run_video_sources(route):
         """Озвучки серии у источника по маршруту route — для старой ветки «серия → все видео»."""

@@ -88,10 +88,10 @@ module.exports = {
     await check(page, "keys: space on a page button presses the button; with a dialog open the arrows leave the video alone",
       button.chatClosed && button.paused && modal && behind === 0, JSON.stringify({ ...button, modal, behind }));
 
-    // Во весь экран страницы — контейнер видео; клавиши с фокусом на странице
+    // Во весь экран страницы — карточка плеера (видео и колонка чата); клавиши с фокусом на странице
     await frame.click("#av-fullscreen");
     await page.waitForTimeout(1200);
-    const box = await page.evaluate(() => document.fullscreenElement?.className || null);
+    const box = await page.evaluate(() => document.fullscreenElement?.id || null);
     await toPage(page);
     await playAt(frame, 100, false);
     const pageFull = await shift(page, frame, "ArrowRight");
@@ -105,8 +105,8 @@ module.exports = {
     await playAt(frame, 100, false);
     const frameFull = await shift(page, frame, "ArrowRight");
     await frame.evaluate(() => document.fullscreenElement && document.exitFullscreen()).catch(() => {});
-    await check(page, "keys in full screen: the page's video box and the frame's own screen both take →",
-      box === "sp-video" && pageFull === 5 && own && frameFull === 5, JSON.stringify({ box, pageFull, own, frameFull }));
+    await check(page, "keys in full screen: the page's player card and the frame's own screen both take →",
+      box === "avPlayerCard" && pageFull === 5 && own && frameFull === 5, JSON.stringify({ box, pageFull, own, frameFull }));
     await check(page, "keys: no page errors", errors.length === 0, errors.join(" | "));
     await ctx.close();
   },

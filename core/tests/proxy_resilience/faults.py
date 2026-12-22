@@ -1,21 +1,25 @@
 """
 Счётчик сбоев источника: что его остужает. Сбои связи (таймауты, ошибки httpx, ответы 5xx и 429) — три подряд;
 ошибки разбора — у трёх разных тайтлов подряд, один кривой тайтл источник не остужает; быстрый отказ 4xx — никогда.
-Успех сбрасывает обе серии. Тайтл запроса помнят ключи найденного.
+Успех сбрасывает обе серии. Тайтл запроса помнят ключи найденного. Ответ oldyummy на видео не 200 — такой же сбой
+(раздел /src/episodes — 502, окно зрителей его видит), а 404 «такого тайтла нет» — пустой список.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/tests/proxy_resilience: вход (core/tests/test_proxy_resilience.py) собирает части по порядку.
 """
+import time
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import httpx
 from fastapi import HTTPException
+from core.classes.sources import oldyummy
 from core.functions import source_health
 from core.functions import source_routing as routing, sources as source_registry
+from core.functions.selfcheck import window as selfcheck_window
 
 
 class SourceFaultTests(unittest.IsolatedAsyncioTestCase):
@@ -92,6 +96,33 @@ class SourceFaultTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(httpx.HTTPStatusError):
                 await self.step(title, answer(403))
         self.assertTrue(source_health.is_available(self.SOURCE))
+
+    async def test_oldyummy_videos_not_200_fail_the_episodes_and_404_is_empty(self):
+        # Свой клиент через раздел /src/episodes: 404 — такого тайтла нет, пусто и успех; 503 трижды — 502 со строкой
+        # WARNING, источник остыл, окно зрителей видит три неудачи из четырёх попыток
+        from core.api.sections.sources import search
+        request = httpx.Request("GET", "https://old.yummyani.me/api/anime/1/videos")
+        client, window = oldyummy.OldYummy(), selfcheck_window.Window()
+
+        def answer(code):
+            return AsyncMock(return_value=httpx.Response(code, request=request))
+
+        try:
+            with patch.dict(source_registry.NATIVE_SOURCES, {self.SOURCE: client}), \
+                    patch.object(selfcheck_window, "WINDOW", window):
+                key = source_registry.put({"type": "anime", "source": self.SOURCE, "anime_id": 1, "title": "Ван-Пис"})
+                with patch.object(client._client, "get", new=answer(404)):
+                    self.assertEqual(await search.episodes(key=key, source=self.SOURCE), [])
+                for _ in range(3):
+                    with patch.object(client._client, "get", new=answer(503)), self.assertLogs("asoplay", "WARNING"), \
+                            self.assertRaises(HTTPException) as error:
+                        await search.episodes(key=key, source=self.SOURCE)
+                    self.assertEqual((error.exception.status_code, error.exception.detail), (502, "episodes_failed"))
+        finally:
+            await client.close()
+        self.assertFalse(source_health.is_available(self.SOURCE))
+        stats = window.stats(f"source:{self.SOURCE}", time.time())
+        self.assertEqual((stats.attempts, stats.failures), (4, 3))
 
     async def test_a_guarded_step_counts_the_same_way(self):
         async def fail(error):

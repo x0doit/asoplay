@@ -232,7 +232,8 @@ class SourceErrorTests(unittest.IsolatedAsyncioTestCase):
         calls = ((lambda: media.dubs_for_episode("k", "anilibria"), "sources_failed"),
                  (lambda: media.videos("k", "anilibria"), "videos_failed"),
                  (lambda: search.episodes("k", "anilibria"), "episodes_failed"))
-        with patch.object(source_registry, "get", return_value=object()), \
+        # Ключ — серия (get_sources): ключ другого вида /src/videos отвечает 400 до источника
+        with patch.object(source_registry, "get", return_value=Mock(spec=["get_sources"])), \
                 patch.object(routing, "source_call", AsyncMock(side_effect=RuntimeError("secret source detail"))):
             for call, code in calls:
                 with self.subTest(code=code), self.assertLogs("asoplay", "ERROR") as logs, \

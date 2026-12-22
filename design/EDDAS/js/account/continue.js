@@ -30,8 +30,9 @@ export async function viewMyFavorites() {
 }
 
 /** Страница «Продолжить просмотр»: state.watch заново из GET /account/history (сбой — прежний);
- *  тайтлы, досмотренные до последней серии, скрыты, свежие — сверху. Крестик — store.removeWatch,
- *  «Очистить список» — confirmWithCountdown и store.clearAllHistory; гостю — окно входа и /login. */
+ *  тайтлы, досмотренные до последней серии, скрыты, свежие — сверху. Крестик — store.removeWatch и число в шапке
+ *  по оставшимся плиткам, «Очистить весь список» — confirmWithCountdown и store.clearAllHistory; гостю — окно входа
+ *  и /login. */
 export async function viewMyContinue() {
   ctx.setActive("my-continue");
   if (!ctx.state.user) { openGate("watching"); ctx.nav("/login?next=/my/continue", { replace: true }); return; }
@@ -78,7 +79,7 @@ export async function viewMyContinue() {
   ctx.outlet.innerHTML = `
     <div class="page-stack">
       ${_pageHead("Продолжить просмотр", `${entries.length} ${_plural(entries.length, TITLE_FORMS)}`,
-        `<button type="button" class="ed-btn ed-btn--ghost continue-clear" id="avContinueClear" aria-label="Очистить список" title="Очистить список"><i class="fas fa-trash-can" aria-hidden="true"></i><span>Очистить список</span></button>`)}
+        `<button type="button" class="ed-btn ed-btn--ghost continue-clear" id="avContinueClear" aria-label="Очистить весь список" title="Очистить весь список"><i class="fas fa-trash-can" aria-hidden="true"></i><span>Очистить весь список</span></button>`)}
       <section class="ed-panel"><div class="ed-panel__body"><div class="ed-grid av-grid" id="g"></div></div></section>
     </div>`;
   const g = document.querySelector("#g");
@@ -124,19 +125,20 @@ export async function viewMyContinue() {
     await store.removeWatch(id);
     const wrap = btn.closest(".av-card-wrap");
     if (wrap) wrap.remove();
-    // если стало пусто — перерисуем страницу (empty-state)
-    if (!Object.keys(ctx.state.watch).filter(k => (ctx.state.watch[k].time || 0) >= 300).length) {
-      viewMyContinue();
-    }
+    // Число в шапке — по оставшимся плиткам; не осталось ни одной — пустое состояние
+    const left = g.querySelectorAll(".av-card-wrap").length;
+    if (!left) { viewMyContinue(); return; }
+    const sub = ctx.outlet.querySelector(".page-head__sub");
+    if (sub) sub.textContent = `${left} ${_plural(left, TITLE_FORMS)}`;
   });
 
-  // Clear-all with countdown-confirm
+  // Clear-all with countdown-confirm: слова — владельца (20.04)
   document.querySelector("#avContinueClear")?.addEventListener("click", () => {
     confirmWithCountdown({
-      title: "Очистить список «Продолжить просмотр»?",
-      body: "Прогресс просмотра удалится с сервера на всех устройствах. Вернуть его нельзя.",
+      title: "Вы уверены, что хотите очистить список продолжения просмотра?",
+      body: "Это действие невозможно отменить!",
       countdownSec: 5,
-      yesLabel: "Очистить список",
+      yesLabel: "Да",
       noLabel: "Отмена",
       onConfirm: async () => {
         const r = await store.clearAllHistory();

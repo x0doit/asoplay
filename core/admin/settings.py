@@ -39,6 +39,7 @@ class FeaturesIn(BaseModel):
     comments: bool | None = None
     password_login: bool | None = None
     as_login: bool | None = None
+    selfcheck: bool | None = None  # автомат самопроверки (П18): false — наблюдает, true — выключает сам
 
 
 class SourceIn(BaseModel):
@@ -78,7 +79,7 @@ def _settings_view() -> dict[str, Any]:
         # Что можно включить: вход через Anime Social — только при ключах клиента в .env AsoPlay,
         # комментариев на AsoPlay пока нет
         # vpn — работает ли VPN-мост на сервере сейчас (via "vpn" без него идёт напрямую)
-        "available": {"as_login": as_sessions.enabled(), "password_login": True, "comments": False,
+        "available": {"as_login": as_sessions.enabled(), "password_login": True, "comments": False, "selfcheck": True,
                       "vpn": vpn_bridge.is_active(), "players": list(player_hosts.PLAYER_KINDS)},
     }
 

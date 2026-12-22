@@ -34,11 +34,20 @@ module.exports = {
       await page.waitForTimeout(500);
     };
 
+    const opened = Date.now();
     await page.goto(SITE + "/", { waitUntil: "domcontentloaded" }); await settle(page, 3000);
     await check(page, "admin: the notice from the panel is on the page",
       await page.isVisible("#avNotice") && /профилактика/.test(await page.textContent("#avNotice")));
-    const badge = (await page.textContent("#avHero .hero-slide.active .hero-badge").catch(() => "")).trim();
-    await check(page, "admin: a pinned title opens the carousel as «Рекомендуем»", badge === "Рекомендуем", badge);
+    // Подпись первого слайда, а не активного: карусель листается сама раз в 6,5 с, а settle ждёт networkidle (до 12 с,
+    // внешние обложки) и ещё 3 с, так что к проверке активным бывает уже второй слайд. В подробностях — какой слайд
+    // активен и сколько прошло от перехода на главную
+    const opening = await page.evaluate(() => ({
+      badge: (document.querySelector("#avHero .hero-slide .hero-badge")?.textContent || "").trim(),
+      at: [...document.querySelectorAll("#avHero .hero-counter b, #avHero .hero-total")].map(e => e.textContent)
+        .join(" из "),
+    }));
+    await check(page, "admin: a pinned title opens the carousel as «Рекомендуем»", opening.badge === "Рекомендуем",
+      `${opening.badge}; активный слайд ${opening.at}, ${Date.now() - opened} мс от перехода`);
     await shot(page, "admin-home-notice-pinned");
     await page.click("#avNotice .site-notice__close"); await page.waitForTimeout(200);
     await check(page, "admin: the notice can be closed", await page.isHidden("#avNotice"));

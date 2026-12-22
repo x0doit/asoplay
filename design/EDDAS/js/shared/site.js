@@ -1,8 +1,9 @@
 /*
  * Решения из раздела «AsoPlay» панели Anime Social для всего сайта (core/functions/site_settings.py):
  * плашка-объявление, тайтлы, скрытые по жалобе правообладателя, тайтлы 18+, закреплённые в карусели главной,
- * способы входа и порядок источников видео. Приходят вместе с состоянием сервера — при загрузке (/health) и по
- * живому соединению (av:status), — так что правка из панели видна сразу. Изменение — событие av:site {changed}.
+ * способы входа, порядок источников видео и виды плеера (players: {вид: on | off | off_manual} — выключенные в панели
+ * и автоматом самопроверки, core/functions/selfcheck). Приходят вместе с состоянием сервера — при загрузке (/health)
+ * и по живому соединению (av:status), — так что правка из панели видна сразу. Изменение — событие av:site {changed}.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -15,6 +16,7 @@ const state = {
   pinned: [],
   login: { social: true, password: true },
   sources: [],
+  players: {},
 };
 
 const NOTICE_KEY = "av_notice_dismissed";
@@ -49,6 +51,10 @@ export function apply(site) {
     const sources = site.sources.filter(s => typeof s === "string");
     if (sources.join() !== state.sources.join()) { state.sources = sources; changed.add("sources"); }
   }
+  if (site.players && typeof site.players === "object" && !Array.isArray(site.players)) {
+    const players = Object.fromEntries(Object.entries(site.players).filter(([, v]) => typeof v === "string"));
+    if (JSON.stringify(players) !== JSON.stringify(state.players)) { state.players = players; changed.add("players"); }
+  }
   if (!changed.size) return;
   if (changed.has("notice")) renderNotice();
   document.dispatchEvent(new CustomEvent("av:site", { detail: { changed } }));
@@ -60,6 +66,8 @@ export const isAdult = id => state.adult.has(Number(id));
 export const pinned = () => state.pinned.filter(id => !state.hidden.has(id) && !state.adult.has(id));
 export const login = () => ({ ...state.login });
 export const sourceOrder = () => [...state.sources];
+/** Виды плеера для страницы: {вид: on | off | off_manual}; вида нет в кадре — он не выключен */
+export const players = () => ({ ...state.players });
 
 /** list без скрытых тайтлов (по полю key); скрытых нет — тот же list. */
 export function visible(list, key = "mal_id") {

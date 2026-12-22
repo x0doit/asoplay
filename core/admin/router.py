@@ -26,13 +26,15 @@ chief_moderator и moderator — жалобы и тайтлы), решает п�
     titles.py    тайтлы: поиск, пометки, сброс кеша
     images.py    хранилище картинок: сводка, удаление картинок тайтла
     summary.py   обзор
+    health.py    самопроверка плееров и источников: «Включить снова» после дребезга (поля обзора — для summary.py)
 """
 from __future__ import annotations
 
 from fastapi import APIRouter
 
-from core.admin import audit, images, reports, settings, summary, titles
+from core.admin import audit, health, images, reports, settings, summary, titles
 
 router = APIRouter(prefix="/api/admin")
-for _part in (reports, audit, settings, titles, images, summary):  # порядок — как до деления: он решает, какой маршрут ответит
+# Порядок — как до деления: он решает, какой маршрут ответит; пути health ни с чьими не пересекаются
+for _part in (reports, audit, settings, titles, images, summary, health):
     router.include_router(_part.router)

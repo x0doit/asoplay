@@ -30,6 +30,21 @@ WATCH_EVENT_HAS_PROGRESS_SQL = """(
     )
 )"""
 
+# Серия за день — одно действие (владелец, 20.04): «Продолжил» той же серии в день её «Начал» не показывается и не
+# считается. Запись прежняя: по watch_continue панель считает просмотренные серии (core/admin/summary.py).
+SAME_DAY_CONTINUE_HIDDEN_SQL = """NOT (
+    a.kind = 'watch_continue'
+    AND EXISTS (
+        SELECT 1
+        FROM aviev_activity s
+        WHERE s.user_id = a.user_id
+          AND s.day = a.day
+          AND s.kind = 'watch_start'
+          AND s.mal_id = a.mal_id
+          AND s.meta = a.meta
+    )
+)"""
+
 
 ALLOWED_DAYS = (30, 90, 180, 365)
 DEFAULT_DAYS = 30
@@ -86,7 +101,7 @@ def _fetch_recent(conn, user_id: int, *, offset: int = 0, limit: int = 10,
 
     cur = conn.cursor()
     kinds = _resolve_kinds(group)
-    where = ["a.user_id=%s", WATCH_EVENT_HAS_PROGRESS_SQL]
+    where = ["a.user_id=%s", WATCH_EVENT_HAS_PROGRESS_SQL, SAME_DAY_CONTINUE_HIDDEN_SQL]
     params: list[Any] = [user_id]
     if kinds:
         placeholders = ",".join(["%s"] * len(kinds))
@@ -189,7 +204,7 @@ def graph_for_user(user_id: int, days: int = DEFAULT_DAYS, without: Collection[s
         cur.execute(
             f"""SELECT a.day, COUNT(*) AS n FROM aviev_activity a
                 WHERE a.user_id=%s AND a.day >= %s
-                  AND {WATCH_EVENT_HAS_PROGRESS_SQL} {hidden_sql}
+                  AND {WATCH_EVENT_HAS_PROGRESS_SQL} AND {SAME_DAY_CONTINUE_HIDDEN_SQL} {hidden_sql}
                 GROUP BY a.day""",
             (user_id, start, *hidden),
         )
@@ -197,7 +212,7 @@ def graph_for_user(user_id: int, days: int = DEFAULT_DAYS, without: Collection[s
         cur.execute(
             f"""SELECT a.kind, COUNT(*) FROM aviev_activity a
                 WHERE a.user_id=%s AND a.day >= %s
-                  AND {WATCH_EVENT_HAS_PROGRESS_SQL} {hidden_sql}
+                  AND {WATCH_EVENT_HAS_PROGRESS_SQL} AND {SAME_DAY_CONTINUE_HIDDEN_SQL} {hidden_sql}
                 GROUP BY a.kind""",
             (user_id, start, *hidden),
         )

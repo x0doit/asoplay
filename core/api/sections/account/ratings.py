@@ -75,9 +75,8 @@ def rating_clear(mal_id: int, user: dict[str, Any] = Depends(current_user_requir
             "DELETE FROM aviev_title_ratings WHERE user_id=%s AND mal_id=%s",
             (user["id"], mal_id),
         )
-        # activity: снятие оценки — такой же kind, той же дедупом, тоже попадает
-        # в ленту. «Оценил / изменил оценку / убрал оценку» = один общий факт.
-        record_event(conn, user["id"], kind="rate", mal_id=mal_id)
+        # activity: снятие оценки — своё событие «Убрал оценку», раз в день на тайтл (владелец, 20.04)
+        record_event(conn, user["id"], kind="unrate", mal_id=mal_id)
         conn.commit()
     return {"ok": True}
 

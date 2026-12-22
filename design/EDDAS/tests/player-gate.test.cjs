@@ -20,7 +20,8 @@ function harness(anime, nodes = {}, site = {}) {
     console: { warn() {} }, Set, Map, esc: s => s, uniq: list => [...new Set(list)],
     document: { addEventListener() {}, removeEventListener() {} },  // плеер слушает av:status (status-watch.js)
     state: { backendAvailable: true, backendSources: ['oldyummy'] },
-    site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [], ...site },
+    // players — виды плеера: init подписывается на них (js/player/kinds.js)
+    site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [], players: () => ({}), ...site },
     NON_ANIME_TYPES: new Set(['Music', 'CM', 'PV']),
     ruEpisodeTitle: (name, num) => name || `Episode ${num}`,
     $: selector => nodes[selector] || null,

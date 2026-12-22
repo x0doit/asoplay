@@ -1,7 +1,8 @@
 /*
  * Сбой включения озвучки (П11): озвучки серии не перезагрузились после просроченного ключа — плашка «Не удалось
  * загрузить «…»» с «Повторить», а не вечное «Загружаем…»; отказ playDub при выборе в окне озвучек — та же плашка;
- * устаревший запрос (сменили серию) и ушедшая со страницы — молча.
+ * устаревший запрос (сменили серию) и ушедшая со страницы — молча. Перезагрузились — та же озвучка по точной подписи,
+ * а не её пара с тем же _dubKey («Дубляж X» при «Озвучка X»).
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -27,6 +28,21 @@ function dubPlayer() {
   });
   return { p, statuses };
 }
+
+test('after a stale key the same dub plays again by its exact label, not the «Дубляж» one', async () => {
+  const { p } = dubPlayer();
+  const fresh = [{ label: 'Дубляж AniLibria', _sourceKey: 'f1', _src: 'anilibria' },
+    { label: 'Озвучка AniLibria', _sourceKey: 'f2', _src: 'anilibria' }];
+  p._reloadCurrentEpisodeDubs = async () => { p.currentDubs = fresh; return fresh; };
+  const playDub = p.playDub.bind(p), played = [];
+  p.playDub = async (i, options) => {  // первый вызов — настоящий, второй (после перезагрузки) — только запись
+    played.push([i, options?.retryStale]);
+    return played.length === 1 && playDub(i, options);
+  };
+  await p.playDub(0);
+  assert.deepEqual(played, [[0, undefined], [1, false]]);
+  assert.equal(p.currentDubIdx, 1);
+});
 
 test('a failed reload of the episode dubs after a stale key ends in a retry notice, not «Загружаем…»', async () => {
   const { p, statuses } = dubPlayer();

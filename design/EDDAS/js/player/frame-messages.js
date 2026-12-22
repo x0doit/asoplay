@@ -110,9 +110,11 @@ export const frameMessageMethods = {
    *  ↑ и ↓ (volumeKeys: кадр со старым кодом их не берёт, ими листают страницу), просить пересоздания (recover);
    *  пересозданный по просьбе — перемотка к позиции, а пуск — если зритель хотел показ (_frameReload.ready); кадр
    *  после перехода посреди серии — перемотка к той же секунде и пуск (_midwayReady).
-   *  asoplay:fullscreen — раскрыть на весь экран контейнер видео вместе с полосками, а если что-то уже на весь
-   *  экран — выйти; не вышло (браузер не передал странице нажатие) — кадру ответ failed, и он раскрывается сам,
-   *  без полосок. true — если сообщение из этих, иначе false */
+   *  asoplay:fullscreen — раскрыть на весь экран карточку плеера: видео, полоски и колонку чата
+   *  (js/chat/fullscreen.js), а если что-то уже на весь экран — выйти. Кадру ответ «раскрыта» — сразу: с колонкой он
+   *  уже экрана и, не дождавшись ответа 600 мс, раскрылся бы сам поверх неё; не вышло (браузер не передал странице
+   *  нажатие) — ответ failed, и кадр раскрывается сам, без полосок. asoplay:controls — видна ли панель кадра: значок
+   *  чата во весь экран гаснет вместе с ней. true — если сообщение из этих, иначе false */
   _handleChatFrameMessage(data) {
     if (data?.type === "asoplay:frame-ready") {
       this._setSeek(data.seek === true ? "frame" : null);
@@ -123,12 +125,16 @@ export const frameMessageMethods = {
       this._midwayReady();  // поставлен переходом посреди серии (js/player/midway.js): та же секунда и пуск
       return true;
     }
+    if (data?.type === "asoplay:controls") { this._chat?.frameControls(data.shown === true); return true; }
     if (data?.type !== "asoplay:fullscreen") return false;
-    const box = $(".sp-video");
+    const box = $("#avPlayerCard");
     // failed — страница не смогла (браузер не передал ей нажатие): кадр раскрывается сам, без полосок
     const reply = (on, failed = false) => this._iframeEl?.contentWindow?.postMessage({ type: "asoplay:fullscreen-state", on, failed }, "*");
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-    else if (box?.requestFullscreen) box.requestFullscreen().then(() => reply(true)).catch(() => reply(false, true));
+    else if (box?.requestFullscreen) {
+      reply(true);
+      box.requestFullscreen().catch(() => reply(false, true));
+    }
     else reply(false, true);
     return true;
   },

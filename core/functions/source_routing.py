@@ -4,9 +4,10 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-source_call зовёт источник сначала напрямую, а если он так недоступен — тем же шагом через мост VPN; сбой
+source_call зовёт источник сначала напрямую, а если он так недоступен — тем же шагом через мост VPN (routed); сбой
 засчитывается источнику (core/functions/source_health.py), только если не помог ни один маршрут, ошибка разбора — по
-тайтлу запроса (sources.request_title). Плееры остаются прямыми: их ссылки на поток привязаны к IP, который их открыл.
+тайтлу запроса (sources.request_title). Тот же исход идёт в окно зрителей самопроверки (selfcheck/window.py);
+проба самопроверки зовёт routed — мимо обоих. Плееры остаются прямыми: их ссылки на поток привязаны к IP, который их открыл.
 Скрейпер и свой клиент источника для маршрута — extractor, on_route и native: через мост — их копии на его клиентах,
 новые при смене моста; shutdown() закрывает эти копии при остановке сервера (core.py). Реестр, ключи найденного и
 сторож шага — core/functions/sources.py.
@@ -24,6 +25,7 @@ from fastapi import HTTPException
 from core.classes import http
 from core.classes.vpn import bridge as vpn_bridge
 from core.functions import source_health, sources
+from core.functions.selfcheck import window as selfcheck_window
 from core.functions.source_registry import NATIVE_SOURCES, SOURCES
 
 log = logging.getLogger("asoplay")  # тот же журнал, что у sources.py до деления
@@ -91,17 +93,22 @@ def native(source: str, route: str):
     return cached[1]
 
 
-async def source_call(source: str, op: str, run, timeout: float):
-    """Await run(route) directly and, when the source is unreachable that way,
-    through the VPN bridge. A failure counts against the source only when every
-    route failed, so a direct outage that the bridge covers never cools it down.
-    Parse errors count per title (request_title), so one broken title never cools it."""
-    if not source_health.is_available(source):
-        raise sources._source_unavailable(source)
+class RoutesFailed(Exception):
+    """Не помог ни один маршрут: last — последняя ошибка маршрута; None — срок вышел раньше."""
+
+    def __init__(self, last: BaseException | None) -> None:
+        """Последняя ошибка маршрута или None."""
+        super().__init__(str(last) if last else "timeout")
+        self.last = last
+
+
+async def routed(source: str, op: str, run, timeout: float):
+    """Await run(route) directly and, when the source is unreachable that way, through the VPN bridge, all within
+    timeout. The route that worked is remembered. Nothing is counted here (source_call does it), so the self-check
+    probe goes this way too. Every route failed — RoutesFailed; other errors of the step pass as they are."""
     route_key = f"source:{source}"
     routes = http.route_order(route_key)
     deadline = time.monotonic() + timeout
-    started = time.perf_counter()
     last_exc: BaseException | None = None
     for n, route in enumerate(routes):
         remaining = deadline - time.monotonic()
@@ -111,22 +118,41 @@ async def source_call(source: str, op: str, run, timeout: float):
         budget = remaining / 2 if n + 1 < len(routes) else remaining
         try:
             result = await asyncio.wait_for(run(route), timeout=budget)
-        except HTTPException:
-            raise
         except _ROUTE_ERRORS as exc:
             last_exc = exc
             log.info("%s %s failed via %s: %s", source, op, route, str(exc) or type(exc).__name__)
             continue
-        except Exception as exc:
-            source_health.mark_failure(source, exc, sources.request_title.get())
-            raise
         http.remember_route(route_key, route)
-        source_health.mark_success(source, int((time.perf_counter() - started) * 1000))
         return result
-    source_health.mark_failure(source, last_exc or f"{op} timeout after {timeout}s")
-    if last_exc is None or isinstance(last_exc, (asyncio.TimeoutError, TimeoutError)):
-        raise HTTPException(504, f"{op} timeout")
-    raise HTTPException(502, f"{op} failed: {last_exc}")
+    raise RoutesFailed(last_exc)
+
+
+async def source_call(source: str, op: str, run, timeout: float):
+    """Await run(route) by routes (routed) and count the result for the source (source_health) and in the self-check
+    viewers' window. A failure counts against the source only when every route failed, so a direct outage that the
+    bridge covers never cools it down. Parse errors count per title (request_title), so one broken title never
+    cools it."""
+    if not source_health.is_available(source):
+        raise sources._source_unavailable(source)
+    started = time.perf_counter()
+    try:
+        result = await routed(source, op, run, timeout)
+    except HTTPException:
+        raise
+    except RoutesFailed as failed:
+        error = failed.last or f"{op} timeout after {timeout}s"
+        source_health.mark_failure(source, error)
+        selfcheck_window.source_attempt(source, op, sources.request_title.get(), error)
+        if failed.last is None or isinstance(failed.last, (asyncio.TimeoutError, TimeoutError)):
+            raise HTTPException(504, f"{op} timeout") from None
+        raise HTTPException(502, f"{op} failed: {failed.last}") from None
+    except Exception as exc:
+        source_health.mark_failure(source, exc, sources.request_title.get())
+        selfcheck_window.source_attempt(source, op, sources.request_title.get(), exc)
+        raise
+    source_health.mark_success(source, int((time.perf_counter() - started) * 1000))
+    selfcheck_window.source_attempt(source, op, sources.request_title.get())
+    return result
 
 
 # ---------- остановка ----------
