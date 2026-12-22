@@ -5,6 +5,8 @@
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
+import * as account from "../account.js";
+
 export const contextMenuMethods = {
   /** Ссылка на эту страницу тайтла: путь страницы на этом сайте, без запроса и якоря; без пути или при сбое —
    *  /anime/{id}/ */
@@ -59,12 +61,15 @@ export const contextMenuMethods = {
   },
 
   /** Пункт меню кадра: меню закрывается; screenshot — снимок, copy-link — ссылка на тайтл, animesocial —
-   *  AnimeSocial в новой вкладке; другое — только закрыть */
+   *  сайт соцсети из конфига (social.site_url) в новой вкладке, без адреса — ничего; другое — только закрыть */
   _runPlayerMenuAction(action) {
     this._hidePlayerContextMenu();
     if (action === "screenshot") this._requestPlayerScreenshot();
     else if (action === "copy-link") this._copyPlayerAnimeLink();
-    else if (action === "animesocial") window.open("https://AnimeSocial.online", "_blank", "noopener,noreferrer");
+    else if (action === "animesocial") {
+      const site = account.socialSiteUrl();
+      if (site) window.open(site, "_blank", "noopener,noreferrer");
+    }
   },
 
   /** Меню кадра у точки (clientX, clientY), в видимой ширине с отступом 8 px: «Сделать скриншот», «Копировать
