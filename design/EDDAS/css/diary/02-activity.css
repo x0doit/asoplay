@@ -85,7 +85,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--surface-3);
   cursor: pointer;
   outline: 2px solid transparent;

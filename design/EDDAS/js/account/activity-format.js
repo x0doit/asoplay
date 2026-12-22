@@ -61,6 +61,10 @@ export function _ruActionsWord(n) {
   if ([2, 3, 4].includes(mod10) && ![12, 13, 14].includes(mod100)) return "действия";
   return "действий";
 }
+/** Подпись клетки дня: «19 апреля 2026, 7 действий» — дата без «г.», как в образце владельца (21.04) */
+export function _ruDayActions(isoDate, n) {
+  return `${_ruDateLong(isoDate).replace(/\s*г\.$/, "")}, ${n} ${_ruActionsWord(n)}`;
+}
 
 /** Кнопки периода из ACT_PERIODS («30 дней» … «365 дней») с data-days; у current — is-active и aria-pressed */
 export function _renderActPeriodTabs(current) {

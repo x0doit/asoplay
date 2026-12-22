@@ -8,7 +8,7 @@
 import { calendarMonth, dayDate } from "./profile-activity.js";
 import { esc } from "./context.js";
 import {
-  _bucketAbsolute, RU_MONTHS_SHORT, RU_WEEKDAYS_SUN_FIRST, _ruDateLong, _ruActionsWord, _renderGhLegend,
+  _bucketAbsolute, RU_MONTHS_SHORT, RU_WEEKDAYS_SUN_FIRST, _ruDayActions, _ruActionsWord, _renderGhLegend,
   _renderGhStreaks,
 } from "./activity-format.js";
 
@@ -67,7 +67,7 @@ function _renderGhCells(weeks) {
     w.map((d, row) => {
       if (!d) return `<span class="gh-cell gh-pad" aria-hidden="true"></span>`;
       const b = _bucketAbsolute(d.n);
-      const label = `${_ruDateLong(d.d)}, ${d.n} ${_ruActionsWord(d.n)}`;
+      const label = _ruDayActions(d.d, d.n);
       return `<button type="button" class="gh-cell gh-b${b}"
         tabindex="-1"
         data-date="${d.d}" data-count="${d.n}" data-col="${col}" data-row="${row}"
@@ -119,7 +119,7 @@ export function _renderCalendar(activity, month) {
     <div class="act-calendar-weekdays" aria-hidden="true">${["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map(d => `<span>${d}</span>`).join("")}</div>
     <div class="act-calendar-days" role="group" aria-label="Календарь активности">
       ${cells.map(({ day, number, col, row }) => day
-        ? `<button type="button" class="gh-cell gh-b${_bucketAbsolute(day.n)}" tabindex="-1" data-date="${day.d}" data-count="${day.n}" data-col="${col}" data-row="${row}" aria-pressed="false" aria-label="${esc(`${_ruDateLong(day.d)}, ${day.n} ${_ruActionsWord(day.n)}`)}">${number}${day.n ? '<i aria-hidden="true"></i>' : ""}</button>`
+        ? `<button type="button" class="gh-cell gh-b${_bucketAbsolute(day.n)}" tabindex="-1" data-date="${day.d}" data-count="${day.n}" data-col="${col}" data-row="${row}" aria-pressed="false" aria-label="${esc(_ruDayActions(day.d, day.n))}">${number}${day.n ? '<i aria-hidden="true"></i>' : ""}</button>`
         : `<span class="act-calendar-outside" aria-hidden="true">${number}</span>`).join("")}
     </div>${_renderGhLegend()}
   </div><div class="act-calendar-summary"><strong>${activity.totals?.events || 0}</strong><span>${_ruActionsWord(activity.totals?.events || 0)} за 30 дней</span>
