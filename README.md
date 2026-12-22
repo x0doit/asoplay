@@ -69,14 +69,22 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   пометить 18+ (метка у тайтла, в карусели главной его нет), сбросить его кеш. Ещё — плашка-объявление
   на сайте, выключатели входа по почте и через AnimeSocial, включение и порядок источников видео,
   список хостов картинок, которые идут через прокси сайта (напрямую или через VPN-мост),
-  «Обзор» (здоровье источников, люди, просмотры, топ недели, как идут картинки) и журнал действий.
+  «Обзор» (здоровье источников, самопроверка плееров и источников, люди, просмотры, топ недели, как идут
+  картинки) и журнал действий.
   Правка из панели сразу видна на открытых страницах.
+- **Самопроверка плееров и источников**: раз в 5 минут сервер сам пробует Kodik, CVH, VK и четыре источника
+  видео, каждый на двух тайтлах, теми же шагами, что и зритель. Сломанное выключает, починенное включает обратно,
+  сначала пробно; последний работающий в группе не выключается, выключенное в панели автомат не трогает. Цель,
+  которую за сутки выключали трижды, ждёт «Включить снова» в панели. Источник, который даёт только потоки m3u8,
+  пробуется раз в 30 минут, и автомат его не выключает. Пока `features.selfcheck` выключен, автомат только
+  наблюдает: что он выключил бы, видно в панели, а сайт он не трогает.
 - **Автоматические статусы списков**: auto-watching, auto-completed и
   stale auto-dropped на основе реального прогресса просмотра.
 - **Реальная логика просмотра**: прогресс фиксируется по событиям плеера, а не
   по времени нахождения на странице.
 - **Публичные профили** со списками, которые учитывают настройки приватности,
-  и графиком активности.
+  и графиком активности: просмотр серии — одно действие в день, снятая оценка — своё действие
+  («Убрал оценку»), вкладки периодов — от «30 дней» до «365 дней».
 - **Прокси, health-state и кэш во время работы** для внешних API, источников
   видео, данных и изображений. Картинки каталога (постеры, баннеры, персонажи) идут с нашего адреса
   `/proxy/img`: сервер хранит каждую на диске, отдаёт с кешем браузера на год и заранее скачивает картинки
@@ -156,6 +164,10 @@ AsoPlayer — это не отдельная библиотека, а прикл
   `AsoPlay-{mal_id}-ep{episode}-{hh}-{mm}-{ss}.png`.
 - Отдельный Kodik skin в `design/EDDAS/player/kodik-skin.css` с акцентом тёмной
   темы EDDAS `#9db3cc`.
+- Чат серии во весь экран: раскрывается карточка плеера — видео и колонка чата справа (телефон вертикально —
+  лист под видео); полный экран Kodik открывает ту же карточку.
+- Выключенный вид плеера (в панели или самопроверкой) уходит из выбора озвучек; вместо его кадра сервер отдаёт
+  кадр ошибки `player_off`, и плеер переходит к другой озвучке.
 - Same-origin player proxy для iframe и media URL — только к хостам самих плееров
   (белый список) и только на публичные адреса; проксируемые документы идут с CSP sandbox.
 - AsoPlay Shield для фильтрации рекламных URL, блокировки popup/navigation
@@ -179,25 +191,30 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── app.js              вход: публичный router, каталог, тайтл, player
 │   │   ├── account.js          auth UI, личные разделы, store, профили
 │   │   ├── app/trailer.js      окно трейлера на странице тайтла
-│   │   ├── player/             keys.js — клавиши ← → и пробел для нашего кадра; resume.js — «Продолжить с m:ss»
+│   │   ├── player/             keys.js — клавиши ← → и пробел для нашего кадра; resume.js — «Продолжить с m:ss»;
+│   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек
 │   │   ├── account/            fav-dub-settings.js — выбор любимой озвучки; profile-activity.js — группировка
 │   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке
-│   │   ├── chat/               чат серии: episode-chat.js и его части (data, view, actions, strips, panel, dom, logic)
+│   │   ├── chat/               чат серии: episode-chat.js и его части (data, view, actions, strips, panel, dom, logic);
+│   │   │                       fullscreen.js — во весь экран: карточка плеера с колонкой чата
 │   │   └── shared/             общее для app.js и account.js:
 │   │       ├── color-theme.js  цветовая тема: тёмная (по умолчанию), светлая или как в системе (as-theme, как у AnimeSocial)
 │   │       ├── dub-names.js    имена озвучек: сравнение, любимая среди озвучек серии, список для настроек
 │   │       ├── images.js       картинки чужих хостов: через /proxy/img, при ошибке — повтор напрямую
 │   │       ├── navigation.js   каркас: лист «Ещё», поиск в шапке, активный раздел, ряды вбок
+│   │       ├── player-kinds.js вид плеера по адресу кадра озвучки, по тем же правилам, что у сервера
 │   │       ├── realtime.js     живое соединение вкладки с сервером (WebSocket /ws)
 │   │       ├── sheet-drag.js   лист снизу, который тянется и смахивается пальцем
 │   │       └── site.js         решения панели AnimeSocial: плашка, скрытые и 18+ тайтлы, вход
 │   ├── css/                    tokens, eddas, app, fontawesome — дизайн-система EDDAS; папки разделов
 │   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) —
-│   │                           экраны AsoPlay по порядку каскада; chat/ — чат серии
+│   │                           экраны AsoPlay по порядку каскада; chat/ — чат серии (05-chat-fullscreen.css —
+│   │                           во весь экран)
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
 │   ├── img/                    logo.png; icons/ — значки сайта (копии вне git)
 │   ├── player/                 тексты кадров плеера: страница кадра, мост, ошибка, щит, скин Kodik; их читает
-│   │                           core/modules/player, наружу они не отдаются
+│   │                           core/modules/player, наружу они не отдаются; bridge/05-kodik.js — полный экран
+│   │                           Kodik как наша карточка плеера с колонкой чата
 │   └── tests/                  проверки фронтенда (Node): читают модули из design/EDDAS/js
 ├── core/                       бэкенд, пакет Python: запуск python -m core
 │   ├── __main__.py             запуск uvicorn (адрес и порт — AV_BIND_HOST, AV_BIND_PORT), журнал без людей
@@ -211,7 +228,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       favorites, history, progress, ratings, settings, import_storage
 │   │   ├── lists/              /account/lists/…: entries (записи), progress_event (события плеера)
 │   │   ├── sources/            /src/…: search.py (поиск, серии), media.py (озвучки, видео),
-│   │   │                       names.py (имена озвучек для выбора любимой)
+│   │   │                       names.py (имена озвучек для выбора любимой), probes.py (пробы самопроверки)
 │   │   ├── activity.py         /account/activity: график и лента активности
 │   │   ├── auth.py             /auth/login, logout, me, register, config: вход паролем и настройки соцсети
 │   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori
@@ -228,7 +245,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── admin/                  админ-API для раздела «AsoPlay» в /cpanel AnimeSocial (HMAC)
 │   │   ├── router.py           вход: подключает части в порядке маршрутов
 │   │   ├── auth.py             подпись, повторы, ошибки, обёртка ответов, страницы
-│   │   └── reports.py, audit.py, settings.py, titles.py, images.py, summary.py   разделы панели
+│   │   └── reports.py, audit.py, settings.py, titles.py, images.py, summary.py, health.py   разделы панели;
+│   │                           health.py — самопроверка в обзоре и «Включить снова»
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла, маршруты оболочки SPA
 │   │   ├── title_render.py     HTML страницы тайтла: мета-теги, Open Graph, JSON-LD; общая оболочка и заглушка 404
@@ -239,7 +257,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   └── player/             прокси плеера /player/…, Shield, мост в кадр: routes.py (маршруты), kodik.py
 │   │                           (зеркала Kodik), fetch.py (запрос к источнику), cvh.py и hosts.py (CVH, VK),
 │   │                           rewrite.py, rewrite_assets.py, frame.py, client.py, headers.py, urls.py, content.py,
-│   │                           ads.py
+│   │                           ads.py, probes.py (пробы самопроверки: Kodik, CVH, VK), breaks.py (обрыв источника
+│   │                           посреди ответа — одна строка в журнале, без трассы)
 │   ├── functions/
 │   │   ├── social_login.py     вход через AnimeSocial: PKCE, сессия AsoPlay со связью с соцсетью, вход паролем
 │   │   ├── sessions.py         сессии AsoPlay: создать, проверить, закрыть; cookie и текущий пользователь
@@ -255,6 +274,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       realtime_comments.py — события веток комментариев подписанным вкладкам
 │   │   ├── site_settings.py    что решила панель: пометки тайтлов, плашка, функции, источники, хосты картинок,
 │   │   │                       выключенные виды плееров
+│   │   ├── selfcheck/          самопроверка плееров и источников: круг проб раз в 5 минут, правила, окно зрителей
+│   │   │                       за 15 минут, строка selfcheck, команды панели
 │   │   ├── theme.py            тема EDDAS: версии файлов по содержимому, наборы CSS, importmap, оболочка
 │   │   ├── image_hosts.py      хосты /proxy/img: каталога и из панели, правило имени, проверка адреса
 │   │   ├── image_upkeep.py     хранилище картинок: показы одной вставкой, удаление, сверх 20 ГиБ, кадр панели
@@ -333,7 +354,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │       └── 2026-11-02_title_pages_server.sql     кеш страниц тайтлов — только с сервера
 ├── tools/
 │   ├── guard/                  сторожа рефакторинга: длины, импорты, docblock, контракт, ответы, стили, записи
-│   │                           в импорты и циклы модулей темы (all.py); vendor/ — acorn, вне git
+│   │                           в импорты и циклы модулей темы (all.py); header_urls.py — адрес в заголовках
+│   │                           запросов берётся из настроек и общих функций, не строкой в коде; vendor/ — acorn,
+│   │                           вне git
 │   └── qa/                     браузерный QA экранов: eddas-qa.cjs и сценарии в scenarios/
 ├── .env.example                шаблон environment variables
 ├── COPYRIGHT                   proprietary copyright notice
@@ -642,6 +665,7 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 - `aviev_import_marks` — one-time localStorage import markers.
 - `aviev_task_runs` — the last run of each background task (the 30-day rule).
 - `aviev_as_events` — watch events for AnimeSocial, kept until it confirms them.
+- `aviev_site_settings` — the panel's decisions (notice, features, sources, player kinds) and the self-check's `selfcheck` row.
 
 `aviev_activity` использует unique deduplication index:
 
@@ -757,14 +781,23 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   carousel («Рекомендуем»), marked 18+ (a label on the title, kept out of the home carousel), and
   have its cache reset. There is also a site notice, switches for mail sign-in and sign-in with
   AnimeSocial, enabling and ordering video sources, the list of image hosts that go through the site's
-  proxy (directly or through the VPN bridge), an overview (source health, people, watching, the week's
-  top, how images get through) and an audit log. A change in the panel shows on open pages at once.
+  proxy (directly or through the VPN bridge), an overview (source health, the self-check of players and sources,
+  people, watching, the week's top, how images get through) and an audit log. A change in the panel shows on open
+  pages at once.
+- **Self-check of players and sources**: every 5 minutes the server itself probes Kodik, CVH, VK and four video
+  sources, each on two titles, with the same steps a viewer takes. It switches off what is broken and back on what
+  is fixed, first on trial; the last working one in a group is never switched off, and what the panel switched
+  off is left alone. A target switched off three times in a day waits for «Включить снова» in the panel. A source
+  that gives only m3u8 streams is probed every 30 minutes and is not switched off by the self-check. While
+  `features.selfcheck` is off, the self-check only watches: the panel shows what it would switch off, and the site
+  is left as it is.
 - **Automatic list statuses** driven by real watch progress: auto-watching,
   auto-completed and stale auto-dropped states.
 - **Real watch-progress logic** driven by player events instead of wall-clock
   time spent on the page.
 - **Public profiles** with lists that respect privacy settings and activity
-  graph rendering.
+  graph rendering: watching an episode is one action a day, a removed rating is its own action
+  («Убрал оценку»), and the period tabs run from «30 дней» to «365 дней».
 - **Runtime proxy, health state and cache** for external APIs, video sources,
   data and media images. Catalog images (posters, banners, characters) come from our address, `/proxy/img`:
   the server keeps each one on disk, serves it with a one-year browser cache and downloads the known titles'
@@ -848,6 +881,10 @@ Key capabilities:
   `AsoPlay-{mal_id}-ep{episode}-{hh}-{mm}-{ss}.png`.
 - Dedicated Kodik skin in `design/EDDAS/player/kodik-skin.css` with the EDDAS
   dark-theme accent `#9db3cc`.
+- The episode chat in full screen: the player card opens with the video and the chat column on the right (a
+  portrait phone gets a sheet under the video); Kodik's full screen opens the same card.
+- A player kind switched off (in the panel or by the self-check) leaves the dub picker; instead of its frame the
+  server sends the `player_off` error frame, and the player moves on to another dub.
 - Same-origin player proxy for iframe and media URLs — only to the players' own hosts
   (a list) and only to public addresses; proxied documents carry a CSP sandbox.
 - AsoPlay Shield for filtering ad URLs, blocking popup/navigation flows and
@@ -871,26 +908,30 @@ Key capabilities:
 │   │   ├── app.js              entry: public router, catalog, title page, player
 │   │   ├── account.js          auth UI, personal sections, store, profiles
 │   │   ├── app/trailer.js      the trailer dialog on the title page
-│   │   ├── player/             keys.js — ← → and Space for our frame; resume.js — "Продолжить с m:ss"
+│   │   ├── player/             keys.js — ← → and Space for our frame; resume.js — "Продолжить с m:ss";
+│   │   │                       kinds.js — a switched-off player kind leaves the dub picker
 │   │   ├── account/            fav-dub-settings.js — the favourite dub picker; profile-activity.js — diary
 │   │   │                       grouping and activity calendar; social-bell.js — the Anime Social bell in the header
 │   │   ├── chat/               the episode chat: episode-chat.js and its parts (data, view, actions, strips, panel,
-│   │   │                       dom, logic)
+│   │   │                       dom, logic); fullscreen.js — full screen: the player card with the chat column
 │   │   └── shared/             shared by app.js and account.js:
 │   │       ├── color-theme.js  colour theme: dark (default), light or as the system (as-theme, as in AnimeSocial)
 │   │       ├── dub-names.js    dub names: matching, the favourite among an episode's dubs, the list for settings
 │   │       ├── images.js       images from other hosts: through /proxy/img, retried directly on an error
 │   │       ├── navigation.js   shell: "Ещё" sheet, header search, active section, sideways rows
+│   │       ├── player-kinds.js the player kind by a dub's frame address, by the same rules as the server
 │   │       ├── realtime.js     the tab's live connection to the server (WebSocket /ws)
 │   │       ├── sheet-drag.js   a bottom sheet that follows the finger and is swiped away
 │   │       └── site.js         AnimeSocial panel decisions: notice, hidden and 18+ titles, sign-in
 │   ├── css/                    tokens, eddas, app, fontawesome — the EDDAS design system; section folders
 │   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) — AsoPlay
-│   │                           screens in cascade order; chat/ — the episode chat
+│   │                           screens in cascade order; chat/ — the episode chat (05-chat-fullscreen.css — full
+│   │                           screen)
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
 │   ├── img/                    logo.png; icons/ — site icons (copies outside git)
 │   ├── player/                 player frame texts: the frame page, the bridge, the error page, the shield, the
-│   │                           Kodik skin; core/modules/player reads them, they are not served directly
+│   │                           Kodik skin; core/modules/player reads them, they are not served directly;
+│   │                           bridge/05-kodik.js — Kodik's full screen as our player card with the chat column
 │   └── tests/                  frontend checks (Node): they read the modules from design/EDDAS/js
 ├── core/                       backend, a Python package: started with python -m core
 │   ├── __main__.py             uvicorn start (address and port: AV_BIND_HOST, AV_BIND_PORT), a log without people
@@ -904,7 +945,7 @@ Key capabilities:
 │   │   │                       favorites, history, progress, ratings, settings, import_storage
 │   │   ├── lists/              /account/lists/…: entries, progress_event (player events)
 │   │   ├── sources/            /src/…: search.py (search, episodes), media.py (dubs, videos),
-│   │   │                       names.py (dub names for picking a favourite)
+│   │   │                       names.py (dub names for picking a favourite), probes.py (the self-check's probes)
 │   │   ├── activity.py         /account/activity: the activity graph and feed
 │   │   ├── auth.py             /auth/login, logout, me, register, config: password sign-in, social settings
 │   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori
@@ -921,7 +962,8 @@ Key capabilities:
 │   ├── admin/                  admin API for the «AsoPlay» section in AnimeSocial /cpanel (HMAC)
 │   │   ├── router.py           entry: includes the parts in route order
 │   │   ├── auth.py             signature, replays, errors, response envelope, pages
-│   │   └── reports.py, audit.py, settings.py, titles.py, images.py, summary.py   panel sections
+│   │   └── reports.py, audit.py, settings.py, titles.py, images.py, summary.py, health.py   panel sections;
+│   │                           health.py — the self-check in the overview and «Включить снова»
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page, the SPA shell routes
 │   │   ├── title_render.py     title page HTML: meta tags, Open Graph, JSON-LD; the generic shell and the 404 stub
@@ -932,7 +974,8 @@ Key capabilities:
 │   │   └── player/             the player proxy /player/…, Shield, the frame bridge: routes.py (the routes),
 │   │                           kodik.py (Kodik mirrors), fetch.py (the upstream request), cvh.py and hosts.py (CVH,
 │   │                           VK), rewrite.py, rewrite_assets.py, frame.py, client.py, headers.py, urls.py,
-│   │                           content.py, ads.py
+│   │                           content.py, ads.py, probes.py (the self-check's probes: Kodik, CVH, VK), breaks.py
+│   │                           (a source break mid-answer is one log line, not an error trace)
 │   ├── functions/
 │   │   ├── social_login.py     sign-in with AnimeSocial: PKCE, the AsoPlay session linked to it, password sign-in
 │   │   ├── sessions.py         AsoPlay sessions: create, check, revoke; the cookie and the current user
@@ -948,6 +991,8 @@ Key capabilities:
 │   │   │                       realtime_comments.py — comment thread events to subscribed tabs
 │   │   ├── site_settings.py    what the panel decided: title flags, notice, features, sources, image hosts,
 │   │   │                       player kinds switched off
+│   │   ├── selfcheck/          the self-check of players and sources: a probe round every 5 minutes, the rules, the
+│   │   │                       viewers' 15-minute window, the selfcheck row, the panel's commands
 │   │   ├── theme.py            the EDDAS theme: content versions of files, CSS bundles, importmap, the shell
 │   │   ├── image_hosts.py      /proxy/img hosts: the catalog's and the panel's, the name rule, the address check
 │   │   ├── image_upkeep.py     the image store: shows in one insert, removal, over 20 GiB, the panel frame
@@ -1026,7 +1071,9 @@ Key capabilities:
 │       └── 2026-11-02_title_pages_server.sql     the title page cache — from the server only
 ├── tools/
 │   ├── guard/                  refactoring guards: lengths, imports, docblocks, contract, responses, styles, theme
-│   │                           module writes to imports and import cycles (all.py); vendor/ — acorn, outside git
+│   │                           module writes to imports and import cycles (all.py); header_urls.py — an address in
+│   │                           request headers comes from the settings and shared functions, never as a string in
+│   │                           the code; vendor/ — acorn, outside git
 │   └── qa/                     browser QA of the screens: eddas-qa.cjs and the scenarios in scenarios/
 ├── .env.example                environment template
 ├── COPYRIGHT                   proprietary copyright notice
@@ -1344,6 +1391,7 @@ Core project tables:
 - `aviev_import_marks` — one-time localStorage import markers.
 - `aviev_task_runs` — the last run of each background task (the 30-day rule).
 - `aviev_as_events` — watch events for AnimeSocial, kept until it confirms them.
+- `aviev_site_settings` — the panel's decisions (notice, features, sources, player kinds) and the self-check's `selfcheck` row.
 
 `aviev_activity` uses a unique deduplication index:
 
