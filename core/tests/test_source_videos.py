@@ -1,6 +1,7 @@
 """
 Видео озвучки (/src/videos): адрес плеера идёт кадром, а корень сайта — заглушка источника, его видео — из get_videos.
-В старой ветке «серия → все видео» озвучку на снятом хосте (Sibnet) не спрашивают вовсе.
+В старой ветке «серия → все видео» озвучку на снятом хосте (Sibnet) не спрашивают вовсе. Ключ не озвучки и не серии —
+400 до источника, без трассы в журнале.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -12,6 +13,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
+
+from fastapi import HTTPException
 
 from core.api.sections.sources import media
 from core.functions import source_filters
@@ -65,6 +68,16 @@ class SourceVideos(unittest.IsolatedAsyncioTestCase):
         sibnet.get_videos.assert_not_called()
         band.get_videos.assert_called_once()
         self.assertEqual(sorted(v["url"] for v in videos), sorted(s.url for s in STREAMS))
+
+    async def test_a_key_of_another_kind_is_a_400_before_the_source(self):
+        # Ключ родного источника (словарь) при source=anilibria: раньше AttributeError в источнике — 502 с трассой
+        call = AsyncMock()
+        with patch.object(source_registry, "get", return_value={"type": "episode", "source": "oldyummy"}), \
+             patch.object(routing, "source_call", call), self.assertNoLogs("asoplay", "ERROR"), \
+             self.assertRaises(HTTPException) as error:
+            await media.videos("key", "anilibria")
+        self.assertEqual((error.exception.status_code, error.exception.detail), (400, "wrong_source_key"))
+        call.assert_not_called()
 
 
 if __name__ == "__main__":
