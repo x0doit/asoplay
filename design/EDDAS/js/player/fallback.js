@@ -14,7 +14,7 @@
 import { armMidwayResume, seekKindOf } from "./midway.js";
 
 // Переходов к другому плееру на серию — не больше: дальше «Видео пока не найдено», а не перебор по кругу
-const LIMIT = 8;
+export const LIMIT = 8;
 // Плашка «Переключили на «…»» — столько; у плашки снимка кадра — свои 1,8 с (_flashPlayerNotice)
 const NOTICE_MS = 3000;
 // Плашка — через столько после load нового кадра: в WebKit (Safari) load приходит раньше сообщения кадра ошибки
@@ -74,7 +74,8 @@ export const fallbackMethods = {
    *  другой источник без тех, где пробовать нечего; у него — озвучка по выбору зрителя (_pickDubIndex). Документ
    *  нового кадра загрузился (load), и за SETTLE_MS после load кадр не сказал, что не играет, — плашка «Переключили
    *  на «…»» с коротким именем, как на кнопке озвучки (_shortDubLabel), на NOTICE_MS. Переходов уже LIMIT или
-   *  пробовать нечего — «Видео пока не найдено». Посреди серии (st.at) новому кадру — перемотка к той же секунде
+   *  пробовать нечего — «Видео пока не найдено»; переходы начала тишина Kodik, и его кадр ещё в окне — он остаётся
+   *  (_silenceKeep, js/player/silence.js). Посреди серии (st.at) новому кадру — перемотка к той же секунде
    *  (armMidwayResume), плашка — _midwayPlate, а конец — _midwayGiveUp. Устаревший запрос (другая серия) или ушли
    *  со страницы — ничего */
   async _fallbackNext() {
@@ -82,7 +83,7 @@ export const fallbackMethods = {
     const ep = this.episodes[this.currentEp];
     if (!ep || this.destroyed) return;
     const st = this._fallbackState(ep.num);
-    const end = () => (st.at != null ? this._midwayGiveUp() : this.renderUnavailable());
+    const end = () => this._silenceKeep(st) || (st.at != null ? this._midwayGiveUp() : this.renderUnavailable());
     const dub = this.currentDubs[this.currentDubIdx];
     if (dub) st.failed.add(this._fallbackKey(dub));
     if (st.moves >= LIMIT) { end(); return; }

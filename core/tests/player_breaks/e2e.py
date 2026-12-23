@@ -21,7 +21,6 @@ import io
 import logging
 import re
 import socket
-import time
 import unittest
 from unittest.mock import patch
 
@@ -87,7 +86,7 @@ class UnderUvicorn(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.cdn = await asyncio.start_server(cdn, "127.0.0.1", 0)
         self.upstream = httpx.AsyncClient(transport=ToCdn(self.cdn.sockets[0].getsockname()[1]),
-                                          timeout=httpx.Timeout(5.0, read=0.3))
+                                          timeout=httpx.Timeout(5.0, read=2.0))  # закрытие всегда раньше тайм-аута
 
         async def send(method, url, *, stream=False, **kwargs):
             """player_client._send без списка хостов и переходов: один запрос к поддельному CDN."""
@@ -98,9 +97,10 @@ class UnderUvicorn(unittest.IsolatedAsyncioTestCase):
                                     (site_settings, "player_off", lambda url: False),
                                     (adblock, "should_block", lambda url: (False, ""))):
             self.enterContext(patch.object(target, name, value))
-        # Свежий предел строк с окном в секунду: третий обрыв хоста P14 — уже со строкой и «1 more»
+        # Свежий предел строк с окном 30 с: А1–А3 укладываются в него на любой машине; перед А4 строка хоста P14
+        # «стареет» на окно (run_cases), и третий обрыв P14 — уже со строкой и «1 more», без ожидания
         self.limit = player_client._RefusalLog("upstream broke mid-body for")
-        self.limit.WINDOW = 1.0
+        self.limit.WINDOW = 30.0
         self.enterContext(patch.object(player_client, "_log_stream_break", self.limit))
 
     async def asyncTearDown(self):
@@ -135,8 +135,8 @@ class UnderUvicorn(unittest.IsolatedAsyncioTestCase):
         with self.assertLogs(player_client.log, "INFO") as lines:
             async with httpx.AsyncClient(timeout=10) as browser:
                 for case, url, _ in CASES:
-                    while case == "А4" and time.monotonic() - self.limit._hosts[P14][0] < self.limit.WINDOW:
-                        await asyncio.sleep(0.02)  # знак: окно строки хоста P14 прошло
+                    if case == "А4":  # строка хоста P14 «стареет» на окно: А4 — после окна; часы не подменяются
+                        self.limit._hosts[P14][0] -= self.limit.WINDOW
                     status, got, end = None, 0, "complete"
                     try:
                         async with browser.stream("GET", proxy, params={"url": url}) as resp:

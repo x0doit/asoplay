@@ -27,6 +27,7 @@ import { playbackMethods } from "./playback.js";
 import { frameMethods } from "./frame.js";
 import { fallbackMethods } from "./fallback.js";
 import { midwayMethods } from "./midway.js";
+import { silenceMethods } from "./silence.js";
 import { statusWatchMethods } from "./status-watch.js";
 import { kindMethods } from "./kinds.js";
 
@@ -156,14 +157,15 @@ export class Player {
   /** Скрыть слой статуса поверх плеера */
   hideOverlay() { const o = $("#avPlayerOverlay"); if (o) o.classList.add("hide"); }
 
-  /** Плеер уходит со страницы: таймеры сторожа, отсчёта и плашки, меню кадра, слушатели сообщений, клавиш и
-   *  полноэкранного режима, «Продолжить», чат и уборка каркаса страницы (_shellCleanup) — сняты, кадр убран.
-   *  destroyed — асинхронные шаги дальше ничего не рисуют */
+  /** Плеер уходит со страницы: таймеры сторожей досмотра и тишины, отсчёта и плашки, меню кадра, слушатели
+   *  сообщений, клавиш и полноэкранного режима, «Продолжить», чат и уборка каркаса страницы (_shellCleanup) — сняты,
+   *  кадр убран. destroyed — асинхронные шаги дальше ничего не рисуют */
   destroy() {
     this.destroyed = true;
     this._unwatchBackendStatus();
     this._unwatchKinds();
     if (this._fallbackInt) clearInterval(this._fallbackInt);
+    if (this._silenceInt) clearInterval(this._silenceInt);
     if (this._countdownInt) clearInterval(this._countdownInt);
     if (this._shotNoticeTimer) clearTimeout(this._shotNoticeTimer);
     this._hidePlayerContextMenu();
@@ -193,4 +195,4 @@ function mixin(target, ...parts) {
 mixin(Player, titleMethods,
   dubMethods, dubMenuMethods, sourceMethods, discoveryMethods, progressMethods, episodeRowMethods, episodeMethods,
   frameMessageMethods, contextMenuMethods, controlMethods, autoNextMethods, gateMethods, playbackMethods,
-  frameMethods, fallbackMethods, midwayMethods, statusWatchMethods, kindMethods);
+  frameMethods, fallbackMethods, midwayMethods, silenceMethods, statusWatchMethods, kindMethods);

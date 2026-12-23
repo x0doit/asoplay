@@ -20,8 +20,8 @@ export const frameMethods = {
    *  в js/player/frame-reload.js (тот же адрес до # браузер открыл бы без загрузки, как якорь). «Повторить» при
    *  любом адресе — новая попытка: ошибки кадра снова в счёт (_fallbackSrc пуст), счёт пересозданий по просьбе
    *  кадра — с нуля (_frameReload.forget). Новый адрес или окно — снимаются отметки Kodik: громкость отправлена (при
-   *  первом play новый кадр снова получит сохранённую), старт, отложенная перемотка, — и «играет»; перемотка — по
-   *  виду кадра */
+   *  первом play новый кадр снова получит сохранённую), старт, отложенная перемотка, — «играет» и сторож тишины
+   *  (js/player/silence.js); перемотка — по виду кадра */
   createIframe(url, opts) {
     const reload = opts?.reload === true;
     const c = $("#artplayer");
@@ -88,6 +88,7 @@ export const frameMethods = {
     this._kodikStarted = false;
     this._kodikPendingSeek = null;
     this._playing = false;
+    this._silence = null;
     this._chat?.setPlaying(false);  // новый кадр стоит до пуска — полосок чата нет
     this._setSeek(this._frameIsKodik ? "kodik" : null);
     if (same) {
