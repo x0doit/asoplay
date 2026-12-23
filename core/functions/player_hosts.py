@@ -59,6 +59,16 @@ _KIND_HOSTS = {
     "kodik": ("kodikplayer.com", "kodikres.com", "solodcdn.com"),
     "cvh": ("cdnvideohub.com",),
 }
+# MSS в SYN прокси плеера к хостам вида kodik (core/classes/tcp_mss.py): прогон MSS 23.12 — с обычным зависало
+# 16 рукопожатий TLS из 60, с 1400 — ни одного. Промежуточные значения без замера не берём.
+KODIK_SYN_MSS = 1400
+
+
+def syn_mss(host: str) -> int | None:
+    """MSS для SYN прокси плеера к хосту: KODIK_SYN_MSS у хостов вида kodik и их поддоменов, иначе None (как у ОС)."""
+    host = (host or "").strip().lower().rstrip(".")
+    kodik = any(host == domain or host.endswith("." + domain) for domain in _KIND_HOSTS["kodik"])
+    return KODIK_SYN_MSS if kodik else None
 
 
 def player_kind(url: str) -> str | None:
