@@ -144,21 +144,21 @@ async def kodik_cdn_check(request: Request, url: str = Query(...), base: str = Q
     """Проба CDN Kodik с сервера: отвечает ли она; в ответе available, upstream_status и reason."""
     if not _is_kodik_cdn_probe(url) or not _valid_http_url(base) or not _is_kodik_base(base):
         raise HTTPException(400, "invalid Kodik CDN probe")
-    available, upstream_status, reason = False, None, None
+    available, upstream_status, reason, upstream = False, None, None, None
     try:
-        client = await player_client._get_client()
-        # Это проба одного известного хоста, а не ещё один прокси общего назначения.
-        async with client.stream(
-            "GET", url, headers=_headers_for_upstream(request, url, base),
-            timeout=httpx.Timeout(10.0, connect=5.0), follow_redirects=False,
-        ) as upstream:
-            upstream_status = upstream.status_code
-            available = 200 <= upstream_status < 300
-            if not available:
-                reason = "upstream_http"
+        # Проба одного известного хоста, а не ещё один прокси общего назначения: без переходов, тело не качаем
+        upstream = await player_client._send_hop("GET", url, stream=True, timeout=httpx.Timeout(10.0),
+                                                 headers=_headers_for_upstream(request, url, base))
+        upstream_status = upstream.status_code
+        available = 200 <= upstream_status < 300
+        if not available:
+            reason = "upstream_http"
     except httpx.HTTPError as exc:
         reason = "network"
         log.info("Kodik CDN probe unavailable: %s", type(exc).__name__)
+    finally:
+        if upstream is not None:
+            await upstream.aclose()
     return JSONResponse(
         {"available": available, "upstream_status": upstream_status, "reason": reason},
         headers={"Cache-Control": "no-store", "Access-Control-Allow-Origin": "*"},

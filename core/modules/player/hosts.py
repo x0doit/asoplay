@@ -97,7 +97,7 @@ async def _vk_embed_master(text: str, ref: dict[str, str]) -> str:
         answer = await player_client._send(
             "POST", _VK_EMBED_API, params=_VK_EMBED_QUERY, data=fields,
             headers={"Accept": "application/json", "User-Agent": _CHROME_UA},
-            timeout=httpx.Timeout(12.0, connect=5.0),
+            timeout=httpx.Timeout(12.0),
         )
         answer.raise_for_status()
         data = answer.json()
@@ -121,7 +121,7 @@ async def vk_master(ref: dict[str, str]) -> str:
     embed = await player_client._send(
         "GET", "https://vk.com/video_ext.php", params=params,
         headers={"Accept": "text/html,application/xhtml+xml", "User-Agent": _CHROME_UA},
-        timeout=httpx.Timeout(12.0, connect=5.0),
+        timeout=httpx.Timeout(12.0),
     )
     embed.raise_for_status()
     text = _decode_text(embed)
@@ -150,7 +150,7 @@ async def _vk_frame(request: Request, ref: dict[str, str]) -> Response:
         # К потоку — от его собственного адреса (base = master), не от страниц VK
         playlist = await player_client._send("GET", master,
                                              headers=_headers_for_upstream(request, master, master),
-                                             timeout=httpx.Timeout(8.0, connect=4.0))
+                                             timeout=httpx.Timeout(8.0))
         if playlist.status_code == 200:
             sources += _hls_quality_sources(master, _decode_text(playlist))
     except httpx.HTTPError:

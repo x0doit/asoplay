@@ -200,9 +200,10 @@ class VkFrame(unittest.IsolatedAsyncioTestCase):
         self.assertIn('if (true && !video.canPlayType', body)
 
     async def test_master_failure_still_plays_auto(self):
-        # Не соединилось — запрос повторяется один раз (client._send_once): мастер не дался и со второго
-        body, seen = await self.render(response(EMBED), httpx.ConnectError('down'), httpx.ConnectError('down'))
-        self.assertEqual(len(seen), 3)
+        # Не соединилось — запрос повторяется (client._send_once): мастер не дался ни с одной попытки
+        down = [httpx.ConnectError('down') for _ in range(player_client._CONNECT_ATTEMPTS)]
+        body, seen = await self.render(response(EMBED), *down)
+        self.assertEqual(len(seen), 1 + player_client._CONNECT_ATTEMPTS)
         self.assertIn('"label":"Auto"', body)
         self.assertNotIn('"label":"720p"', body)
 

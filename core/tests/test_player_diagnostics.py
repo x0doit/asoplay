@@ -38,24 +38,22 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
                                 "headers": [], "query_string": b""})
 
     async def check(self, status=200, error=None):
-        cm = AsyncMock()
-        if error:
-            cm.__aenter__.side_effect = error
-        else:
-            cm.__aenter__.return_value = httpx.Response(status, headers={"location": "http://127.0.0.1/"})
-        client = Mock(stream=Mock(return_value=cm))
-        with patch.object(player_client, "_get_client", AsyncMock(return_value=client)):
+        upstream = Mock(status_code=status, headers={"location": "http://127.0.0.1/"}, aclose=AsyncMock())
+        client = Mock(timeout=httpx.Timeout(30.0), send=AsyncMock(side_effect=error, return_value=upstream),
+                      build_request=Mock(side_effect=lambda method, url, **kwargs: httpx.Request(method, url)))
+        with patch.object(player_client, "_get_client", AsyncMock(return_value=client)), \
+             patch.object(player_client.asyncio, "sleep", AsyncMock()):
             result = await player.kodik_cdn_check(self.request, PROBE, BASE)
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result.headers["cache-control"], "no-store")
-        self.assertFalse(client.stream.call_args.kwargs["follow_redirects"])
-        self.assertEqual(client.stream.call_args.args, ("GET", PROBE))
-        return json.loads(result.body), cm
+        self.assertFalse(client.send.call_args.kwargs["follow_redirects"])
+        self.assertEqual(client.build_request.call_args.args, ("GET", PROBE))
+        return json.loads(result.body), upstream
 
     async def test_available_cdn_stays_true(self):
-        body, cm = await self.check()
+        body, upstream = await self.check()
         self.assertEqual(body, {"available": True, "upstream_status": 200, "reason": None})
-        cm.__aexit__.assert_awaited_once()
+        upstream.aclose.assert_awaited_once()
 
     async def test_dns_failure_is_a_failed_check_not_a_fake_success(self):
         body, _ = await self.check(error=httpx.ConnectError("getaddrinfo failed"))
@@ -67,10 +65,10 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_upstream_http_errors_keep_original_status_in_json(self):
         for status in (403, 404, 429, 500, 502, 503):
-            body, cm = await self.check(status=status)
+            body, upstream = await self.check(status=status)
             self.assertFalse(body["available"])
             self.assertEqual(body["upstream_status"], status)
-            cm.__aexit__.assert_awaited_once()
+            upstream.aclose.assert_awaited_once()
 
     async def test_probe_never_follows_a_redirect_to_an_arbitrary_host(self):
         body, _ = await self.check(status=302)

@@ -4,9 +4,9 @@
 Автор: Чепела Даниил Максимович.
 
 Один клиент на процесс: _client переприсваивают только startup и shutdown здесь, а читают его через _get_client —
-копией его не брать. _send идёт по переходам вручную, сверяя каждый шаг со списком хостов, и один раз повторяет
-шаг, если соединение не установилось (запрос не ушёл); _RefusalLog пишет отказы и
-сбои хостов в журнал без потопа.
+копией его не брать. _send идёт по переходам вручную, сверяя каждый шаг со списком хостов, и повторяет шаг, если
+соединение не установилось (запрос не ушёл): до _CONNECT_ATTEMPTS попыток, каждая — имя, TCP и TLS не дольше
+_CONNECT_TIMEOUT; _send_hop — такой же шаг без переходов. _RefusalLog пишет отказы и сбои хостов в журнал без потопа.
 """
 from __future__ import annotations
 
@@ -26,8 +26,12 @@ _client: httpx.AsyncClient | None = None
 
 # Переходы _send проходит вручную, проверяя каждый; их не больше, чем httpx проходит по умолчанию.
 _MAX_REDIRECTS = 20
-# Не соединилось (обрывы к хостам Kodik и CDN превью идут пачками) — ещё одна попытка после короткой паузы
+# Не соединилось (обрывы к хостам Kodik и CDN превью идут пачками, рукопожатие TLS изредка виснет) — новая попытка
+# после короткой паузы. Попытка (имя, TCP и TLS вместе) — не дольше _CONNECT_TIMEOUT: http_public с tls_in_connect.
+_CONNECT_TIMEOUT = 2.0
+_CONNECT_ATTEMPTS = 4
 _CONNECT_RETRY_PAUSE = 0.2
+_STAGES = ("name", "tcp", "tls")  # этап в начале текста ошибки слоя
 
 
 async def startup() -> None:
@@ -36,13 +40,15 @@ async def startup() -> None:
     global _client
     if _client is None or _client.is_closed:
         _client = httpx.AsyncClient(
-            # Соединение — 6 с: с одним повтором (_send_once) обе попытки укладываются в прежние 15 с
-            timeout=httpx.Timeout(30.0, connect=6.0),
+            # Соединение — не дольше _CONNECT_TIMEOUT на попытку, попытки добавляет _send_once; чтение и прочее — 30 с
+            timeout=httpx.Timeout(30.0, connect=_CONNECT_TIMEOUT),
             # Переходы — через _send: он сверяет каждый шаг со списком хостов.
             follow_redirects=False,
-            # Соединяется только с публичными адресами имени, проверка — после разрешения (core/classes/http_public).
+            # Соединяется только с публичными адресами имени, проверка — после разрешения (core/classes/http_public);
+            # TLS — в том же сроке соединения, что имя и TCP.
             transport=http_public.transport(
-                limits=httpx.Limits(max_connections=80, max_keepalive_connections=30), trust_env=False),
+                limits=httpx.Limits(max_connections=80, max_keepalive_connections=30), trust_env=False,
+                tls_in_connect=True),
             # Видеохостам важна задержка, и часть из них отказывает или падает через общий HTTP_PROXY xray.
             # Трафик плеера — напрямую; обычный слой прокси API по-прежнему ходит через vpn_bridge.
             trust_env=False,
@@ -122,29 +128,54 @@ _log_connect_retry_failed = _RefusalLog("connect retry failed for")  # повт�
 _log_stream_break = _RefusalLog("upstream broke mid-body for")  # исключение апстрима посреди тела: хост, байт, тип
 
 
+def _capped(timeout: Any) -> httpx.Timeout:
+    """Срок запроса с соединением не дольше _CONNECT_TIMEOUT на попытку; чтение, запись и пул — как пришли."""
+    t = httpx.Timeout(timeout)
+    return httpx.Timeout(connect=min(t.connect or _CONNECT_TIMEOUT, _CONNECT_TIMEOUT), read=t.read, write=t.write,
+                         pool=t.pool)
+
+
+def _stage(exc: Exception) -> str:
+    """Этап, на котором не соединилось: начало текста ошибки слоя (name, tcp, tls), иначе «?»."""
+    head = str(exc).split(":", 1)[0]
+    return head if head in _STAGES else "?"
+
+
 async def _send_once(client: httpx.AsyncClient, request: httpx.Request, stream: bool, host: str) -> httpx.Response:
-    """Шаг перехода: не соединилось (ConnectTimeout, ConnectError — запрос не ушёл) — ещё одна попытка после короткой
-    паузы. Отказ списка (Refused), ReadTimeout, PoolTimeout и обрыв посреди тела не повторяются. В журнал — только хост
-    и попытка: в адресе бывают ключи, людей в журнале нет."""
-    try:
-        return await client.send(request, stream=stream, follow_redirects=False)
-    except http_public.Refused:
-        raise
-    except (httpx.ConnectTimeout, httpx.ConnectError) as exc:
-        _log_connect_retry(host, f"{type(exc).__name__}, attempt 2")
-    await asyncio.sleep(_CONNECT_RETRY_PAUSE)
-    try:
-        return await client.send(request, stream=stream, follow_redirects=False)
-    except (httpx.ConnectTimeout, httpx.ConnectError) as exc:
-        if not isinstance(exc, http_public.Refused):
-            _log_connect_retry_failed(host, type(exc).__name__)
-        raise
+    """Шаг перехода: не соединилось (ConnectTimeout, ConnectError — запрос не ушёл) — новая попытка после короткой
+    паузы, всего _CONNECT_ATTEMPTS. Отказ списка (Refused), ReadTimeout, PoolTimeout и обрыв посреди тела не
+    повторяются. В журнал — хост, этап и попытка: в адресе бывают ключи, людей в журнале нет."""
+    attempt = 1
+    while True:
+        try:
+            return await client.send(request, stream=stream, follow_redirects=False)
+        except http_public.Refused:
+            raise
+        except (httpx.ConnectTimeout, httpx.ConnectError) as exc:
+            failed = f"{type(exc).__name__} at {_stage(exc)}"
+            if attempt >= _CONNECT_ATTEMPTS:
+                _log_connect_retry_failed(host, failed)
+                raise
+            attempt += 1
+            _log_connect_retry(host, f"{failed}, attempt {attempt}")
+        await asyncio.sleep(_CONNECT_RETRY_PAUSE)
+
+
+async def _send_hop(method: str, url: str, *, stream: bool = False, **kwargs: Any) -> httpx.Response:
+    """Один запрос без переходов и без списка хостов — адрес сверяет вызывающий (проба CDN Kodik): срок и попытки
+    соединения — как у шага _send. Ответ закрывает вызывающий."""
+    client = await _get_client()
+    kwargs["timeout"] = _capped(kwargs.get("timeout", client.timeout))
+    request = client.build_request(method, url, **kwargs)
+    return await _send_once(client, request, stream, request.url.host)
 
 
 async def _send(method: str, url: str, *, stream: bool = False, **kwargs: Any) -> httpx.Response:
     """Запрос клиентом плеера с переходами вручную: каждый шаг проходит proxy_url_refusal, а сам клиент соединяется
-    только с публичными адресами. Отказанный шаг — http_public.Refused; ответы, оставшиеся по пути, закрываются."""
+    только с публичными адресами. Срок соединения — _capped, какой бы timeout ни пришёл. Отказанный шаг —
+    http_public.Refused; ответы, оставшиеся по пути, закрываются."""
     client = await _get_client()
+    kwargs["timeout"] = _capped(kwargs.get("timeout", client.timeout))
     request = client.build_request(method, url, **kwargs)
     for _ in range(_MAX_REDIRECTS + 1):
         host = request.url.host
