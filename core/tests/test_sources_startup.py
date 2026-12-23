@@ -83,7 +83,8 @@ class SourcesStartup(unittest.TestCase):
         self.assertEqual(sorted(calls), sorted(sources.ANICLI))
 
     def test_the_server_startup_loads_the_sources(self):
-        quiet = [patch.object(main.vpn_bridge, "activate", return_value=False),
+        quiet = [patch.object(main.db, "pool_on"),  # пул соединений проверке не нужен
+                 patch.object(main.vpn_bridge, "activate", return_value=False),
                  patch.object(main.vpn_bridge, "start_watchdog"),
                  patch.object(main.site_settings.state, "load"),
                  patch.object(main.title_cache, "bind_loop")]

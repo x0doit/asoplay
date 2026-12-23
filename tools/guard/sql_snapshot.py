@@ -105,7 +105,7 @@ out = []
 for case, answers, rowcounts in CASES:
     trace.clear()
     conn = Conn(Cursor(answers, rowcounts))
-    lists_sweep.connect = lambda conn=conn: conn
+    lists_sweep.connect = lambda own=False, conn=conn: conn  # own=True — у держателей GET_LOCK
     result = lists_sweep.run_once(NOW, batch=2, on_batch=frames)
     out.append({"case": case, "result": result, "trace": list(trace)})
 trace.clear()
@@ -127,7 +127,7 @@ as_api.call, erasures.utc_now = social, lambda: FINISHED
 for case, full, lock in (("erasures", False, 1), ("erasures-full", True, 1), ("erasures-busy", False, 0)):
     trace.clear()
     conn = Conn(Cursor({"GET_LOCK": [[(lock,)]], "FROM `aviev_cursors`": [[(40,)]]}, []))
-    erasures.connect = lambda conn=conn: conn
+    erasures.connect = lambda own=False, conn=conn: conn  # own=True — у держателей GET_LOCK
     result = erasures.run_pass(full=full)
     out.append({"case": case, "result": result, "trace": list(trace)})
 if lists_sweep.connect is REAL_CONNECT or erasures.connect is REAL_CONNECT:

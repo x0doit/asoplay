@@ -205,6 +205,9 @@
  "COOLDOWN_SECONDS": [
   "= df1f005bd0e9"
  ],
+ "COUNTS": [
+  "= 0fc69f046c42"
+ ],
  "Change": [
   "class()"
  ],
@@ -825,6 +828,12 @@
  "IDLE": [
   "= df1f005bd0e9"
  ],
+ "IDLE_KEEP": [
+  "= 1b6453892473"
+ ],
+ "IDLE_MAX": [
+  "= df1f005bd0e9"
+ ],
  "IMG_HOSTS": [
   "= 4c48fbf539f6"
  ],
@@ -833,6 +842,9 @@
  ],
  "IMMUTABLE": [
   "= cdef7c7f1f33"
+ ],
+ "IN_USE_MAX": [
+  "= 1574bddb75c7"
  ],
  "ImportBlob": [
   "class(BaseModel)"
@@ -907,6 +919,9 @@
  ],
  "LEGACY_VPN_FILES": [
   "= f049b50232d3"
+ ],
+ "LIFE_MAX": [
+  "= 957e22e4f240"
  ],
  "LIMIT": [
   "= 5b137062d2b0",
@@ -1180,6 +1195,9 @@
  "PER_VISITOR": [
   "= 1b6453892473"
  ],
+ "PING_AFTER": [
+  "= 743da23f34ee"
+ ],
  "PLAYERS": [
   "= 59ca06b561fc",
   "= b6b24c6571b6"
@@ -1217,6 +1235,33 @@
  ],
  "PUBLIC_SUFFIX_FILE": [
   "= f6af1a87f11c"
+ ],
+ "Pool": [
+  "class()"
+ ],
+ "Pool.__init__": [
+  "def(self, open_conn: Callable[[], Any], refuse: Callable[[], Exception]) -> None"
+ ],
+ "Pool._add": [
+  "def(self, name: str) -> None"
+ ],
+ "Pool._drop": [
+  "def(self, conn: Any, why: str | None) -> None"
+ ],
+ "Pool._give_back": [
+  "def(self, conn: Any, born: float) -> None"
+ ],
+ "Pool._refused": [
+  "def(self) -> None"
+ ],
+ "Pool._take": [
+  "def(self) -> tuple[Any, float]"
+ ],
+ "Pool.close": [
+  "def(self) -> None"
+ ],
+ "Pool.connection": [
+  "@contextlib.contextmanager def(self) -> Iterator[Any]"
  ],
  "Presence": [
   "class()"
@@ -2168,7 +2213,11 @@
   "= be85bb6a9252"
  ],
  "WAIT": [
+  "= 70142f66475a",
   "= c23f7da70705"
+ ],
+ "WARN_EVERY": [
+  "= df1f005bd0e9"
  ],
  "WATCH_EVENT_HAS_PROGRESS_SQL": [
   "= 7feb4591118b"
@@ -3453,7 +3502,8 @@
  ],
  "_open": [
   "async def(address: str, port: int, mss: int, host: str, local_address: str | None, socket_options: typing.Iterable[typing.Any] | None) -> anyio.abc.SocketStream",
-  "async def(route: str, url: str, allowed: Callable[[httpx.URL], bool], timeout: httpx.Timeout) -> httpx.Response"
+  "async def(route: str, url: str, allowed: Callable[[httpx.URL], bool], timeout: httpx.Timeout) -> httpx.Response",
+  "def() -> Any"
  ],
  "_origin": [
   "def(url: str) -> str",
@@ -3559,6 +3609,9 @@
  ],
  "_poll": [
   "async def() -> None"
+ ],
+ "_pool": [
+  "= 6eef6648406c"
  ],
  "_popular": [
   "async def(items: list[dict[str, Any]]) -> list[dict[str, Any]]"
@@ -4515,7 +4568,7 @@
   "def() -> bool"
  ],
  "connect": [
-  "@contextmanager def() -> Iterator[Any]",
+  "@contextmanager def(own: bool=False) -> Iterator[Any]",
   "async def(address: str, port: int, mss: int, host: str, local_address: str | None=None, socket_options: typing.Iterable[typing.Any] | None=None) -> httpcore.AsyncNetworkStream"
  ],
  "cooldown_remaining": [
@@ -5158,6 +5211,7 @@
   "= b3b24f687743",
   "= b424f540bc0b",
   "= b868a9c74338",
+  "= b868a9c74338",
   "= bd836eb04249",
   "= bd836eb04249",
   "= cc6e10537509",
@@ -5405,6 +5459,12 @@
  ],
  "poll_once": [
   "async def(since: datetime) -> datetime"
+ ],
+ "pool_off": [
+  "def() -> None"
+ ],
+ "pool_on": [
+  "def() -> None"
  ],
  "port": [
   "def() -> int"
