@@ -10,7 +10,7 @@ friend_deleted), сменил имя, адрес страницы или ава�
 только им). Состояние сервера (status — то, что раньше вкладки спрашивали у /health раз в 30 секунд) приходит при
 подключении и при изменении; его даёт status_provider — связывает core.py. Сигнал account_erased и каждое
 подключение к соцсети (snapshot_ok) — повод для прохода стирания (core/functions/erasure_schedule.py), а подключение —
-и для сверки сессий. HubSocial — миксин Hub (core/functions/realtime.py): своего состояния нет.
+и для сверки сессий; client_session_ended — для сверки сессий человека. HubSocial — миксин Hub: своего состояния нет.
 """
 from __future__ import annotations
 
@@ -94,6 +94,8 @@ class HubSocial:
             if not isinstance(uid, int):
                 return
             await self.account_closed(uid, deleted=name == "account_deleted")
+        elif name == "client_session_ended" and type(data.get("user_id")) is int:
+            self.check_person(data["user_id"])  # соцсеть закрыла его сессию у AsoPlay: сверка (HubBackground)
         elif name == "profile_info":
             self.spawn(self.profile_changed(data))  # /me — своей задачей: кадры соцсети за ним не ждут
         elif name == "client_comment":

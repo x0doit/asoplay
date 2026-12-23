@@ -1,13 +1,15 @@
 """
 Живое соединение без опросов: «вышел» — таймером на конец паузы, остывание источника — событием и таймером конца, после
-каждого снимка соцсети (snapshot_ok) — одна сверка сессий. Настоящий цикл событий и настоящие таймеры на малых сроках;
-ждём кадр, а не время. Состав состояния сервера (без vpn) — test_health_cooling.py.
+каждого снимка соцсети (snapshot_ok) — одна сверка сессий, по client_session_ended — свежая сверка сессий человека, по
+одной за раз. Настоящий цикл событий и настоящие таймеры на малых сроках; ждём кадр или признак, а не время. Состав
+состояния сервера (без vpn) — test_health_cooling.py.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import asyncio
 import json
+import threading
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -71,7 +73,8 @@ class Events(unittest.IsolatedAsyncioTestCase):
             patch.object(realtime_background, "SLACK", SLACK),
             patch.object(source_health, "COOLDOWN_SECONDS", COOLDOWN),
             patch.object(source_health, "announce", self.hub.cooling_changed),  # как связывает core.py
-            patch.object(sessions, "closed_among", side_effect=lambda tokens: self.checked.append(tokens) or []),
+            patch.object(sessions, "closed_among",
+                         side_effect=lambda tokens, force=False: self.checked.append(tokens) or []),
             patch.object(erasure_schedule, "soon"),
             patch.object(social_counters, "catch_up"),
             patch.object(social_counters, "changed"),
@@ -115,6 +118,31 @@ class Events(unittest.IsolatedAsyncioTestCase):
         await self.hub.on_social_event("snapshot_ok", {}, [])
         await self.hub._check
         self.assertEqual(self.checked, [["s1", "s2"]])
+
+    async def test_an_ended_session_is_checked_fresh_one_check_at_a_time(self):
+        # Соцсеть закрыла одну из двух сессий Наруто: свежий /me каждой его сессии с вкладками, вкладка закрытой — 4001,
+        # живая остаётся. Два события, пришедшие, пока сверка в пути, — одна сверка после неё, а не две поверх
+        old, kept = Tab(), Tab()
+        self.hub.join(old, user(2, "user2"), "s2", "198.51.100.7")
+        self.hub.join(kept, user(2, "user2"), "s3", "198.51.100.7")
+        entered, gate, calls = threading.Event(), threading.Event(), []
+
+        def closed(tokens, force=False):
+            calls.append((tokens, force))
+            entered.set()
+            gate.wait(LIMIT)
+            return ["s2"] if len(calls) == 1 else []
+
+        with patch.object(sessions, "closed_among", side_effect=closed):
+            await self.hub.on_social_event("client_session_ended", {"user_id": 2}, [2])
+            check = self.hub._people[2]
+            self.assertTrue(await asyncio.to_thread(entered.wait, LIMIT))
+            for _ in range(2):
+                await self.hub.on_social_event("client_session_ended", {"user_id": 2}, [2])
+            gate.set()
+            await check
+        self.assertEqual(calls, [(["s2", "s3"], True)] * 2)
+        self.assertEqual((old.closed, kept.closed, self.hub._people), (4001, None, {}))
 
 
 if __name__ == "__main__":

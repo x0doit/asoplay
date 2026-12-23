@@ -100,19 +100,20 @@ def touch_session(token: str, user_ip: str = "", user_agent: str = "", *, force:
         return None
 
 
-def is_closed(token: str) -> bool:
-    """Сверка вкладок: закрыта ли сессия. Соцсеть или база не ответили — «нет»: сбой не делает людей гостями."""
+def is_closed(token: str, *, force: bool = False) -> bool:
+    """Сверка вкладок: закрыта ли сессия; force — только свежий /me. Соцсеть или база не ответили — «нет»: сбой не
+    делает людей гостями."""
     try:
-        return touch_session(token) is None
+        return touch_session(token, force=force) is None
     except Exception:  # noqa: BLE001
         return False
 
 
-def closed_among(tokens: list[str]) -> list[str]:
-    """Сверка вкладок раз в несколько минут: какие из сессий закрыты. Память моложе 10 минут — только строка сессии
-    в базе; устаревшая — ещё и /me, до 4 сессий одновременно."""
+def closed_among(tokens: list[str], *, force: bool = False) -> list[str]:
+    """Сверка вкладок после снимка соцсети или по client_session_ended: какие из сессий закрыты. Память моложе 10
+    минут — только строка сессии в базе; устаревшая или force — ещё и /me, до 4 сессий одновременно."""
     with ThreadPoolExecutor(max_workers=4, thread_name_prefix="session-check") as pool:
-        return [token for token, closed in zip(tokens, pool.map(is_closed, tokens)) if closed]
+        return [token for token, closed in zip(tokens, pool.map(lambda t: is_closed(t, force=force), tokens)) if closed]
 
 
 def refresh_person(user_id: int, live: Iterable[str]) -> dict[str, Any] | None:

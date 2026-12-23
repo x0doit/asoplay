@@ -7,8 +7,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Опроса нет: всё — события и таймеры на них. «Вышел»: пока идёт пауза человека после последней вкладки (presence.py,
 GRACE), стоит его таймер на её конец, и publish сообщает друзьям и соцсети, что изменилось. Остывание источника: начало
-и снятие успехом приходят от source_health (announce), конец по времени — таймером. Сверка сессий — своей задачей раз в
-SESSION_CHECK_EVERY и после каждого снимка соцсети (snapshot_ok).
+и снятие успехом приходят от source_health (announce), конец по времени — таймером. Сверка сессий — своей задачей после
+каждого снимка соцсети (snapshot_ok), а сессий одного человека — по событию client_session_ended: соцсеть закрыла его
+сессию у AsoPlay (список сессий, «завершить другие», смена пароля).
 """
 from __future__ import annotations
 
@@ -21,16 +22,13 @@ log = logging.getLogger("asoplay.realtime")
 
 # Таймеры встают на полсекунды позже конца паузы или остывания: на самой границе человек ещё «здесь», источник остывает
 SLACK = 0.5
-# Раз в 5 минут — сверка сессий: выход в другой вкладке или с другого устройства закрывает соединение. Страховка, пока
-# соцсеть не шлёт события о завершённых сессиях клиента (clients.md, §6)
-SESSION_CHECK_EVERY = 300
 
 
 class HubBackground:
     """Фон хаба: таймеры «вышел» и конца остывания, сверка сессий, запуск и остановка.
 
     Миксин Hub (core/functions/realtime.py): своего состояния нет. Берёт у Hub:
-    - атрибуты из Hub.__init__: _check, _fades, _loop, _status, _task, conns, social;
+    - атрибуты из Hub.__init__: _again, _check, _fades, _loop, _people, _status, by_user, conns, social;
     - методы Hub: close, drop_session, spawn; HubPresence: publish; HubSocial: later_from_thread, status,
       status_changed_from_thread."""
     # ----- «вышел» по концу паузы -----
@@ -80,33 +78,54 @@ class HubBackground:
             log.exception("Realtime session check failed")
 
     def check_soon(self) -> None:
-        """Сверка сессий своей задачей, если прошлая не в пути: раз в SESSION_CHECK_EVERY и после каждого снимка
-        соцсети (snapshot_ok) — вход, закрытый за время разрыва (бан, удаление), закроется и здесь."""
+        """Сверка сессий своей задачей, если прошлая не в пути: после каждого снимка соцсети (snapshot_ok) — вход,
+        закрытый за время разрыва (бан, удаление, завершённая сессия), закроется и здесь."""
         if self._check is None or self._check.done():
             self._check = asyncio.create_task(self.check_sessions())
 
-    async def _check_forever(self) -> None:
-        """Сверка сессий раз в SESSION_CHECK_EVERY."""
-        while True:
-            await asyncio.sleep(SESSION_CHECK_EVERY)
-            self.check_soon()
+    def check_person(self, user_id: int) -> None:
+        """client_session_ended: соцсеть закрыла одну из сессий человека у AsoPlay, какую — не говорит. Его сессии с
+        вкладками — свежим /me каждой (бриф движку И6). Его сверка в пути — ещё одна после неё, а не вторая поверх:
+        сессию могли закрыть, пока /me шёл."""
+        if user_id in self._people:
+            self._again.add(user_id)
+        else:
+            self._people[user_id] = asyncio.create_task(self._check_person(user_id))
+
+    async def _check_person(self, user_id: int) -> None:
+        """Сверка сессий человека, пока за время сверки приходят новые события о нём. 401 — вкладки сессии 4001 и
+        гостем; 200, сеть или 5xx — сессия остаётся. Сбой — в журнал: её сверит следующий запрос вкладки или снимок
+        соцсети."""
+        try:
+            while True:
+                self._again.discard(user_id)
+                tokens = sorted({self.conns[c].session for c in self.by_user.get(user_id, ())
+                                 if c in self.conns and self.conns[c].session})
+                for session in await asyncio.to_thread(sessions.closed_among, tokens, force=True):
+                    await self.drop_session(session)
+                if user_id not in self._again:
+                    break
+        except Exception:  # noqa: BLE001
+            log.exception("Realtime session check of one person failed")
+        finally:
+            self._people.pop(user_id, None)
+            self._again.discard(user_id)
 
     async def start(self) -> None:
-        """Запуск при старте сервера: цикл событий, состояние сервера, сверка сессий и связь с соцсетью."""
+        """Запуск при старте сервера: цикл событий, состояние сервера и связь с соцсетью."""
         self._loop = asyncio.get_running_loop()
         self._status = self.status()
-        if self._task is None:
-            self._task = asyncio.create_task(self._check_forever())
         self.social.start()
 
     async def stop(self) -> None:
-        """Остановка: связь с соцсетью, сверка сессий, таймеры «вышел» и все вкладки — с кодом 1012, они переподключатся
+        """Остановка: связь с соцсетью, сверки сессий, таймеры «вышел» и все вкладки — с кодом 1012, они переподключатся
         сами. Снятые таймеры «вышел» не теряют: соцсеть при подключении получит снимок, а он заменяет всё."""
         await self.social.stop()
-        for task in (self._task, self._check):
+        for task in (self._check, *self._people.values()):
             if task is not None:
                 task.cancel()
-        self._task = self._check = None
+        self._check = None
+        self._people.clear()
         self._loop = None  # дальше — ни таймеров «вышел», ни кадров из потоков
         for handle in self._fades.values():
             handle.cancel()

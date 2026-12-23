@@ -176,16 +176,17 @@ class HubTests(HubCase):
         async def scenario():
             self.hub.social.stop = social_stop
             loop = asyncio.get_running_loop()
-            self.hub._loop, self.hub._task, self.hub._check = loop, loop.create_future(), loop.create_future()
+            self.hub._loop, self.hub._check = loop, loop.create_future()
+            self.hub._people[1] = loop.create_future()  # сверка сессий Сакуры по событию соцсети
             self.hub._fades[1] = loop.call_later(60, stopped.append, "fade")  # таймер «вышел» Сакуры
-            background = (self.hub._task, self.hub._check, self.hub._fades[1])  # цикл и ход сверки сессий, таймер
+            background = (self.hub._people[1], self.hub._check, self.hub._fades[1])  # сверки сессий, таймер
             await self.hub.stop()
             return background
-        task, check, fade = self.run_async(scenario())
-        self.assertEqual((stopped, task.cancelled(), check.cancelled(), fade.cancelled(), self.hub._fades),
+        person, check, fade = self.run_async(scenario())
+        self.assertEqual((stopped, person.cancelled(), check.cancelled(), fade.cancelled(), self.hub._fades),
                          (["social"], True, True, True, {}))
         self.assertEqual((sakura_ws.closed, guest_ws.closed), (1012, 1012))  # сервер перезапускается — переподключатся сами
-        self.assertEqual((self.hub._task, self.hub._check, self.hub._loop), (None, None, None))
+        self.assertEqual((self.hub._people, self.hub._check, self.hub._loop), ({}, None, None))
 
 
 if __name__ == "__main__":

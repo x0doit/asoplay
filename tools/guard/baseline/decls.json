@@ -623,8 +623,8 @@
  "HubBackground": [
   "class()"
  ],
- "HubBackground._check_forever": [
-  "async def(self) -> None"
+ "HubBackground._check_person": [
+  "async def(self, user_id: int) -> None"
  ],
  "HubBackground._fade": [
   "async def(self, user_id: int) -> None"
@@ -633,6 +633,9 @@
   "def(self, user_id: int) -> None"
  ],
  "HubBackground.arm_fade": [
+  "def(self, user_id: int) -> None"
+ ],
+ "HubBackground.check_person": [
   "def(self, user_id: int) -> None"
  ],
  "HubBackground.check_sessions": [
@@ -1438,9 +1441,6 @@
  ],
  "SERVICE_WORDS": [
   "= 8e36e2132788"
- ],
- "SESSION_CHECK_EVERY": [
-  "= e26973e6ee8a"
  ],
  "SESSION_TTL_DAYS": [
   "= b3e3a99e9090"
@@ -4288,7 +4288,7 @@
   "def(request: Request) -> str"
  ],
  "closed_among": [
-  "def(tokens: list[str]) -> list[str]"
+  "def(tokens: list[str], *, force: bool=False) -> list[str]"
  ],
  "comment_add": [
   "@router.post('') async def(payload: CommentIn, request: Request, user: dict[str, Any]=_USER, session: str | None=_SESSION) -> Any"
@@ -4740,7 +4740,7 @@
   "def(source: str) -> bool"
  ],
  "is_closed": [
-  "def(token: str) -> bool"
+  "def(token: str, *, force: bool=False) -> bool"
  ],
  "is_cvh_frame": [
   "def(url: str) -> bool"
