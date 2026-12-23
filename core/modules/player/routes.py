@@ -11,23 +11,21 @@ origin, переписывает адреса ресурсов на /player/prox
 Здесь — маршруты /player/… в прежнем порядке. Части пакета снизу вверх: urls (адреса), content (типы содержимого),
 client (клиент httpx), headers (заголовки), frame (кадры из темы), ads (реклама в ответах), rewrite_assets (CSS, m3u8,
 JS), dash (манифесты DASH), rewrite (страницы), cvh, fetch (запрос к источнику), aksor (документ Aksor на /video/<id>),
-hosts (VK), kodik (зеркала Kodik). core.py берёт отсюда router, kodik_router, startup и shutdown. Заявленный
-краулер — 403 на всём /player/… до обработчика (core/functions/crawlers.py).
+hosts (VK), kodik (зеркала Kodik), cdn_check (проба CDN Kodik). core.py берёт отсюда router, kodik_router, startup и
+shutdown. Заявленный краулер — 403 на всём /player/… до обработчика (core/functions/crawlers.py).
 """
 from __future__ import annotations
 
-import logging
 import re
 from urllib.parse import urlparse, urlsplit
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from core.classes.adblock import engine as adblock
 from core.functions import crawlers, site_settings
 from core.functions.player_hosts import is_disabled_player_url, is_retired_player_url, proxy_url_refusal, vk_video_ref
-from core.modules.player import client as player_client, cvh as player_cvh, fetch as player_fetch
+from core.modules.player import cdn_check, cvh as player_cvh, fetch as player_fetch
 from core.modules.player.aksor import aksor_video_path
 from core.modules.player.client import _log_refusal
 from core.modules.player.cvh import _is_cvh_iframe_url
@@ -38,8 +36,6 @@ from core.modules.player.urls import _is_kodik_base, _path_proxy_url, _proxy_url
 # Вход пакета для core.py: он берёт отсюда router, kodik_router, startup и shutdown
 from core.modules.player.client import shutdown, startup  # noqa: F401
 from core.modules.player.kodik import kodik_router  # noqa: F401
-
-log = logging.getLogger("asoplay.player_proxy")
 
 router = APIRouter(prefix="/player", dependencies=[Depends(crawlers.refuse)])
 
@@ -141,26 +137,12 @@ def _is_kodik_cdn_probe(url: str) -> bool:
 
 @router.get("/cdn-check")
 async def kodik_cdn_check(request: Request, url: str = Query(...), base: str = Query(...)):
-    """Проба CDN Kodik с сервера: отвечает ли она; в ответе available, upstream_status и reason."""
+    """Проба CDN Kodik с сервера: отвечает ли она; в ответе available, upstream_status и reason — один ответ о хосте
+    на всех (cdn_check)."""
     if not _is_kodik_cdn_probe(url) or not _valid_http_url(base) or not _is_kodik_base(base):
         raise HTTPException(400, "invalid Kodik CDN probe")
-    available, upstream_status, reason, upstream = False, None, None, None
-    try:
-        # Проба одного известного хоста, а не ещё один прокси общего назначения: без переходов, тело не качаем
-        upstream = await player_client._send_hop("GET", url, stream=True, timeout=httpx.Timeout(10.0),
-                                                 headers=_headers_for_upstream(request, url, base))
-        upstream_status = upstream.status_code
-        available = 200 <= upstream_status < 300
-        if not available:
-            reason = "upstream_http"
-    except httpx.HTTPError as exc:
-        reason = "network"
-        log.info("Kodik CDN probe unavailable: %s", type(exc).__name__)
-    finally:
-        if upstream is not None:
-            await upstream.aclose()
     return JSONResponse(
-        {"available": available, "upstream_status": upstream_status, "reason": reason},
+        await cdn_check.answer(url, _headers_for_upstream(request, url, base)),
         headers={"Cache-Control": "no-store", "Access-Control-Allow-Origin": "*"},
     )
 

@@ -1466,6 +1466,9 @@
  "SITE_URL": [
   "= 62ef6f2f9e34"
  ],
+ "SIZE": [
+  "= ca3799b8ff86"
+ ],
  "SLACK": [
   "= 1b390cd54a0c"
  ],
@@ -1852,6 +1855,7 @@
   "= 77de68daecd8"
  ],
  "TTL": [
+  "= 9351b61c4edb",
   "= afea213dc1b7",
   "= df1f005bd0e9"
  ],
@@ -2220,7 +2224,8 @@
   "= f9c3250f9411"
  ],
  "_FIELDS": [
-  "= 22657a443c20"
+  "= 22657a443c20",
+  "= ae7b8caf6c83"
  ],
  "_FILE": [
   "= 650c83b1d3fd"
@@ -2383,6 +2388,15 @@
  ],
  "_PROXY_VERSION": [
   "= 6d9afe2344ba"
+ ],
+ "_Probe": [
+  "class()"
+ ],
+ "_Probe.__init__": [
+  "def(self, path: Path) -> None"
+ ],
+ "_Probe.fresh": [
+  "def(self) -> dict[str, Any] | None"
  ],
  "_QUOTE_CLOSE": [
   "= 2ca9151a1e0d"
@@ -2816,6 +2830,9 @@
  "_charset_from_content_type": [
   "def(content_type: str) -> str"
  ],
+ "_check": [
+  "async def(probe: _Probe, url: str, headers: dict[str, str]) -> dict[str, Any]"
+ ],
  "_clamp_days": [
   "def(days: int | None) -> int"
  ],
@@ -2944,6 +2961,9 @@
  ],
  "_fetch_uncached": [
   "async def(method, url, *, params, json_body, timeout, headers, key, stale, catalog_api=False)"
+ ],
+ "_fields": [
+  "def(raw: bytes) -> str"
  ],
  "_fill": [
   "def(template: str, **values: str) -> str"
@@ -3396,9 +3416,13 @@
   "def(url: str | None) -> str | None"
  ],
  "_probe": [
+  "= 6fb69385be4f",
   "= c6d6acc28078",
   "async def(what: str, name: str, delay: float, sleep: Sleep) -> Probe | None",
   "def(last: tuple[int, Probe] | None) -> dict[str, Any] | None"
+ ],
+ "_probe_once": [
+  "async def(url: str, headers: dict[str, str]) -> dict[str, Any]"
  ],
  "_proxy_hosts_diff": [
   "def(old: Any, new: list[dict[str, str]]) -> dict[str, Any]"
@@ -3441,7 +3465,8 @@
   "async def(response: httpx.Response)"
  ],
  "_read": [
-  "async def(response: httpx.Response) -> tuple[bytes, str]"
+  "async def(response: httpx.Response) -> tuple[bytes, str]",
+  "def(path: Path) -> tuple[float, dict[str, Any]] | None"
  ],
  "_reask": [
   "= bf21a9e8fbc5"
@@ -3509,6 +3534,7 @@
   "def(user_id: int) -> None"
  ],
  "_report": [
+  "def(raw: bytes | Exception, host: str) -> None",
   "def(row: tuple) -> dict[str, Any]"
  ],
  "_report_loop": [
@@ -3945,6 +3971,9 @@
  "_workers": [
   "= 6f8742e0e742"
  ],
+ "_write": [
+  "def(path: Path, at: float, result: dict[str, Any]) -> None"
+ ],
  "_xml_text": [
   "def(value: str) -> str"
  ],
@@ -4033,6 +4062,9 @@
   "def(*, force: bool=False) -> None",
   "def(entries: list[tuple[int, dict[str, Any]]]) -> None",
   "def(events: int, moved: list[tuple[int, dict[str, Any]]]) -> None"
+ ],
+ "answer": [
+  "async def(url: str, headers: dict[str, str]) -> dict[str, Any]"
  ],
  "answered": [
   "def(user_id: int) -> None"
@@ -5629,6 +5661,9 @@
  "since_utc": [
   "def(day: str) -> datetime"
  ],
+ "sink": [
+  "= 6eef6648406c"
+ ],
  "site_url": [
   "def() -> str",
   "def() -> str"
@@ -5770,6 +5805,9 @@
  "take_lock": [
   "def() -> contextlib.ExitStack | None"
  ],
+ "tcp_info.sink": [
+  "= 278b71dfbf4c"
+ ],
  "tell": [
   "def(user_id: int, what: str, *, activity: bool=False, **values: Any) -> None"
  ],
@@ -5793,6 +5831,9 @@
  ],
  "titles_put": [
   "@router.put('/titles/{mal_id}') async def(mal_id: int, body: TitleIn, admin: int=Depends(admin_user)) -> dict[str, Any]"
+ ],
+ "tls_stall": [
+  "def(sock: typing.Any, host: str) -> None"
  ],
  "to_window": [
   "def(now: datetime, *, current: bool=True) -> float"

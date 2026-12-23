@@ -114,7 +114,7 @@ class RefusalLog(unittest.TestCase):
         refusals = player_client._RefusalLog()
         clock = [1000.0]
         with patch.object(time, "monotonic", lambda: clock[0]), \
-             self.assertLogs(player.log, "INFO") as logs:
+             self.assertLogs(player_client.log, "INFO") as logs:
             for _ in range(5):
                 refusals("evil.test", "host not allowed")
             for n in range(refusals.LINES + 10):
@@ -134,7 +134,7 @@ class UpstreamFailure(unittest.IsolatedAsyncioTestCase):
                           AsyncMock(side_effect=httpx.ConnectError("secret upstream detail"))), \
                 patch.object(player_client, "_log_upstream_failure",
                              player_client._RefusalLog("upstream failed for")), \
-                self.assertLogs(player.log, "INFO") as logs, self.assertRaises(HTTPException) as error:
+                self.assertLogs(player_client.log, "INFO") as logs, self.assertRaises(HTTPException) as error:
             await player.proxy(request(), KODIK, None)
         self.assertEqual((error.exception.status_code, error.exception.detail), (502, "player_upstream_failed"))
         self.assertIn("player proxy upstream failed for kodikplayer.com (ConnectError: secret upstream detail)",
@@ -145,7 +145,7 @@ class UpstreamFailure(unittest.IsolatedAsyncioTestCase):
         with patch.object(player_client, "_send", AsyncMock(side_effect=httpx.RemoteProtocolError(text))), \
                 patch.object(player_client, "_log_upstream_failure",
                              player_client._RefusalLog("upstream failed for")), \
-                self.assertLogs(player.log, "INFO") as logs, self.assertRaises(HTTPException):
+                self.assertLogs(player_client.log, "INFO") as logs, self.assertRaises(HTTPException):
             await player.proxy(request(), KODIK, None)
         self.assertIn("https://cdn.example/hls/seg1.ts'", logs.output[0])
         self.assertIn("wss://x.example/a", logs.output[0])

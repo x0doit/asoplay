@@ -12,6 +12,7 @@ import ssl
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
+import anyio
 import httpcore
 import httpx
 from fastapi import HTTPException
@@ -22,14 +23,26 @@ from core.tests.player_guard.stubs import Patched, Recorder, addresses, request
 
 
 class HungTls:
-    """Подключение, где рукопожатие TLS не кончается: срок истёк — ConnectTimeout без текста, как у httpcore."""
+    """Подключение, где рукопожатие TLS не кончается: висит, пока его не отменит срок. order — что с ним делали."""
 
-    tls_timeout = None
+    tls_timeout = "not called"
+
+    def __init__(self):
+        """Ничего ещё не делали."""
+        self.order = []
+
+    def get_extra_info(self, info):
+        """Сокет — строка-заглушка: её получит tcp_info.tls_stall."""
+        return "socket" if info == "socket" else None
 
     async def start_tls(self, ssl_context, server_hostname=None, timeout=None):
-        """Запоминает свой срок и обрывается по нему."""
+        """Запоминает свой срок и висит."""
         self.tls_timeout = timeout
-        raise httpcore.ConnectTimeout(TimeoutError())
+        await anyio.Event().wait()
+
+    async def aclose(self):
+        """Закрытие — в порядок действий."""
+        self.order.append("aclose")
 
 
 class NetworkLayer(unittest.IsolatedAsyncioTestCase):
@@ -60,16 +73,20 @@ class NetworkLayer(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(inner.hosts, ["2606:2800:220:1::1"])  # первым — IPv6, как у anyio
 
     async def test_a_hung_handshake_ends_as_tls_within_what_is_left_of_the_attempt(self):
-        # Часы подменены: срок попытки 2 с идёт с начала подключения, к рукопожатию прошло 1,5 с — TLS получает 0,5 с
+        # Часы попытки подменены: срок 2 с идёт с начала подключения, к рукопожатию прошло 1,95 с. Остаток 0,05 с держит
+        # своя отмена (её время считает сам anyio), внутренний start_tls срока не получает; TCP_INFO читается с ещё
+        # открытого сокета, и только потом сокет закрывается
         stream = HungTls()
         layer = http_public.PublicOnlyBackend(Mock(connect_tcp=AsyncMock(return_value=stream)), tls_in_connect=True)
         with patch.object(http_public.anyio, "getaddrinfo", AsyncMock(return_value=addresses("93.184.216.34"))), \
-             patch.object(http_public.anyio, "current_time", side_effect=[100.0, 101.5]):
+             patch.object(http_public.anyio, "current_time", side_effect=[100.0, 101.95]), \
+             patch.object(http_public.tcp_info, "tls_stall", lambda sock, host: stream.order.append((sock, host))):
             connected = await layer.connect_tcp("kodikplayer.com", 443, timeout=2.0)
             with self.assertRaises(httpcore.ConnectTimeout) as caught:
                 await connected.start_tls(ssl.create_default_context(), "kodikplayer.com", timeout=2.0)
         self.assertEqual(str(caught.exception), "tls: kodikplayer.com timed out")
-        self.assertEqual(stream.tls_timeout, 0.5)
+        self.assertIsNone(stream.tls_timeout)
+        self.assertEqual(stream.order, [("socket", "kodikplayer.com"), "aclose"])
 
     async def test_player_client_checks_the_address_of_every_hop(self):
         # Шаг на имя из списка, у которого адрес внутренний: отказ сетевого слоя, к нему не подключаются
