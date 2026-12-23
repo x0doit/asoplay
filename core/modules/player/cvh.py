@@ -23,6 +23,7 @@ from fastapi.responses import Response
 
 from core.classes import http
 from core.config.config import SITE_URL
+from core.functions import source_episodes
 from core.functions.selfcheck import window as selfcheck_window
 from core.modules.player import client as player_client
 from core.modules.player.ads import _strip_cvh_ads
@@ -67,11 +68,9 @@ def _network_reason(exc: BaseException) -> str:
 
 
 def _cvh_item_episode(item: dict) -> int:
-    """Номер серии записи плейлиста CVH; нет его (у фильма) или не число — 0."""
-    try:
-        return int(item.get("episode") or 0)
-    except (TypeError, ValueError):
-        return 0
+    """Номер серии записи плейлиста CVH; нет его (у фильма), не число или дробный («1168.5») — 0: номера серий
+    только целые, как везде (source_episodes.episode_number), иначе 1168.5 совпал бы с настоящей 1168."""
+    return source_episodes.episode_number(item.get("episode")) or 0
 
 
 def _pick_cvh_item(items: list[dict], episode: int, voice_code: str) -> dict | None:

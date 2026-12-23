@@ -52,6 +52,12 @@ class Playlist(Base):
         cvh_check._seen.clear()
         self.assertTrue(await self.check(Api(body=playlist({"vkId": "90", "voiceStudio": "AniFilm"}))))
 
+    async def test_a_fractional_record_is_not_the_whole_episode(self):
+        # «1168.5» числом в JSON: int() обрезал бы его до 1168, и кадр взял бы эту запись без видео вместо настоящей
+        body = playlist({"episode": 1168.5, "vkId": "", "voiceStudio": "AniLibria"},
+                        {"episode": 1168, "vkId": "78", "voiceStudio": "AniLibria"})
+        self.assertTrue(await self.check(Api(body=body), CVH.replace("episode=2", "episode=1168")))
+
     async def test_the_record_the_frame_picks_decides(self):
         # Голоса из адреса нет — кадр берёт первую запись серии (этот выбор не меняем): у неё нет vkId — видео нет
         body = playlist({"episode": 2, "vkId": "", "voiceStudio": "AniDub"},

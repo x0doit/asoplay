@@ -71,7 +71,7 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   список хостов картинок, которые идут через прокси сайта (напрямую или через VPN-мост),
   «Обзор» (здоровье источников, самопроверка плееров и источников, люди, просмотры, топ недели, как идут
   картинки) и журнал действий.
-  Правка из панели сразу видна на открытых страницах.
+  Правка из панели сразу видна на открытых страницах, в том числе в сетках тайтлов и карусели главной.
 - **Самопроверка плееров и источников**: раз в 5 минут сервер сам пробует Kodik, CVH, VK и четыре источника
   видео, каждый на двух тайтлах, теми же шагами, что и зритель. Сломанное выключает, починенное включает обратно,
   сначала пробно; последний работающий в группе не выключается, выключенное в панели автомат не трогает. Цель,
@@ -81,7 +81,8 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 - **Автоматические статусы списков**: auto-watching, auto-completed и
   stale auto-dropped на основе реального прогресса просмотра.
 - **Реальная логика просмотра**: прогресс фиксируется по событиям плеера, а не
-  по времени нахождения на странице.
+  по времени нахождения на странице. Серия, досмотренная впервые, отмечает досмотренными и все серии до неё —
+  в этот момент, а не при каждой записи прогресса.
 - **Публичные профили** со списками, которые учитывают настройки приватности,
   и графиком активности: просмотр серии — одно действие в день, снятая оценка — своё действие
   («Убрал оценку»), вкладки периодов — от «30 дней» до «365 дней».
@@ -314,7 +315,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── dub_names.py        реестр имён озвучек из /src/dubs для выбора любимой: вставка раз в минуту, до 5000
 │   │   └── player_hosts.py     политика плееров: белый список хостов прокси, VK, неиграющие плееры
 │   ├── classes/
-│   │   ├── db.py               подключение к базе AnimeSocial: настройки, соединение, проверка для /health
+│   │   ├── db.py               подключение к базе AnimeSocial: настройки, соединение из пула, проверка для /health
+│   │   ├── db_pool.py          пул соединений работающего сервера; без сервера (проверки, tools/) — соединение на вызов
 │   │   ├── access_log.py       журнал входящих запросов без людей: строка запроса убрана, человек в пути — «…»
 │   │   ├── supervisor.py       родитель сервера: адрес, процесс приложения, замена по SIGHUP без простоя
 │   │   ├── drain.py            уход процесса при замене: «Connection: close» и обрыв потоков видео
@@ -374,6 +376,16 @@ AsoPlayer — это не отдельная библиотека, а прикл
 ├── COPYRIGHT                   proprietary copyright notice
 └── .gitignore                  ignored local/runtime artifacts
 ```
+
+Async-обработчики и шаги запуска отдают работу с диском и базой рабочим потокам: кеш ответов апстримов на диске,
+кеш и сборка страниц тайтлов, записи списков, файлы темы, списки блокировщика, страницы ошибок. Медленный диск или
+занятая база в этой работе не держат остальные запросы процесса.
+
+Соединения с базой работающий сервер держит в пуле (`core/classes/db_pool.py`): его включает запуск, выключает
+остановка. В работе — не больше 16 соединений на процесс; следующий ждёт места до 2 секунд и, если не дождался,
+получает тот же 503, что при недоступной базе, а в журнал не чаще раза в минуту идёт строка WARNING. Фоновые
+задачи с `GET_LOCK` (стирание, уборка картинок, правило 30 дней, самопроверка) держат свои соединения вне пула.
+Проверки и `tools/` без запуска сервера открывают соединение на каждый вызов.
 
 ---
 
@@ -575,6 +587,9 @@ Backend читает runtime settings из `.env`, `core/config/db.php` и
   VPN. Это утечка имени, а не выход во внутреннюю сеть; чтобы её не было,
   ставьте `AsIs`, как в шаблоне. Картинки идут только через xray, запущенный
   самим AsoPlay: чужой xray на том же порту для них не используется.
+- `AV_VPN_WATCHDOG_INTERVAL` — как часто сторож моста проверяет его порт, в секундах: по умолчанию 0,5, не меньше
+  0,25. Поднят ли мост, запросы узнают по последней проверке сторожа, без своего подключения. Порт не ответил —
+  сторож сразу убирает мост из маршрутов и перезапускает его.
 
 Production secrets должны храниться только на сервере. Нельзя коммитить реальные
 пароли, токены, proxy credentials, session data или приватные ключи.
@@ -613,7 +628,8 @@ nginx перед AsoPlay; заголовкам прокси сервер вер�
 `/ws` со страниц самого AsoPlay (Origin проверяется): сообщает, на экране ли она и что играет в плеере, —
 только когда это меняется; сервер присылает состояние (источники, VPN — раньше вкладки спрашивали
 `/health` раз в 30 секунд) и события друзей. Обрыв замечают ping-кадры WebSocket, вкладка
-переподключается сама.
+переподключается сама; когда сервер меняет процесс (код закрытия 1012) — через случайную паузу от 0,3 до 3 секунд,
+чтобы вкладки не приходили к новому процессу разом.
 
 Присутствие и друзья (`core/functions/presence.py`). Человек на AsoPlay, пока хоть одна его вкладка открыта
 и на экране, и ещё 30 секунд после — перезагрузка не мигает «вышел». Друзьям, которые сейчас на
@@ -795,7 +811,7 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   AnimeSocial, enabling and ordering video sources, the list of image hosts that go through the site's
   proxy (directly or through the VPN bridge), an overview (source health, the self-check of players and sources,
   people, watching, the week's top, how images get through) and an audit log. A change in the panel shows on open
-  pages at once.
+  pages at once, the title grids and the home carousel included.
 - **Self-check of players and sources**: every 5 minutes the server itself probes Kodik, CVH, VK and four video
   sources, each on two titles, with the same steps a viewer takes. It switches off what is broken and back on what
   is fixed, first on trial; the last working one in a group is never switched off, and what the panel switched
@@ -806,7 +822,8 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
 - **Automatic list statuses** driven by real watch progress: auto-watching,
   auto-completed and stale auto-dropped states.
 - **Real watch-progress logic** driven by player events instead of wall-clock
-  time spent on the page.
+  time spent on the page. An episode finished for the first time marks every episode before it as finished
+  at that moment, not on every progress write.
 - **Public profiles** with lists that respect privacy settings and activity
   graph rendering: watching an episode is one action a day, a removed rating is its own action
   («Убрал оценку»), and the period tabs run from «30 дней» to «365 дней».
@@ -1043,7 +1060,8 @@ Key capabilities:
 │   │   ├── dub_names.py        dub names from /src/dubs to pick a favourite from: one insert a minute, up to 5000
 │   │   └── player_hosts.py     player policy: the proxy host list, VK, players that do not play
 │   ├── classes/
-│   │   ├── db.py               AnimeSocial DB connection: settings, connect, the /health probe
+│   │   ├── db.py               AnimeSocial DB connection: settings, a connection from the pool, the /health probe
+│   │   ├── db_pool.py          the running server's connection pool; without a server (checks, tools/), one per call
 │   │   ├── access_log.py       the incoming requests log without people: no query string, a person in a path is «…»
 │   │   ├── supervisor.py       the server's parent: the address, the app process, a swap on SIGHUP without downtime
 │   │   ├── drain.py            a process leaving on a swap: «Connection: close» and cut video streams
@@ -1103,6 +1121,17 @@ Key capabilities:
 ├── COPYRIGHT                   proprietary copyright notice
 └── .gitignore                  ignored local/runtime artifacts
 ```
+
+Async handlers and startup steps hand disk and database work to worker threads: the upstream answer cache on
+disk, the title page cache and rendering, list writes, theme files, the ad block lists, the error pages. A slow
+disk or a busy database in this work does not hold the other requests of the process.
+
+A running server keeps its database connections in a pool (`core/classes/db_pool.py`): startup turns it on,
+shutdown turns it off. At most 16 connections are in use per process; the next caller waits up to 2 seconds for
+a place and, if none frees up, gets the same 503 as with an unreachable database, and the log gets a WARNING line
+at most once a minute. Background tasks with `GET_LOCK` (erasures, the image cleanup, the 30-day rule, the
+self-check) keep connections of their own outside the pool. Checks and `tools/` that do not start the server
+open a connection per call.
 
 ---
 
@@ -1310,6 +1339,9 @@ Important environment groups:
   internal network; to avoid it, use `AsIs`, as the template does. Images go
   only through an xray that AsoPlay started itself: another xray on the same
   port is not used for them.
+- `AV_VPN_WATCHDOG_INTERVAL` — how often the bridge watchdog probes its port, in seconds: 0.5 by default, at least
+  0.25. Requests learn whether the bridge is up from the watchdog's last probe, without a connection of their own.
+  When the port stops answering, the watchdog takes the bridge off the routes at once and restarts it.
 
 Production secrets must stay outside Git. Never commit real passwords, tokens,
 private proxy credentials, session data or private keys.
@@ -1349,7 +1381,8 @@ The live connection (`core/functions/realtime.py`, `design/EDDAS/js/shared/realt
 `/ws` opened from AsoPlay's own pages (the Origin is checked): it says whether it is on screen and what the
 player is playing, only when that changes; the server sends its status (sources, VPN — tabs used to
 ask `/health` every 30 seconds) and friends' events. WebSocket ping frames notice a dead link, and the
-tab reconnects by itself.
+tab reconnects by itself; when the server replaces its process (close code 1012), after a random pause of 0.3 to
+3 seconds, so the tabs do not reach the new process all at once.
 
 Presence and friends (`core/functions/presence.py`). A person is on AsoPlay while at least one of their tabs
 is open and on screen, and for 30 seconds after, so a reload does not flash «left». Friends who are on
