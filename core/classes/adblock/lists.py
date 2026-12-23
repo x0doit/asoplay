@@ -8,7 +8,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Списки AdGuard скачиваются с их адресов и кешируются в core/config/cache/adblock (вне git). Обновление идёт без
 перезапуска сервера, к ближайшему истечению кеша настроенных списков; список, который не скачался, берётся из старого
 кеша и скачивается снова через LIST_RETRY. Разбор — в потоке (core/classes/adblock/rules.py), те же тексты заново
-не разбираются.
+не разбираются. Кеш на диске читается и пишется тоже в потоке.
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ class FilterLists:
                 self._refreshing = False
                 if self._first_pass is not None:
                     self._first_pass.set()
-            await asyncio.sleep(self._next_wait())
+            await asyncio.sleep(await asyncio.to_thread(self._next_wait))
 
     def _next_wait(self) -> float:
         """Секунд до следующего обновления: до ближайшего истечения кеша настроенных списков (кеш, которому при старте
@@ -75,7 +75,7 @@ class FilterLists:
                     text = await self._get_filter_text(client, url)
                 except Exception as exc:
                     log.warning("adblock list %s failed: %s", _redact_url(url), exc)
-                    text = self._read_cache(url)
+                    text = await asyncio.to_thread(self._read_cache, url)
                 if text:
                     texts.append(text)
         await self._build(texts)
@@ -84,16 +84,23 @@ class FilterLists:
         """Текст списка: из кеша на диске, пока до его истечения (cache_ttl) больше LIST_RETRY, иначе из сети
         с записью в кеш. Запас LIST_RETRY берёт списки, скачанные с разницей в секунды, в одно обновление, а не в два
         через 15 минут."""
-        config.ADBLOCK_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        cache_file = _cache_file(url)
-        now = time.time()
-        if cache_file.exists() and now - cache_file.stat().st_mtime < self.cache_ttl - LIST_RETRY:
-            return cache_file.read_text(encoding="utf-8", errors="ignore")
+        cached = await asyncio.to_thread(self._fresh_cache, url)
+        if cached is not None:
+            return cached
         response = await client.get(url)
         response.raise_for_status()
         text = response.text
-        disk_cache.replace_file(cache_file, text.encode("utf-8"))  # tmp и os.replace: два процесса — один файл
+        # tmp и os.replace: два процесса — один файл
+        await asyncio.to_thread(disk_cache.replace_file, _cache_file(url), text.encode("utf-8"))
         return text
+
+    def _fresh_cache(self, url: str) -> str | None:
+        """Текст списка из кеша на диске, пока до его истечения больше LIST_RETRY, иначе None (в потоке)."""
+        config.ADBLOCK_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        cache_file = _cache_file(url)
+        if cache_file.exists() and time.time() - cache_file.stat().st_mtime < self.cache_ttl - LIST_RETRY:
+            return cache_file.read_text(encoding="utf-8", errors="ignore")
+        return None
 
     def _read_cache(self, url: str) -> str | None:
         """Список из кеша на диске в любом возрасте или None."""
@@ -105,7 +112,8 @@ class FilterLists:
     async def _load_cached(self) -> None:
         """Правила из кеша настроенных списков — при старте, до загрузки из сети. Списки, убранные из настроек,
         не подхватываются, даже если их файлы ещё лежат в кеше."""
-        await self._build([t for t in (self._read_cache(url) for url in self.filter_urls) if t])
+        texts = await asyncio.to_thread(lambda: [t for t in (self._read_cache(url) for url in self.filter_urls) if t])
+        await self._build(texts)
 
     async def _build(self, texts: list[str]) -> None:
         """Собрать правила из текстов списков — в потоке, чтобы ~2 с разбора не держали сервер. Те же тексты, из

@@ -1,7 +1,8 @@
 """
 Раздел /account/lists: записи списков — чтение, статус, избранное, удаление. Ручная смена статуса, избранного или
 удаление после commit шлёт запись тайтла кадром «lists» во все вкладки человека и в ту, что сменила
-(core/functions/personal_live.py), с activity — вставила ли смена запись в дневник (record_event).
+(core/functions/personal_live.py), с activity — вставила ли смена запись в дневник (record_event). У async-маршрутов
+(статус, избранное) запись в базу идёт в потоке: цикл событий её не ждёт.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -10,6 +11,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -140,10 +142,18 @@ async def set_status(
     # удалён, а кто-то тыкнул «В список» на страничке до фикса).
     if not await mal_id_exists(mal_id):
         raise HTTPException(404, "this MAL id no longer exists")
+    entry, noted = await asyncio.to_thread(_write_status, user["id"], mal_id, status, payload)
+    personal_live.lists(user["id"], mal_id, entry, activity=noted)
+    return entry or {}
+
+
+def _write_status(user_id: int, mal_id: int, status: str | None,
+                  payload: ListItemIn) -> tuple[dict[str, Any] | None, bool]:
+    """Ручной статус и событие дневника (set_status, в потоке): запись после смены и вставлено ли событие."""
     with connect() as conn:
-        prev = fetch_entry(conn, user["id"], mal_id)
+        prev = fetch_entry(conn, user_id, mal_id)
         upsert_status(
-            conn, user["id"], mal_id, status,
+            conn, user_id, mal_id, status,
             source="manual",
             title=payload.title, poster_url=payload.poster_url,
         )
@@ -152,14 +162,12 @@ async def set_status(
         if status is None:
             kind = "list_remove"
         noted = record_event(
-            conn, user["id"],
+            conn, user_id,
             kind=kind, mal_id=mal_id,
             meta=status or "cleared",
         )
         conn.commit()
-        entry = fetch_entry(conn, user["id"], mal_id)
-    personal_live.lists(user["id"], mal_id, entry, activity=noted)
-    return entry or {}
+        return fetch_entry(conn, user_id, mal_id), noted
 
 
 @router.put("/{mal_id}/favorite")
@@ -171,6 +179,13 @@ async def set_favorite(
     """PUT /account/lists/{mal_id}/favorite — добавить в избранное или убрать оттуда."""
     if payload.is_favorite and not await mal_id_exists(mal_id):
         raise HTTPException(404, "this MAL id no longer exists")
+    entry, noted = await asyncio.to_thread(_write_favorite, user["id"], mal_id, payload)
+    personal_live.lists(user["id"], mal_id, entry, activity=noted)
+    return entry or {}
+
+
+def _write_favorite(user_id: int, mal_id: int, payload: FavoriteIn) -> tuple[dict[str, Any] | None, bool]:
+    """Избранное и событие дневника (set_favorite, в потоке): запись после смены и вставлено ли событие."""
     now = utc_now()
     with connect() as conn:
         cur = conn.cursor()
@@ -185,20 +200,18 @@ async def set_favorite(
                     poster_url=IF(VALUES(poster_url)<>'', VALUES(poster_url), poster_url),
                     updated_at=VALUES(updated_at)""",
             (
-                user["id"], mal_id, 1 if payload.is_favorite else 0,
+                user_id, mal_id, 1 if payload.is_favorite else 0,
                 payload.title, payload.poster_url, now, now,
             ),
         )
         conn.commit()
         noted = record_event(
-            conn, user["id"],
+            conn, user_id,
             kind="favorite" if payload.is_favorite else "unfavorite",
             mal_id=mal_id,
         )
         conn.commit()
-        entry = fetch_entry(conn, user["id"], mal_id)
-    personal_live.lists(user["id"], mal_id, entry, activity=noted)
-    return entry or {}
+        return fetch_entry(conn, user_id, mal_id), noted
 
 
 @router.delete("/{mal_id}")

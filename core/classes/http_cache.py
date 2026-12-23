@@ -8,8 +8,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 импортируются сюда и берутся через этот модуль (http_cache.cache_get, http_cache._rate_limited, …). _cache_get_any
 (устаревший кеш) берёт cache_get из disk_cache: проверка, которая подменяет http_cache.cache_get и идёт через
 настоящий cached_fetch, подменяет и http_cache._cache_get_any, иначе прочтёт диск (так в proxy_resilience, там же
-сторож диска). Пока апстрим на паузе (после 429 — любой, после сбоев соединения — каталога) и есть устаревший кеш,
-отдаётся он. Сами запросы идут через core/classes/http.py (request, через модуль).
+сторож диска). Async-код читает и пишет кеш через cache_read, cache_read_any и cache_write — в потоке, теми же именами
+модуля (подмены действуют). Пока апстрим на паузе (после 429 — любой, после сбоев соединения — каталога) и есть
+устаревший кеш, отдаётся он. Сами запросы идут через core/classes/http.py (request, через модуль).
 """
 from __future__ import annotations
 
@@ -37,6 +38,21 @@ _RETRY_STATUS_CODES = {500, 502, 503, 504}  # 429 не повторяется: �
 _pending_fetches: dict[str, asyncio.Task] = {}
 
 
+async def cache_read(key: str, ttl: float) -> tuple[bytes, str, int] | None:
+    """cache_get в потоке: чтение кеша не держит цикл событий."""
+    return await asyncio.to_thread(cache_get, key, ttl)
+
+
+async def cache_read_any(key: str) -> tuple[bytes, str, int] | None:
+    """Кеш любого возраста (_cache_get_any) в потоке."""
+    return await asyncio.to_thread(_cache_get_any, key)
+
+
+async def cache_write(key: str, body: bytes, content_type: str, status: int = 200) -> None:
+    """cache_put в потоке: запись tmp и os.replace не держат цикл событий."""
+    await asyncio.to_thread(cache_put, key, body, content_type, status)
+
+
 def forget_shiki_title(mal_id: int) -> bool:
     """Карточка тайтла с Shikimori (кнопка «Сбросить кеш» в панели Anime Social)."""
     return cache_drop(cache_key("GET", f"{SHIKI_ORIGIN}/api/animes/{mal_id}"))
@@ -55,7 +71,7 @@ async def cached_fetch(
     """Ответ апстрима через кеш: свежий — сразу, иначе один запрос на все одинаковые; при сбое — устаревший кеш.
     Апстрим на паузе (после 429 — любой, после сбоев соединения — каталога) — устаревший кеш или 503."""
     key = cache_key(method, url, params, json_body)
-    cached = cache_get(key, ttl)
+    cached = await cache_read(key, ttl)
     if cached:
         return cached
 
@@ -66,7 +82,7 @@ async def cached_fetch(
     ) or (
         host == "old.yummyani.me" and parsed.path == "/api/search"
     )
-    stale = _cache_get_any(key)
+    stale = await cache_read_any(key)
     if _paused(host, connect=catalog_api):
         if stale:
             return stale
@@ -158,7 +174,7 @@ async def _fetch_uncached(method, url, *, params, json_body, timeout, headers, k
                 except (ValueError, AttributeError):
                     graphql_errors = True
             if not graphql_errors:
-                cache_put(key, resp.content, ct, resp.status_code)
+                await cache_write(key, resp.content, ct, resp.status_code)
             return resp.content, ct, resp.status_code
         if resp.status_code in _RETRY_STATUS_CODES:
             last_exc = HTTPException(resp.status_code, f"upstream status {resp.status_code}")

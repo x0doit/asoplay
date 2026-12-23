@@ -8,8 +8,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 (core/modules/title_render.py): его читают поисковики и превью ссылок. Данные — из кеша страниц
 (core/modules/title_cache.py), его заполняет только сервер из своего каталога: тайтла нет в кеше — загрузка при
 заходе, запись устарела — страница из кеша, обновление в фоне. Адрес без slug или с чужим slug ведёт 301 на
-канонический; тайтл, скрытый панелью Anime Social, отдаётся с 451 и noindex. Карта сайта и robots.txt —
-core/modules/seo.py.
+канонический; тайтл, скрытый панелью Anime Social, отдаётся с 451 и noindex. Чтение кеша страниц и рендер идут в
+потоке: цикл событий не ждёт ни базу, ни сверку темы с диском. Карта сайта и robots.txt — core/modules/seo.py.
 
 Маршруты оболочки SPA (главная, каталог, личные разделы) и постоянные переходы со старых адресов личных разделов
 (/favorites, /watching, /history, /my/watching, /my/history) — register_shell_routes; core/static.py ставит их
@@ -17,6 +17,7 @@ core/modules/seo.py.
 """
 from __future__ import annotations
 
+import asyncio
 import re
 
 from fastapi import APIRouter, HTTPException, Request
@@ -51,16 +52,16 @@ async def canonical_title(stub: str):
     incoming_slug = m.group(2) or ""
 
     try:
-        info = title_cache.load_cached(mal_id)
+        info = await asyncio.to_thread(title_cache.load_cached, mal_id)
     except HTTPException:
-        return _unavailable()
+        return await asyncio.to_thread(_unavailable)
     if info is not None and title_cache.stale(info):
         title_cache.refresh_later(mal_id)
     if info is None:
         try:
             info = await title_cache.fetch_and_store(mal_id)
         except HTTPException:
-            return _unavailable()
+            return await asyncio.to_thread(_unavailable)
         if info is None:
             # ID нет ни в кеше, ни в MAL (например, уже удалён или это невалидный
             # id типа 2). Отдаём HTML-оболочку SPA со статусом 404 + noindex,
@@ -68,14 +69,14 @@ async def canonical_title(stub: str):
             #  - пользователь при перезагрузке не получал сырой JSON detail;
             #  - SPA у себя показала человекочитаемый экран с подсказкой;
             #  - краулеры не индексировали несуществующий тайтл.
-            return title_render.render_missing_title(mal_id, incoming_slug)
-        info = title_cache.load_cached(mal_id) or info
+            return await asyncio.to_thread(title_render.render_missing_title, mal_id, incoming_slug)
+        info = (await asyncio.to_thread(title_cache.load_cached, mal_id)) or info
 
     canonical_slug = info["slug"]
     if incoming_slug != canonical_slug:
         return RedirectResponse(title_cache.canonical_path(mal_id, canonical_slug), status_code=301)
 
-    page = title_render.render_title_page(info)
+    page = await asyncio.to_thread(title_render.render_title_page, info)
     if site_settings.hidden(mal_id):
         # Скрыт из панели Anime Social по жалобе правообладателя: страница остаётся (SPA покажет, что видео
         # недоступно), но для поисковиков — 451 и noindex

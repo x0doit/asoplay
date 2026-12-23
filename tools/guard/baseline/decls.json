@@ -548,6 +548,9 @@
  "FilterLists._build": [
   "async def(self, texts: list[str]) -> None"
  ],
+ "FilterLists._fresh_cache": [
+  "def(self, url: str) -> str | None"
+ ],
  "FilterLists._get_filter_text": [
   "async def(self, client: httpx.AsyncClient, url: str) -> str | None"
  ],
@@ -2594,8 +2597,17 @@
  "_Resources.__init__": [
   "def(self, folder: str)"
  ],
+ "_Resources._fresh": [
+  "def(self, full_path, stat_result, asked: str, now: float) -> bool"
+ ],
+ "_Resources._hold": [
+  "def(self, full_path, stat_result, asked: str, now: float) -> bool"
+ ],
+ "_Resources._load": [
+  "def(self, path: str, asked: str) -> str | None"
+ ],
  "_Resources._respond": [
-  "def(self, full_path, stat_result, scope, status_code: int=200) -> Response"
+  "def(self, full_path, scope, status_code: int=200) -> Response"
  ],
  "_Resources.file_response": [
   "def(self, full_path, stat_result, scope, status_code: int=200) -> Response"
@@ -4129,6 +4141,12 @@
  "_write": [
   "def(path: Path, at: float, result: dict[str, Any]) -> None"
  ],
+ "_write_favorite": [
+  "def(user_id: int, mal_id: int, payload: FavoriteIn) -> tuple[dict[str, Any] | None, bool]"
+ ],
+ "_write_status": [
+  "def(user_id: int, mal_id: int, status: str | None, payload: ListItemIn) -> tuple[dict[str, Any] | None, bool]"
+ ],
  "_xml_text": [
   "def(value: str) -> str"
  ],
@@ -4385,6 +4403,15 @@
  ],
  "cache_put": [
   "def(key: str, body: bytes, content_type: str, status: int=200) -> None"
+ ],
+ "cache_read": [
+  "async def(key: str, ttl: float) -> tuple[bytes, str, int] | None"
+ ],
+ "cache_read_any": [
+  "async def(key: str) -> tuple[bytes, str, int] | None"
+ ],
+ "cache_write": [
+  "async def(key: str, body: bytes, content_type: str, status: int=200) -> None"
  ],
  "cached_fetch": [
   "async def(method: str, url: str, *, params: dict | None=None, json_body: Any=None, ttl: float, timeout: float=15.0, headers: dict | None=None) -> tuple[bytes, str, int]"
