@@ -3551,6 +3551,9 @@
  "_popular": [
   "async def(items: list[dict[str, Any]]) -> list[dict[str, Any]]"
  ],
+ "_port_up": [
+  "= 97cdbdc7feff"
+ ],
  "_poster": [
   "def(url: str | None) -> str | None"
  ],
@@ -3700,9 +3703,6 @@
  ],
  "_response_headers": [
   "def(upstream: httpx.Response, *, html_frame: bool=False, origin: str='') -> dict[str, str]"
- ],
- "_restart_bridge_async": [
-  "def() -> None"
  ],
  "_restart_bridge_locked": [
   "def() -> bool"
@@ -4083,6 +4083,9 @@
  ],
  "_warned": [
   "= 9aadf8ef192d"
+ ],
+ "_watch_once": [
+  "def() -> None"
  ],
  "_watchdog_stop": [
   "= 65ca2c3f8054"
@@ -4595,7 +4598,7 @@
   "= 9589e8620e29"
  ],
  "ensure_active": [
-  "def(*, blocking: bool=True) -> bool"
+  "def() -> bool"
  ],
  "entry_for": [
   "def(host: str, hosts: Iterable[str]) -> str | None"

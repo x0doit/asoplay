@@ -2,7 +2,8 @@
 Мост без обходов: рабочий конфиг xray не подменяет назначение именем из TLS (routeOnly) и не разрешает имена для
 маршрутов сам (AsIs), откуда бы конфиг ни пришёл; чужой уже работающий xray — не для картинок; поток к мосту
 закрывается при сроке и при отмене; у DoH свой срок, A и AAAA — разом, ответ ложится в кеш и после отмены запроса;
-TLS идёт по имени, туннель — к адресу; настоящий клиент DoH — через мост, по IP, с проверкой сертификата.
+TLS идёт по имени, туннель — к адресу; настоящий клиент DoH — через мост, по IP, с проверкой сертификата. Путь запроса
+(proxy_url, is_active, destinations_pinned, route_order) читает флаг сторожа и порт моста не пробует.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -24,7 +25,7 @@ from urllib.parse import urlsplit
 import httpcore
 import httpx
 
-from core.classes import http_bridge
+from core.classes import http, http_bridge
 from core.classes.vpn import bridge as vpn_bridge, xray
 from core.config import config
 from core.tests.image_proxy.bridge import OPEN, PICTURE, Bridge, BridgeCase, Tunnel, records
@@ -69,6 +70,32 @@ class XrayConfig(unittest.TestCase):
             self.assertTrue(vpn_bridge.destinations_pinned())
             vpn_bridge.shutdown()
             self.assertFalse(vpn_bridge.destinations_pinned())
+
+    def test_the_request_path_reads_the_watchdog_flag_and_never_probes_the_port(self):
+        probes, alive = [], {"port": True}
+
+        def probe(*args, **kwargs):
+            probes.append(kwargs.get("timeout"))
+            return alive["port"]
+
+        def request_path():
+            seen = len(probes)
+            answer = (vpn_bridge.proxy_url(), vpn_bridge.is_active(), vpn_bridge.destinations_pinned(),
+                      http.route_order("flag.example.org"))
+            self.assertEqual(len(probes), seen)  # путь запроса порт не пробует
+            return answer
+
+        with patch.object(vpn_bridge, "is_enabled", lambda: True), patch.object(vpn_bridge, "banned", False), \
+                patch.object(vpn_bridge, "_bridge_desired", True), patch.object(vpn_bridge, "_pinned", True), \
+                patch.object(vpn_bridge, "_port_up", False), patch.object(vpn_bridge, "activate", lambda: False), \
+                patch.object(xray, "port_alive", probe), patch.object(config, "vpn_scope", lambda: "all"):
+            vpn_bridge._watch_once()
+            self.assertEqual(request_path(), (vpn_bridge.VPN_PROXY_URL, True, True, ["direct", "vpn"]))
+            alive["port"] = False
+            with self.assertLogs("asoplay.vpn", "WARNING"):
+                vpn_bridge._watch_once()  # порт молчит: флаг снят, перезапуск (activate) не удался
+            self.assertEqual(request_path(), (None, False, False, ["direct"]))
+        self.assertEqual(probes, [0.2, 0.2, 0.25, 0.25])  # пробовал только сторож: шаг, ensure_active, перезапуск
 
 
 class Hanging(Tunnel):

@@ -13,8 +13,12 @@ destinations_pinned() — xray запущен этим процессом с р�
 TLS (routeOnly, core/classes/vpn/xray.py prepare_runtime). Чужой уже работающий xray (порт занят — «reusing») может
 быть со старым конфигом: клиент картинок через мост (core/classes/http_bridge.py) тогда не ходит.
 
+Порт моста пробуют только activate() и сторож (свой поток, раз в AV_VPN_WATCHDOG_INTERVAL секунд): is_active() и
+proxy_url() читают флаг _port_up и на пути запроса не подключаются. Порт замолчал — сторож сразу снимает флаг и
+поднимает мост заново.
+
 Запрет (banned): при замене без простоя порт xray до выхода прежнего процесса — его. Новый до ступени «мост»
-(core/lifecycle.py) мост не трогает: proxy_url() — None без пробы порта; картинка «via vpn» ждёт снятия (wait_window).
+(core/lifecycle.py) мост не трогает: proxy_url() — None; картинка «via vpn» ждёт снятия (wait_window).
 """
 from __future__ import annotations
 
@@ -36,6 +40,7 @@ _BRIDGE_PROXY_VALUES = {xray.VPN_PROXY_URL, xray.VPN_SOCKS_URL}
 _xray_proc: subprocess.Popen | None = None
 _bridge_desired = False
 _pinned = False  # xray запущен здесь с рабочим конфигом, где назначение не подменяется (routeOnly)
+_port_up = False  # порт моста отвечал при последней проверке: activate() или сторожа
 _restart_lock = threading.Lock()
 _watchdog_stop = threading.Event()
 _watchdog_thread: threading.Thread | None = None
@@ -59,45 +64,27 @@ def _restart_bridge_locked() -> bool:
     return activate()
 
 
-def _restart_bridge_async() -> None:
-    """Перезапуск моста в фоне, если он ещё не идёт."""
-    if _restart_lock.locked():
-        return
-
-    def _run() -> None:
-        """Перезапуск под замком."""
-        with _restart_lock:
-            _restart_bridge_locked()
-
-    threading.Thread(
-        target=_run,
-        name="asoplay-vpn-restart",
-        daemon=True,
-    ).start()
-
-
-
 def activate() -> bool:
     """Spin up xray. Returns True when its HTTP proxy is up; callers send a
     request through it only after the direct path to that host failed."""
-    global _xray_proc, _bridge_desired, _pinned
+    global _xray_proc, _bridge_desired, _pinned, _port_up
     clear_env()
     if not is_enabled():
-        _bridge_desired = False
+        _bridge_desired = _port_up = False
         log.info("VPN bridge disabled by AV_VPN_ENABLED; using direct outbound")
         return False
     if xray.port_alive(xray.VPN_HOST, xray.VPN_HTTP_PORT):
-        _bridge_desired = True
+        _bridge_desired = _port_up = True
         _pinned = False  # чужой процесс: его конфиг неизвестен
         log.info("VPN already listening on %s (reusing; images will not go through it)", VPN_PROXY_URL)
         return True
     config_path = xray.prepare_runtime()
     if config_path is None:
-        _bridge_desired = False
+        _bridge_desired = _port_up = False
         return False
     _bridge_desired = True
     _xray_proc = xray.launch(config_path)
-    _pinned = _xray_proc is not None
+    _pinned = _port_up = _xray_proc is not None  # launch отдаёт процесс, только когда порт поднялся
     if _xray_proc is None:
         return False
     atexit.register(shutdown)
@@ -117,12 +104,9 @@ def clear_env() -> None:
             os.environ.pop(key, None)
 
 
-def ensure_active(*, blocking: bool = True) -> bool:
-    """Keep the local xray port up while the bridge is wanted.
-
-    A dead port is restarted once for the current caller; without blocking the
-    restart runs in the background and the caller stays on the direct path.
-    """
+def ensure_active() -> bool:
+    """Keep the local xray port up while the bridge is wanted: a dead port is
+    restarted under the lock. Only the watchdog calls it (_watch_once)."""
     global _bridge_desired
     if not is_enabled():
         _bridge_desired = False
@@ -131,11 +115,21 @@ def ensure_active(*, blocking: bool = True) -> bool:
         return True
     if not _bridge_desired:
         return False
-    if not blocking:
-        _restart_bridge_async()
-        return False
     with _restart_lock:
         return _restart_bridge_locked()
+
+
+def _watch_once() -> None:
+    """Шаг сторожа: мост нужен — проба порта. Порт молчит — флаг снимается сразу, до перезапуска: пока мост
+    поднимается (до 8 с), маршрута через него нет."""
+    global _port_up
+    if not _bridge_desired:
+        return
+    if xray.port_alive(xray.VPN_HOST, xray.VPN_HTTP_PORT, timeout=0.2):
+        _port_up = True
+        return
+    _port_up = False
+    _port_up = ensure_active()
 
 
 def start_watchdog() -> None:
@@ -149,13 +143,18 @@ def start_watchdog() -> None:
     interval = config.vpn_watchdog_interval()
 
     def _loop() -> None:
-        """Раз в interval секунд: мост нужен, а порт молчит — поднять."""
+        """Раз в interval секунд — шаг сторожа. Он один поднимает мост и пишет флаг, поэтому сбой шага его не
+        останавливает: первый сбой подряд — в журнал с разбором, повторы молчат до удачного шага, чтобы сбой на
+        каждом шаге не писал разбор дважды в секунду."""
+        failing = False
         while not _watchdog_stop.wait(interval):
-            if not _bridge_desired:
-                continue
-            if xray.port_alive(xray.VPN_HOST, xray.VPN_HTTP_PORT, timeout=0.2):
-                continue
-            ensure_active()
+            try:
+                _watch_once()
+                failing = False
+            except Exception:  # noqa: BLE001
+                if not failing:
+                    log.exception("VPN bridge watchdog step failed")
+                failing = True
 
     _watchdog_thread = threading.Thread(
         target=_loop,
@@ -174,10 +173,11 @@ def stop_watchdog() -> None:
 
 def shutdown() -> None:
     """Остановить сторожа и xray, убрать переменные прокси моста."""
-    global _xray_proc, _bridge_desired, _pinned
+    global _xray_proc, _bridge_desired, _pinned, _port_up
     _bridge_desired = False
     _pinned = False
     stop_watchdog()
+    _port_up = False
     if _xray_proc and _xray_proc.poll() is None:
         try:
             _xray_proc.terminate()
@@ -192,8 +192,9 @@ def shutdown() -> None:
 
 
 def is_active() -> bool:
-    """True while the bridge is wanted and its HTTP proxy port answers."""
-    return is_enabled() and _bridge_desired and xray.port_alive(xray.VPN_HOST, xray.VPN_HTTP_PORT, timeout=0.25)
+    """True while the bridge is wanted and its HTTP proxy port answered the last
+    check (activate or the watchdog). No connection here: it runs on the request path."""
+    return is_enabled() and _bridge_desired and _port_up
 
 
 def destinations_pinned() -> bool:
@@ -212,10 +213,8 @@ async def wait_window() -> None:
 
 def proxy_url() -> str | None:
     """The bridge's HTTP proxy for a fallback request, or None when it is off
-    or down (a background restart is then scheduled if the bridge is wanted)."""
-    if banned:
+    or down. Nothing is probed here: the watchdog checks the port and restarts
+    the bridge (_watch_once)."""
+    if banned or not is_active():
         return None
-    if is_active():
-        return VPN_PROXY_URL
-    ensure_active(blocking=False)
-    return None
+    return VPN_PROXY_URL
