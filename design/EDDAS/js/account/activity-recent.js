@@ -117,35 +117,42 @@ export function _paintRecent(container) {
   container.querySelector("#avActEnd").hidden = !items.length || container._recentHasMore || !!container._recentError;
   container.querySelector(".act-recent-status").innerHTML = container._recentError
     ? 'Не удалось загрузить действия. <button type="button" class="ed-btn ed-btn--ghost ed-btn--sm act-retry">Повторить</button>' : "";
-  container.querySelector(".act-retry")?.addEventListener("click", () => _reloadRecent(container, container._failedAppend));
+  container.querySelector(".act-retry")?.addEventListener("click",
+    () => _reloadRecent(container, container._failedAppend, container._failedCount));
   const moreBtn = container.querySelector("#avActMore");
   moreBtn.hidden = !items.length || !container._recentHasMore || !!container._recentError;
   moreBtn.disabled = !!container._recentBusy;
   moreBtn.textContent = container._recentBusy ? "Загружаем…" : "Показать ещё 10";
 }
 
-/** Грузит 10 действий через container._fetchRecent (в профиле — /profile/{handle}/activity/recent)
- *  с группой, днём и offset: append дописывает к ленте, иначе заменяет. Устаревший ответ отбрасывается,
- *  hidden — _hideActivity, сбой — ошибка с «Повторить»; дозагрузка во время загрузки не начинается */
-export async function _reloadRecent(container, append = false) {
+const PAGE_MAX = 50;  // больше limit /activity/recent не принимает
+
+/** Грузит count действий (обычно 10, больше 50 — частями по 50) через container._fetchRecent (в профиле —
+ *  /profile/{handle}/activity/recent) с группой, днём и offset: append дописывает к ленте, иначе заменяет. Устаревший
+ *  ответ отбрасывается, hidden — _hideActivity, сбой любой части — ошибка с «Повторить» (тот же count) и прежняя
+ *  лента; дозагрузка во время загрузки не начинается */
+export async function _reloadRecent(container, append = false, count = 10) {
   if (!container._fetchRecent || (append && container._recentBusy)) return;
   const seq = container._recentSeq = (container._recentSeq || 0) + 1;
   container._recentBusy = true;
   container._recentError = false;
   _paintRecent(container);
-  const r = await container._fetchRecent({
-    group: container._recentGroup,
-    offset: append ? (container._recentItems || []).length : 0, limit: 10,
-    date: container._dayFilter,
-  }).catch(() => null);
-  if (seq !== container._recentSeq || !container.isConnected) return;
-  if (r?.hidden) { _hideActivity(container); return; }
-  if (r && Array.isArray(r.items)) {
-    container._recentItems = append ? [...container._recentItems, ...r.items] : r.items;
+  const offset = append ? (container._recentItems || []).length : 0, items = [];
+  let r = { has_more: true };
+  for (let part = Math.ceil(count / PAGE_MAX); part > 0 && items.length < count && r?.has_more; part--) {
+    r = await container._fetchRecent({
+      group: container._recentGroup, offset: offset + items.length,
+      limit: Math.min(PAGE_MAX, count - items.length), date: container._dayFilter,
+    }).catch(() => null);
+    if (seq !== container._recentSeq || !container.isConnected) return;
+    if (r?.hidden) { _hideActivity(container); return; }
+    if (Array.isArray(r?.items)) items.push(...r.items); else r = null;
+  }
+  if (r) {
+    container._recentItems = append ? [...container._recentItems, ...items] : items;
     container._recentHasMore = !!r.has_more;
   } else {
-    container._recentError = true;
-    container._failedAppend = append;
+    Object.assign(container, { _recentError: true, _failedAppend: append, _failedCount: count });
   }
   container._recentBusy = false;
   _paintRecent(container);

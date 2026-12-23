@@ -65,22 +65,6 @@ export function _listEmptyState(status) {
   });
 }
 
-/** Сдвинуть на delta счётчик вкладки status в «Списках» (#avListTabs) без запроса к серверу:
- *  не ниже 0; ноль — бейдж .ed-tabs__count убирается, нет бейджа — создаётся; нет вкладки — ничего. */
-export function _bumpListCount(status, delta) {
-  const tab = document.querySelector(`#avListTabs [data-status="${status}"]`);
-  if (!tab) return;
-  let badge = tab.querySelector(".ed-tabs__count");
-  const next = Math.max(0, Number(badge?.textContent || 0) + delta);
-  if (!next) { badge?.remove(); return; }
-  if (!badge) {
-    badge = document.createElement("span");
-    badge.className = "ed-tabs__count";
-    tab.appendChild(badge);
-  }
-  badge.textContent = String(next);
-}
-
 /** Карточка со всплывающим меню «переместить/удалить». Рендерится как строка
  *  HTML, обработчики вешаются через делегирование в _bindListCardActions. */
 export function _listCardWithActions(v, currentStatus) {

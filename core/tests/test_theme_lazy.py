@@ -1,9 +1,9 @@
 """
 Ленивые части темы (core/functions/theme_build.py: lazy_parts и таблица #av-lazy-parts в оболочке): цель import() → она
 сама и её статические импорты, кроме статической части страницы, в порядке обнаружения; import() внутри части — своя
-часть; modulepreload — по-прежнему только статическая часть. На настоящей теме: 19 модулей аккаунта (страницы входа,
+часть; modulepreload — по-прежнему только статическая часть. На настоящей теме: 20 модулей аккаунта (страницы входа,
 списков, настроек, друзей, профиля, окна жалобы и импорта) в первую пачку не входят, а часть профиля и часть друзей —
-ровно их замыкания (8 и 6 модулей): js/shared/lazy.js грузит каждую одной волной.
+ровно их замыкания (9 и 6 модулей): js/shared/lazy.js грузит каждую одной волной.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -21,9 +21,10 @@ from core.tests.test_theme import fresh_state
 
 ACCOUNT = "js/account/"
 PROFILE = {"profile", "activity", "activity-format", "activity-grid", "activity-keys", "activity-recent",
-           "profile-activity", "profile-lists"}
+           "profile-activity", "profile-lists", "live-activity"}
 FRIENDS = {"friends-page", "friends-view", "friends-data", "friends-actions", "friend-panels", "login-page"}
-LAZY_19 = PROFILE | (FRIENDS - {"login-page"}) | {"login-page", "continue", "my-lists", "settings", "report", "local-import"}
+LAZY_20 = PROFILE | (FRIENDS - {"login-page"}) | {
+    "login-page", "continue", "my-lists", "settings", "report", "local-import"}
 
 
 class LazyParts(unittest.TestCase):
@@ -64,8 +65,8 @@ class RealTheme(unittest.TestCase):
     def test_account_pages_leave_the_first_burst_and_their_parts_are_their_closures(self):
         static, dynamic = theme_build.module_graph(theme.THEME, "js/app.js")
         names = lambda rels: {r[len(ACCOUNT):-3] for r in rels if r.startswith(ACCOUNT)}
-        self.assertFalse(names(static) & LAZY_19, "a lazy account module is back in the first burst")
-        self.assertLessEqual(LAZY_19, names(dynamic), "a lazy account module fell out of the importmap")
+        self.assertFalse(names(static) & LAZY_20, "a lazy account module is back in the first burst")
+        self.assertLessEqual(LAZY_20, names(dynamic), "a lazy account module fell out of the importmap")
         parts = theme_build.lazy_parts(theme.THEME, static, dynamic)
         self.assertEqual(names(parts[ACCOUNT + "profile.js"]), PROFILE)
         self.assertEqual(names(parts[ACCOUNT + "friends-page.js"]), FRIENDS)

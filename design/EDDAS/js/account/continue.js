@@ -10,18 +10,19 @@ import { _plural, _pageHead, confirmWithCountdown } from "./ui.js";
 import { TITLE_FORMS, _listCards, _listsFetch } from "./lists-common.js";
 import { openGate } from "./gate.js";
 import { store } from "./store.js";
+import { watchMap } from "./watch-entry.js";
 
 /** Страница «Избранное» (/my/favorites): загрузка, затем карточки из /account/lists?status=favorite
  *  и их число; русские названия и обложки — ctx.enrichWithShiki. Гостю — окно входа «favorites»
- *  и переход на /login?next=/my/favorites. */
+ *  и переход на /login?next=/my/favorites. Смены избранного потом — на месте (слушатель av:list-updated ниже). */
 export async function viewMyFavorites() {
   ctx.setActive("my-favorites");
   if (!ctx.state.user) { openGate("favorites"); ctx.nav("/login?next=/my/favorites", { replace: true }); return; }
   ctx.outlet.innerHTML = `<div class="page-stack">${_pageHead("Избранное")}<div>${ctx.loadingBlock()}</div></div>`;
   const list = await _listsFetch("favorite");
   ctx.outlet.innerHTML = `
-    <div class="page-stack">
-      ${_pageHead("Избранное", list.length ? `${list.length} ${_plural(list.length, TITLE_FORMS)}` : "")}
+    <div class="page-stack" id="avFavPage">
+      ${_pageHead("Избранное", _favCount(list.length))}
       <section class="ed-panel"><div class="ed-panel__body" id="avFavGrid">${_listCards(list)}</div></section>
     </div>`;
   // После рендера добавим русские названия и добьём обложки из Shikimori.
@@ -29,10 +30,8 @@ export async function viewMyFavorites() {
   if (grid && ctx.enrichWithShiki) ctx.enrichWithShiki(grid, list);
 }
 
-/** Страница «Продолжить просмотр»: state.watch заново из GET /account/history (сбой — прежний);
- *  тайтлы, досмотренные до последней серии, скрыты, свежие — сверху. Крестик — store.removeWatch и число в шапке
- *  по оставшимся плиткам, «Очистить весь список» — confirmWithCountdown и store.clearAllHistory; гостю — окно входа
- *  и /login. */
+/** Страница «Продолжить просмотр»: state.watch заново из GET /account/history (сбой — прежний), затем плитки
+ *  (_paintContinue); гостю — окно входа и /login. */
 export async function viewMyContinue() {
   ctx.setActive("my-continue");
   if (!ctx.state.user) { openGate("watching"); ctx.nav("/login?next=/my/continue", { replace: true }); return; }
@@ -44,20 +43,15 @@ export async function viewMyContinue() {
   // просмотра или завершённые короткие серии, поэтому повторно фильтровать
   // порог здесь не нужно.
   try {
-    const fresh = await _fetchJson("/account/history");
-    ctx.state.watch = Object.fromEntries(
-      (fresh || []).map(h => [String(h.mal_id), {
-        at: Date.parse(h.updated_at || "") || Date.now(),
-        title: h.title || "",
-        cover: h.poster_url || "",
-        ep: h.last_episode || 1,
-        time: h.episode_seconds || 0,
-        duration: h.episode_duration || 0,
-        total: h.episodes_total || 0,
-      }])
-    );
+    ctx.state.watch = watchMap(await _fetchJson("/account/history"));
   } catch (_) { /* используем то что есть в state.watch, если сеть легла */ }
+  _paintContinue();
+}
 
+/** Плитки «Продолжить просмотр» из state.watch, без запроса: тайтлы, досмотренные до последней серии, скрыты; порядок
+ *  — по updated_at строки сервера, свежие сверху, как в ленте GET /account/history. Крестик — store.removeWatch и число
+ *  в шапке по оставшимся плиткам, «Очистить весь список» — confirmWithCountdown и store.clearAllHistory */
+function _paintContinue() {
   const isEpFinished = (v) => v.duration > 0
     && (v.time >= v.duration * 0.92 || v.time >= v.duration - 90);
   const nextEp = (v) => isEpFinished(v) ? v.ep + 1 : v.ep;
@@ -68,7 +62,7 @@ export async function viewMyContinue() {
     .filter(v => !(v.total > 0 && nextEp(v) > v.total))
     .sort((a, b) => (b.at || 0) - (a.at || 0));
   if (!entries.length) {
-    ctx.outlet.innerHTML = `<div class="page-stack">${_pageHead("Продолжить просмотр")}<section class="ed-panel">` + ctx.errorPage({
+    ctx.outlet.innerHTML = `<div class="page-stack" id="avContinuePage">${_pageHead("Продолжить просмотр")}<section class="ed-panel">` + ctx.errorPage({
       title: "Пока нечего продолжать",
       message: "Посмотрите аниме хотя бы 5 минут или досмотрите короткую серию, и тайтл появится здесь с того же места.",
       action: { href: "/", label: "Выбрать аниме" },
@@ -77,7 +71,7 @@ export async function viewMyContinue() {
     return;
   }
   ctx.outlet.innerHTML = `
-    <div class="page-stack">
+    <div class="page-stack" id="avContinuePage">
       ${_pageHead("Продолжить просмотр", `${entries.length} ${_plural(entries.length, TITLE_FORMS)}`,
         `<button type="button" class="ed-btn ed-btn--ghost continue-clear" id="avContinueClear" aria-label="Очистить весь список" title="Очистить весь список"><i class="fas fa-trash-can" aria-hidden="true"></i><span>Очистить весь список</span></button>`)}
       <section class="ed-panel"><div class="ed-panel__body"><div class="ed-grid av-grid" id="g"></div></div></section>
@@ -148,3 +142,35 @@ export async function viewMyContinue() {
     });
   });
 }
+
+// Свой прогресс сменился в другой вкладке или перечитан после обрыва связи (account/live-personal.js): открытая
+// страница — заново из state.watch, без запроса
+document.addEventListener("av:personal-updated", (e) => {
+  const shown = document.querySelector("#avContinuePage");
+  if (shown && ["watch", "watch_cleared", "all"].includes(e.detail?.what)) _paintContinue();
+});
+
+/** Число тайтлов в шапке «Избранного»; ноль — пусто */
+const _favCount = (n) => n ? `${n} ${_plural(n, TITLE_FORMS)}` : "";
+
+// Запись тайтла сменилась (кадр «lists» из любой вкладки, и из этой): открытое «Избранное» — по store, без запроса.
+// В избранном — карточка встаёт первой: запись обновилась последней, а GET /account/lists?status=favorite отдаёт
+// свежие сверху (updated_at); нет — уходит. Новой карточке русское название и обложку даёт ctx.enrichWithShiki
+window.addEventListener("av:list-updated", (e) => {
+  const page = document.querySelector("#avFavPage"), box = page?.querySelector("#avFavGrid");
+  const mal = Number(e.detail?.mal_id || 0);
+  if (!box || !mal) return;
+  const v = ctx.state.lists?.[String(mal)], card = box.querySelector(`.av-card[data-mal="${mal}"]`);
+  if (!v?.is_favorite) card?.remove();
+  else {
+    if (!box.querySelector(".av-grid")) box.innerHTML = `<div class="ed-grid av-grid"></div>`;
+    const grid = box.querySelector(".av-grid"), item = { mal_id: mal, title: v.title, poster_url: v.cover };
+    const made = document.createElement("div");
+    if (!card) made.innerHTML = _listCards([item]);
+    grid.prepend(card || made.querySelector(".av-card"));
+    if (!card && ctx.enrichWithShiki) ctx.enrichWithShiki(grid, [item]);
+  }
+  const n = box.querySelectorAll(".av-card").length;
+  if (!n) box.innerHTML = _listCards([]);
+  page.querySelector(".page-head").outerHTML = _pageHead("Избранное", _favCount(n));
+});

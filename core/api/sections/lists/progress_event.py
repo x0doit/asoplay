@@ -6,7 +6,7 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/api/sections/lists: вход (__init__.py) подключает части по порядку. Сами правила описаны
-в core/functions/lists.py.
+в core/functions/lists.py. Видимые перемены — своим вкладкам кадром «personal» (часть watch) и «lists»: _tell_watch.
 """
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ from pydantic import BaseModel, Field, conint
 
 from core.classes.clock import utc_now
 from core.classes.db import connect
-from core.functions import as_events, lists_sweep, title_completion
-from core.functions.activity import record_event
+from core.functions import as_events, lists_sweep, personal_live, title_completion, watch_feed
+from core.functions.activity import diary_rows, record_event
 from core.functions.lists import auto_add_enabled, auto_complete, fetch_entry, upsert_status
 from core.functions.lists_dropped import sweep_dropped_after_30_days
 from core.functions.progress import auto_watching_qualified, history_qualified, upsert_episode_progress
@@ -54,15 +54,17 @@ def progress_event(
     тайтла, чтобы плеер мог сразу отразить авто-переход."""
     now = utc_now()
     applied: list[str] = []
+    noted = False  # в дневнике новая строка — activity в кадре «personal»
     with connect() as conn:
         cur = conn.cursor()
+        before = watch_feed.history_item(conn, user["id"], event.mal_id)  # строка «Продолжить просмотр» до записи
 
         # 1) Прогресс эпизода пишем всегда — нужен для «resume at position». Если серия фактически досмотрена
         #    (>=92% или до конца <90 сек), все предыдущие серии помечаются как «досмотрено» — чтобы в списке
         #    эпизодов они были подкрашены как пройденные. По ТЗ: если недосмотрел серию N, но завершил N+1 —
         #    N автоматически помечается как досмотренная. Впервые досмотренная серия — событие для соцсети.
-        upsert_episode_progress(conn, user["id"], event.mal_id, event.episode_num, event.seconds, event.duration,
-                                updated_at=now)
+        done = upsert_episode_progress(conn, user["id"], event.mal_id, event.episode_num, event.seconds,
+                                       event.duration, updated_at=now)
 
         # watch_history = фид «Продолжить просмотр». Туда попадает реальный
         # просмотр от 5 минут или честно завершённая короткая серия; «просто
@@ -117,10 +119,10 @@ def progress_event(
                     title=event.title, poster_url=event.poster_url,
                 )
                 applied.append("watching")
-                record_event(
+                noted = record_event(
                     conn, user["id"], kind="list_move" if prev_status else "list_add",
                     mal_id=event.mal_id, meta="watching:auto",
-                )
+                ) or noted
 
         # 3) auto-rule: последняя серия по каталогу сервера (не число серий от плеера; строгое равенство — у части
         #    источников нумерация сквозная) → completed (auto) по lists.auto_complete: запирают ручная очистка и ручные
@@ -132,16 +134,19 @@ def progress_event(
             and (event.seconds >= event.duration * 0.85
                  or event.seconds >= event.duration - 60)
         )
-        if is_last and auto_complete(conn, user["id"], event.mal_id, title=event.title, poster_url=event.poster_url):
-            applied.append("completed")
+        if is_last:
+            diary = diary_rows(conn, user["id"], event.mal_id)  # complete в дневник пишет само правило
+            if auto_complete(conn, user["id"], event.mal_id, title=event.title, poster_url=event.poster_url):
+                applied.append("completed")
+            noted = noted or diary_rows(conn, user["id"], event.mal_id) != diary
 
         # 4) activity: базовое событие «продолжаю смотреть» c эпизодом в meta.
-        record_event(
+        noted = record_event(
             conn, user["id"],
             kind="watch_continue" if event.seconds > 10 else "watch_start",
             mal_id=event.mal_id,
             meta=f"ep={event.episode_num}",
-        )
+        ) or noted
 
         # 5) сколько посмотрели за этот час — для «Обзора» в панели
         watched = watched_seconds(int(user["id"]), event.mal_id, event.episode_num, event.seconds)
@@ -155,10 +160,27 @@ def progress_event(
             except Exception:  # noqa: BLE001 — статистика не должна мешать сохранить прогресс
                 log.exception("Could not count the watch time")
 
+        after = watch_feed.history_item(conn, user["id"], event.mal_id)
         conn.commit()
         entry = fetch_entry(conn, user["id"], event.mal_id) or {}
     as_events.wake()
+    _tell_watch(user["id"], event.mal_id, before, after, done=bool(done), noted=bool(noted), applied=applied,
+                entry=entry)
     return {"applied": applied, "entry": entry}
+
+
+def _tell_watch(user_id: int, mal_id: int, before: dict[str, Any] | None, after: dict[str, Any] | None, *,
+                done: bool, noted: bool, applied: list[str], entry: dict[str, Any]) -> None:
+    """После commit — своим вкладкам только видимое: серия впервые досмотрена, тайтл появился в «Продолжить просмотр»
+    или сменил там серию (строка до записи против строки после), сработало авто-правило списков, в дневнике новая
+    строка. Ход позиции внутри той же серии (раз в 30 с при игре) кадра не даёт: конечную точку пришлёт PUT
+    /account/progress, когда плеер встанет."""
+    was, now = before or {}, after or {}
+    moved = (before is None) != (after is None) or was.get("last_episode") != now.get("last_episode")
+    if done or moved or applied or noted:
+        personal_live.tell(user_id, "watch", mal_id=mal_id, history=after, activity=noted)
+    if applied:
+        personal_live.lists(user_id, mal_id, entry or None)
 
 
 @router.post("/sweep")
