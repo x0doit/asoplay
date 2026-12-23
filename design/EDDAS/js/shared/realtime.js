@@ -14,6 +14,7 @@
  *   av:friendship      {user_id, status}                  — дружба изменилась (заявка, принята, удалена)
  *   av:friend-deleted  {user_id}                          — друг сам удалил аккаунт: «Профиль удалён»
  *   av:lists           {items}                            — сервер перенёс тайтлы: правило 30 дней, досмотр по каталогу
+ *   av:settings        {settings | privacy}               — свои настройки или приватность сменились
  *   av:session-ended   {reason}                           — вход закрыт: выход в другой вкладке, блокировка или
  *                                                           (reason: account_deleted) человек сам удалил аккаунт
  *   av:me              {user}                             — имя, адрес страницы или аватар сменились в соцсети
@@ -29,6 +30,10 @@ const PING_EVERY = 30_000;
 const PONG_WAIT = 10_000;
 const WATCH_CHECK_EVERY = 15_000;
 const IDLE_AFTER = 5 * 60_000;
+// Кадры сервера, что страница слушает событиями document (список — в шапке)
+const FRAME_EVENTS = new Map([["presence", "av:presence"], ["social_presence", "av:social-presence"],
+  ["friendship", "av:friendship"], ["friend_deleted", "av:friend-deleted"], ["lists", "av:lists"], ["me", "av:me"],
+  ["counters", "av:counters"], ["comment", "av:comment"], ["settings", "av:settings"]]);
 
 let backend = "";
 let watchingNow = () => null;
@@ -130,14 +135,8 @@ function _connect() {
       if (frame.type === "hello") _emit("av:hello", { user_id: frame.user_id ?? null });
       return;
     }
-    if (frame.type === "presence") _emit("av:presence", frame);
-    else if (frame.type === "social_presence") _emit("av:social-presence", frame);
-    else if (frame.type === "friendship") _emit("av:friendship", frame);
-    else if (frame.type === "friend_deleted") _emit("av:friend-deleted", frame);
-    else if (frame.type === "lists") _emit("av:lists", frame);
-    else if (frame.type === "me") _emit("av:me", frame);
-    else if (frame.type === "counters") _emit("av:counters", frame);
-    else if (frame.type === "comment") _emit("av:comment", frame);
+    const name = FRAME_EVENTS.get(frame.type);
+    if (name) _emit(name, frame);
   };
   sock.onclose = (e) => {
     if (ws !== sock) return;

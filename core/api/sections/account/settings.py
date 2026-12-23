@@ -6,7 +6,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/api/sections/account: вход (__init__.py) подключает части по порядку. Что значат флаги приватности
 и как их читают другие разделы — в core/functions/privacy.py. Любимая озвучка (favorite_dub) — имя из реестра
-core/functions/dub_names.py как текст: пусто — не выбрана; плеер ищет её среди озвучек серии сам.
+core/functions/dub_names.py как текст: пусто — не выбрана; плеер ищет её среди озвучек серии сам. После записи все
+вкладки человека получают кадр «settings» с полными значениями (core/functions/realtime.py, account_changed).
 """
 from __future__ import annotations
 
@@ -23,6 +24,14 @@ from core.functions.privacy import PRIVACY_FIELDS, read_privacy
 from core.functions.sessions import current_user_required
 
 router = APIRouter()
+# Настройки, что держит страница (без extra): их полные значения уходят кадром «settings» во все вкладки человека
+LIVE_SETTINGS = ("autonext", "auto_add_lists", "favorite_dub")
+
+
+def _tell_tabs(user_id: int, part: dict[str, Any]) -> None:
+    """Кадр «settings» во все вкладки человека, и в ту, что сменила: part — {"settings": …} или {"privacy": …}."""
+    from core.functions import realtime  # модуль хаба — при вызове, как в privacy_put
+    realtime.account_changed(user_id, part)
 
 
 # ---------- settings ----------
@@ -42,12 +51,17 @@ class SettingsIn(BaseModel):
 @router.get("/settings")
 def settings_get(user: dict[str, Any] = Depends(current_user_required)) -> dict[str, Any]:
     """GET /account/settings — настройки аккаунта (без строки в базе — значения по умолчанию)."""
+    return read_settings(user["id"])
+
+
+def read_settings(user_id: int) -> dict[str, Any]:
+    """Настройки аккаунта из базы: autonext, auto_add_lists, extra, favorite_dub; без строки — значения по умолчанию."""
     with connect() as conn:
         cur = conn.cursor()
         cur.execute(
             """SELECT autonext, auto_add_lists, settings_json, favorite_dub
                 FROM aviev_account_settings WHERE user_id=%s""",
-            (user["id"],),
+            (user_id,),
         )
         row = cur.fetchone()
     if not row:
@@ -112,6 +126,8 @@ def settings_put(
              *update_vals),
         )
         conn.commit()
+    values = read_settings(user["id"])
+    _tell_tabs(int(user["id"]), {"settings": {k: values[k] for k in LIVE_SETTINGS}})
     return {"ok": True}
 
 
@@ -138,7 +154,7 @@ def privacy_put(
     payload: PrivacyIn,
     user: dict[str, Any] = Depends(current_user_required),
 ) -> dict[str, bool]:
-    """PUT /account/privacy — сохранить присланные флаги; присутствие друзьям меняется сразу."""
+    """PUT /account/privacy — сохранить присланные флаги; присутствие друзьям и вкладки человека — сразу."""
     given = {f: getattr(payload, f) for f in PRIVACY_FIELDS if getattr(payload, f) is not None}
     insert = [1 if given.get(f) else 0 for f in PRIVACY_FIELDS]
     updates = [f"{f}=VALUES({f})" for f in given] + ["updated_at=VALUES(updated_at)"]
@@ -157,4 +173,6 @@ def privacy_put(
         realtime.privacy_changed(int(user["id"]))
     if "hide_lists" in given:
         lists.changed(int(user["id"]))  # блок «Аниме» в профиле соцсети скроется или вернётся
-    return read_privacy(user["id"])
+    privacy = read_privacy(user["id"])
+    _tell_tabs(int(user["id"]), {"privacy": privacy})
+    return privacy

@@ -14,6 +14,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
                     {"type": "friendship", "user_id": 17, "status": "friends"}   изменилась дружба
                     {"type": "friend_deleted", "user_id": 17}           друг сам удалил аккаунт: «Профиль удалён»
                     {"type": "me", "user": {...}}                       имя, адрес страницы или аватар — в соцсети
+                    {"type": "settings", "settings" | "privacy": {...}}  свои настройки или приватность после записи
                     {"type": "counters", "messages": 2, "notifications": 5, "friend_requests": 1}   колокольчик;
                     {"type": "counters"} — чисел нет (как до первого кадра)
 

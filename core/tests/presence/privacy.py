@@ -1,12 +1,13 @@
 """
-Приватность и чтение из базы: пачки запросов, значения по умолчанию, API приватности, карточка
-тайтла.
+Приватность и чтение из базы: пачки запросов, значения по умолчанию, API приватности и кадр «settings» вкладкам
+человека, карточка тайтла.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/tests/presence: вход (core/tests/test_presence.py) собирает части по порядку.
 """
+import asyncio
 import unittest
 from unittest.mock import patch
 
@@ -14,7 +15,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from core.api.sections import account
 from core.api.sections.account import settings as account_settings
-from core.functions import friends as friend_data, presence, privacy, sessions
+from core.functions import friends as friend_data, presence, privacy, realtime, sessions
+from core.functions.realtime_tabs import Conn
 
 from core.tests.presence.lib import FakeCursor, FakeConn
 
@@ -64,6 +66,37 @@ class PrivacyApiTests(unittest.TestCase):
         sql, _ = self.cursor.queries[0]
         self.assertIn("UPDATE hide_lists=VALUES(hide_lists), hide_activity=VALUES(hide_activity), updated_at", sql)
         self.assertNotIn("hide_presence=VALUES", sql)
+
+    def test_a_saved_change_reaches_every_tab_of_the_person_and_no_one_else(self):
+        # PUT шлёт полные значения после записи (строка базы — FakeCursor), настройки без extra
+        parts = []
+        with patch.object(realtime, "account_changed", side_effect=lambda uid, part: parts.append((uid, part))):
+            self.cursor.rows = [(1, 0, '{"x": 1}', "AniLibria")]
+            self.client.put("/account/settings", json={"auto_add_lists": False})
+            self.cursor.rows = [(0, 0, 1, 1)]
+            self.client.put("/account/privacy", json={"hide_presence": True})
+        self.assertEqual(parts, [
+            (5, {"settings": {"autonext": True, "auto_add_lists": False, "favorite_dub": "AniLibria"}}),
+            (5, {"privacy": {"hide_lists": False, "hide_activity": False, "hide_presence": True, "show_watching": True}}),
+        ])
+        # Хаб: кадр в обе вкладки человека 5, во вкладку человека 6 — нет
+        hub, tabs = realtime.Hub(), {1: FakeWS(), 2: FakeWS(), 3: FakeWS()}
+        for cid, uid in ((1, 5), (2, 5), (3, 6)):
+            hub.conns[cid] = Conn(ws=tabs[cid], id=cid, user_id=uid, session="s", ip="", brief=None)
+            hub.by_user.setdefault(uid, set()).add(cid)
+        asyncio.run(hub.account_changed(5, parts[1][1]))
+        frame = {"type": "settings", **parts[1][1]}
+        self.assertEqual([tabs[cid].sent for cid in (1, 2, 3)], [[frame], [frame], []])
+
+
+class FakeWS:
+    """Вкладка хаба: что ей отправлено."""
+
+    def __init__(self):
+        self.sent = []
+
+    async def send_json(self, data):
+        self.sent.append(data)
 
 
 class TitleCardTests(unittest.TestCase):

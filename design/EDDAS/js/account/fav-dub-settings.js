@@ -49,6 +49,9 @@ export function bindFavDub(root, deps) {
     paint();
   };
   paint();
+  // Любимую сменили в другой вкладке (кадр «settings», account/live-prefs.js): строка — сразу, пока она на странице
+  const repaint = () => (root.isConnected ? paint() : document.removeEventListener("av:prefs-updated", repaint));
+  document.addEventListener("av:prefs-updated", repaint);
   root.querySelector("#avFavDubPick").addEventListener("click", () => openPicker(deps, save));
   reset.addEventListener("click", () => save(""));
 }
