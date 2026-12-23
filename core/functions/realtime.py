@@ -151,9 +151,9 @@ presence_batch.batch_needed = lambda: not hub.social.connected
 video_reports.announce = lambda: hub.later_from_thread(0, hub.social.send, {"type": "admin_changed", "tab": "reports"})
 
 
-async def startup() -> None:
-    """Запустить хаб (обработчик старта FastAPI)."""
-    await hub.start()
+async def startup(link: bool = True) -> None:
+    """Запустить хаб (обработчик старта FastAPI); link=False — связь с соцсетью позже (core/lifecycle.py)."""
+    await hub.start(link)
 
 
 async def shutdown() -> None:

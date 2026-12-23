@@ -1,5 +1,6 @@
 """
-Сборка AsoPlay на FastAPI: приложение, CORS, жизненный цикл, связи слоёв, роутеры, обработчики ошибок, статика.
+Сборка AsoPlay на FastAPI: приложение, CORS, жизненный цикл (core/lifecycle.py), связи слоёв, роутеры, обработчики
+ошибок, статика.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -13,9 +14,7 @@ core/api/http.py (register), статика и оболочка SPA — core/sta
 """
 from __future__ import annotations
 
-import asyncio
 import logging
-import time
 
 log = logging.getLogger("asoplay")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -27,27 +26,19 @@ from core.config import config  # noqa: E402
 
 config.quiet_http_logs()  # адреса исходящих запросов — с id людей: в журнал только с AV_LOG_HTTP=1 (отладка)
 
-# VPN must not start during import — that was the old bug. We arm it from the
-# FastAPI startup event below. Importing the module is cheap and side-effect
-# free.
-from core import static
+# VPN must not start during import — that was the old bug. core/lifecycle.py arms it from the
+# FastAPI startup event below. Importing the module is cheap and side-effect free.
+from core import lifecycle, static
 from core.admin import router as admin_router, social as admin_social, summary as admin_summary
 from core.api import http as api_http
 from core.api.sections import account, activity, auth, catalog, friends, health, lists, messages, profile, social_login
 from core.api.sections import comments, images, random as random_api, realtime as realtime_ws, reports
 from core.api.sections import sources as source_api
 from core.api.sections.sources import probes as source_probes
-from core.classes import http, http_cache, image_proxy
-from core.classes.adblock import engine as adblock
 from core.classes.jikan import catalog as jikan_catalog
-from core.classes.vpn import bridge as vpn_bridge
-from core.functions import (
-    as_events_sender, erasure_schedule, image_cleanup, image_schedule, image_upkeep, lists_sweep, presence_batch,
-    realtime, realtime_social, sessions, site_settings, source_health, source_routing as routing, sources,
-    title_completion,
-)
+from core.functions import realtime, realtime_social, sessions, site_settings, source_health, sources
 from core.functions.selfcheck import loop as selfcheck_loop, publish as selfcheck_publish
-from core.modules import profile_pages, seo, title_cache, title_pages
+from core.modules import profile_pages, seo, title_pages
 from core.modules.player import cors as player_cors, probes as player_probes, routes as player_proxy
 
 
@@ -74,60 +65,14 @@ app.add_middleware(player_cors.NullOriginCors)  # Origin: null плееров в
 # ---------- lifecycle ----------
 @app.on_event("startup")
 async def _startup() -> None:
-    """Запуск: мост VPN и его сторож, источники видео, решения панели, каталог, реклама, плеер, пакет присутствия,
-    realtime и отправка событий просмотра по его связи с соцсетью, правило 30 дней, хранилище картинок,
-    самопроверка плееров и источников."""
-    # Start xray here, not at import time — tests and tooling can now import
-    # the server module without spawning processes.
-    if vpn_bridge.activate():
-        log.info("VPN bridge active via %s", vpn_bridge.VPN_PROXY_URL)
-    else:
-        log.info("VPN bridge not active — falling back to direct outbound")
-    vpn_bridge.start_watchdog()
-    # Реестр источников — здесь, а не при импорте: импорт приложения не тянет anicli-api (около 2,6 с и 17 модулей)
-    await asyncio.to_thread(sources.startup)
-    admin_summary.STARTED_AT = time.time()
-    await asyncio.to_thread(site_settings.state.load)
-    await jikan_catalog.startup()
-    await adblock.startup()
-    await player_proxy.startup()
-    await presence_batch.startup()
-    await erasure_schedule.startup()
-    await realtime.startup()
-    await as_events_sender.startup(realtime.hub.social)
-    # Досмотр тайтла, которого нет в кеше страниц: каталог грузит title_cache, досмотр засчитает проверка после
-    # записи страницы (core/functions/title_completion.py), а списки, которые она поменяла, уйдут людям кадром
-    # «lists», как у правила 30 дней. Подключается здесь, до первого запроса
-    title_cache.bind_loop(asyncio.get_running_loop())
-    title_completion.unknown_title = title_cache.refresh_soon
-    title_completion.lists_moved = lists_sweep.announce
-    await lists_sweep.startup()
-    await image_upkeep.startup()
-    await image_cleanup.startup()
-    await image_schedule.startup()
-    await selfcheck_loop.startup()
+    """Запуск — core/lifecycle.py: обычный старт или группа процесса при замене без простоя (core/worker.py)."""
+    await lifecycle.startup()
 
 
 @app.on_event("shutdown")
 async def _shutdown() -> None:
-    """Остановка в обратном порядке; клиенты источников через мост VPN закрывает source_routing.shutdown()."""
-    await selfcheck_loop.shutdown()
-    await image_schedule.shutdown()
-    await image_cleanup.shutdown()
-    await image_upkeep.shutdown()
-    await lists_sweep.shutdown()
-    await as_events_sender.shutdown()
-    await realtime.shutdown()
-    await erasure_schedule.shutdown()
-    await presence_batch.shutdown()
-    await player_proxy.shutdown()
-    await adblock.shutdown()
-    await jikan_catalog.shutdown()
-    await image_proxy.shutdown()
-    await http_cache.shutdown()
-    await http.shutdown()
-    await routing.shutdown()
-    vpn_bridge.shutdown()
+    """Остановка в обратном порядке — core/lifecycle.py."""
+    await lifecycle.shutdown()
 
 
 # ---------- связи слоёв ----------

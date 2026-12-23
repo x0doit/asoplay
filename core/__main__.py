@@ -3,30 +3,21 @@
 
 Автор: Чепела Даниил Максимович.
 
-Адрес и порт берутся из AV_BIND_HOST и AV_BIND_PORT (по умолчанию 127.0.0.1:8787). Обрыв источника посреди видео
-uvicorn не пишет ERROR'ом: строка о нём уже есть (core/modules/player/breaks.py). Журнал входящих запросов —
-без людей и строк запроса (core/classes/access_log.py). Долгие полные сборки мусора — строкой WARNING
-(core/classes/gc_watch.py).
+Процесс python -m core — родитель (core/classes/supervisor.py): держит адрес и порт (core/config/bind.py: AV_BIND_HOST
+и AV_BIND_PORT, по умолчанию 127.0.0.1:8787) и по SIGHUP меняет процесс приложения без простоя. Приложение — в
+ребёнке (core/worker.py): uvicorn, журнал входящих запросов без людей и строк запроса (core/classes/access_log.py),
+обрыв источника посреди видео без ERROR (core/modules/player/breaks.py), долгие полные сборки мусора — строкой
+WARNING (core/classes/gc_watch.py). Здесь приложение не импортируется: этот модуль заново читает и ребёнок (spawn).
 """
-import uvicorn
+import sys
 
-# Сначала сборка приложения: core.py первым делом подгружает .env, а настройки в config читают окружение при импорте
-from core import core
-from core.classes import access_log, gc_watch
-from core.config import config
-from core.modules.player import breaks as player_breaks
+from core import worker
+from core.classes import supervisor
 
 
 def main() -> None:
-    """Поднять uvicorn с приложением AsoPlay."""
-    # Кадры вкладок — короткий JSON; ping-кадр раз в 25 секунд замечает оборванное соединение.
-    # proxy_headers=False: адрес посетителя у приложения один — rate_limit.client_ip (X-Real-IP только от nginx на
-    # 127.0.0.1); uvicorn не переписывает адрес соединения из X-Forwarded-For. Адреса посетителей — в журнале nginx.
-    access_log.hide_people()  # до uvicorn.run: его настройка журнала снимает обработчики, но не фильтры логгера
-    player_breaks.install()  # так же: «uvicorn.error» без ERROR на обрыв источника посреди видео — INFO о нём уже есть
-    gc_watch.install()  # полная сборка мусора останавливает единственный цикл событий: долгая — строкой WARNING
-    uvicorn.run(core.app, host=config.bind_host(), port=config.bind_port(), log_level="info", proxy_headers=False,
-                ws_max_size=64 * 1024, ws_ping_interval=25, ws_ping_timeout=20)
+    """Родитель: сокет, ребёнок, замена по SIGHUP; код выхода — systemd."""
+    sys.exit(supervisor.Supervisor(worker.run).serve())
 
 
 if __name__ == "__main__":

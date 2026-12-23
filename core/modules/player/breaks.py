@@ -7,8 +7,8 @@
 _log_stream_break («upstream broke mid-body for» — хост, сколько байт отдано, тип), а зрителю обрыв уходит как есть:
 соединение закрывается, плеер повторяет запрос с Range. Закончить начатый ответ без исключения uvicorn 0.54 не умеет —
 он пишет на него ERROR «Exception in ASGI application» с трассой. Поэтому stream_body кончает такой ответ исключением
-UpstreamBodyBroke, а BodyBreakFilter на логгере «uvicorn.error» снимает ровно эти записи. Ставит его core/__main__.py
-до uvicorn.run (install).
+UpstreamBodyBroke, а BodyBreakFilter на логгере «uvicorn.error» снимает ровно эти записи. Ставит его core/worker.py
+до uvicorn.Config (install).
 """
 from __future__ import annotations
 

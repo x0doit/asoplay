@@ -221,8 +221,11 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │                           Kodik как наша карточка плеера с колонкой чата
 │   └── tests/                  проверки фронтенда (Node): читают модули из design/EDDAS/js
 ├── core/                       бэкенд, пакет Python: запуск python -m core
-│   ├── __main__.py             запуск uvicorn (адрес и порт — AV_BIND_HOST, AV_BIND_PORT), журнал без людей
+│   ├── __main__.py             родитель (classes/supervisor.py): держит адрес и порт и по SIGHUP меняет процесс
+│   │                           приложения без простоя
+│   ├── worker.py               процесс приложения: uvicorn на сокете родителя, журнал без людей, уход при замене
 │   ├── core.py                 сборка FastAPI: CORS, жизненный цикл, связи слоёв, роутеры
+│   ├── lifecycle.py            старт и остановка по группам замены: процесс, «связь и задачи», «мост»
 │   ├── static.py               статика и оболочка SPA (mount — последним, после маршрутов API)
 │   ├── api/http.py             ответы об ошибках: админ-API — в обёртке API v2 (register); запросу страницы —
 │   │                           оболочка «Страница не найдена» и тёмная 500 (core/modules/error_pages.py)
@@ -313,6 +316,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── classes/
 │   │   ├── db.py               подключение к базе AnimeSocial: настройки, соединение, проверка для /health
 │   │   ├── access_log.py       журнал входящих запросов без людей: строка запроса убрана, человек в пути — «…»
+│   │   ├── supervisor.py       родитель сервера: адрес, процесс приложения, замена по SIGHUP без простоя
+│   │   ├── drain.py            уход процесса при замене: «Connection: close» и обрыв потоков видео
 │   │   ├── accounts.py         люди соцсети через её API: открытый профиль по @handle без почты и логина
 │   │   ├── as_api.py           клиент API v2 AnimeSocial
 │   │   ├── as_sessions.py      сессии соцсети у сессий AsoPlay (токены, обновление, выход); включён ли вход
@@ -338,6 +343,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   └── sources/oldyummy.py native old.yummyani source adapter
 │   ├── config/
 │   │   ├── env.py              корень проекта и загрузка .env при старте
+│   │   ├── bind.py             адрес и порт сервера (AV_BIND_HOST, AV_BIND_PORT): одно правило у родителя и приложения
 │   │   ├── config.py           все настройки и переменные окружения в одном месте (через него и разделы)
 │   │   ├── sections/           окружение по областям: social.py (связь с соцсетью), vpn.py, adblock.py
 │   │   ├── animesocial.py      AnimeSocial URL/media configuration
@@ -944,8 +950,11 @@ Key capabilities:
 │   │                           bridge/05-kodik.js — Kodik's full screen as our player card with the chat column
 │   └── tests/                  frontend checks (Node): they read the modules from design/EDDAS/js
 ├── core/                       backend, a Python package: started with python -m core
-│   ├── __main__.py             uvicorn start (address and port: AV_BIND_HOST, AV_BIND_PORT), a log without people
+│   ├── __main__.py             the parent (classes/supervisor.py): holds the address and port and on SIGHUP replaces
+│   │                           the app process without downtime
+│   ├── worker.py               the app process: uvicorn on the parent's socket, a log without people, leaving on a swap
 │   ├── core.py                 FastAPI wiring: CORS, lifecycle, layer links, routers
+│   ├── lifecycle.py            start and stop by swap groups: the process, «link and tasks», «bridge»
 │   ├── static.py               statics and the SPA shell (mount — last, after the API routes)
 │   ├── api/http.py             error replies: the admin API in the API v2 envelope (register); a page request gets
 │   │                           the «Страница не найдена» shell and the dark 500 (core/modules/error_pages.py)
@@ -1036,6 +1045,8 @@ Key capabilities:
 │   ├── classes/
 │   │   ├── db.py               AnimeSocial DB connection: settings, connect, the /health probe
 │   │   ├── access_log.py       the incoming requests log without people: no query string, a person in a path is «…»
+│   │   ├── supervisor.py       the server's parent: the address, the app process, a swap on SIGHUP without downtime
+│   │   ├── drain.py            a process leaving on a swap: «Connection: close» and cut video streams
 │   │   ├── accounts.py         social network people through its API: the public profile by @handle, no e-mail or login
 │   │   ├── as_api.py           AnimeSocial API v2 client
 │   │   ├── as_sessions.py      social network sessions of AsoPlay sessions (tokens, refresh, logout); login on/off
@@ -1061,6 +1072,7 @@ Key capabilities:
 │   │   └── sources/oldyummy.py native old.yummyani source adapter
 │   ├── config/
 │   │   ├── env.py              project root and loading .env at start-up
+│   │   ├── bind.py             the server's address and port (AV_BIND_HOST, AV_BIND_PORT): one rule for parent and app
 │   │   ├── config.py           every setting and environment variable in one place (the sections through it)
 │   │   ├── sections/           environment by area: social.py (the social network link), vpn.py, adblock.py
 │   │   ├── animesocial.py      AnimeSocial URL/media configuration

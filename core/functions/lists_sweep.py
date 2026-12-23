@@ -119,7 +119,7 @@ async def _loop(at: tuple[int, int], sleep: Callable[[float], Any] | None = None
 
 
 async def startup() -> None:
-    """Запустить расписание (из core.py при старте сервера)."""
+    """Запустить расписание (из core/lifecycle.py при старте сервера)."""
     global _task
     at = sweep_at()
     if at is None:
@@ -135,5 +135,6 @@ async def shutdown() -> None:
     global _task
     _stop.set()
     if _task is not None:
-        _task.cancel()
-        _task = None
+        task, _task = _task, None
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)

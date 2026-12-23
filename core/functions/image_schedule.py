@@ -107,7 +107,7 @@ async def _night() -> None:
 
 
 async def startup() -> None:
-    """Очередь, опрос тайтлов и ночное окно (из core.py); без AV_IMG_FILL=1 — ничего."""
+    """Очередь, опрос тайтлов и ночное окно (из core/lifecycle.py); без AV_IMG_FILL=1 — ничего."""
     if not config.img_fill() or _tasks:
         return
     image_fill.start()

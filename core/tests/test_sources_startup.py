@@ -16,7 +16,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
-from core import core as main
+from core import core  # noqa: F401 — сборка приложения: связи слоёв до старта, как у сервера
+from core import lifecycle as main
 from core.functions import source_registry, sources
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -90,10 +91,11 @@ class SourcesStartup(unittest.TestCase):
                   for module in (main.jikan_catalog, main.adblock, main.player_proxy, main.presence_batch,
                                  main.erasure_schedule, main.realtime, main.as_events_sender, main.lists_sweep,
                                  main.image_upkeep, main.image_cleanup, main.image_schedule)]
+        quiet.append(patch.object(main.realtime.hub.social, "start"))
         for item in quiet:
             item.start()
             self.addCleanup(item.stop)
-        asyncio.run(main._startup())
+        asyncio.run(main.startup())
         self.assertTrue(source_registry._loaded)
         self.assertEqual(set(sources.SOURCES), set(sources.ANICLI))
 

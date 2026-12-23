@@ -10,7 +10,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 uvicorn.error («WebSocket /ws» [accepted], на нём remote_after.sh) не трогается. Человек в пути — по маршрутам
 приложения: {handle} (страница и её API), {peer_id} (друзья, «Поделиться»), {user_id} (блок «Аниме» для соцсети);
 uvicorn пишет путь через urllib.parse.quote — «@» приходит как %40. Список PEOPLE сверяет с app.routes
-core/tests/test_access_log.py: маршрут с человеком без маски — красный. Ставит фильтр core/__main__.py до uvicorn.run:
+core/tests/test_access_log.py: маршрут с человеком без маски — красный. Ставит фильтр core/worker.py до uvicorn.Config:
 его dictConfig снимает с логгера обработчики, но не фильтры. Файлы темы (/design/…) с 200 и 304 в журнал не идут:
 ~100 строк на заход — шум; 404 и сбои файлов темы пишутся.
 """

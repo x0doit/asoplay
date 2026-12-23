@@ -49,7 +49,7 @@ _busy = False
 
 
 async def startup() -> None:
-    """Состояние из строки, выключенное — сайту, круги — первый через 1–2 минуты (из core.py при старте)."""
+    """Состояние из строки, выключенное — сайту, круги — первый через 1–2 минуты (из core/lifecycle.py при старте)."""
     global _task
     if probe_player is None or probe_source is None:
         log.error("selfcheck: probes are not wired, no rounds")
@@ -60,11 +60,12 @@ async def startup() -> None:
 
 
 async def shutdown() -> None:
-    """Остановить круги (из core.py при остановке)."""
+    """Остановить круги и дождаться отмены задачи (из core/lifecycle.py при остановке и уходе процесса)."""
     global _task
     if _task is not None:
-        _task.cancel()
-        _task = None
+        task, _task = _task, None
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
 
 
 async def _load() -> bool:

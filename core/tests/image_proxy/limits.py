@@ -104,10 +104,10 @@ class Visitors(ProxyCase):
                          "198.51.100.9")  # не от nginx — заголовку не верим
 
     async def test_through_uvicorn_as_it_is_started_the_key_is_x_real_ip_whatever_x_forwarded_for_says(self):
-        from core import __main__ as entry
-        with patch.object(entry.uvicorn, "run") as run:
-            entry.main()
-        started = {**run.call_args.kwargs, "log_config": None}
+        from core import worker
+        with patch.object(worker.uvicorn, "Config") as config:
+            worker.prepare(deferred=False)
+        started = {**config.call_args.kwargs, "log_config": None}
         seen = []
 
         async def app(scope, receive, send):

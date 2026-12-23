@@ -220,6 +220,42 @@
  "Change.what": [
   "str = da39a3ee5e6b"
  ],
+ "Child": [
+  "class()"
+ ],
+ "Child.__init__": [
+  "def(self, target: Callable[..., None], sock: Any, deferred: bool) -> None"
+ ],
+ "Child.kill": [
+  "def(self) -> None"
+ ],
+ "Child.tell": [
+  "def(self, *word: Any) -> None"
+ ],
+ "ChildServer": [
+  "class(uvicorn.Server)"
+ ],
+ "ChildServer.__init__": [
+  "def(self, config: uvicorn.Config, hear: Any, say: Any, drain: Any, lifecycle: Any) -> None"
+ ],
+ "ChildServer._leave": [
+  "async def(self) -> None"
+ ],
+ "ChildServer._link": [
+  "async def(self, people: dict[int, int]) -> None"
+ ],
+ "ChildServer._listen": [
+  "def(self) -> None"
+ ],
+ "ChildServer._on_word": [
+  "async def(self, word: tuple) -> None"
+ ],
+ "ChildServer._say": [
+  "def(self, *word: Any) -> None"
+ ],
+ "ChildServer.startup": [
+  "async def(self, sockets: list | None=None) -> None"
+ ],
  "CommentIn": [
   "class(BaseModel)"
  ],
@@ -310,6 +346,9 @@
  "Conn.ws": [
   "WebSocket = da39a3ee5e6b"
  ],
+ "Crashed": [
+  "class(Exception)"
+ ],
  "DB_PHP": [
   "= 054a31130356"
  ],
@@ -324,6 +363,12 @@
  ],
  "DEFAULT_DAYS": [
   "= 22d200f8670d"
+ ],
+ "DEFAULT_HOST": [
+  "= 374bf9ee4a0b"
+ ],
+ "DEFAULT_PORT": [
+  "= 88c74f68cb7a"
  ],
  "DELAY": [
   "= e8dc057d3346"
@@ -346,6 +391,24 @@
  "DOWN_FOR": [
   "= 57eb3a49d9ad"
  ],
+ "DRAIN": [
+  "= 743da23f34ee"
+ ],
+ "Drain": [
+  "class()"
+ ],
+ "Drain.__call__": [
+  "async def(self, scope: dict[str, Any], receive: Callable[[], Awaitable[Message]], send: Send) -> None"
+ ],
+ "Drain.__init__": [
+  "def(self, app: Callable[..., Awaitable[None]], broke: type[Exception]) -> None"
+ ],
+ "Drain._send": [
+  "def(self, send: Send, response: _Response, stream: bool) -> Send"
+ ],
+ "Drain.cut": [
+  "def(self) -> int"
+ ],
  "DubPrefIn": [
   "class(BaseModel)"
  ],
@@ -357,6 +420,9 @@
  ],
  "ERASE": [
   "= a6067d5411c9"
+ ],
+ "EXIT_WAIT": [
+  "= a73a04f9586b"
  ],
  "EXPIRE": [
   "= 15b4c9e8fccf"
@@ -525,6 +591,7 @@
   "= 77de68daecd8"
  ],
  "GRACE": [
+  "= 22d200f8670d",
   "= 22d200f8670d"
  ],
  "GUEST_ENTRIES": [
@@ -647,8 +714,11 @@
  "HubBackground.cooling_changed": [
   "def(self, source: str) -> None"
  ],
- "HubBackground.start": [
+ "HubBackground.quiet": [
   "async def(self) -> None"
+ ],
+ "HubBackground.start": [
+  "async def(self, link: bool=True) -> None"
  ],
  "HubBackground.stop": [
   "async def(self) -> None"
@@ -949,6 +1019,9 @@
  "Mark.title": [
   "str = b6ee60926c0a"
  ],
+ "Message": [
+  "= 78ff23815e3b"
+ ],
  "MessageIn": [
   "class(BaseModel)"
  ],
@@ -1086,6 +1159,9 @@
  "PEOPLE": [
   "= d87bb6ab14a0"
  ],
+ "PEOPLE_WAIT": [
+  "= 743da23f34ee"
+ ],
  "PERIOD": [
   "= 4172119013ff"
  ],
@@ -1115,7 +1191,8 @@
   "= d23cf52494dc"
  ],
  "POLL": [
-  "= 9351b61c4edb"
+  "= 9351b61c4edb",
+  "= 9588c3fcb43f"
  ],
  "PREFIXES": [
   "= abdc54bf1596"
@@ -1285,6 +1362,9 @@
  "RATE_LIMIT_WAIT": [
   "= 57eb3a49d9ad"
  ],
+ "READY_WAIT": [
+  "= df1f005bd0e9"
+ ],
  "REASK": [
   "= 957e22e4f240"
  ],
@@ -1299,6 +1379,9 @@
  ],
  "REFUSAL_TTL": [
   "= f73e84166931"
+ ],
+ "RELEASE_WAIT": [
+  "= c23f7da70705"
  ],
  "REPEAT": [
   "= 743da23f34ee"
@@ -1543,6 +1626,9 @@
  ],
  "Seen.trial": [
   "bool = da39a3ee5e6b"
+ ],
+ "Send": [
+  "= 8d8972fe49f2"
  ],
  "Sender": [
   "class()"
@@ -1817,6 +1903,30 @@
  "Stored.path": [
   "Path | None = da39a3ee5e6b"
  ],
+ "Supervisor": [
+  "class()"
+ ],
+ "Supervisor.__init__": [
+  "def(self, target: Callable[..., None]) -> None"
+ ],
+ "Supervisor._signal": [
+  "def(self, signum: int, _frame: Any) -> None"
+ ],
+ "Supervisor._spawn": [
+  "def(self, deferred: bool) -> Child"
+ ],
+ "Supervisor._wait": [
+  "def(self, watched: list[Child], listen: Child | None, timeout: float) -> tuple | None"
+ ],
+ "Supervisor._word": [
+  "def(self, child: Child, name: str, timeout: float, watched: list[Child]) -> tuple | None"
+ ],
+ "Supervisor.reload": [
+  "def(self) -> None"
+ ],
+ "Supervisor.serve": [
+  "def(self) -> int"
+ ],
  "TEXT_MAX": [
   "= e26973e6ee8a"
  ],
@@ -1827,6 +1937,7 @@
   "= c5ef639ed641"
  ],
  "TICK": [
+  "= 9588c3fcb43f",
   "= afea213dc1b7"
  ],
  "TIMEOUT": [
@@ -2068,6 +2179,9 @@
  ],
  "WINDOW_HOURS": [
   "= 4d134bc07221"
+ ],
+ "WINDOW_WAIT": [
+  "= 4c7a18c8baa8"
  ],
  "WITHOUT_AUTHOR": [
   "= ac85b3617e5a"
@@ -2477,6 +2591,12 @@
  "_Resources.get_response": [
   "async def(self, path: str, scope) -> Response"
  ],
+ "_Response": [
+  "class()"
+ ],
+ "_Response.__init__": [
+  "def(self) -> None"
+ ],
  "_SCHEME_CHAR": [
   "= d94c1b3488b4"
  ],
@@ -2787,6 +2907,9 @@
  "_bridge_script": [
   "def(base: str) -> str"
  ],
+ "_bridge_up": [
+  "def() -> None"
+ ],
  "_build_bundle": [
   "def(name: str) -> tuple[str, str]"
  ],
@@ -3006,6 +3129,9 @@
  ],
  "_friend_lock": [
   "= c6d6acc28078"
+ ],
+ "_from_env_file": [
+  "def(name: str) -> str | None"
  ],
  "_generation": [
   "def() -> dict[str, Any]"
@@ -3717,6 +3843,9 @@
  "_start": [
   "def(url: str, allowed: Callable[[httpx.URL], bool], via: str, key: str, visitor: str, mal_id: int | None, kind: str) -> asyncio.Task"
  ],
+ "_start_link_and_tasks": [
+  "async def() -> None"
+ ],
  "_start_retry": [
   "def(hub: Any) -> None"
  ],
@@ -3873,6 +4002,9 @@
  ],
  "_validation_error": [
   "async def(request: Request, exc: RequestValidationError)"
+ ],
+ "_value": [
+  "def(name: str, default: str) -> str"
  ],
  "_version": [
   "def() -> str"
@@ -4159,6 +4291,9 @@
  "avatar_url": [
   "def(user_id: int | str | None, photo: str | None, size: str='medium') -> str"
  ],
+ "banned": [
+  "= 97cdbdc7feff"
+ ],
  "banners": [
   "async def(mal_ids: list[int]) -> dict[int, str]"
  ],
@@ -4177,11 +4312,17 @@
  "bind_port": [
   "def() -> int"
  ],
+ "bind_socket": [
+  "def(host: str, port: int) -> socket.socket"
+ ],
  "block": [
   "def(user_id: int) -> dict[str, Any]"
  ],
  "breaker": [
   "= b3baedf540b2"
+ ],
+ "bridge": [
+  "async def() -> None"
  ],
  "brief": [
   "def(user: dict[str, Any]) -> dict[str, Any]"
@@ -4287,6 +4428,9 @@
  "client_ip": [
   "def(request: Request) -> str"
  ],
+ "close_tabs": [
+  "async def() -> None"
+ ],
  "closed_among": [
   "def(tokens: list[str], *, force: bool=False) -> list[str]"
  ],
@@ -4367,6 +4511,9 @@
  ],
  "decode": [
   "def(text: str | None, groups: dict[str, Group]) -> None"
+ ],
+ "deferred": [
+  "= 97cdbdc7feff"
  ],
  "delete": [
   "def(session: str) -> None"
@@ -4684,6 +4831,9 @@
  "history_upsert": [
   "@router.put('/history/{mal_id}') def(mal_id: int, payload: HistoryIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
  ],
+ "host": [
+  "def() -> str"
+ ],
  "host_suffixes": [
   "def(host: str) -> list[str]"
  ],
@@ -4823,11 +4973,17 @@
  "lazy_parts": [
   "def(root: Path, static: list[str], dynamic: list[str]) -> dict[str, list[str]]"
  ],
+ "leave": [
+  "async def() -> None"
+ ],
  "left": [
   "def(hub: Any, user_id: int) -> None"
  ],
  "link": [
   "def(session: str, uid: int, tokens: dict[str, Any], user_ip: str='', user_agent: str='') -> None"
+ ],
+ "link_and_tasks": [
+  "async def() -> None"
  ],
  "link_next": [
   "def(key: str, players: list[Any]) -> None"
@@ -4936,6 +5092,7 @@
   "= a4c65cd75c4e",
   "= a4c65cd75c4e",
   "= a4c65cd75c4e",
+  "= a4c65cd75c4e",
   "= abd18f803269",
   "= abd18f803269",
   "= abd18f803269",
@@ -4976,7 +5133,9 @@
   "= ef7042762262",
   "= ef7042762262",
   "= ef7042762262",
-  "= f74e8eca001d"
+  "= f74e8eca001d",
+  "= fd80fa8cb5b4",
+  "= fd80fa8cb5b4"
  ],
  "log_http": [
   "def() -> bool"
@@ -5149,6 +5308,7 @@
   "def() -> dict[str, float]"
  ],
  "people": [
+  "def() -> dict[int, int]",
   "def(ids: list[int], token: str, user_ip: str, user_agent: str) -> list[dict[str, Any]]"
  ],
  "person": [
@@ -5191,11 +5351,17 @@
  "poll_once": [
   "async def(since: datetime) -> datetime"
  ],
+ "port": [
+  "def() -> int"
+ ],
  "port_alive": [
   "def(host: str, port: int, timeout: float=1.0) -> bool"
  ],
  "positive_ids": [
   "def(values: Any) -> list[int]"
+ ],
+ "prepare": [
+  "def(deferred: bool) -> tuple[Any, uvicorn.Config]"
  ],
  "prepare_runtime": [
   "def() -> Path | None"
@@ -5424,6 +5590,9 @@
  "render_title_page": [
   "def(info: dict[str, Any]) -> HTMLResponse"
  ],
+ "replace_file": [
+  "def(path: Path, data: bytes) -> None"
+ ],
  "report_create": [
   "@router.post('') def(body: ReportIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
  ],
@@ -5528,7 +5697,8 @@
   "def(row: tuple) -> dict[str, Any]"
  ],
  "run": [
-  "async def(what: str, log: logging.Logger, attempt: Callable[[datetime], Awaitable[Any]], last_slot: Callable[[datetime], datetime], seconds_to_next: Callable[[datetime], float], clock: Callable[[], datetime], sleep: Callable[[float], Awaitable[Any]] | None=None) -> None"
+  "async def(what: str, log: logging.Logger, attempt: Callable[[datetime], Awaitable[Any]], last_slot: Callable[[datetime], datetime], seconds_to_next: Callable[[datetime], float], clock: Callable[[], datetime], sleep: Callable[[float], Awaitable[Any]] | None=None) -> None",
+  "def(sockets: list, hear: Any, say: Any, deferred: bool) -> None"
  ],
  "run_daily": [
   "def(now: datetime | None=None) -> dict[str, Any] | str | None"
@@ -5652,6 +5822,7 @@
   "async def() -> None",
   "async def() -> None",
   "async def() -> None",
+  "async def() -> None",
   "def() -> None"
  ],
  "sign": [
@@ -5753,6 +5924,7 @@
   "async def() -> None",
   "async def() -> None",
   "async def(link: Any) -> None",
+  "async def(link: bool=True) -> None",
   "def() -> None"
  ],
  "state": [
@@ -5933,6 +6105,9 @@
  ],
  "wait": [
   "def(user_id: int) -> float"
+ ],
+ "wait_window": [
+  "async def() -> None"
  ],
  "waiting": [
   "def(now: float) -> bool"

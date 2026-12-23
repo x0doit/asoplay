@@ -5,7 +5,7 @@
 строка прогресса (progress_2min, одна и та же в remote_release.sh и remote_static.sh) считает по журналу nginx записи
 прогресса — пары PROGRESS_SAVES (метод и начало пути), это маршруты приложения; журнал nginx в них, в quiet_check.sh
 и в воротах выпуска quiet_viewers.sh разбирает один кусок nginx-log, байт в байт. Сами скрипты вне git — сверка с
-ними там, где они есть. Фильтр ставит core/__main__.py до uvicorn.run, и настройка журнала uvicorn его не снимает.
+ними там, где они есть. Фильтр ставит core/worker.py до uvicorn.Config, и настройка журнала uvicorn его не снимает.
 Строки — через настоящий логгер uvicorn.access тем же вызовом, что у uvicorn (сверено с его исходником), — после его
 настройки журнала (dictConfig LOGGING_CONFIG), его обработчиком. Без сети и базы.
 
@@ -27,7 +27,7 @@ from unittest.mock import patch
 import uvicorn
 from uvicorn.config import LOGGING_CONFIG
 
-from core import __main__ as entry, core
+from core import core, worker
 from core.classes import access_log
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -165,18 +165,19 @@ class AccessLog(unittest.TestCase):
         self.assertEqual(ast.literal_eval(saves.group(1)), PROGRESS_SAVES)
         self.assertIn(f"grep -c '{WS_ACCEPTED}'", (RELEASE / "remote_after.sh").read_text(encoding="utf-8"))
 
-    def test_main_puts_it_before_uvicorn_and_uvicorn_keeps_it(self):
-        logger, lines = logging.getLogger("uvicorn.access"), []
+    def test_prepare_puts_it_before_uvicorn_and_uvicorn_keeps_it(self):
+        logger, lines, real = logging.getLogger("uvicorn.access"), [], uvicorn.Config
         logger.filters = [f for f in logger.filters if not isinstance(f, access_log.HidePeople)]
 
-        def run(app, **kwargs):  # что делает uvicorn.run до первого запроса: Config — с его настройкой журнала
+        def config(app, **kwargs):  # настройка журнала uvicorn — в Config
             out = io.StringIO()
             with patch("sys.stdout", out):
-                uvicorn.Config(app, log_level=kwargs.get("log_level"))
+                made = real(app, **kwargs)
                 logged("GET", "/%40qa-hidden-person/lists?tab=1")
             lines.append(out.getvalue())
-        with patch.object(entry.uvicorn, "run", run):
-            entry.main()
+            return made
+        with patch.object(worker.uvicorn, "Config", config):
+            worker.prepare(deferred=False)
         self.assertEqual(len(lines), 1)
         self.assertIn('"GET /@…/lists HTTP/1.1" 200', lines[0])
 

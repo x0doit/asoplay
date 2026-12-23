@@ -118,7 +118,8 @@ def run_daily(now: datetime | None = None) -> dict[str, Any] | str | None:
 
 
 async def startup() -> None:
-    """Поводы и суточный проход — с этого момента (из core.py); первый суточный — сразу, если за слот его не было."""
+    """Поводы и суточный проход — с этого момента (из core/lifecycle.py); первый суточный — сразу, если за слот его
+    не было."""
     erasures._stop.clear()
     _started.set()
     if not _tasks:

@@ -61,6 +61,6 @@ class Gate(unittest.TestCase):
                                 "clock": schedule.utc_now, "result": "ran"})
 
     def test_the_server_starts_the_schedule_before_realtime(self):
-        from core import core  # первое подключение к соцсети (snapshot_ok) — уже повод: флаг поднят до него
-        source = inspect.getsource(core._startup)
-        self.assertLess(source.index("erasure_schedule.startup()"), source.index("realtime.startup()"))
+        from core import lifecycle  # первое подключение к соцсети (snapshot_ok) — уже повод: флаг поднят до него
+        source = inspect.getsource(lifecycle._start_link_and_tasks)
+        self.assertLess(source.index("erasure_schedule.startup()"), source.index("realtime.hub.social.start()"))

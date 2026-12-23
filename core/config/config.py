@@ -19,6 +19,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from core.config import bind
 from core.config.env import ROOT
 from core.config.sections.adblock import (  # noqa: F401 — имена раздела берут через config
     adblock_allow_hosts, adblock_cache_ttl, adblock_enabled, adblock_filter_urls, adblock_regex_limit,
@@ -90,13 +91,13 @@ PLAYER_MAX_TEXT_REWRITE = int(os.environ.get("AV_PLAYER_PROXY_MAX_TEXT_REWRITE",
 
 # ---------- запуск ----------
 def bind_host() -> str:
-    """Адрес, на котором слушает uvicorn."""
-    return os.environ.get("AV_BIND_HOST", "127.0.0.1")
+    """Адрес, на котором слушает сервер; правило одно с родителем — core/config/bind.py."""
+    return bind.host()
 
 
 def bind_port() -> int:
-    """Порт uvicorn."""
-    return int(os.environ.get("AV_BIND_PORT", "8787"))
+    """Порт сервера; правило одно с родителем — core/config/bind.py."""
+    return bind.port()
 
 
 # ---------- база Anime Social ----------

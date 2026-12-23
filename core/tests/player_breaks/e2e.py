@@ -1,6 +1,6 @@
 """
-Обрыв источника посреди видео под настоящим uvicorn: приложение — настоящее (core.core.app), фильтр журнала поставлен
-тем же путём, что на проде, — main() из core/__main__.py до uvicorn.run, затем настройка журнала uvicorn (Config).
+Обрыв источника посреди видео под настоящим uvicorn: приложение — настоящее (core.core.app в обёртке ухода
+core/classes/drain.py), фильтр журнала и настройки uvicorn — тем же путём, что на проде: prepare() из core/worker.py.
 Источник — поддельный CDN на 127.0.0.1: заголовки с Content-Length, часть тела, потом закрытие (RemoteProtocolError)
 или тишина (ReadTimeout). Подменены только шаги до источника: player_client._send идёт к поддельному CDN через
 транспорт, что оставляет у ответа исходный адрес (хост в строке — внешний, как на проде); выключенные плееры и
@@ -27,7 +27,7 @@ from unittest.mock import patch
 import httpx
 import uvicorn
 
-from core import __main__ as entry, core
+from core import worker
 from core.classes.adblock import engine as adblock
 from core.functions import site_settings
 from core.modules.player import breaks, client as player_client, fetch as player_fetch
@@ -111,15 +111,15 @@ class UnderUvicorn(unittest.IsolatedAsyncioTestCase):
     async def run_cases(self, filtered):
         """CASES через прокси под uvicorn: что видел зритель по случаям, строки INFO прокси, записи ERROR uvicorn,
         его журнал текстом."""
-        with patch.object(entry.uvicorn, "run") as run:
-            entry.main()  # фильтр — тем же путём, что на проде
+        with patch.object(worker.uvicorn, "Config") as started:
+            worker.prepare(deferred=False)  # фильтр, обёртка и настройки — тем же путём, что на проде
         logger = logging.getLogger("uvicorn.error")
         if not filtered:
             self.enterContext(patch.object(logger, "filters", [f for f in logger.filters
                                                                if not isinstance(f, breaks.BodyBreakFilter)]))
         journal = io.StringIO()
         with patch("sys.stderr", journal), patch("sys.stdout", io.StringIO()):
-            config = uvicorn.Config(core.app, **{**run.call_args.kwargs, "lifespan": "off"})
+            config = uvicorn.Config(*started.call_args.args, **{**started.call_args.kwargs, "lifespan": "off"})
         errors = Errors()
         logger.addHandler(errors)
         self.addCleanup(logger.removeHandler, errors)

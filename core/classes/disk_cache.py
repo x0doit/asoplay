@@ -10,8 +10,11 @@ cache_put, cache_key, cache_drop). Ошибка записи или удален
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
+import os
+import secrets
 import time
 from hashlib import sha1
 from pathlib import Path
@@ -52,16 +55,27 @@ def _cache_get_any(key: str) -> tuple[bytes, str, int] | None:
     return cache_get(key, float("inf"))
 
 
+def replace_file(path: Path, data: bytes) -> None:
+    """Файл целиком: запись в tmp со своим у процесса именем (pid и случайный хвост), потом os.replace. Два процесса
+    при замене без простоя пишут один ключ — записи не перемешаются, читатель не увидит половину. Сбой — OSError."""
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp")
+    try:
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            tmp.unlink(missing_ok=True)
+        raise
+
+
 def cache_put(key: str, body: bytes, content_type: str, status: int = 200) -> None:
     """Записать ответ в кеш: тело и .meta со временем, типом и кодом; ошибка записи — только в журнал."""
     p = _cache_path(key)
     p.parent.mkdir(parents=True, exist_ok=True)
     try:
-        p.write_bytes(body)
-        p.with_suffix(".meta").write_text(
-            json.dumps({"ts": time.time(), "ct": content_type, "status": status}),
-            encoding="utf-8",
-        )
+        replace_file(p, body)
+        replace_file(p.with_suffix(".meta"),
+                     json.dumps({"ts": time.time(), "ct": content_type, "status": status}).encode("utf-8"))
     except OSError as exc:
         log.debug("cache write failed: %s", exc)
 

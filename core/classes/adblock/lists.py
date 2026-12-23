@@ -20,6 +20,7 @@ from urllib.parse import urlparse
 
 import httpx
 
+from core.classes import disk_cache
 from core.classes.adblock import rules
 from core.config import config
 
@@ -91,7 +92,7 @@ class FilterLists:
         response = await client.get(url)
         response.raise_for_status()
         text = response.text
-        cache_file.write_text(text, encoding="utf-8")
+        disk_cache.replace_file(cache_file, text.encode("utf-8"))  # tmp и os.replace: два процесса — один файл
         return text
 
     def _read_cache(self, url: str) -> str | None:

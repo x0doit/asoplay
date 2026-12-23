@@ -161,7 +161,7 @@ async def daily() -> None:
 
 
 async def startup() -> None:
-    """Суточная уборка — всегда, без наполнения (из core.py)."""
+    """Суточная уборка — всегда, без наполнения (из core/lifecycle.py)."""
     if not _tasks:
         _tasks.append(asyncio.create_task(daily()))
 

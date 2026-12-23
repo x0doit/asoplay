@@ -176,7 +176,7 @@ async def _loop() -> None:
 
 
 async def startup() -> None:
-    """Вставка показов по расписанию и уборка по объёму после записи (из core.py; суточную уборку запускает
+    """Вставка показов по расписанию и уборка по объёму после записи (из core/lifecycle.py; суточную уборку запускает
     core/functions/image_cleanup.py)."""
     global _wake
     image_store.over_limit = _evict_soon
