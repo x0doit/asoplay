@@ -608,6 +608,12 @@
  "Hub.drop_session_from_thread": [
   "def(self, session: str, reason: str='') -> None"
  ],
+ "Hub.personal_changed": [
+  "async def(self, user_id: int, part: dict[str, Any]) -> None"
+ ],
+ "Hub.personal_changed_from_thread": [
+  "def(self, user_id: int, part: dict[str, Any]) -> None"
+ ],
  "Hub.send": [
   "async def(self, conn: Conn, data: dict[str, Any]) -> None"
  ],
@@ -5080,6 +5086,9 @@
   "def(user: dict[str, Any]) -> dict[str, Any]",
   "def(user: dict[str, Any], *, email: bool=False) -> dict[str, Any]"
  ],
+ "personal_changed": [
+  "def(user_id: int, part: dict[str, Any]) -> None"
+ ],
  "pinned": [
   "def() -> tuple[int, ...]"
  ],
@@ -5280,7 +5289,7 @@
   "def(conn: Any, user_id: int, kind: str, mal_id: int, *, episode: int=0, score: int | None=None, at: datetime | None=None) -> bool"
  ],
  "record_event": [
-  "def(conn, user_id: int, *, kind: str, mal_id: int | None=None, meta: str | None=None, at: datetime | None=None) -> None"
+  "def(conn, user_id: int, *, kind: str, mal_id: int | None=None, meta: str | None=None, at: datetime | None=None) -> bool"
  ],
  "record_run": [
   "def(name: str, started: datetime, processed: int) -> None"
@@ -5720,6 +5729,9 @@
  ],
  "take_lock": [
   "def() -> contextlib.ExitStack | None"
+ ],
+ "tell": [
+  "def(user_id: int, what: str, *, activity: bool=False, **values: Any) -> None"
  ],
  "title_cards": [
   "def(mal_ids: Iterable[int]) -> dict[int, tuple[str, str]]"

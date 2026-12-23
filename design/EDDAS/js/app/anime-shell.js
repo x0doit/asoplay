@@ -102,6 +102,13 @@ export function renderAnimeShell({ a, banner, poster, titleMain, titleOrig, syno
   };
   window.addEventListener("av:list-updated", onListUpdated);
   cleanup.push(() => window.removeEventListener("av:list-updated", onListUpdated));
+  // Своя оценка сменилась в другой вкладке или перечитана после обрыва связи (account/live-personal.js): звёзды — заново
+  const onPersonal = (e) => {
+    const { what, mal_id: id } = e.detail || {};
+    if (what === "all" || (what === "rating" && Number(id) === Number(malId))) renderRatingStars(malId);
+  };
+  document.addEventListener("av:personal-updated", onPersonal);
+  cleanup.push(() => document.removeEventListener("av:personal-updated", onPersonal));
 
   favBtn?.addEventListener("click", async () => {
     const curTitle = ($("#avHeroTitle")?.textContent || titleMain || "").trim();

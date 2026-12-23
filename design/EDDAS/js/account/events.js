@@ -1,8 +1,8 @@
 /*
  * Подписки слоя аккаунта на события страницы и живого соединения: десять прежних — в порядке прежнего account.js, и в
- * конце две для своих настроек во всех вкладках (account/live-prefs.js). Модули профиля и настроек — ленивые
- * (account/lazy-views.js): их берёт import(), только когда их страница на экране, а после загрузки она заново
- * проверяется — пока модуль шёл, страницу могли сменить.
+ * конце три для своих настроек, оценок и озвучек во всех вкладках (account/live-prefs.js, account/live-personal.js).
+ * Модули профиля и настроек — ленивые (account/lazy-views.js): их берёт import(), только когда их страница на экране,
+ * а после загрузки она заново проверяется — пока модуль шёл, страницу могли сменить.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -16,6 +16,7 @@ import { renderHeader } from "./header.js";
 import { _sessionEnded } from "./session.js";
 import { lazy } from "../shared/lazy.js";
 import { applyPrefs, rereadPrefs } from "./live-prefs.js";
+import { applyPersonal, rereadPersonal } from "./live-personal.js";
 
 document.addEventListener("av:session-ended", (e) => _sessionEnded(e.detail?.reason || ""));
 document.addEventListener("av:hello", (e) => { if (e.detail?.user_id === null) _sessionEnded(""); });
@@ -88,11 +89,14 @@ document.addEventListener("av:friend-deleted", (e) => {
 
 // Свои настройки, приватность или любимая озвучка сменились (кадр «settings»; приходит и вкладке, что сменила)
 document.addEventListener("av:settings", (e) => applyPrefs(e.detail));
-// Связь вернулась после обрыва: кадры за обрыв не дошли — настройки перечитываются; при первом подключении — нет
+// Своя оценка или озвучка, выбранная на тайтле, сменились (кадр «personal»; приходит и вкладке, что сменила)
+document.addEventListener("av:personal", (e) => applyPersonal(e.detail));
+// Связь вернулась после обрыва: кадры за обрыв не дошли — настройки, оценки и озвучки перечитываются; при первом
+// подключении — нет
 let linkWasUp = false, linkDropped = false;
 document.addEventListener("av:link", (e) => {
   if (!e.detail?.up) { linkDropped = linkWasUp; return; }
-  if (linkDropped) rereadPrefs();
+  if (linkDropped) { rereadPrefs(); rereadPersonal(); }
   linkWasUp = true;
   linkDropped = false;
 });
