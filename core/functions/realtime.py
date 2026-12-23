@@ -8,7 +8,8 @@ Hub собран из шести частей: состояние (Hub.__init__)
 (core/functions/realtime_tabs.py), фон, запуск и остановка — HubBackground (realtime_background.py), присутствие
 друзьям — HubPresence (realtime_presence.py), соцсеть и состояние сервера — HubSocial (realtime_social.py), ветки
 комментариев — HubComments (realtime_comments.py). Маршрут /ws и протокол кадров — core/api/sections/realtime.py. Из
-обычных обработчиков (потоков) хаб зовут функции модуля: privacy_changed, status_changed, lists_changed, drop_session.
+обычных обработчиков (потоков) хаб зовут функции модуля: privacy_changed, status_changed, lists_changed,
+account_changed, drop_session.
 """
 from __future__ import annotations
 
@@ -119,6 +120,16 @@ class Hub(HubTabs, HubBackground, HubPresence, HubSocial, HubComments):
         if self._loop is not None:
             asyncio.run_coroutine_threadsafe(self.drop_session(session, reason), self._loop)
 
+    async def account_changed(self, user_id: int, part: dict[str, Any]) -> None:
+        """Человек сменил настройки или приватность: кадр «settings» с полными значениями во все его вкладки, и в ту,
+        что сменила (у неё они те же). Пропустившая кадр вкладка сойдётся на следующем."""
+        await self._to_people([user_id], {"type": "settings", **part})
+
+    def account_changed_from_thread(self, user_id: int, part: dict[str, Any]) -> None:
+        """account_changed из обычного обработчика (поток)."""
+        if self._loop is not None:
+            asyncio.run_coroutine_threadsafe(self.account_changed(user_id, part), self._loop)
+
 
 hub = Hub()
 friend_data.friend_listeners.append(hub.friends_from_thread)
@@ -150,6 +161,12 @@ def status_changed() -> None:
 def lists_changed(user_id: int, items: list[dict[str, Any]]) -> None:
     """Из потока: сервер перенёс тайтлы человека (правило 30 дней, досмотр) — его вкладки перекрашивают списки."""
     hub.lists_changed_from_thread(user_id, items)
+
+
+def account_changed(user_id: int, part: dict[str, Any]) -> None:
+    """Из обычного обработчика (поток): человек сменил настройки ({"settings": …}) или приватность ({"privacy": …}) —
+    все его вкладки узнают сразу (кадр «settings», полные значения после записи)."""
+    hub.account_changed_from_thread(user_id, part)
 
 
 def drop_session(session: str, reason: str = "") -> None:

@@ -593,6 +593,12 @@
  "Hub.__init__": [
   "def(self, clock: Callable[[], float]=time.monotonic)"
  ],
+ "Hub.account_changed": [
+  "async def(self, user_id: int, part: dict[str, Any]) -> None"
+ ],
+ "Hub.account_changed_from_thread": [
+  "def(self, user_id: int, part: dict[str, Any]) -> None"
+ ],
  "Hub.close": [
   "async def(self, conn: Conn, code: int) -> None"
  ],
@@ -823,6 +829,9 @@
  "LIST_TTL": [
   "= 4c0b713ccb5c",
   "= afea213dc1b7"
+ ],
+ "LIVE_SETTINGS": [
+  "= 0908bc9bf03f"
  ],
  "LOCK": [
   "= 09c06c0f4fc7"
@@ -3678,6 +3687,9 @@
  "_tell": [
   "def() -> None"
  ],
+ "_tell_tabs": [
+  "def(user_id: int, part: dict[str, Any]) -> None"
+ ],
  "_template": [
   "def(name: str, slots: set[str], **parts: tuple[str, ...]) -> str"
  ],
@@ -3881,6 +3893,9 @@
  ],
  "access_token": [
   "def(session: str, user_ip: str='', user_agent: str='', *, stale: str | None=None, strict: bool=False) -> str | None"
+ ],
+ "account_changed": [
+  "def(user_id: int, part: dict[str, Any]) -> None"
  ],
  "activate": [
   "def() -> bool"
@@ -5203,6 +5218,9 @@
  ],
  "read_privacy": [
   "def(user_id: int) -> dict[str, bool]"
+ ],
+ "read_settings": [
+  "def(user_id: int) -> dict[str, Any]"
  ],
  "read_shell": [
   "def() -> str"

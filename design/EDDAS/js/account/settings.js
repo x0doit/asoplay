@@ -108,7 +108,9 @@ export async function viewMySettings(tab) {
     </div>`;
 
   if (activeTab === "general") {
-    document.querySelector("#avAutoAddToggle")?.addEventListener("change", e => store.setAutoAddLists(e.target.checked));
+    const autoAdd = document.querySelector("#avAutoAddToggle");
+    autoAdd?.addEventListener("change", e => store.setAutoAddLists(e.target.checked));
+    onPrefs(autoAdd, () => { autoAdd.checked = !!ctx.state.autoAddLists; });
     favDub?.bindFavDub(ctx.outlet.querySelector(".fav-dub"), {
       get: () => store.getFavoriteDub(),
       set: name => store.setFavoriteDub(name),
@@ -132,17 +134,37 @@ export async function viewMySettings(tab) {
     });
     document.addEventListener("av:theme", paintTheme);
   } else {
-    document.querySelector("#avHideListsToggle")?.addEventListener("change", e => store.setPrivacy({ hide_lists: e.target.checked }));
-    document.querySelector("#avHideActivityToggle")?.addEventListener("change", e => store.setPrivacy({ hide_activity: e.target.checked }));
+    const hideLists = document.querySelector("#avHideListsToggle");
+    const hideActivity = document.querySelector("#avHideActivityToggle");
+    hideLists?.addEventListener("change", e => store.setPrivacy({ hide_lists: e.target.checked }));
+    hideActivity?.addEventListener("change", e => store.setPrivacy({ hide_activity: e.target.checked }));
     // Без отметки «на AsoPlay» показывать, что смотрю, не к чему: переключатель выключен и недоступен,
     // а сохранённый выбор вернётся вместе с отметкой
+    const presence = document.querySelector("#avShowPresenceToggle");
     const watching = document.querySelector("#avShowWatchingToggle");
-    document.querySelector("#avShowPresenceToggle")?.addEventListener("change", e => {
+    presence?.addEventListener("change", e => {
       store.setPrivacy({ hide_presence: !e.target.checked });
       if (!watching) return;
       watching.disabled = !e.target.checked;
       watching.checked = e.target.checked && !!ctx.state.privacy?.show_watching;
     });
     watching?.addEventListener("change", e => store.setPrivacy({ show_watching: e.target.checked }));
+    onPrefs(hideLists, () => {
+      const p = ctx.state.privacy || {};
+      hideLists.checked = !!p.hide_lists;
+      if (hideActivity) hideActivity.checked = !!p.hide_activity;
+      if (presence) presence.checked = !p.hide_presence;
+      if (!watching) return;
+      watching.disabled = !!p.hide_presence;
+      watching.checked = !p.hide_presence && !!p.show_watching;
+    });
   }
+}
+
+/** Настройку сменили в другой вкладке (кадр «settings», account/live-prefs.js): paint перекрашивает переключатели
+ *  на месте, без перерисовки страницы — по av:prefs-updated, пока node на странице; ушёл — подписка снимается сама. */
+function onPrefs(node, paint) {
+  if (!node) return;
+  const run = () => (node.isConnected ? paint() : document.removeEventListener("av:prefs-updated", run));
+  document.addEventListener("av:prefs-updated", run);
 }
