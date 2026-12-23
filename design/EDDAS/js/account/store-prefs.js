@@ -14,31 +14,23 @@ import { openGate } from "./gate.js";
 export const storePrefs = {
 
   /** Авто-добавление в «Смотрю» и «Просмотрено» (on): сразу в ctx.state.autoAddLists, вошедшему — ещё
-   *  PUT /account/settings вместе с текущим autonext; сбой молча пропускается. */
+   *  PUT /account/settings только с auto_add_lists: сервер меняет присланное, и вкладка, открытая до смены
+   *  автоперехода в другой, его не вернёт; сбой молча пропускается. */
   async setAutoAddLists(on) {
     ctx.state.autoAddLists = !!on;
     if (!ctx.state.user) return;
     try {
-      await _fetchJson("/account/settings", {
-        method: "PUT",
-        body: {
-          autonext: !!ctx.state.autoNext,
-          auto_add_lists: !!on,
-        },
-      });
+      await _fetchJson("/account/settings", { method: "PUT", body: { auto_add_lists: !!on } });
     } catch (_) {}
   },
 
-  /** Только вошедшему: сливает patch в ctx.state.privacy и шлёт весь объект в PUT /account/privacy;
-   *  сбой молча пропускается, без отката. */
+  /** Только вошедшему: сливает patch в ctx.state.privacy, а в PUT /account/privacy шлёт только patch: флаги, что
+   *  сменили в другой вкладке, эта не вернёт; сбой молча пропускается, без отката. */
   async setPrivacy(patch) {
     if (!ctx.state.user) return;
     ctx.state.privacy = { ...ctx.state.privacy, ...patch };
     try {
-      await _fetchJson("/account/privacy", {
-        method: "PUT",
-        body: { ...ctx.state.privacy },
-      });
+      await _fetchJson("/account/privacy", { method: "PUT", body: { ...patch } });
     } catch (_) {}
   },
 
