@@ -21,7 +21,7 @@ const FILES = ["desktop-guest", "desktop-account", "theme-storage", "phone", "as
   "chat-replay", "fav-dub", "bell", "search-ru", "back-button", "account-deleted",
   "account-deleted-login", "premiere", "fallback", "status-recover", "midway", "midway-retry", "silence", "render-once",
   "settings-live", "watching-pause", "personal-live", "progress-live", "lists-tabs", "diary-live",
-  "resync-live"];
+  "resync-live", "grids-live"];
 const scenarios = {}, byName = {};
 for (const file of FILES) {
   const found = require(`./scenarios/${file}.cjs`);

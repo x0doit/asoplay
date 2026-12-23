@@ -1,28 +1,27 @@
 /*
- * Карусель «Аниме в тренде» на главной: закреплённые в панели тайтлы и тренд AniList, подпись слайда, автопрокрутка,
- * кнопки, клавиши, свайп и русские названия Shikimori. Таймер автопрокрутки (heroTimer) читают главная и роутер.
+ * Карусель «Аниме в тренде» на главной: закреплённые в панели тайтлы и тренд AniList (слайды — js/app/hero-slides.js),
+ * автопрокрутка, кнопки, клавиши, свайп и русские названия Shikimori. Правки панели (скрытые, 18+, закреплённые)
+ * перестраивают открытую карусель из загруженного; новый закреплённый тайтл — один запрос всех закреплённых после
+ * паузы (js/app/live-grids.js). Таймер автопрокрутки (heroTimer) читают главная и роутер.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
 import * as site from "../shared/site.js";
-import { imgUrl, $, $$, esc } from "./base.js";
-import { TYPE_RU, tr, trGenre, hasCyrillic, normTitle, cleanBBCode } from "./text.js";
+import { $, $$ } from "./base.js";
+import { hasCyrillic, cleanBBCode } from "./text.js";
 import { state } from "./state.js";
 import { api } from "./api.js";
+import { heroBadge, heroSlides, slideEl } from "./hero-slides.js";
+import { liveHero } from "./live-grids.js";
 
 // ---------- hero carousel ----------
 export let heroTimer = null;
 
-/** Подпись слайда карусели: закреплённый — «Рекомендуем», остальные — место в тренде среди незакреплённых */
-function heroBadge(slides, slide) {
-  return slide.pinned ? "Рекомендуем" : `${slides.filter(s => !s.pinned).indexOf(slide) + 1}-е место в тренде`;
-}
-/** Карусель «Аниме в тренде» на главной, до 10 слайдов: закреплённые в панели — первыми, затем тренд AniList; скрытые
- *  и 18+ убираются и у закреплённых. Автопрокрутка раз в 6,5 с стоит при скрытой вкладке, мыши или пальце на карусели
- *  и фокусе внутри и выключена при «меньше движения» и при одном слайде; кнопки, клавиши, свайп и русские названия
- *  Shikimori */
+/** Карусель «Аниме в тренде» на главной, до 10 слайдов (heroSlides). Автопрокрутка раз в 6,5 с стоит при скрытой
+ *  вкладке, мыши или пальце на карусели и фокусе внутри и выключена при «меньше движения» и при одном слайде; кнопки,
+ *  клавиши, свайп и русские названия Shikimori; слайдов нет — карусели не видно */
 export async function renderHeroCarousel(container) {
   container.innerHTML = `
     <section class="ed-panel hero-carousel" id="avHero" role="region" aria-roledescription="карусель" aria-label="Аниме в тренде">
@@ -37,46 +36,19 @@ export async function renderHeroCarousel(container) {
       </div>
     </section>`;
 
-  const pinnedIds = site.pinned();
-  const [pinnedSlides, trending] = await Promise.all([
-    api.pinnedRich(pinnedIds).catch(() => []),
+  // Загруженное: закреплённые (ids — о каких спрашивали) и тренд; named — о ком спрашивали Shikimori, ru — их названия
+  const raw = { ids: site.pinned(), pinned: [], trending: [], named: new Set(), ru: new Map() };
+  [raw.pinned, raw.trending] = await Promise.all([
+    api.pinnedRich(raw.ids).catch(() => []),
     api.trendingRich(8).catch(() => []),
   ]);
-  const taken = new Set(pinnedSlides.map(s => s.mal_id));
-  // Скрытые по жалобе правообладателя и 18+ в карусель не попадают
-  const slides = [...pinnedSlides, ...trending.filter(s => !taken.has(s.mal_id))]
-    .filter(s => !site.isHidden(s.mal_id) && !site.isAdult(s.mal_id))
-    .slice(0, 10);
   if (!container.isConnected) return;
-  if (!slides.length) { container.innerHTML = ""; return; }
   const hero = $("#avHero", container);
   const sw = $("#avHeroSlides", container);
   const watch = $(".hero-watch", container);
   const counter = $(".hero-counter", container);
-  const rendered = new Map();
-  slides.forEach((s, i) => {
-    const el = document.createElement("div");
-    el.className = "hero-slide" + (i === 0 ? " active" : "");
-    el.setAttribute("role", "group");
-    el.setAttribute("aria-roledescription", "слайд");
-    el.innerHTML = `
-      <div class="hero-bg"><img src="${esc(imgUrl(s.banner))}" alt="" loading="${i === 0 ? "eager" : "lazy"}" fetchpriority="${i === 0 ? "high" : "low"}" decoding="async" /></div>
-      <div class="hero-content">
-        <span class="ed-status ed-status--brand hero-badge">${esc(heroBadge(slides, s))}</span>
-        <h2 class="hero-title" title="${esc(s.title)}">${esc(s.title)}</h2>
-        <div class="title-stats hero-stats">
-          ${s.score ? `<span class="title-score"><i class="fas fa-star" aria-hidden="true"></i>${s.score}</span>` : ""}
-          ${s.episodes ? `<span>${s.episodes} эп.</span>` : ""}
-          ${s.type ? `<span>${tr(TYPE_RU, s.type)}</span>` : ""}
-          ${s.year ? `<span>${s.year}</span>` : ""}
-        </div>
-        ${s.genres?.length ? `<p class="hero-genres">${esc(s.genres.map(trGenre).join(", "))}</p>` : ""}
-        <p class="hero-desc">${esc(s.description).slice(0, 280)}</p>
-      </div>`;
-    sw.appendChild(el);
-    rendered.set(s.mal_id, { el });
-  });
-
+  const rendered = new Map();  // mal_id → элемент слайда: перестройка берёт тот же, с русским названием и описанием
+  let slides = null;
   let idx = 0;
   const go = n => {
     idx = (n + slides.length) % slides.length;
@@ -128,47 +100,45 @@ export async function renderHeroCarousel(container) {
   });
   hero.addEventListener("pointercancel", () => { touch = null; });
   hero.addEventListener("lostpointercapture", () => { touch = null; });
-  go(0);
-  restartTimer();
+
+  // Слайды next на месте: те же по порядку — ничего; иначе элементы по mal_id (новые — slideEl), подписи, текущий
+  // слайд остаётся, если он есть, таймер — заново; слайдов нет — карусели не видно
+  const show = next => {
+    if (slides && next.length === slides.length && next.every((s, i) => s === slides[i])) return;
+    const current = slides?.[idx]?.mal_id;
+    const first = !rendered.size;
+    slides = next;
+    sw.replaceChildren(...slides.map((s, i) => {
+      if (!rendered.has(s.mal_id)) rendered.set(s.mal_id, slideEl(s, first && i === 0));
+      return rendered.get(s.mal_id);
+    }));
+    slides.forEach(s => { $(".hero-badge", rendered.get(s.mal_id)).textContent = heroBadge(slides, s); });
+    hero.hidden = !slides.length;
+    if (!slides.length) { clearInterval(heroTimer); return; }
+    const at = slides.findIndex(s => s.mal_id === current);
+    go(at >= 0 ? at : Math.min(idx, slides.length - 1));
+    restartTimer();
+  };
+  show(heroSlides(raw));
   $(".hero-footer", container).hidden = false;
 
   // Enrichment must not hold back the first slide or its image request.
-  const applyTitles = (map) => {
+  // Названия — у всех загруженных с тем же mal_id, повторы по ним уходят (heroSlides); описания — показанным
+  const enrich = async () => {
+    const asked = slides.filter(s => !raw.named.has(s.mal_id));
+    if (!asked.length) return;
+    asked.forEach(s => raw.named.add(s.mal_id));
+    const map = state.backendAvailable ? await api.shikiBatch(asked.map(s => s.mal_id)) : {};
     if (!container.isConnected) return;
-    const activeSlide = slides[idx];
-    slides.forEach(s => {
-      const ru = map?.[s.mal_id]?.russian;
-      if (ru) {
-        s.title = ru;
-        const title = $(".hero-title", rendered.get(s.mal_id).el);
-        title.textContent = ru;
-        title.title = ru;
-      }
-    });
-    const seen = new Set();
-    for (let i = slides.length - 1; i >= 0; i--) {
-      const s = slides[i];
-      const key = normTitle(s.title);
-      if (seen.has(key)) {
-        const { el } = rendered.get(s.mal_id);
-        el.remove();
-        rendered.delete(s.mal_id);
-        slides.splice(i, 1);
-      } else seen.add(key);
+    for (const s of asked) if (map?.[s.mal_id]?.russian) raw.ru.set(s.mal_id, map[s.mal_id].russian);
+    for (const s of [...raw.pinned, ...raw.trending]) s.title = raw.ru.get(s.mal_id) || s.title;
+    for (const [id, el] of rendered) {
+      const title = $(".hero-title", el);
+      if (raw.ru.has(id)) Object.assign(title, { textContent: raw.ru.get(id), title: raw.ru.get(id) });
     }
-    slides.forEach((s, i) => {
-      const { el } = rendered.get(s.mal_id);
-      $(".hero-badge", el).textContent = heroBadge(slides, s);
-    });
-    const activeIndex = slides.indexOf(activeSlide);
-    go(activeIndex >= 0 ? activeIndex : Math.min(idx, slides.length - 1));
-    restartTimer();
-  };
-  async function enrichSlides() {
-    const map = state.backendAvailable ? await api.shikiBatch(slides.map(s => s.mal_id)) : {};
-    if (!container.isConnected) return;
-    applyTitles(map);
-    slides.forEach(async s => {
+    show(heroSlides(raw));
+    if (slides.length) go(idx);  // «Смотреть: …» — с русским названием
+    slides.filter(s => asked.includes(s)).forEach(async s => {
       if (!s.description || hasCyrillic(s.description)) return;
       let ru = "";
       try {
@@ -177,10 +147,28 @@ export async function renderHeroCarousel(container) {
         if (cleaned && hasCyrillic(cleaned)) ru = cleaned;
       } catch {}
       if (!ru || !container.isConnected) return;
-      const slideEl = rendered.get(s.mal_id)?.el;
-      const p = slideEl?.querySelector(".hero-desc");
+      const p = rendered.get(s.mal_id)?.querySelector(".hero-desc");
       if (p) p.textContent = ru.slice(0, 280);
     });
-  }
-  enrichSlides();
+  };
+  enrich();
+
+  // Правки панели: перестройка из загруженного. Новый закреплённый — все закреплённые одним запросом с тем же телом,
+  // что при загрузке (одинаковые сервер склеивает); сбой — показанное остаётся. Новым слайдам — названия и описания
+  const newPinned = () => site.pinned().some(id => !raw.ids.includes(id));
+  liveHero(container, {
+    redraw: () => { show(heroSlides(raw)); return newPinned() || slides.some(s => !raw.named.has(s.mal_id)); },
+    load: async (fresh, isCurrent) => {
+      if (newPinned()) {
+        const ids = site.pinned();
+        let pinned;
+        try { pinned = await api.pinnedRich(ids, true); } catch { return; }
+        if (!isCurrent()) return;
+        pinned.forEach(s => { s.title = raw.ru.get(s.mal_id) || s.title; });
+        Object.assign(raw, { ids, pinned });
+        show(heroSlides(raw));
+      }
+      enrich();
+    },
+  });
 }

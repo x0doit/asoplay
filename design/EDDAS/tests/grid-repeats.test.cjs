@@ -8,7 +8,8 @@
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  * Код фронтенда — из design/EDDAS/js, путь — от папки проверок (__dirname/..). Импорты cards.js подменяются: text.js —
- * настоящий, base.js, state.js и api.js — заглушки ниже. Документа нет: плитка сетки хранит свою разметку строкой.
+ * настоящий, base.js, state.js, api.js и ../shared/site.js — заглушки ниже. Документа нет: плитка сетки хранит свою
+ * разметку строкой.
  *   node --test design/EDDAS/tests/*.test.cjs
  */
 const assert = require('node:assert/strict');
@@ -31,8 +32,9 @@ const IMPORTS = {
   ].join('\n'),
   './state.js': 'export const state = globalThis.gridState;',
   './api.js': 'export const api = { shikiBatch: ids => globalThis.shikiBatch(ids) };',
+  '../shared/site.js': 'export const isHidden = () => false;',
 };
-const source = read('cards.js').replace(/ from "(\.\/[a-z]+\.js)";/g, (line, path) => {
+const source = read('cards.js').replace(/ from "((?:\.|\.\.\/shared)\/[a-z]+\.js)";/g, (line, path) => {
   assert.ok(path in IMPORTS, `cards.js imports ${path}: no stand-in here`);
   return ` from "${asUrl(IMPORTS[path])}";`;
 });
@@ -46,10 +48,10 @@ globalThis.document = {
       this.firstElementChild = { html, mal: Number(/data-mal="(\d+)"/.exec(html)[1]), addEventListener() {} };
     },
   }),
-  createDocumentFragment: () => ({ tiles: [], appendChild(tile) { this.tiles.push(tile); } }),
 };
 const grid = () => ({
-  innerHTML: '', tiles: [], removeAttribute() {}, appendChild(frag) { this.tiles.push(...frag.tiles); },
+  innerHTML: '', tiles: [], removeAttribute() {}, querySelectorAll() { return this.tiles; },
+  replaceChildren(...tiles) { this.tiles = tiles; },
 });
 const drawn = el => el.tiles.map(tile => tile.mal);
 

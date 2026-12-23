@@ -62,6 +62,8 @@ export function apply(site) {
 
 export const isHidden = id => state.hidden.has(Number(id));
 export const isAdult = id => state.adult.has(Number(id));
+// Скрытые сейчас — копией: живые сетки по прошлой видят, что скрытие сняли (js/app/live-grids.js)
+export const hiddenIds = () => new Set(state.hidden);
 // Закреплённые для карусели: скрытые и 18+ туда не попадают
 export const pinned = () => state.pinned.filter(id => !state.hidden.has(id) && !state.adult.has(id));
 export const login = () => ({ ...state.login });
