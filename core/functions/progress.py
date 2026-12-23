@@ -6,8 +6,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Функции без маршрутов для разделов аккаунта (core/api/sections): соединение с базой приходит от раздела, коммит —
 тоже его. Здесь же метка времени записей аккаунта — UTC без пояса, как в таблицах. Серия, впервые ставшая
-досмотренной, — событие для соцсети (core/functions/as_events.py) в той же транзакции; серии, которые отмечаются
-досмотренными сами, потому что досмотрена следующая, событий не дают.
+досмотренной, — событие для соцсети (core/functions/as_events.py) в той же транзакции; серии до неё в тот же момент
+отмечаются досмотренными сами и событий не дают.
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from datetime import datetime
 from typing import Any
 
 from core.classes.clock import utc_now
+from core.classes.db import chunks
 from core.functions import as_events, title_completion
 
 
@@ -27,32 +28,23 @@ def _mark_previous_episodes_done_if_needed(
     duration: int,
     updated_at: datetime,
 ) -> None:
-    """Серия досмотрена — значит, и все серии до неё отмечаются досмотренными."""
-    if episode_num <= 1 or duration <= 0:
-        return
-    if not (seconds >= duration * 0.92 or seconds >= max(0, duration - 90)):
+    """Серия досмотрена — значит, и все серии до неё отмечаются досмотренными: один запрос на каждые 1000 серий.
+    seconds встаёт не ниже итоговой duration — досмотрена и серия, у которой в базе длительность больше."""
+    if episode_num <= 1 or not progress_done(seconds, duration):
         return
     stamp_duration = max(duration, 1)
     cur = conn.cursor()
-    for ep in range(1, episode_num):
+    for part in chunks(range(1, episode_num)):
+        rows = ", ".join(["(%s, %s, %s, %s, %s, %s)"] * len(part))
         cur.execute(
-            """INSERT INTO aviev_episode_progress
+            f"""INSERT INTO aviev_episode_progress
                 (user_id, mal_id, episode_num, seconds, duration, updated_at)
-                VALUES (%s, %s, %s, %s, %s, %s)
+                VALUES {rows}
                 ON DUPLICATE KEY UPDATE
-                    seconds=GREATEST(seconds, %s),
-                    duration=GREATEST(duration, %s),
+                    seconds=GREATEST(seconds, VALUES(seconds), duration),
+                    duration=GREATEST(duration, VALUES(duration)),
                     updated_at=VALUES(updated_at)""",
-            (
-                user_id,
-                mal_id,
-                ep,
-                stamp_duration,
-                stamp_duration,
-                updated_at,
-                stamp_duration,
-                stamp_duration,
-            ),
+            [v for ep in part for v in (user_id, mal_id, ep, stamp_duration, stamp_duration, updated_at)],
         )
 
 
@@ -67,8 +59,8 @@ def upsert_episode_progress(
 ) -> bool:
     """Записать позицию в серии: seconds — дальняя точка (берётся большее из старого и нового, по ней «досмотрено»),
     last_seconds — где остановился (последняя присланная позиция, для «Продолжить с»). True — серия только что
-    впервые стала досмотренной: тогда в очереди соцсети событие episode, а у последней серии по каталогу — и
-    completed (core/functions/title_completion.py)."""
+    впервые стала досмотренной: тогда серии до неё отмечаются досмотренными, в очереди соцсети событие episode, а у
+    последней серии по каталогу — и completed (core/functions/title_completion.py)."""
     stamp = updated_at or utc_now()
     cur = conn.cursor()
     cur.execute(
@@ -87,20 +79,13 @@ def upsert_episode_progress(
                 last_seconds=VALUES(last_seconds)""",
         (user_id, mal_id, episode_num, seconds, duration, stamp, seconds),
     )
-    _mark_previous_episodes_done_if_needed(
-        conn,
-        user_id,
-        mal_id,
-        episode_num,
-        seconds,
-        duration,
-        stamp,
-    )
     old_seconds, old_duration = (int(before[0]), int(before[1])) if before else (0, 0)
     if before and progress_done(old_seconds, old_duration):
         return False
     if not progress_done(max(old_seconds, seconds), max(old_duration, duration)):
         return False
+    # Один раз, при первом досмотре: поздние записи у конца не перебивают «Не смотрел» у серий до неё
+    _mark_previous_episodes_done_if_needed(conn, user_id, mal_id, episode_num, seconds, duration, stamp)
     as_events.record(conn, user_id, "episode", mal_id, episode=episode_num, at=stamp)
     # Последняя серия по каталогу сервера — и досмотр тайтла: факт просмотра, не правило списков
     title_completion.episode_done(conn, user_id, mal_id, episode_num, stamp)
