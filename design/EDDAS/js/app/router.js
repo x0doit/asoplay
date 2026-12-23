@@ -11,7 +11,7 @@
 import * as account from "../account.js";
 import { setupNavigation } from "../shared/navigation.js";
 import * as realtime from "../shared/realtime.js";
-import { $ } from "./base.js";
+import { $, errorPage } from "./base.js";
 import { state } from "./state.js";
 import { heroTimer } from "./hero.js";
 import { viewHome } from "./home.js";
@@ -30,7 +30,8 @@ import { viewAnime } from "./anime-view.js";
  *  ведёт на /my/favorites, а /watching, /history, /my/watching и /my/history — на /my/continue, заменой записи
  *  истории; разделы /my/: избранное, «Продолжить», списки (и список одного вида), настройки (и их раздел
  *  приватности), друзья; /@имя — профиль, /@имя/lists — он же, сразу у списков; /anime/{id} и /anime/{id}-{slug} —
- *  тайтл; /genre/{id}/{имя} — жанр (битое %-кодирование в имени — как есть, текстом); другой путь — главная */
+ *  тайтл; /genre/{id}/{имя} — жанр (битое %-кодирование в имени — как есть, текстом); другой путь — «Страница не
+ *  найдена» (notFound) */
 export async function router() {
   closeMobileMenu();
   nextRoute();
@@ -79,7 +80,18 @@ export async function router() {
   m = path.match(/^\/genre\/(\d+)\/(.+)$/);
   if (m) return viewGenre(Number(m[1]), _decodePart(m[2]));
 
-  return viewHome();
+  return notFound();
+}
+
+/** Путь, которого нет: «Страница не найдена» с кодом 404, как у оболочки, которую на такой адрес отдаёт сервер, —
+ *  на главную и в каталог */
+function notFound() {
+  $("#outlet").innerHTML = errorPage({
+    code: "404",
+    title: "Страница не найдена",
+    action: { href: "/", label: "На главную" },
+    secondary: { href: "/catalog", label: "Каталог" },
+  });
 }
 
 /** Часть пути текстом: decodeURIComponent, а битое %-кодирование (URIError, например «%E0%A4%A») — как есть, чтобы

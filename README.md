@@ -129,7 +129,9 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 - **Тема**: тёмная, светлая или как в системе; пока зритель не выбрал — тёмная.
   Переключатель есть в меню слева, в листе «Ещё», в меню профиля и в настройках.
   Выбор, и «как в системе» тоже, хранится в `localStorage` под ключом `as-theme`,
-  как в AnimeSocial, и применяется до отрисовки, без вспышки.
+  как в AnimeSocial, и применяется до отрисовки, без вспышки. Неизвестный адрес
+  открывается страницей «Страница не найдена» в той же теме, сбой сервера —
+  тёмной страницей без подробностей.
 - **Телефон**:
   - страница не масштабируется;
   - шапка закреплена;
@@ -210,6 +212,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) —
 │   │                           экраны AsoPlay по порядку каскада; chat/ — чат серии (05-chat-fullscreen.css —
 │   │                           во весь экран)
+│   ├── errors/                 500.html — тёмная страница сбоя сервера: её читает core/modules/error_pages.py,
+│   │                           наружу файлом она не отдаётся
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
 │   ├── img/                    logo.png; icons/ — значки сайта (копии вне git)
 │   ├── player/                 тексты кадров плеера: страница кадра, мост, ошибка, щит, скин Kodik; их читает
@@ -220,7 +224,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── __main__.py             запуск uvicorn (адрес и порт — AV_BIND_HOST, AV_BIND_PORT), журнал без людей
 │   ├── core.py                 сборка FastAPI: CORS, жизненный цикл, связи слоёв, роутеры
 │   ├── static.py               статика и оболочка SPA (mount — последним, после маршрутов API)
-│   ├── api/http.py             ответы об ошибках: админ-API — в обёртке API v2 (register)
+│   ├── api/http.py             ответы об ошибках: админ-API — в обёртке API v2 (register); запросу страницы —
+│   │                           оболочка «Страница не найдена» и тёмная 500 (core/modules/error_pages.py)
 │   ├── requirements.txt        Python runtime dependencies
 │   ├── api/tools/              запускаются руками: as_events_backfill.py — досылка событий соцсети задним числом
 │   ├── api/sections/           разделы API сайта
@@ -250,6 +255,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла, маршруты оболочки SPA
 │   │   ├── title_render.py     HTML страницы тайтла: мета-теги, Open Graph, JSON-LD; общая оболочка и заглушка 404
+│   │   ├── error_pages.py      страницы ошибок для браузера: оболочка «Страница не найдена», тёмная 500
 │   │   ├── title_cache.py      кеш страниц тайтлов (aviev_title_pages): пишет только сервер из каталога,
 │   │   │                       устаревшие обновляет в фоне; адрес страницы
 │   │   ├── seo.py              /sitemap.xml и /robots.txt
@@ -845,7 +851,9 @@ network, so both services look like one family. The functionality is unchanged.
 - **Theme:** dark, light or system; dark until the viewer picks one. The switch
   is in the side menu, the "Ещё" sheet, the profile menu and the settings. The
   choice, "system" included, is stored in `localStorage` under `as-theme`, as in
-  AnimeSocial, and is applied before the first paint.
+  AnimeSocial, and is applied before the first paint. An unknown address opens
+  the «Страница не найдена» page in the same theme; a server failure gets a dark
+  page without details.
 - **Phone:**
   - the page does not zoom;
   - the header stays fixed;
@@ -927,6 +935,8 @@ Key capabilities:
 │   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) — AsoPlay
 │   │                           screens in cascade order; chat/ — the episode chat (05-chat-fullscreen.css — full
 │   │                           screen)
+│   ├── errors/                 500.html — the dark server failure page: core/modules/error_pages.py reads it,
+│   │                           it is not served directly
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
 │   ├── img/                    logo.png; icons/ — site icons (copies outside git)
 │   ├── player/                 player frame texts: the frame page, the bridge, the error page, the shield, the
@@ -937,7 +947,8 @@ Key capabilities:
 │   ├── __main__.py             uvicorn start (address and port: AV_BIND_HOST, AV_BIND_PORT), a log without people
 │   ├── core.py                 FastAPI wiring: CORS, lifecycle, layer links, routers
 │   ├── static.py               statics and the SPA shell (mount — last, after the API routes)
-│   ├── api/http.py             error replies: the admin API in the API v2 envelope (register)
+│   ├── api/http.py             error replies: the admin API in the API v2 envelope (register); a page request gets
+│   │                           the «Страница не найдена» shell and the dark 500 (core/modules/error_pages.py)
 │   ├── requirements.txt        Python runtime dependencies
 │   ├── api/tools/              run by hand: as_events_backfill.py — sends past watch events to AnimeSocial
 │   ├── api/sections/           site API sections
@@ -967,6 +978,7 @@ Key capabilities:
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page, the SPA shell routes
 │   │   ├── title_render.py     title page HTML: meta tags, Open Graph, JSON-LD; the generic shell and the 404 stub
+│   │   ├── error_pages.py      error pages for the browser: the «Страница не найдена» shell, the dark 500
 │   │   ├── title_cache.py      the title page cache (aviev_title_pages): written only by the server from
 │   │   │                       the catalog, stale pages refreshed in the background; the page address
 │   │   ├── seo.py              /sitemap.xml and /robots.txt
