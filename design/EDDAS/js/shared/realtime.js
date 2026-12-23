@@ -1,18 +1,19 @@
 /*
  * Живое соединение вкладки с сервером AsoPlay (WebSocket /ws: core/api/sections/realtime.py и
  * core/functions/realtime.py) вместо опроса по таймеру. Вкладка сообщает, на экране ли она и что играет в плеере, —
- * только когда это меняется; сервер присылает состояние (источники, VPN) и события друзей.
+ * только когда это меняется; сервер присылает состояние (источники, остывающие, решения панели) и события друзей.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  * Страница слушает их на document:
- *   av:status          {ok, sources, vpn, site}           — при подключении и при изменении (site — решения панели)
+ *   av:status          {ok, sources, cooling, site}       — при подключении и при изменении (site — решения панели)
  *   av:hello           {user_id}                          — подключились: кем сервер считает вкладку (null — гостем)
  *   av:presence        {user, on_asoplay, watching}       — друг зашёл на AsoPlay, вышел, начал или перестал смотреть
  *   av:social-presence {user_id, online_where, last_seen} — друг зашёл в Anime Social или вышел оттуда
  *   av:friendship      {user_id, status}                  — дружба изменилась (заявка, принята, удалена)
  *   av:friend-deleted  {user_id}                          — друг сам удалил аккаунт: «Профиль удалён»
+ *   av:friend-lists    {user_id, items | hidden}          — списки друга сменились ({mal_id, status}) или он их скрыл
  *   av:lists           {items, activity?}                 — смена записей списков: уборка, досмотр, прогресс, вручную
  *   av:settings        {settings | privacy}               — свои настройки или приватность сменились
  *   av:personal        {what, mal_id, …, activity}        — своя оценка, озвучка на тайтле или прогресс сменились
@@ -22,9 +23,9 @@
  *   av:counters        {messages, notifications, friend_requests} — новое в соцсети: колокольчик в шапке
  *   av:comment         {object, comment_id, thread, moment, action, likes_count} — событие ветки, на которую подписан чат
  *   av:link            {up, failures}                     — соединение есть / его нет столько попыток подряд
- * Обрыв соединение переживает само: переподключается с растущей паузой, сразу — при возврате сети и
- * когда вкладка снова на экране. Как на сайте соцсети, вкладка без действий человека 5 минут перестаёт
- * держать его «в сети» — если только у неё не играет плеер.
+ * Обрыв соединение переживает само: переподключается с растущей паузой, сразу — при возврате сети и когда вкладка
+ * снова на экране (живое пингует, если её не было на экране от 10 с: повисшее видно за 10 с). Как на сайте соцсети,
+ * вкладка без действий человека 5 минут перестаёт держать его «в сети» — если только у неё не играет плеер.
  */
 
 const PING_EVERY = 30_000;
@@ -32,8 +33,8 @@ const PONG_WAIT = 10_000;
 const WATCH_CHECK_EVERY = 15_000;
 const IDLE_AFTER = 5 * 60_000;
 // Кадры сервера, что страница слушает событиями document (список — в шапке): тип кадра → av:тип, «_» → «-»
-const FRAME_EVENTS = new Map(["presence", "social_presence", "friendship", "friend_deleted", "lists", "me",
-  "counters", "comment", "settings", "personal"].map((type) => [type, `av:${type.replaceAll("_", "-")}`]));
+const FRAME_EVENTS = new Map(["presence", "social_presence", "friendship", "friend_deleted", "friend_lists", "lists",
+  "me", "counters", "comment", "settings", "personal"].map((type) => [type, `av:${type.replaceAll("_", "-")}`]));
 
 let backend = "";
 export let watchingNow = () => null;  // что играет здесь: watching() из start — presenceWatching (js/app.js)
@@ -44,6 +45,7 @@ let pingTimer = 0;
 let pongTimer = 0;
 let started = false;
 let sentVisible = null;
+let hiddenAt = 0;  // когда вкладка ушла с экрана: при возврате пинг — только после отсутствия от PONG_WAIT
 let sentWatching = "null";
 let lastActivity = Date.now();
 let commentObjects = [];
@@ -93,11 +95,10 @@ export function refreshWatching() {
   if (_send(w ? { type: "watching", mal_id: w.mal_id, title: w.title } : { type: "watching", mal_id: null })) sentWatching = key;
 }
 
-/** Пинг, пока вкладка видна; ответа нет 10 с — соединение повисло и закрывается (onclose переподключит). */
+/** Пинг, пока вкладка видна; нет ответа 10 с — повисло (сон ноутбука, смена сети): закрыть, onclose переподключит. */
 function _ping() {
   if (document.visibilityState !== "visible" || !_send({ type: "ping" })) return;
   clearTimeout(pongTimer);
-  // Ответа нет — соединение повисло (сон ноутбука, смена сети): закрываем, onclose переподключит
   pongTimer = setTimeout(() => ws?.close(), PONG_WAIT);
 }
 
@@ -175,7 +176,8 @@ export function start({ backendUrl = "", watching } = {}) {
   started = true;
   document.addEventListener("visibilitychange", () => {
     _sendVisible();
-    if (document.visibilityState === "visible" && !ws) _connect();
+    if (document.visibilityState !== "visible") { hiddenAt = Date.now(); return; }
+    if (!ws) _connect(); else if (Date.now() - hiddenAt >= PONG_WAIT) _ping();
   });
   window.addEventListener("online", () => { if (!ws) _connect(); });
   for (const type of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"]) {

@@ -3,8 +3,10 @@
  * один раз перечитывает то, что держит и показывает. Вход, соцсеть и /ws подменены. Страница тайтла: при первом
  * подключении ни одного перечитывания; обрыв, и пока связи нет, у этого тайтла другой статус, другая запись списков
  * удалена, у человека другое имя, а друг смотрит этот тайтл. После переподключения имя в шапке, статус в меню списка
- * и «Смотрит сейчас» новые, удалённая запись ушла из store, а каждый GET перечитывания — ровно один раз. Затем
- * «Друзья»: второй обрыв, новый друг — его строка появилась, GET /account/friends — один раз.
+ * и «Смотрит сейчас» новые, удалённая запись ушла из store, а каждый GET перечитывания — ровно один раз. Там же
+ * (И6): возврат на вкладку после короткого отсутствия — без пинга, после 10 с — пинг, блок «Друзья» не перечитан;
+ * кадр friendship — блок перечитан один раз; friend_lists меняет статус друга в блоке, hidden его снимает — без
+ * запросов. Затем «Друзья»: второй обрыв, новый друг — его строка появилась, GET /account/friends — один раз.
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -62,10 +64,12 @@ module.exports = {
     await page.route(/\/account\/friends\/title\/\d+/, route => json(route, state.title));
     await page.route(/\/account\/friends\/requests\?/, route => json(route, { items: [], next_cursor: null, total: 0 }));
     await page.route(/\/account\/friends\/suggestions$/, route => json(route, { items: [] }));
-    let sockets = [];
+    let sockets = [], pings = 0;
     await page.routeWebSocket(/\/ws$/, ws => {
       sockets.push(ws);
-      ws.onMessage(m => { if (JSON.parse(String(m)).type === "ping") ws.send(JSON.stringify({ type: "pong" })); });
+      ws.onMessage(m => {
+        if (JSON.parse(String(m)).type === "ping") { pings += 1; ws.send(JSON.stringify({ type: "pong" })); }
+      });
       ws.onClose(() => { sockets = sockets.filter(x => x !== ws); });
       ws.send(JSON.stringify({ type: "hello", user_id: USER.id, status: STATUS }));
     });
@@ -109,6 +113,50 @@ module.exports = {
       JSON.stringify(lists) === JSON.stringify([{ mal: MAL, status: "completed" }, { mal: GONE, status: null }]),
       JSON.stringify(lists));
     await shot(page, "resync-live-title");
+
+    // Возврат на вкладку: после короткого отсутствия пинга нет, после 10 с — пинг; блок «Друзья» не перечитывается.
+    // Безголовый Chrome вкладку не прячет: «скрыта» — подмена visibilityState на document, «видна» — её снятие
+    const away = (hidden) => page.evaluate((h) => {
+      if (h) Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+      else delete document.visibilityState;
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+    const block = `/account/friends/title/${MAL}`, b0 = count(block), p0 = pings;
+    await away(true);
+    await away(false);
+    await settle(page, 1500);
+    const short = pings - p0;
+    await away(true);
+    await page.waitForTimeout(10_500);  // само отсутствие, а не ожидание результата: условие пинга — от 10 с
+    await away(false);
+    const pinged = await until(async () => pings > p0 + short);
+    await settle(page, 1500);
+    await check(page, "resync live: back on the tab: no ping after a short time away, a ping after ten seconds",
+      short === 0 && pinged && count(block) === b0,
+      JSON.stringify({ short, pings: pings - p0, reads: count(block) - b0 }));
+
+    // Кадры друзей: дружба — блок перечитан один раз (новый друг, тайтл у него в планах); friend_lists — его статус
+    // «Просмотрено» без запроса; hidden — он уходит, а смотрящая сейчас остаётся
+    const send = (frame) => { for (const ws of sockets) ws.send(JSON.stringify(frame)); };
+    const status = (id) => page.textContent(`#avTitleFriends a[href="/@friend${id}"] .title-friend__status`)
+      .catch(() => null);
+    state.title = { connected: true, total: 2, items: [{ ...F(1, "Сакура Харуно"), now: true, status: "watching" },
+      { ...F(2, "Наруто Узумаки"), now: false, status: "planned" }] };
+    send({ type: "friendship", user_id: 2, status: "friends" });
+    const added = await until(async () => (await status(2)) === "В планах");
+    await settle(page, 1500);
+    await check(page, "resync live: a friendship frame reads the title block again once",
+      added && count(block) === b0 + 1, JSON.stringify({ added, reads: count(block) - b0 }));
+    send({ type: "friend_lists", user_id: 2,
+      items: [{ mal_id: MAL, status: "completed" }, { mal_id: GONE, status: null }] });
+    const moved = await until(async () => (await status(2)) === "Просмотрено");
+    send({ type: "friend_lists", user_id: 2, hidden: true });
+    send({ type: "friend_lists", user_id: 1, hidden: true });
+    const left = await until(async () => (await page.$$("#avTitleFriends .title-friend")).length === 1);
+    await settle(page, 1500);
+    await check(page, "resync live: friend_lists sets a friend's status in the block, hidden takes it back, no reads",
+      moved && left && (await status(1)) === "Смотрит сейчас" && count(block) === b0 + 1,
+      JSON.stringify({ moved, left, first: await status(1), reads: count(block) - b0 }));
 
     // «Друзья»: первое подключение без перечитывания; второй обрыв — новый друг, список перечитан один раз
     await page.goto(`${SITE}/my/friends`, { waitUntil: "domcontentloaded" });

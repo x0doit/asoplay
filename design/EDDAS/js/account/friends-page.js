@@ -8,7 +8,7 @@
 
 import { ctx, socialSiteUrl, socialSiteName, esc } from "./context.js";
 import { _pageHead } from "./ui.js";
-import { FRIENDS_STALE, _applySocialPresence, _applyFriendPresence } from "./friend-items.js";
+import { _applySocialPresence, _applyFriendPresence } from "./friend-items.js";
 import { openGate } from "./gate.js";
 import { _asLoginError } from "./login-page.js";
 import { _paintFriends, _closeFriendMenus } from "./friends-view.js";
@@ -48,7 +48,6 @@ export async function viewMyFriends() {
     suggestions: null,
     filter: "all",
     query: "",
-    loadedAt: 0,
     linked: true,
     noticeTimer: 0,
   };
@@ -68,11 +67,13 @@ export async function viewMyFriends() {
     view.suggestions = null;
     _loadFriends(view);
   };
+  // Вкладка снова на экране: «был в сети … назад» — заново, без запроса (строки меняют кадры); открытое «⋯» не трогаем
   const onVisible = () => {
-    if (view.linked && document.visibilityState === "visible" && Date.now() - view.loadedAt > FRIENDS_STALE) _loadFriends(view);
+    if (view.data && document.visibilityState === "visible" && !box.querySelector(".friends__menu:not([hidden])")) {
+      _paintFriends(view);
+    }
   };
-  // Связь вернулась после обрыва (av:resync): кадры за обрыв не дошли — список перечитывается, как при возврате на
-  // вкладку, но без срока
+  // Связь вернулась после обрыва (av:resync): кадры за обрыв не дошли — список перечитывается
   const onResync = () => { if (view.linked) _loadFriends(view); };
   const onOutside = (e) => { if (!e.target.closest(".friends__menu-wrap")) _closeFriendMenus(view); };
   const onKey = (e) => { if (e.key === "Escape") _closeFriendMenus(view); };

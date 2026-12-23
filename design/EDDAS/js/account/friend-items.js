@@ -12,8 +12,7 @@ import { _ago } from "./ui.js";
 // Как страница «Друзья» в Anime Social (design/EDDAS/friends): вкладки и поиск в карточке, у друга — «Написать»
 // и меню «⋯», сбоку — что друзья смотрят сейчас. Список и присутствие в соцсети приходят из Anime Social по её
 // сессии (server/presence.py), кто на AsoPlay и что смотрит — с этого сервера. Дальше строки меняются по событиям
-// живого соединения (av:presence, js/shared/realtime.js); статусы в соцсети обновляются, когда вкладка снова на экране.
-export const FRIENDS_STALE = 60_000;
+// живого соединения (av:presence, av:social-presence, js/shared/realtime.js), без запросов при возврате на вкладку.
 export const TITLE_FRIENDS_MAX = 30;
 export const TITLE_FRIEND_STATUS = {
   watching: "Смотрит", completed: "Просмотрено", planned: "В планах", postponed: "Отложено", dropped: "Брошено",

@@ -1,15 +1,13 @@
 /*
- * Блок «Друзья» на странице тайтла и его живые обновления: присутствие, удалённый аккаунт, возврат
- * на вкладку, связь после обрыва.
+ * Блок «Друзья» на странице тайтла и его живые обновления: присутствие, списки друзей, дружба, удалённый аккаунт,
+ * связь после обрыва.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
 import { ctx, authConfig, _fetchJson, esc } from "./context.js";
-import {
-  FRIENDS_STALE, TITLE_FRIENDS_MAX, TITLE_FRIEND_STATUS, TITLE_STATUS_ORDER, _friendAva,
-} from "./friend-items.js";
+import { TITLE_FRIENDS_MAX, TITLE_FRIEND_STATUS, TITLE_STATUS_ORDER, _friendAva } from "./friend-items.js";
 
 // Блок «Друзья» на странице тайтла: кто смотрит его сейчас и у кого он в списках. Пусто — блок скрыт.
 // Открытый тайтл один, поэтому события живого соединения раздаёт ему одна подписка на весь модуль.
@@ -39,7 +37,6 @@ export async function renderTitleFriends(malId, alive) {
   if (!box || !ctx.state.user || !authConfig.as_login) return;
   let items = [];
   let total = 0;
-  let loadedAt = 0;
   const paint = () => {
     const shown = items.slice(0, TITLE_FRIENDS_MAX);
     box.hidden = !shown.length;
@@ -61,7 +58,6 @@ export async function renderTitleFriends(malId, alive) {
     if (_titleFriends !== view || !alive() || !box.isConnected) return;  // вход закрыт или страница другая
     items = data?.items || [];
     total = data?.total || items.length;
-    loadedAt = Date.now();
     paint();
   };
   const view = {
@@ -87,14 +83,28 @@ export async function renderTitleFriends(malId, alive) {
       items.sort(_titleFriendOrder);
       paint();
     },
-    visible() {
+    // Списки друга сменились (av:friend-lists): он в блоке — новый статус этого тайтла, а статус снят и он не смотрит
+    // сейчас — уходит; его нет в блоке, а тайтл у него в списках — блок перечитывается (имя и аватар — у сервера).
+    // Скрыл списки (hidden) — его статусы уходят, «Смотрит сейчас» остаётся; снял скрытие — блок перечитывается
+    lists(ev) {
       if (_titleFriends !== view) return;
       if (!alive() || !box.isConnected) { _titleFriends = null; return; }
-      if (document.visibilityState === "visible" && Date.now() - loadedAt > FRIENDS_STALE) load();
+      if (ev?.hidden === false) { load(); return; }
+      const uid = ev?.user_id;
+      const entry = ev?.hidden ? { status: null } : (ev?.items || []).find(it => it.mal_id === malId);
+      if (!uid || !entry) return;
+      const status = entry.status || null;
+      const i = items.findIndex(f => f.id === uid);
+      if (i < 0) { if (status) load(); return; }
+      if (items[i].status === status) return;
+      if (status || items[i].now) items[i].status = status;
+      else { items.splice(i, 1); total = Math.max(0, total - 1); }
+      items.sort(_titleFriendOrder);
+      paint();
     },
-    // Связь вернулась после обрыва (av:resync): кадры за обрыв не дошли — блок перечитывается, как при возврате на
-    // вкладку, но без срока
-    resync() {
+    // Связь вернулась после обрыва (av:resync) — кадры за обрыв не дошли; или изменилась дружба (av:friendship):
+    // новый друг, удалённый из друзей. Блок перечитывается один раз
+    reread() {
       if (_titleFriends !== view) return;
       if (!alive() || !box.isConnected) { _titleFriends = null; return; }
       load();
