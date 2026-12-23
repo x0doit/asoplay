@@ -36,7 +36,7 @@ const FRAME_EVENTS = new Map(["presence", "social_presence", "friendship", "frie
   "counters", "comment", "settings", "personal"].map((type) => [type, `av:${type.replaceAll("_", "-")}`]));
 
 let backend = "";
-let watchingNow = () => null;
+export let watchingNow = () => null;  // что играет здесь: watching() из start — presenceWatching (js/app.js)
 let ws = null;
 let failures = 0;
 let retryTimer = 0;

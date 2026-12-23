@@ -10,6 +10,7 @@ import { ctx, _fetchJson } from "./context.js";
 import { _storeListEntry } from "./live-lists.js";
 import { _historyQualifiedProgress } from "./personal.js";
 import { _progressQueues, _debouncedProgress } from "./progress.js";
+import { watchEntry } from "./watch-entry.js";
 
 /** Методы store: прогресс и история просмотра */
 export const storeWatch = {
@@ -126,19 +127,8 @@ export const storeWatch = {
     }
 
     const r = await _fetchJson(`/account/progress/${malId}/${ep}`, { method: "DELETE" });
-    if (r?.watch) {
-      ctx.state.watch[key] = {
-        at: Date.parse(r.watch.updated_at || "") || Date.now(),
-        title: r.watch.title || "",
-        cover: r.watch.poster_url || "",
-        ep: r.watch.last_episode || 1,
-        time: r.watch.episode_seconds || 0,
-        duration: r.watch.episode_duration || 0,
-        total: r.watch.episodes_total || 0,
-      };
-    } else {
-      delete ctx.state.watch[key];
-    }
+    if (r?.watch) ctx.state.watch[key] = watchEntry(r.watch);
+    else delete ctx.state.watch[key];
 
     ctx.state.lists = ctx.state.lists || {};
     ctx.state.favorites = ctx.state.favorites || {};

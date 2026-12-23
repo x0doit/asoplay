@@ -1,6 +1,7 @@
 /*
  * Подписки слоя аккаунта на события страницы и живого соединения: десять прежних — в порядке прежнего account.js, и в
- * конце три для своих настроек, оценок и озвучек во всех вкладках (account/live-prefs.js, account/live-personal.js).
+ * конце три для своих настроек, оценок, озвучек и прогресса во всех вкладках (account/live-prefs.js,
+ * account/live-personal.js).
  * Модули профиля и настроек — ленивые (account/lazy-views.js): их берёт import(), только когда их страница на экране,
  * а после загрузки она заново проверяется — пока модуль шёл, страницу могли сменить.
  *
@@ -34,17 +35,19 @@ document.addEventListener("av:me", (e) => {
 });
 window.addEventListener("av:list-updated", onListUpdated);
 
-// Сервер перенёс тайтлы (кадр «lists» по /ws: правило 30 дней, досмотр по каталогу): store обновляется, а страница
-// тайтла перекрашивает список так же, как после события плеера
+// Сервер перенёс тайтлы (кадр «lists» по /ws: правило 30 дней, досмотр по каталогу, авто-правила прогресса и «не
+// смотрел» в другой вкладке): store обновляется, а страница тайтла перекрашивает список так же, как после события
+// плеера. Без статуса и не в избранном — записи больше нет: «не смотрел» снял статус, который ставил сам
 document.addEventListener("av:lists", (e) => {
   if (!ctx?.state.user) return;
   ctx.state.lists = ctx.state.lists || {};
   for (const entry of e.detail?.items || []) {
     if (!entry?.mal_id) continue;
     const key = String(entry.mal_id);
-    ctx.state.lists[key] = _storeListEntry(entry, ctx.state.lists[key]);
+    if (!entry.status && !entry.is_favorite) delete ctx.state.lists[key];
+    else ctx.state.lists[key] = _storeListEntry(entry, ctx.state.lists[key]);
     window.dispatchEvent(new CustomEvent("av:list-updated", {
-      detail: { mal_id: Number(entry.mal_id), applied: [entry.status], entry: ctx.state.lists[key] },
+      detail: { mal_id: Number(entry.mal_id), applied: [entry.status], entry: ctx.state.lists[key] || null },
     }));
   }
 });
@@ -89,10 +92,10 @@ document.addEventListener("av:friend-deleted", (e) => {
 
 // Свои настройки, приватность или любимая озвучка сменились (кадр «settings»; приходит и вкладке, что сменила)
 document.addEventListener("av:settings", (e) => applyPrefs(e.detail));
-// Своя оценка или озвучка, выбранная на тайтле, сменились (кадр «personal»; приходит и вкладке, что сменила)
+// Своя оценка, озвучка, выбранная на тайтле, или прогресс сменились (кадр «personal»; приходит и вкладке, что сменила)
 document.addEventListener("av:personal", (e) => applyPersonal(e.detail));
-// Связь вернулась после обрыва: кадры за обрыв не дошли — настройки, оценки и озвучки перечитываются; при первом
-// подключении — нет
+// Связь вернулась после обрыва: кадры за обрыв не дошли — настройки, оценки, озвучки и история перечитываются; при
+// первом подключении — нет
 let linkWasUp = false, linkDropped = false;
 document.addEventListener("av:link", (e) => {
   if (!e.detail?.up) { linkDropped = linkWasUp; return; }

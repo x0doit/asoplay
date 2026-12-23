@@ -15,21 +15,23 @@ import { fetchJson } from "../app/api.js";
 
 export const progressMethods = {
   /** Прогресс серий тайтла с сервера (GET /account/progress/{id}, 4 с) — в _epProgress: номер → дальняя точка,
-   *  длительность и где остановился. Гостю — пусто; сбой — пусто, просто без подсветки */
+   *  длительность и где остановился; карта меняется целиком, когда пришёл ответ. Гостю — пусто; сбой — прежняя
+   *  карта (при открытии — пустая, просто без подсветки) */
   async _fetchEpisodeProgress() {
-    this._epProgress = new Map();  // num → { seconds (дальняя точка), duration, last (где остановился) }
-    if (!state.user) return;
+    const fresh = new Map();  // num → { seconds (дальняя точка), duration, last (где остановился) }
+    if (!state.user) { this._epProgress = fresh; return; }
     try {
       const list = await fetchJson(`${BACKEND}/account/progress/${this.malId}`,
                                    { timeout: 4000, credentials: "include" });
       for (const row of (list || [])) {
-        this._epProgress.set(Number(row.episode_num), {
+        fresh.set(Number(row.episode_num), {
           seconds: Number(row.seconds || 0),
           duration: Number(row.duration || 0),
           last: Number(row.last_seconds ?? row.seconds ?? 0),
         });
       }
-    } catch (_) { /* не критично — покраска просто не применится */ }
+      this._epProgress = fresh;
+    } catch (_) { this._epProgress ??= fresh; /* не критично — покраска просто не применится */ }
   },
 
   /** С какой серии начать, номер в списке. ?ep=N в адресе (ссылка ветки комментариев серии) — эта серия, и чат

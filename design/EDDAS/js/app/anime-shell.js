@@ -102,10 +102,14 @@ export function renderAnimeShell({ a, banner, poster, titleMain, titleOrig, syno
   };
   window.addEventListener("av:list-updated", onListUpdated);
   cleanup.push(() => window.removeEventListener("av:list-updated", onListUpdated));
-  // Своя оценка сменилась в другой вкладке или перечитана после обрыва связи (account/live-personal.js): звёзды — заново
+  // Своя оценка или прогресс сменились в другой вкладке или перечитаны после обрыва связи (account/live-personal.js):
+  // звёзды — заново, серии — заново с сервера (плеер, js/player/episode-rows.js; играющий плеер пропускает)
   const onPersonal = (e) => {
     const { what, mal_id: id } = e.detail || {};
-    if (what === "all" || (what === "rating" && Number(id) === Number(malId))) renderRatingStars(malId);
+    const here = Number(id) === Number(malId), p = state.current;
+    if (what === "all" || (what === "rating" && here)) renderRatingStars(malId);
+    const watch = what === "all" || what === "watch_cleared" || (what === "watch" && here);
+    if (watch && Number(p?.malId) === Number(malId)) p._rereadEpisodeProgress?.();
   };
   document.addEventListener("av:personal-updated", onPersonal);
   cleanup.push(() => document.removeEventListener("av:personal-updated", onPersonal));

@@ -1,5 +1,6 @@
 /*
- * Прогресс в строках списка серий: заново из строк сервера, одна строка, новая точка серии с отметкой прежних.
+ * Прогресс в строках списка серий: заново из строк сервера, одна строка, новая точка серии с отметкой прежних,
+ * перечитывание по своему прогрессу из другой вкладки.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -7,6 +8,7 @@
 
 import { $, $$ } from "../app/base.js";
 import { state, getProgress } from "../app/state.js";
+import * as realtime from "../shared/realtime.js";
 
 export const episodeRowMethods = {
   /** Прогресс серий из строк сервера rows — заново в _epProgress: номер → точка и длительность; строки без номера
@@ -109,5 +111,20 @@ export const episodeRowMethods = {
     }
     if (needsRender && !updatedAllRows) this.renderEpisodes();
     return needsRender;
+  },
+
+  /** Свой прогресс тайтла сменился в другой вкладке или перечитан после обрыва связи (кадр «personal», js/app/anime-
+   *  shell.js): серии заново с сервера той же функцией, что при открытии (_fetchEpisodeProgress), список серий и
+   *  «Продолжить с» у текущей серии — по ним. Серию не переключает и не перематывает. Гостю, до первого списка серий
+   *  и пока плеер играет этот тайтл (realtime.watchingNow — presenceWatching, js/app.js) — ничего: точка играющей
+   *  вкладки свежее */
+  async _rereadEpisodeProgress() {
+    const playing = () => Number(realtime.watchingNow()?.mal_id || 0) === Number(this.malId);
+    if (!state.user || this.destroyed || !$("#avEpisodesList .ep-row") || playing()) return;
+    await this._fetchEpisodeProgress();
+    if (this.destroyed || playing()) return;
+    this.closeEpisodeUnwatchConfirm();
+    this.renderEpisodes();
+    this._offerResume(this.currentEp);
   },
 };

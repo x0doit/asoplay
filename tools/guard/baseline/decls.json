@@ -2201,6 +2201,9 @@
  "_FALLBACK_SNIPPETS": [
   "= 4bd953ce9154"
  ],
+ "_FEED_SQL": [
+  "= f9c3250f9411"
+ ],
  "_FIELDS": [
   "= 22657a443c20"
  ],
@@ -3735,6 +3738,9 @@
  "_tell_tabs": [
   "def(user_id: int, part: dict[str, Any]) -> None"
  ],
+ "_tell_watch": [
+  "def(user_id: int, mal_id: int, before: dict[str, Any] | None, after: dict[str, Any] | None, *, done: bool, noted: bool, applied: list[str], entry: dict[str, Any]) -> None"
+ ],
  "_template": [
   "def(name: str, slots: set[str], **parts: tuple[str, ...]) -> str"
  ],
@@ -4320,6 +4326,9 @@
  "destinations_pinned": [
   "def() -> bool"
  ],
+ "diary_rows": [
+  "def(conn, user_id: int, mal_id: int) -> int"
+ ],
  "digest": [
   "def(data: bytes) -> str"
  ],
@@ -4606,6 +4615,9 @@
  "history_clear_all": [
   "@router.delete('/history') def(user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
  ],
+ "history_item": [
+  "def(conn, user_id: int, mal_id: int) -> dict[str, Any] | None"
+ ],
  "history_list": [
   "@router.get('/history') def(user: dict[str, Any]=Depends(current_user_required)) -> list[dict[str, Any]]"
  ],
@@ -4617,6 +4629,9 @@
  ],
  "history_row_for_title": [
   "def(conn, user_id: int, mal_id: int) -> dict[str, Any] | None"
+ ],
+ "history_rows": [
+  "def(conn, user_id: int, mal_id: int | None=None) -> list[dict[str, Any]]"
  ],
  "history_upsert": [
   "@router.put('/history/{mal_id}') def(mal_id: int, payload: HistoryIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
@@ -4795,6 +4810,9 @@
  ],
  "listing": [
   "def() -> list[str]"
+ ],
+ "lists": [
+  "def(user_id: int, mal_id: int, entry: dict[str, Any] | None) -> None"
  ],
  "lists_block": [
   "@router.get('/lists/{user_id}') def(user_id: int=Path(ge=1, lt=2 ** 32), _peer: None=Depends(social_peer)) -> dict[str, Any]"

@@ -7,6 +7,7 @@
  */
 
 import { ctx, PRIVACY_DEFAULTS, _fetchJson } from "./context.js";
+import { watchMap } from "./watch-entry.js";
 
 /** Годится ли прогресс серии для истории просмотра: seconds ≥ 300 или ≥ 92% duration (если известна). */
 export function _historyQualifiedProgress(seconds, duration) {
@@ -91,17 +92,7 @@ export async function _hydratePersonal() {
     }
   }
   // state.watch — прогресс (для экрана «Продолжить просмотр»).
-  ctx.state.watch = Object.fromEntries(
-    (history || []).map(h => [String(h.mal_id), {
-      at: Date.parse(h.updated_at || "") || Date.now(),
-      title: h.title || "",
-      cover: h.poster_url || "",
-      ep: h.last_episode || 1,
-      time: h.episode_seconds || 0,
-      duration: h.episode_duration || 0,
-      total: h.episodes_total || 0,
-    }])
-  );
+  ctx.state.watch = watchMap(history);
   ctx.state.ratings = ratings || {};
   ctx.state.dubPrefs = dubPrefs || {};
   ctx.state.autoNext = (settings && settings.autonext) !== false;

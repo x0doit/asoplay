@@ -70,3 +70,13 @@ def record_event(conn, user_id: int, *, kind: str, mal_id: int | None = None,
         (user_id, now.date(), kind, mal_id, stored_meta[:255], now),
     )
     return cur.rowcount > 0
+
+
+def diary_rows(conn, user_id: int, mal_id: int) -> int:
+    """Сколько строк дневника у человека по тайтлу — в текущей транзакции, со своими незакоммиченными вставками и
+    удалениями. Маршрут сравнивает число до и после общей функции, которая пишет или стирает дневник сама
+    (lists.auto_complete, «не смотрел»): изменилось — в кадре «personal» activity (core/functions/personal_live.py)."""
+    cur = conn.cursor()
+    cur.execute("SELECT COUNT(*) FROM aviev_activity WHERE user_id=%s AND mal_id=%s", (user_id, mal_id))
+    row = cur.fetchone()
+    return int(row[0]) if row else 0
