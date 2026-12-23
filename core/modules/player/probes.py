@@ -189,7 +189,7 @@ async def _vk(url: str) -> str:
     if not master:
         raise Fail("no stream")
     answer = await player_client._send("GET", master, headers=upstream_headers((), master, master),
-                                       timeout=httpx.Timeout(8.0, connect=4.0))
+                                       timeout=httpx.Timeout(8.0))
     if answer.status_code != 200:
         raise Fail(str(answer.status_code))
     if not hosts._hls_quality_sources(master, _decode_text(answer)):

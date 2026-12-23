@@ -10,7 +10,7 @@ core/functions/image_hosts.py) само по себе не говорит, ку�
 метаданных 169.254.169.254, CGNAT, multicast, зарезервированные. Подключается он только к проверенным адресам,
 в порядке и с задержкой happy eyeballs, как anyio.connect_tcp. Второго разрешения имени нет, поэтому подменить
 ответ DNS между проверкой и подключением нельзя. TLS идёт по имени из адреса: SNI и проверку сертификата httpcore
-берёт из запроса, а не из адреса подключения.
+берёт из запроса, а не из адреса подключения. Сбой подключения начинается с этапа: «name:», «tcp:» или «tls:».
 
 Слой рассчитан на клиент без прокси: trust_env=False и без VPN-моста. Через мост клиент картинок идёт своим слоем —
 core/classes/http_bridge.py: имя через DoH по мосту, CONNECT ровно на проверенный адрес.
@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import ipaddress
 import socket
+import ssl
 import typing
 
 import anyio
@@ -75,24 +76,67 @@ async def public_addresses(host: str, port: int) -> list[str]:
     return out
 
 
+class _TlsInDeadline(httpcore.AsyncNetworkStream):
+    """Подключение слоя с tls_in_connect: start_tls — в остаток срока попытки, остальное — потоку под обёрткой."""
+
+    def __init__(self, stream: httpcore.AsyncNetworkStream, deadline: float | None) -> None:
+        """stream — подключение, deadline — конец срока попытки по anyio.current_time(); None — срока нет."""
+        self._stream, self._deadline = stream, deadline
+
+    async def read(self, max_bytes: int, timeout: float | None = None) -> bytes:
+        """Как у потока под обёрткой."""
+        return await self._stream.read(max_bytes, timeout)
+
+    async def write(self, buffer: bytes, timeout: float | None = None) -> None:
+        """Как у потока под обёрткой."""
+        await self._stream.write(buffer, timeout)
+
+    async def aclose(self) -> None:
+        """Как у потока под обёрткой."""
+        await self._stream.aclose()
+
+    async def start_tls(self, ssl_context: ssl.SSLContext, server_hostname: str | None = None,
+                        timeout: float | None = None) -> httpcore.AsyncNetworkStream:
+        """TLS не дольше остатка срока попытки; сбой — «tls: …» того же типа (ConnectTimeout, ConnectError)."""
+        if self._deadline is not None:
+            left = max(0.0, self._deadline - anyio.current_time())
+            timeout = left if timeout is None else min(timeout, left)
+        try:
+            return await self._stream.start_tls(ssl_context, server_hostname, timeout)
+        except httpcore.ConnectTimeout as exc:
+            raise httpcore.ConnectTimeout(f"tls: {server_hostname} timed out") from exc
+        except httpcore.ConnectError as exc:
+            raise httpcore.ConnectError(f"tls: {exc}") from exc
+
+    def get_extra_info(self, info: str) -> typing.Any:
+        """Как у потока под обёрткой."""
+        return self._stream.get_extra_info(info)
+
+
 class PublicOnlyBackend(httpcore.AsyncNetworkBackend):
     """Сетевой слой пула: имя разрешается здесь, подключение — только к его проверенным публичным адресам."""
 
-    def __init__(self, inner: httpcore.AsyncNetworkBackend) -> None:
-        """inner — обычный слой пула; через него идут подключения к уже проверенным адресам."""
-        self._inner = inner
+    def __init__(self, inner: httpcore.AsyncNetworkBackend, *, tls_in_connect: bool = False) -> None:
+        """inner — обычный слой пула; через него идут подключения к уже проверенным адресам. tls_in_connect — TLS
+        укладывается в тот же timeout, что имя и подключение (клиент плеера)."""
+        self._inner, self._tls_in_connect = inner, tls_in_connect
 
     async def connect_tcp(self, host: str, port: int, timeout: float | None = None,
                           local_address: str | None = None,
                           socket_options: typing.Iterable[typing.Any] | None = None) -> httpcore.AsyncNetworkStream:
-        """Подключение к host: все его адреса публичные — первое удачное к ним, иначе Refused. Разрешение имени
-        и подключение укладываются в один timeout, как у обычного слоя."""
+        """Подключение к host: все его адреса публичные — первое удачное к ним, иначе Refused. Имя и подключение —
+        в одном timeout, с tls_in_connect и TLS (start_tls получает остаток); сбой начинается с «name:» или «tcp:»."""
+        stage, deadline = "name", None if timeout is None else anyio.current_time() + timeout
         try:
             with anyio.fail_after(timeout):
                 addresses = await public_addresses(host, port)
-                return await self._first(addresses, port, local_address, socket_options)
+                stage = "tcp"
+                stream = await self._first(addresses, port, local_address, socket_options)
         except TimeoutError as exc:
-            raise httpcore.ConnectTimeout(f"connect to {host} timed out") from exc
+            raise httpcore.ConnectTimeout(f"{stage}: {host} timed out") from exc
+        except httpcore.ConnectError as exc:
+            raise httpcore.ConnectError(f"{stage}: {exc}") from exc
+        return _TlsInDeadline(stream, deadline) if self._tls_in_connect else stream
 
     async def _first(self, addresses: list[str], port: int, local_address: str | None,
                      socket_options: typing.Iterable[typing.Any] | None) -> httpcore.AsyncNetworkStream:
@@ -140,8 +184,9 @@ class PublicOnlyBackend(httpcore.AsyncNetworkBackend):
         await self._inner.sleep(seconds)
 
 
-def transport(**kwargs: typing.Any) -> httpx.AsyncHTTPTransport:
-    """Транспорт httpx, который подключается только к публичным адресам; kwargs — как у AsyncHTTPTransport.
+def transport(*, tls_in_connect: bool = False, **kwargs: typing.Any) -> httpx.AsyncHTTPTransport:
+    """Транспорт httpx, который подключается только к публичным адресам; kwargs — как у AsyncHTTPTransport,
+    tls_in_connect — как у PublicOnlyBackend.
 
     Прокси нельзя: подключение шло бы к нему, а проверять нужно цель.
     """
@@ -151,5 +196,5 @@ def transport(**kwargs: typing.Any) -> httpx.AsyncHTTPTransport:
     # У httpx нет публичного входа для сетевого слоя httpcore, поэтому слой ставится в пул транспорта.
     # core/tests/test_player_guard.py проверяет, что он на месте: обновление httpx не снимет проверку молча.
     pool = out._pool
-    pool._network_backend = PublicOnlyBackend(pool._network_backend)
+    pool._network_backend = PublicOnlyBackend(pool._network_backend, tls_in_connect=tls_in_connect)
     return out

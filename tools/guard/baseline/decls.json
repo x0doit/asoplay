@@ -1241,7 +1241,7 @@
   "class(httpcore.AsyncNetworkBackend)"
  ],
  "PublicOnlyBackend.__init__": [
-  "def(self, inner: httpcore.AsyncNetworkBackend) -> None"
+  "def(self, inner: httpcore.AsyncNetworkBackend, *, tls_in_connect: bool=False) -> None"
  ],
  "PublicOnlyBackend._first": [
   "async def(self, addresses: list[str], port: int, local_address: str | None, socket_options: typing.Iterable[typing.Any] | None) -> httpcore.AsyncNetworkStream"
@@ -2134,8 +2134,14 @@
  "_CHROME_UA": [
   "= d3a1bafa2196"
  ],
+ "_CONNECT_ATTEMPTS": [
+  "= 1b6453892473"
+ ],
  "_CONNECT_RETRY_PAUSE": [
   "= 9588c3fcb43f"
+ ],
+ "_CONNECT_TIMEOUT": [
+  "= 70142f66475a"
  ],
  "_CONTROL": [
   "= 2dd2fd8dc46d",
@@ -2482,6 +2488,9 @@
  "_SQL_CHUNK": [
   "= e3cbba8883fe"
  ],
+ "_STAGES": [
+  "= 0f9345bd7fc7"
+ ],
  "_STATES": [
   "= bf21a9e8fbc5"
  ],
@@ -2562,6 +2571,27 @@
  ],
  "_TYPE_MODIFIERS": [
   "= 888677e45d35"
+ ],
+ "_TlsInDeadline": [
+  "class(httpcore.AsyncNetworkStream)"
+ ],
+ "_TlsInDeadline.__init__": [
+  "def(self, stream: httpcore.AsyncNetworkStream, deadline: float | None) -> None"
+ ],
+ "_TlsInDeadline.aclose": [
+  "async def(self) -> None"
+ ],
+ "_TlsInDeadline.get_extra_info": [
+  "def(self, info: str) -> typing.Any"
+ ],
+ "_TlsInDeadline.read": [
+  "async def(self, max_bytes: int, timeout: float | None=None) -> bytes"
+ ],
+ "_TlsInDeadline.start_tls": [
+  "async def(self, ssl_context: ssl.SSLContext, server_hostname: str | None=None, timeout: float | None=None) -> httpcore.AsyncNetworkStream"
+ ],
+ "_TlsInDeadline.write": [
+  "async def(self, buffer: bytes, timeout: float | None=None) -> None"
  ],
  "_UNIT_MINUTES": [
   "= cbc4e1cf3f45"
@@ -2749,6 +2779,9 @@
  ],
  "_candidate": [
   "def(a: dict, counts: Counter) -> int | None"
+ ],
+ "_capped": [
+  "def(timeout: Any) -> httpx.Timeout"
  ],
  "_catalog": [
   "async def(coro: Any) -> Any"
@@ -3574,6 +3607,9 @@
   "def() -> None",
   "def(user_id: int) -> None"
  ],
+ "_send_hop": [
+  "async def(method: str, url: str, *, stream: bool=False, **kwargs: Any) -> httpx.Response"
+ ],
  "_send_once": [
   "async def(client: httpx.AsyncClient, request: httpx.Request, stream: bool, host: str) -> httpx.Response"
  ],
@@ -3624,6 +3660,9 @@
  ],
  "_split": [
   "def(url: str)"
+ ],
+ "_stage": [
+  "def(exc: Exception) -> str"
  ],
  "_start": [
   "def(url: str, allowed: Callable[[httpx.URL], bool], via: str, key: str, visitor: str, mal_id: int | None, kind: str) -> asyncio.Task"
@@ -5720,7 +5759,7 @@
  ],
  "transport": [
   "def(**kwargs: typing.Any) -> httpx.AsyncHTTPTransport",
-  "def(**kwargs: typing.Any) -> httpx.AsyncHTTPTransport",
+  "def(*, tls_in_connect: bool=False, **kwargs: typing.Any) -> httpx.AsyncHTTPTransport",
   "def(exc: as_api.ASApiError) -> bool"
  ],
  "trouble": [
