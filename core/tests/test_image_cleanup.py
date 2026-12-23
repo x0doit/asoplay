@@ -35,7 +35,7 @@ class Cleanup(unittest.TestCase):
         self.removed, self.runs, self.told = [], [], []
         self.conn = FakeConn(self.answer)
         for item in (patch.object(config, "img_dir", lambda: self.dir),
-                     patch.object(image_cleanup, "connect", lambda: self.conn),
+                     patch.object(image_cleanup, "connect", lambda own=False: self.conn),
                      patch.object(image_store, "load_total", lambda: 1000),
                      patch.object(image_upkeep, "remove", lambda rows: self.removed.extend(rows) or len(rows)),
                      patch.object(image_upkeep, "record_run", lambda *args: self.runs.append(args)),

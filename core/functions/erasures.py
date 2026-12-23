@@ -170,7 +170,7 @@ def run_pass(full: bool = False) -> dict[str, Any] | str:
     стёртых до него — в журнал всё равно)."""
     at: dict[str, Any] = {"start": 0, "after": 0, "people": 0, "rows": {}, "complete": False}
     lock = f"asoplay:{NAME}"
-    with connect() as conn:
+    with connect(own=True) as conn:  # GET_LOCK — своё соединение мимо пула: замок уходит вместе с ним
         cur = conn.cursor()
         cur.execute("SELECT GET_LOCK(%s, 0)", (lock,))
         if (cur.fetchone() or (0,))[0] != 1:

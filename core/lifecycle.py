@@ -6,8 +6,8 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 core.py зовёт startup и shutdown из обработчиков FastAPI. Группы:
-- процесса — у каждого процесса своё: реестр источников, решения панели, каталог, реклама, клиент плеера, хаб вкладок
-  без связи с соцсетью, связи title_cache;
+- процесса — у каждого процесса своё: пул соединений с базой (первым при старте, последним при остановке), реестр
+  источников, решения панели, каталог, реклама, клиент плеера, хаб вкладок без связи с соцсетью, связи title_cache;
 - «связь и задачи» — связь с соцсетью и фоновые задачи: пакет присутствия, стирания, события просмотра, правило 30
   дней, хранилище картинок, самопроверка;
 - «мост» — xray и его сторож.
@@ -22,7 +22,7 @@ import logging
 import time
 
 from core.admin import summary as admin_summary
-from core.classes import http, http_cache, image_proxy
+from core.classes import db, http, http_cache, image_proxy
 from core.classes.adblock import engine as adblock
 from core.classes.jikan import catalog as jikan_catalog
 from core.classes.vpn import bridge as vpn_bridge
@@ -52,6 +52,7 @@ def _bridge_up() -> None:
 async def startup() -> None:
     """Обычный старт: мост и его сторож, группа процесса, связь и задачи. Новый процесс замены — запрет моста и группа
     процесса; дальше его ступени (link_and_tasks, bridge)."""
+    db.pool_on()  # пул соединений — до первого обращения к базе; без запуска сервера connect() открывает на вызов
     if deferred:
         vpn_bridge.banned = True
     else:
@@ -149,3 +150,4 @@ async def shutdown() -> None:
     await http.shutdown()
     await routing.shutdown()
     vpn_bridge.shutdown()
+    db.pool_off()  # последним: остановки выше ещё пишут в базу; занятые соединения закроются при возврате

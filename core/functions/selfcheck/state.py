@@ -113,7 +113,7 @@ def take_lock() -> contextlib.ExitStack | None:
     """Замок круга: соединение держит его, пока круг не закроет стопку (close); замок у другого процесса — None."""
     stack = contextlib.ExitStack()
     try:
-        conn = stack.enter_context(connect())
+        conn = stack.enter_context(connect(own=True))  # своё соединение мимо пула: замок уходит вместе с ним
         cur = conn.cursor()
         cur.execute("SELECT GET_LOCK(%s, 0)", (LOCK,))
         if (cur.fetchone() or (0,))[0] == 1:

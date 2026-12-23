@@ -120,7 +120,7 @@ def run_once(now: datetime | None = None) -> dict[str, int] | str | None:
     BUSY — она идёт в другом процессе. Пропуск — строка в журнал со временем слота."""
     now = now or utc_now()
     lock = f"asoplay:{NAME}"
-    with connect() as conn:
+    with connect(own=True) as conn:  # GET_LOCK — своё соединение мимо пула: замок уходит вместе с ним
         cur = conn.cursor()
         cur.execute("SELECT GET_LOCK(%s, 0)", (lock,))
         if (cur.fetchone() or (0,))[0] != 1:
