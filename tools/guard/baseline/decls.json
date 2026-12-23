@@ -1038,6 +1038,9 @@
  "PAGES": [
   "= da4b9237bacc"
  ],
+ "PAGE_500": [
+  "= 4e33b7ce33cb"
+ ],
  "PARALLEL": [
   "= 1b6453892473"
  ],
@@ -3241,6 +3244,9 @@
  "_page_origins": [
   "def(request: Request) -> list[str]"
  ],
+ "_page_request": [
+  "def(request: Request) -> bool"
+ ],
  "_parents": [
   "@lru_cache(maxsize=1) def(rules: tuple[frozenset[str], frozenset[str], frozenset[str]]) -> frozenset[str]"
  ],
@@ -3730,6 +3736,9 @@
  ],
  "_unix": [
   "def(value: datetime | None) -> int | None"
+ ],
+ "_unknown_address": [
+  "def(request: Request, exc: StarletteHTTPException) -> bool"
  ],
  "_unregistered": [
   "def(*_args, **_kwargs)"
@@ -4935,6 +4944,9 @@
  "normalize_host": [
   "def(raw: Any) -> str"
  ],
+ "not_found": [
+  "def() -> Response | None"
+ ],
  "note": [
   "def(items: Iterable[Any]) -> None"
  ],
@@ -5431,6 +5443,9 @@
  ],
  "send_message": [
   "@router.post('/messages/{peer_id}') def(peer_id: int, payload: MessageIn, request: Request, user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
+ ],
+ "server_error": [
+  "def() -> Response"
  ],
  "session_state": [
   "def(token: str | None, user_ip: str='', user_agent: str='') -> tuple[dict[str, Any] | None, bool]"
