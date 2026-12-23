@@ -45,7 +45,8 @@ class FirstDone(unittest.TestCase):
 
     def test_episodes_marked_done_because_a_later_one_is_done_give_no_events(self):
         _, conn = self.upsert(None, 1300, 1400, episode=6)
-        stamped = [p[2] for sql, p in conn.statements("INSERT INTO aviev_episode_progress") if p[2] != 6]
+        # Номер серии — третий в каждой строке VALUES (по 6 значений)
+        stamped = [ep for _, p in conn.statements("INSERT INTO aviev_episode_progress") for ep in p[2::6] if ep != 6]
         self.assertEqual(stamped, [1, 2, 3, 4, 5])
         self.assertEqual([c.kwargs["episode"] for c in self.record.call_args_list], [6])
 
