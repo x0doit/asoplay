@@ -151,14 +151,17 @@ class HubSocial:
             self.briefs[uid] = fresh
         await self._to_people([uid], {"type": "me", "user": found})
 
-    async def lists_changed(self, user_id: int, items: list[dict[str, Any]]) -> None:
-        """Сервер перенёс тайтлы человека (правило 30 дней, досмотр по каталогу): кадр «lists» во все его вкладки."""
-        await self._to_people([user_id], {"type": "lists", "items": items})
+    async def lists_changed(self, user_id: int, items: list[dict[str, Any]], activity: bool | None = None) -> None:
+        """Записи списков человека сменились (правило 30 дней, досмотр по каталогу, прогресс, ручные смены): кадр
+        «lists» во все его вкладки; activity — только у ручных смен (core/functions/personal_live.py)."""
+        extra = {} if activity is None else {"activity": bool(activity)}
+        await self._to_people([user_id], {"type": "lists", "items": items, **extra})
 
-    def lists_changed_from_thread(self, user_id: int, items: list[dict[str, Any]]) -> None:
-        """lists_changed из потока или из записи страницы тайтла (правило 30 дней, досмотр по каталогу)."""
+    def lists_changed_from_thread(self, user_id: int, items: list[dict[str, Any]],
+                                  activity: bool | None = None) -> None:
+        """lists_changed из потока или из обработчика в цикле хаба (правило 30 дней, досмотр, ручные смены)."""
         if self._loop is not None:
-            asyncio.run_coroutine_threadsafe(self.lists_changed(user_id, items), self._loop)
+            asyncio.run_coroutine_threadsafe(self.lists_changed(user_id, items, activity), self._loop)
 
     def later_from_thread(self, delay: float, callback: Callable[..., Any], *args: Any) -> bool:
         """callback(*args) в цикле хаба через delay секунд — из любого потока; хаб не запущен — False."""

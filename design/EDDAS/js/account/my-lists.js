@@ -9,8 +9,7 @@ import { ctx, _fetchJson, esc } from "./context.js";
 import { _pageHead } from "./ui.js";
 import { _freshListCounts, _paintTabCounts, setLiveLists } from "./live-lists.js";
 import {
-  LIST_LABELS, LIST_ORDER_MYLISTS, _listsFetch, _listEmptyState, _bumpListCount, _listCardWithActions, _fitMenu,
-  _syncCardMenus,
+  LIST_LABELS, LIST_ORDER_MYLISTS, _listsFetch, _listEmptyState, _listCardWithActions, _fitMenu, _syncCardMenus,
 } from "./lists-common.js";
 import { openGate } from "./gate.js";
 import { store } from "./store.js";
@@ -124,14 +123,15 @@ function _bindListCardActions(grid, currentStatus) {
     const entry = ctx.state.lists?.[String(mal)] || {};
     const res = await store.setListStatus(mal, newStatus, action === "move" ? { title: entry.title, cover: entry.cover } : {});
     if (!res) return;
-    // Тайтл больше не в текущем списке: карточка уходит, счётчики вкладок меняются, пустой список получает пустое состояние.
+    // Тайтл больше не в текущем списке: карточка уходит, пустой список получает пустое состояние. Счётчики вкладок —
+    // числа сервера, не ±1: свой кадр «lists» о той же смене (_applyListChanges) тоже берёт их, и вместе не удвоят.
     wrap.classList.add("slide-out");
-    setTimeout(() => {
+    setTimeout(async () => {
       wrap.remove();
-      _bumpListCount(currentStatus, -1);
-      if (newStatus) _bumpListCount(newStatus, 1);
       const box = document.querySelector("#avListGrid");
       if (box && !box.querySelector(".av-card-wrap")) box.innerHTML = _listEmptyState(currentStatus);
+      const counts = await _freshListCounts();
+      if (counts) _paintTabCounts(document.querySelector("#avListTabs"), counts);
     }, 180);
   });
   // Клик мимо — закрыть открытые меню. Рендер списков может повторяться, поэтому

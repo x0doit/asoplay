@@ -1,5 +1,7 @@
 """
-Раздел /account/lists: записи списков — чтение, статус, избранное, удаление.
+Раздел /account/lists: записи списков — чтение, статус, избранное, удаление. Ручная смена статуса, избранного или
+удаление после commit шлёт запись тайтла кадром «lists» во все вкладки человека и в ту, что сменила
+(core/functions/personal_live.py), с activity — вставила ли смена запись в дневник (record_event).
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -15,6 +17,7 @@ from pydantic import BaseModel, Field, constr
 
 from core.classes.clock import utc_now
 from core.classes.db import connect
+from core.functions import personal_live
 from core.functions.activity import record_event
 from core.functions.lists import STATUSES, fetch_entry, mal_id_exists, remove_entry, row_to_public, upsert_status
 from core.functions.sessions import current_user_required
@@ -148,13 +151,15 @@ async def set_status(
         kind = "list_move" if prev and prev.get("status") else "list_add"
         if status is None:
             kind = "list_remove"
-        record_event(
+        noted = record_event(
             conn, user["id"],
             kind=kind, mal_id=mal_id,
             meta=status or "cleared",
         )
         conn.commit()
-        return fetch_entry(conn, user["id"], mal_id) or {}
+        entry = fetch_entry(conn, user["id"], mal_id)
+    personal_live.lists(user["id"], mal_id, entry, activity=noted)
+    return entry or {}
 
 
 @router.put("/{mal_id}/favorite")
@@ -185,13 +190,15 @@ async def set_favorite(
             ),
         )
         conn.commit()
-        record_event(
+        noted = record_event(
             conn, user["id"],
             kind="favorite" if payload.is_favorite else "unfavorite",
             mal_id=mal_id,
         )
         conn.commit()
-        return fetch_entry(conn, user["id"], mal_id) or {}
+        entry = fetch_entry(conn, user["id"], mal_id)
+    personal_live.lists(user["id"], mal_id, entry, activity=noted)
+    return entry or {}
 
 
 @router.delete("/{mal_id}")
@@ -203,6 +210,7 @@ def list_remove(
     with connect() as conn:
         remove_entry(conn, user["id"], mal_id)
         conn.commit()
-        record_event(conn, user["id"], kind="list_remove", mal_id=mal_id)
+        noted = record_event(conn, user["id"], kind="list_remove", mal_id=mal_id)
         conn.commit()
+    personal_live.lists(user["id"], mal_id, None, activity=noted)
     return {"ok": True}

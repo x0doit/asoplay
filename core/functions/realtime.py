@@ -168,9 +168,10 @@ def status_changed() -> None:
     hub.status_changed_from_thread()
 
 
-def lists_changed(user_id: int, items: list[dict[str, Any]]) -> None:
-    """Из потока: сервер перенёс тайтлы человека (правило 30 дней, досмотр) — его вкладки перекрашивают списки."""
-    hub.lists_changed_from_thread(user_id, items)
+def lists_changed(user_id: int, items: list[dict[str, Any]], activity: bool | None = None) -> None:
+    """Из потока: записи списков человека сменились (правило 30 дней, досмотр, ручные смены) — его вкладки
+    перекрашивают списки; activity — см. Hub.lists_changed."""
+    hub.lists_changed_from_thread(user_id, items, activity)
 
 
 def account_changed(user_id: int, part: dict[str, Any]) -> None:

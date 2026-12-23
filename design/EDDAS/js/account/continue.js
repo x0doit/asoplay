@@ -14,15 +14,15 @@ import { watchMap } from "./watch-entry.js";
 
 /** Страница «Избранное» (/my/favorites): загрузка, затем карточки из /account/lists?status=favorite
  *  и их число; русские названия и обложки — ctx.enrichWithShiki. Гостю — окно входа «favorites»
- *  и переход на /login?next=/my/favorites. */
+ *  и переход на /login?next=/my/favorites. Смены избранного потом — на месте (слушатель av:list-updated ниже). */
 export async function viewMyFavorites() {
   ctx.setActive("my-favorites");
   if (!ctx.state.user) { openGate("favorites"); ctx.nav("/login?next=/my/favorites", { replace: true }); return; }
   ctx.outlet.innerHTML = `<div class="page-stack">${_pageHead("Избранное")}<div>${ctx.loadingBlock()}</div></div>`;
   const list = await _listsFetch("favorite");
   ctx.outlet.innerHTML = `
-    <div class="page-stack">
-      ${_pageHead("Избранное", list.length ? `${list.length} ${_plural(list.length, TITLE_FORMS)}` : "")}
+    <div class="page-stack" id="avFavPage">
+      ${_pageHead("Избранное", _favCount(list.length))}
       <section class="ed-panel"><div class="ed-panel__body" id="avFavGrid">${_listCards(list)}</div></section>
     </div>`;
   // После рендера добавим русские названия и добьём обложки из Shikimori.
@@ -148,4 +148,29 @@ function _paintContinue() {
 document.addEventListener("av:personal-updated", (e) => {
   const shown = document.querySelector("#avContinuePage");
   if (shown && ["watch", "watch_cleared", "all"].includes(e.detail?.what)) _paintContinue();
+});
+
+/** Число тайтлов в шапке «Избранного»; ноль — пусто */
+const _favCount = (n) => n ? `${n} ${_plural(n, TITLE_FORMS)}` : "";
+
+// Запись тайтла сменилась (кадр «lists» из любой вкладки, и из этой): открытое «Избранное» — по store, без запроса.
+// В избранном — карточка встаёт первой: запись обновилась последней, а GET /account/lists?status=favorite отдаёт
+// свежие сверху (updated_at); нет — уходит. Новой карточке русское название и обложку даёт ctx.enrichWithShiki
+window.addEventListener("av:list-updated", (e) => {
+  const page = document.querySelector("#avFavPage"), box = page?.querySelector("#avFavGrid");
+  const mal = Number(e.detail?.mal_id || 0);
+  if (!box || !mal) return;
+  const v = ctx.state.lists?.[String(mal)], card = box.querySelector(`.av-card[data-mal="${mal}"]`);
+  if (!v?.is_favorite) card?.remove();
+  else {
+    if (!box.querySelector(".av-grid")) box.innerHTML = `<div class="ed-grid av-grid"></div>`;
+    const grid = box.querySelector(".av-grid"), item = { mal_id: mal, title: v.title, poster_url: v.cover };
+    const made = document.createElement("div");
+    if (!card) made.innerHTML = _listCards([item]);
+    grid.prepend(card || made.querySelector(".av-card"));
+    if (!card && ctx.enrichWithShiki) ctx.enrichWithShiki(grid, [item]);
+  }
+  const n = box.querySelectorAll(".av-card").length;
+  if (!n) box.innerHTML = _listCards([]);
+  page.querySelector(".page-head").outerHTML = _pageHead("Избранное", _favCount(n));
 });

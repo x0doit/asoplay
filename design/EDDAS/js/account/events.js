@@ -35,17 +35,22 @@ document.addEventListener("av:me", (e) => {
 });
 window.addEventListener("av:list-updated", onListUpdated);
 
-// Сервер перенёс тайтлы (кадр «lists» по /ws: правило 30 дней, досмотр по каталогу, авто-правила прогресса и «не
-// смотрел» в другой вкладке): store обновляется, а страница тайтла перекрашивает список так же, как после события
-// плеера. Без статуса и не в избранном — записи больше нет: «не смотрел» снял статус, который ставил сам
+// Записи списков сменились (кадр «lists» по /ws: правило 30 дней, досмотр по каталогу, авто-правила прогресса, «не
+// смотрел» и ручные смены статуса и избранного — в любой вкладке, и в этой): store и производный state.favorites
+// обновляются, а открытые страницы перекрашивают список так же, как после события плеера. Без статуса и не в
+// избранном — записи больше нет: «не смотрел» снял статус, который ставил сам, или тайтл убрали из списков
 document.addEventListener("av:lists", (e) => {
   if (!ctx?.state.user) return;
   ctx.state.lists = ctx.state.lists || {};
+  ctx.state.favorites = ctx.state.favorites || {};
   for (const entry of e.detail?.items || []) {
     if (!entry?.mal_id) continue;
     const key = String(entry.mal_id);
     if (!entry.status && !entry.is_favorite) delete ctx.state.lists[key];
     else ctx.state.lists[key] = _storeListEntry(entry, ctx.state.lists[key]);
+    const v = ctx.state.lists[key];
+    if (v?.is_favorite) ctx.state.favorites[key] = { at: v.at, title: v.title, cover: v.cover };
+    else delete ctx.state.favorites[key];
     window.dispatchEvent(new CustomEvent("av:list-updated", {
       detail: { mal_id: Number(entry.mal_id), applied: [entry.status], entry: ctx.state.lists[key] || null },
     }));

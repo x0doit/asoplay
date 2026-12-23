@@ -699,10 +699,10 @@
   "def(self, delay: float, callback: Callable[..., Any], *args: Any) -> bool"
  ],
  "HubSocial.lists_changed": [
-  "async def(self, user_id: int, items: list[dict[str, Any]]) -> None"
+  "async def(self, user_id: int, items: list[dict[str, Any]], activity: bool | None=None) -> None"
  ],
  "HubSocial.lists_changed_from_thread": [
-  "def(self, user_id: int, items: list[dict[str, Any]]) -> None"
+  "def(self, user_id: int, items: list[dict[str, Any]], activity: bool | None=None) -> None"
  ],
  "HubSocial.on_social_event": [
   "async def(self, name: str, data: dict[str, Any], to: list[int]) -> None"
@@ -4812,13 +4812,13 @@
   "def() -> list[str]"
  ],
  "lists": [
-  "def(user_id: int, mal_id: int, entry: dict[str, Any] | None) -> None"
+  "def(user_id: int, mal_id: int, entry: dict[str, Any] | None, *, activity: bool | None=None) -> None"
  ],
  "lists_block": [
   "@router.get('/lists/{user_id}') def(user_id: int=Path(ge=1, lt=2 ** 32), _peer: None=Depends(social_peer)) -> dict[str, Any]"
  ],
  "lists_changed": [
-  "def(user_id: int, items: list[dict[str, Any]]) -> None"
+  "def(user_id: int, items: list[dict[str, Any]], activity: bool | None=None) -> None"
  ],
  "lists_moved": [
   "= 6eef6648406c"
