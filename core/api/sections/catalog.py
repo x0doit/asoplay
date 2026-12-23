@@ -35,7 +35,7 @@ async def shiki_anime(mal_id: int):
     )
     if status != 200:
         raise HTTPException(status, "shiki upstream")
-    fresh = http_cache.cache_get(http_cache.cache_key("GET", url), 86400) is not None
+    fresh = (await http_cache.cache_read(http_cache.cache_key("GET", url), 86400)) is not None
     return Response(content=content, media_type=ct,
                     headers={"Cache-Control": f"public, max-age={86400 if fresh else STALE_MAX_AGE}"})
 

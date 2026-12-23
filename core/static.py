@@ -14,10 +14,11 @@ assets.json, player/, errors/ и tests/ файлами не отдаются.
 
 Путь файла проверяет сам StaticFiles.lookup_path (выход за папку, нулевой байт, длинное имя — 404), а его итог для
 найденного файла помнится на theme.FRESH_FOR секунд, как сверка темы: поиск уходит в поток раз в 2 с на путь, а не на
-каждый запрос; промахи не помнятся. Байты и версия файла — тоже на FRESH_FOR и при том же времени изменения и размере:
-файл, переписанный на диске, отдаётся новыми байтами и версией не позже чем через 2 с, удалённый — 404 не позже чем
-через 2 с. ?v= запроса, не равный версии из кеша, — сверка сразу, поиском и чтением: оболочка пересобирается в своё
-окно, и новый адрес из её importmap получает новые байты, а не прежние. Версия всегда — от тех байтов, что ушли.
+каждый запрос; промахи не помнятся. Поиск и чтение файла — одним заходом в поток, в цикле событий — только ответ из
+памяти. Байты и версия файла — тоже на FRESH_FOR и при том же времени изменения и размере: файл, переписанный на диске,
+отдаётся новыми байтами и версией не позже чем через 2 с, удалённый — 404 не позже чем через 2 с. ?v= запроса, не равный
+версии из кеша, — сверка сразу, поиском и чтением: оболочка пересобирается в своё окно, и новый адрес из её importmap
+получает новые байты, а не прежние. Версия всегда — от тех байтов, что ушли.
 
 Адреса до шага 6 (/app.js, /styles.css, /js/…, /assets/…) — 404, переходников нет. Устаревший ?v= файла темы получает
 текущий файл с no-cache: ленивый модуль вкладки, открытой до выпуска, связывается со старым графом, а ошибку загрузки
@@ -30,10 +31,12 @@ from __future__ import annotations
 
 import mimetypes
 import os
+import stat
 import time
 from pathlib import Path
 from urllib.parse import parse_qs
 
+from anyio import to_thread
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
@@ -68,9 +71,9 @@ def _asked(scope) -> str:
 
 
 class _Resources(StaticFiles):
-    """Папка ресурсов темы. Путь, метод и выход за папку проверяет StaticFiles; ответ собирается здесь. _found — путь
-    запроса → (когда, полный путь, stat) найденного файла; _held — полный путь → (когда, (mtime_ns, size), байты,
-    версия)."""
+    """Папка ресурсов темы. Путь, метод и выход за папку проверяет StaticFiles (lookup_path); ответ собирается здесь.
+    _found — путь запроса → (когда, полный путь, stat) найденного файла; _held — полный путь → (когда, (mtime_ns,
+    size), байты, версия)."""
 
     def __init__(self, folder: str):
         """folder — одна из theme.RESOURCES."""
@@ -80,37 +83,64 @@ class _Resources(StaticFiles):
         self._held: dict[str, tuple] = {}
 
     async def get_response(self, path: str, scope) -> Response:
-        """Свежий итог поиска этого пути (моложе FRESH_FOR) — файл сразу, без потока; иначе — как у StaticFiles: 405,
-        401, 404, поиск через lookup_path. ?v= есть и не равен версии из кеша — файл сверяется сразу (поиск и чтение):
-        оболочка пересобирается в своё окно, и адрес с новой версией из её importmap получает новые байты, а не
-        прежние под чужой версией."""
+        """Свежий итог поиска этого пути и годные байты — файл сразу из памяти, без потока; иначе поиск через
+        lookup_path и чтение — одним заходом в поток (_load). ?v= есть и не равен версии из кеша — файл сверяется сразу
+        (поиск и чтение): оболочка пересобирается в своё окно, и адрес с новой версией из её importmap получает новые
+        байты, а не прежние под чужой версией. Не GET/HEAD, сбой поиска, не файл — как у StaticFiles: 405, 401, 404."""
         if scope["method"] in ("GET", "HEAD"):
+            asked, now = _asked(scope), _clock()
             found = self._found.get(path)
-            if found is not None and _clock() - found[0] < theme.FRESH_FOR:
-                asked, held = _asked(scope), self._held.get(found[1])
-                if not asked or (held is not None and held[3] == asked):
-                    return self._respond(found[1], found[2], scope)
+            if found is not None and now - found[0] < theme.FRESH_FOR and self._fresh(found[1], found[2], asked, now):
+                return self._respond(found[1], scope)
+            try:
+                full_path = await to_thread.run_sync(self._load, path, asked)
+            except (OSError, ValueError):  # ответ на сбой поиска — у StaticFiles ниже
+                full_path = None
+            if full_path is not None:
+                return self._respond(full_path, scope)
         return await super().get_response(path, scope)
 
-    def file_response(self, full_path, stat_result, scope, status_code: int = 200) -> Response:
-        """StaticFiles нашёл обычный файл: итог поиска — в _found (ключ — тот же путь запроса, что у get_response)."""
-        self._found[self.get_path(scope)] = (_clock(), full_path, stat_result)
-        return self._respond(full_path, stat_result, scope, status_code)
+    def _load(self, path: str, asked: str) -> str | None:
+        """В потоке: поиск пути (lookup_path) и байты файла, если в памяти они не годятся. Не обычный файл или он пропал
+        между поиском и чтением — None."""
+        full_path, stat_result = self.lookup_path(path)
+        if stat_result is None or not stat.S_ISREG(stat_result.st_mode):
+            return None
+        now = _clock()
+        self._found[path] = (now, full_path, stat_result)
+        return full_path if self._hold(full_path, stat_result, asked, now) else None
 
-    def _respond(self, full_path, stat_result, scope, status_code: int = 200) -> Response:
-        """Файл из памяти: immutable — только если ?v= равен версии отдаваемых байтов; ETag — она же, 304 — с тем же
-        Cache-Control. Байты и версия — из _held, пока они моложе FRESH_FOR, время изменения с размером те же и ?v= нет
-        или он равен их версии; иначе файл читается заново. Файл пропал между проверкой пути и чтением — 404."""
-        now, stamp, asked = _clock(), (stat_result.st_mtime_ns, stat_result.st_size), _asked(scope)
+    def file_response(self, full_path, stat_result, scope, status_code: int = 200) -> Response:
+        """StaticFiles нашёл обычный файл после промаха _load (файл появился между поисками — редкий случай): итог
+        поиска — в _found (ключ — тот же путь запроса, что у get_response), байты — здесь же."""
+        now = _clock()
+        self._found[self.get_path(scope)] = (now, full_path, stat_result)
+        if not self._hold(full_path, stat_result, _asked(scope), now):
+            raise HTTPException(404)
+        return self._respond(full_path, scope, status_code)
+
+    def _fresh(self, full_path, stat_result, asked: str, now: float) -> bool:
+        """Байты в _held годны: моложе FRESH_FOR, время изменения с размером те же, ?v= нет или равен их версии."""
         held = self._held.get(full_path)
-        if (held is None or held[1] != stamp or now - held[0] >= theme.FRESH_FOR
-                or (asked and asked != held[3])):
-            try:
-                body = Path(full_path).read_bytes()
-            except OSError:
-                raise HTTPException(404) from None
-            held = self._held[full_path] = (now, stamp, body, theme.digest(body))
-        body, current = held[2], held[3]
+        return (held is not None and held[1] == (stat_result.st_mtime_ns, stat_result.st_size)
+                and now - held[0] < theme.FRESH_FOR and (not asked or asked == held[3]))
+
+    def _hold(self, full_path, stat_result, asked: str, now: float) -> bool:
+        """Годные байты остаются, иначе файл читается заново (с версией — sha256 тех же байтов). Пропал — False."""
+        if self._fresh(full_path, stat_result, asked, now):
+            return True
+        try:
+            body = Path(full_path).read_bytes()
+        except OSError:
+            return False
+        self._held[full_path] = (now, (stat_result.st_mtime_ns, stat_result.st_size), body, theme.digest(body))
+        return True
+
+    def _respond(self, full_path, scope, status_code: int = 200) -> Response:
+        """Файл из памяти (_held): immutable — только если ?v= равен версии отдаваемых байтов; ETag — она же, 304 — с
+        тем же Cache-Control."""
+        asked = _asked(scope)
+        body, current = self._held[full_path][2:]
         headers = {"Cache-Control": IMMUTABLE if asked == current else "no-cache", "ETag": f'"{current}"'}
         if _not_modified(scope, current):
             return Response(status_code=304, headers=headers)

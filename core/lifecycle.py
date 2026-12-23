@@ -26,6 +26,7 @@ from core.classes import http, http_cache, image_proxy
 from core.classes.adblock import engine as adblock
 from core.classes.jikan import catalog as jikan_catalog
 from core.classes.vpn import bridge as vpn_bridge
+from core.config import animesocial
 from core.functions import (
     as_events_sender, erasure_schedule, image_cleanup, image_schedule, image_upkeep, lists_sweep, presence_batch,
     realtime, site_settings, source_routing as routing, sources, title_completion,
@@ -54,12 +55,14 @@ async def startup() -> None:
     if deferred:
         vpn_bridge.banned = True
     else:
-        _bridge_up()
+        await asyncio.to_thread(_bridge_up)  # activate ждёт порт до 8 с — в потоке, как у bridge()
         vpn_bridge.start_watchdog()
     # Реестр источников — здесь, а не при импорте: импорт приложения не тянет anicli-api (около 2,6 с и 17 модулей)
     await asyncio.to_thread(sources.startup)
     admin_summary.STARTED_AT = time.time()
     await asyncio.to_thread(site_settings.state.load)
+    # animesocial.json читается раз за процесс (lru_cache): здесь, в потоке, а не в первом событии соцсети
+    await asyncio.to_thread(animesocial.get_config)
     await jikan_catalog.startup()
     await adblock.startup()
     await player_proxy.startup()

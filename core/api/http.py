@@ -10,10 +10,13 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Запрос страницы — GET с text/html в Accept, путь не /api/…. На неизвестный адрес (404 поднял сам роутер: маршрут не
 нашёлся) он получает оболочку «Страница не найдена», на непойманный сбой — тёмную страницу 500 без подробностей
-(core/modules/error_pages.py). HEAD, fetch, /api/… и собственные 404 маршрутов — как раньше. Ответ на неизвестный адрес
-несёт Vary: Accept и в JSON: тот же адрес браузеру — страница, и кеш не должен отдать одно вместо другого.
+(core/modules/error_pages.py); обе собираются в потоке: сверка темы и чтение страницы 500 — с диска. HEAD, fetch,
+/api/… и собственные 404 маршрутов — как раньше. Ответ на неизвестный адрес несёт Vary: Accept и в JSON: тот же
+адрес браузеру — страница, и кеш не должен отдать одно вместо другого.
 """
 from __future__ import annotations
+
+import asyncio
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
@@ -55,7 +58,7 @@ async def _http_error(request: Request, exc: StarletteHTTPException):
                          405: ("method_not_allowed", "Метод не поддерживается")}.get(exc.status_code, ("error", "Ошибка AsoPlay"))
         return admin_auth.error_response(request, admin_auth.AdminError(exc.status_code, code, message))
     if _unknown_address(request, exc):
-        response = error_pages.not_found() if _page_request(request) else None
+        response = await asyncio.to_thread(error_pages.not_found) if _page_request(request) else None
         if response is None:
             response = await http_exception_handler(request, exc)
         response.headers["Vary"] = "Accept"
@@ -70,7 +73,7 @@ async def _server_error(request: Request, exc: Exception):
     if request.url.path.startswith("/api/admin/"):
         return admin_auth.error_response(request, admin_auth.AdminError(500, "internal_error", "Внутренняя ошибка AsoPlay"))
     if _page_request(request):
-        return error_pages.server_error()
+        return await asyncio.to_thread(error_pages.server_error)
     return PlainTextResponse("Internal Server Error", status_code=500)
 
 

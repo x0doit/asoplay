@@ -43,7 +43,7 @@ async def _russian_title(mal_id: int) -> str | None:
     url = f"{SHIKI_ORIGIN}/api/animes/{mal_id}"
     try:
         content, _, status = await http_cache.cached_fetch("GET", url, ttl=86400, timeout=10, headers=SHIKI_HEADERS)
-        fresh = status == 200 and http_cache.cache_get(http_cache.cache_key("GET", url), 86400) is not None
+        fresh = status == 200 and (await http_cache.cache_read(http_cache.cache_key("GET", url), 86400)) is not None
         if status == 404 or fresh:
             return str(json.loads(content).get("russian") or "").strip() if fresh else ""
     except Exception as exc:  # noqa: BLE001 — без русского названия страница остаётся с названием из каталога
@@ -84,7 +84,7 @@ async def fetch_and_store(mal_id: int, *, sweep: bool = True) -> dict[str, Any] 
         "genres": [g.get("name") for g in (data.get("genres") or []) if g.get("name")],
         "studios": ", ".join(s.get("name") for s in (data.get("studios") or []) if s.get("name")),
     }
-    return store_title(payload, sweep=sweep, fresh_for=fresh_for)
+    return await asyncio.to_thread(store_title, payload, sweep=sweep, fresh_for=fresh_for)
 
 
 _loop: asyncio.AbstractEventLoop | None = None  # цикл событий сервера — для refresh_soon из потоков

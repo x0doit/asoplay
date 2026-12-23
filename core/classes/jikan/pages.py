@@ -80,7 +80,7 @@ async def _native(path: str, params: dict) -> dict:
     ttl = 3600 if re.fullmatch(r"anime/\d+(?:/full)?", path) else 900
     if path == "genres/anime":
         ttl = 86400
-    cached = http_cache.cache_get(key, ttl)
+    cached = await http_cache.cache_read(key, ttl)
     if cached:
         return json.loads(cached[0])
     task = _pending.get(key)
@@ -94,10 +94,10 @@ async def _native(path: str, params: dict) -> dict:
                     result = await asyncio.wait_for(_fetch_native(path, params), 30)
                 except asyncio.TimeoutError as exc:
                     raise HTTPException(504, "Catalog worker timed out") from exc
-                http_cache.cache_put(key, json.dumps(result).encode(), "application/json")
+                await http_cache.cache_write(key, json.dumps(result).encode(), "application/json")
                 return result
             except HTTPException as exc:
-                stale = http_cache.cache_get(key, 86400 * 7)
+                stale = await http_cache.cache_read(key, 86400 * 7)
                 if stale and exc.status_code >= 500:
                     return json.loads(stale[0])
                 raise
