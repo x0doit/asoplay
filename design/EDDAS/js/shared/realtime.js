@@ -15,6 +15,7 @@
  *   av:friend-deleted  {user_id}                          — друг сам удалил аккаунт: «Профиль удалён»
  *   av:lists           {items}                            — сервер перенёс тайтлы: правило 30 дней, досмотр по каталогу
  *   av:settings        {settings | privacy}               — свои настройки или приватность сменились
+ *   av:personal        {what, mal_id, …}                  — своя оценка или озвучка, выбранная на тайтле, сменились
  *   av:session-ended   {reason}                           — вход закрыт: выход в другой вкладке, блокировка или
  *                                                           (reason: account_deleted) человек сам удалил аккаунт
  *   av:me              {user}                             — имя, адрес страницы или аватар сменились в соцсети
@@ -30,10 +31,9 @@ const PING_EVERY = 30_000;
 const PONG_WAIT = 10_000;
 const WATCH_CHECK_EVERY = 15_000;
 const IDLE_AFTER = 5 * 60_000;
-// Кадры сервера, что страница слушает событиями document (список — в шапке)
-const FRAME_EVENTS = new Map([["presence", "av:presence"], ["social_presence", "av:social-presence"],
-  ["friendship", "av:friendship"], ["friend_deleted", "av:friend-deleted"], ["lists", "av:lists"], ["me", "av:me"],
-  ["counters", "av:counters"], ["comment", "av:comment"], ["settings", "av:settings"]]);
+// Кадры сервера, что страница слушает событиями document (список — в шапке): тип кадра → av:тип, «_» → «-»
+const FRAME_EVENTS = new Map(["presence", "social_presence", "friendship", "friend_deleted", "lists", "me",
+  "counters", "comment", "settings", "personal"].map((type) => [type, `av:${type.replaceAll("_", "-")}`]));
 
 let backend = "";
 let watchingNow = () => null;

@@ -130,6 +130,16 @@ class Hub(HubTabs, HubBackground, HubPresence, HubSocial, HubComments):
         if self._loop is not None:
             asyncio.run_coroutine_threadsafe(self.account_changed(user_id, part), self._loop)
 
+    async def personal_changed(self, user_id: int, part: dict[str, Any]) -> None:
+        """Своя оценка или озвучка тайтла сменились: кадр «personal» с одной частью во все вкладки человека, и в ту, что
+        сменила. Только ему: друзьям и в присутствие — никогда."""
+        await self._to_people([user_id], {"type": "personal", **part})
+
+    def personal_changed_from_thread(self, user_id: int, part: dict[str, Any]) -> None:
+        """personal_changed из обычного обработчика (поток)."""
+        if self._loop is not None:
+            asyncio.run_coroutine_threadsafe(self.personal_changed(user_id, part), self._loop)
+
 
 hub = Hub()
 friend_data.friend_listeners.append(hub.friends_from_thread)
@@ -167,6 +177,12 @@ def account_changed(user_id: int, part: dict[str, Any]) -> None:
     """Из обычного обработчика (поток): человек сменил настройки ({"settings": …}) или приватность ({"privacy": …}) —
     все его вкладки узнают сразу (кадр «settings», полные значения после записи)."""
     hub.account_changed_from_thread(user_id, part)
+
+
+def personal_changed(user_id: int, part: dict[str, Any]) -> None:
+    """Из обычного обработчика (поток): своя оценка или озвучка тайтла сменились — все вкладки человека узнают сразу
+    (кадр «personal»; часть собирает core/functions/personal_live.py)."""
+    hub.personal_changed_from_thread(user_id, part)
 
 
 def drop_session(session: str, reason: str = "") -> None:

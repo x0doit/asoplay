@@ -1,15 +1,16 @@
 """
-Живое соединение (/ws), хаб: присутствие для друзей, приватность, пауза после ухода, статус сервера, кадр «lists»,
-выход и сверка сессий, остановка хаба. Вкладки (кадры и лимиты) и маршрут /ws — test_realtime_tabs.py. Живую базу и
-соцсеть не трогают.
+Живое соединение (/ws), хаб: присутствие для друзей, приватность, пауза после ухода, статус сервера, кадры «lists» и
+«personal» (своя оценка и озвучка тайтла), выход и сверка сессий, остановка хаба. Вкладки (кадры и лимиты) и маршрут
+/ws — test_realtime_tabs.py. Живую базу и соцсеть не трогают.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import asyncio
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
+from core.api.sections.account import ratings
 from core.functions import privacy as privacy_rules, realtime, realtime_social
 from core.tests.realtime_harness import HubCase, broken_status
 
@@ -129,6 +130,30 @@ class HubTests(HubCase):
         for ws in (tab1, tab2):
             self.assertEqual(ws.events("lists"), [{"type": "lists", "items": items}])
         self.assertEqual((naruto_ws.events("lists"), guest_ws.events("lists")), ([], []))
+
+    def test_own_rating_and_dub_reach_every_tab_of_the_person_and_no_one_else(self):
+        # Маршруты: после commit — одна часть кадра с полными значениями и activity: вставил ли record_event строку
+        told, cursor, conn = [], MagicMock(rowcount=1), MagicMock()
+        conn.__enter__.return_value.cursor.return_value = cursor
+        with patch.object(ratings, "connect", return_value=conn), patch.object(ratings.as_events, "record"), \
+                patch.object(ratings.as_events, "wake"), \
+                patch.object(realtime, "personal_changed", side_effect=lambda uid, part: told.append((uid, part))):
+            ratings.rating_set(52991, ratings.RatingIn(score=8), {"id": 1})
+            cursor.rowcount = 0  # «Убрал оценку» сегодня уже в дневнике: дубль дня
+            ratings.rating_clear(52991, {"id": 1})
+            ratings.dub_prefs_set(52991, ratings.DubPrefIn(dub_norm="anilibria"), {"id": 1})
+        self.assertEqual(told, [(1, {"what": "rating", "mal_id": 52991, "score": 8, "activity": True}),
+                                (1, {"what": "rating", "mal_id": 52991, "score": 0, "activity": False}),
+                                (1, {"what": "dub", "mal_id": 52991, "dub_norm": "anilibria", "activity": False})])
+        # Хаб: кадр — в обе вкладки Сакуры; другу и гостю — нет
+        _, tab1 = self.connect(1, "Сакура")
+        _, tab2 = self.connect(1, "Сакура")
+        _, naruto_ws = self.connect(2, "Наруто", friends={1})
+        _, guest_ws = self.connect(0, "")
+        self.run_async(self.hub.personal_changed(1, told[0][1]))
+        for ws in (tab1, tab2):
+            self.assertEqual(ws.events("personal"), [{"type": "personal", **told[0][1]}])
+        self.assertEqual((naruto_ws.events("personal"), guest_ws.events("personal")), ([], []))
 
     def test_logout_and_revoked_sessions_close_their_tabs(self):
         sakura, sakura_ws = self.connect(1, "Сакура")

@@ -46,8 +46,10 @@ DEDUP_BY_TITLE_PER_DAY = {
 
 
 def record_event(conn, user_id: int, *, kind: str, mal_id: int | None = None,
-                 meta: str | None = None, at: datetime | None = None) -> None:
-    """Пишет событие в aviev_activity; at — когда это было (по нему и день графика), без него — сейчас.
+                 meta: str | None = None, at: datetime | None = None) -> bool:
+    """Пишет событие в aviev_activity; at — когда это было (по нему и день графика), без него — сейчас. True — строка
+    вставлена, False — дубль дня (его пропускает INSERT IGNORE) или неизвестный kind: по этому кадр «personal» говорит
+    своим вкладкам, что в дневнике новая запись (core/functions/personal_live.py).
 
     Для watch_* дедуп по (user, day, kind, mal_id, ep) — разные серии
     считаются отдельно, но пауза/перемотка на одной серии в тот же день — нет.
@@ -57,7 +59,7 @@ def record_event(conn, user_id: int, *, kind: str, mal_id: int | None = None,
     """
     if kind not in ALLOWED_KINDS:
         log.debug("record_event: unknown kind=%s", kind)
-        return
+        return False
     stored_meta = "" if kind in DEDUP_BY_TITLE_PER_DAY else (meta or "")
     now = at or utc_now()
     cur = conn.cursor()
@@ -67,3 +69,4 @@ def record_event(conn, user_id: int, *, kind: str, mal_id: int | None = None,
             VALUES (%s, %s, %s, %s, %s, %s)""",
         (user_id, now.date(), kind, mal_id, stored_meta[:255], now),
     )
+    return cur.rowcount > 0

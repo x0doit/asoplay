@@ -1,5 +1,6 @@
 """
-Разделы /account/ratings и /account/dub-prefs: оценки тайтлов и любимые озвучки.
+Разделы /account/ratings и /account/dub-prefs: оценки тайтлов и любимые озвучки. После записи — кадр «personal» во все
+вкладки человека (core/functions/personal_live.py).
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -15,7 +16,7 @@ from pydantic import BaseModel, Field, conint
 
 from core.classes.clock import utc_now
 from core.classes.db import connect
-from core.functions import as_events
+from core.functions import as_events, personal_live
 from core.functions.activity import record_event
 from core.functions.sessions import current_user_required
 
@@ -59,10 +60,11 @@ def rating_set(
         )
         # activity: оценка/перестановка оценки — 1 событие в день на тайтл
         # (dedup в record_event по (user, day, kind, mal_id)).
-        record_event(conn, user["id"], kind="rate", mal_id=mal_id)
+        noted = record_event(conn, user["id"], kind="rate", mal_id=mal_id)
         as_events.record(conn, user["id"], "rating", mal_id, score=payload.score, at=stamp)
         conn.commit()
     as_events.wake()
+    personal_live.tell(user["id"], "rating", mal_id=mal_id, score=payload.score, activity=noted)
     return {"ok": True}
 
 
@@ -76,8 +78,9 @@ def rating_clear(mal_id: int, user: dict[str, Any] = Depends(current_user_requir
             (user["id"], mal_id),
         )
         # activity: снятие оценки — своё событие «Убрал оценку», раз в день на тайтл (владелец, 20.04)
-        record_event(conn, user["id"], kind="unrate", mal_id=mal_id)
+        noted = record_event(conn, user["id"], kind="unrate", mal_id=mal_id)
         conn.commit()
+    personal_live.tell(user["id"], "rating", mal_id=mal_id, score=0, activity=noted)
     return {"ok": True}
 
 
@@ -116,4 +119,5 @@ def dub_prefs_set(
             (user["id"], mal_id, payload.dub_norm, utc_now()),
         )
         conn.commit()
+    personal_live.tell(user["id"], "dub", mal_id=mal_id, dub_norm=payload.dub_norm)
     return {"ok": True}
