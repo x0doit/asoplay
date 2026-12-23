@@ -147,17 +147,17 @@ function _connect() {
     // 4001 — вход закрыт (выход в другой вкладке, блокировка, удаление аккаунта — reason account_deleted):
     // страница узнаёт об этом, а соединение сразу открывается заново — уже гостем
     if (e.code === 4001) { _emit("av:session-ended", { reason: e.reason || "" }); _schedule(0); return; }
-    _scheduleRetry();
+    // 1012 — сервер меняет процесс: вкладки к новому — случайно за 0,3–3 с, а не все разом через секунду
+    _scheduleRetry(e.code === 1012 ? 300 + Math.random() * 2700 : undefined);
   };
 }
 
-/** Ещё одна неудачная попытка: av:link {up: false} и повтор с растущей паузой. */
-function _scheduleRetry() {
+/** Ещё одна неудачная попытка: av:link {up: false} и повтор через delay или с растущей паузой. */
+function _scheduleRetry(delay) {
   failures += 1;
   _emit("av:link", { up: false, failures });
   // 1, 2, 4… до 30 секунд; если соединение не поднимается совсем (его режет прокси) — раз в 5 минут
-  const delay = failures > 10 ? 300_000 : Math.min(30_000, 1000 * 2 ** (failures - 1));
-  _schedule(delay);
+  _schedule(delay ?? (failures > 10 ? 300_000 : Math.min(30_000, 1000 * 2 ** (failures - 1))));
 }
 
 /** Ветки комментариев на экране (чат серии): сервер шлёт кадры «comment» только по ним; после переподключения —
