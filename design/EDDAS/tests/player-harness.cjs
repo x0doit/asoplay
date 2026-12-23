@@ -94,16 +94,16 @@ function harness(api = {}, globals = {}) {
     // задаст
     dubNames: browserModule('js/shared/dub-names.js'),
     prefs: { getDub: () => null, getFavoriteDub: () => '' },
-    account: {}, realtime: {}, SheetDrag: {}, BACKEND: '',
+    account: {}, realtime: { watchComments() {} }, SheetDrag: {}, BACKEND: '',
     document: { addEventListener() {}, removeEventListener() {} },
     ...globals,
     // Решения панели (js/shared/site.js): чего проверка не задала — по умолчанию (видов плеера выключенных нет)
     site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [], players: () => ({}), ...globals.site },
   });
   vm.runInContext(playerSource + '\nglobalThis.Player = Player;\nglobalThis.playerVolume = playerVolume;', context);
-  // На прототипе — constructor и 124 метода: часть, которую ядро не поставило, здесь видна сразу
+  // На прототипе — constructor и 129 методов: часть, которую ядро не поставило, здесь видна сразу
   const names = Object.getOwnPropertyNames(context.Player.prototype).length;
-  if (names !== 125) throw new Error(`js/player: ${names} names on the Player prototype, expected 125`);
+  if (names !== 130) throw new Error(`js/player: ${names} names on the Player prototype, expected 130`);
   lastContext = context;
   const p = Object.create(context.Player.prototype);
   Object.assign(p, { sources: {}, episodes: [], currentEp: 0, _reqId: 1,

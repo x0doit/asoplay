@@ -8,8 +8,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 core.py зовёт startup и shutdown из обработчиков FastAPI. Группы:
 - процесса — у каждого процесса своё: пул соединений с базой (первым при старте, последним при остановке), реестр
   источников, решения панели, каталог, реклама, клиент плеера, хаб вкладок без связи с соцсетью, связи title_cache;
-- «связь и задачи» — связь с соцсетью и фоновые задачи: пакет присутствия, стирания, события просмотра, правило 30
-  дней, хранилище картинок, самопроверка;
+- «связь и задачи» — связь с соцсетью и фоновые задачи: пакет присутствия, стирания, события просмотра, уведомления
+  о новых сериях, правило 30 дней, хранилище картинок, самопроверка;
 - «мост» — xray и его сторож.
 Обычный старт — все три сразу, мост первым, как было. Новый процесс замены (deferred, ставит core/worker.py)
 стартует с одной группой процесса и запретом моста (bridge.banned); link_and_tasks и bridge зовёт worker по слову
@@ -28,8 +28,8 @@ from core.classes.jikan import catalog as jikan_catalog
 from core.classes.vpn import bridge as vpn_bridge
 from core.config import animesocial
 from core.functions import (
-    as_events_sender, erasure_schedule, image_cleanup, image_schedule, image_upkeep, lists_sweep, presence_batch,
-    realtime, site_settings, source_routing as routing, sources, title_completion,
+    as_events_sender, erasure_schedule, image_cleanup, image_schedule, image_upkeep, lists_sweep, new_episodes,
+    presence_batch, realtime, site_settings, source_routing as routing, sources, title_completion,
 )
 from core.functions.selfcheck import loop as selfcheck_loop
 from core.modules import title_cache
@@ -80,11 +80,13 @@ async def startup() -> None:
 
 async def _start_link_and_tasks() -> None:
     """Пакет присутствия, стирания (их флаг — до связи: первое подключение, snapshot_ok, уже повод), связь с
-    соцсетью и отправка событий просмотра по ней, правило 30 дней, хранилище картинок, самопроверка."""
+    соцсетью и отправка событий просмотра по ней, уведомления о новых сериях, правило 30 дней, хранилище картинок,
+    самопроверка."""
     await presence_batch.startup()
     await erasure_schedule.startup()
     realtime.hub.social.start()
     await as_events_sender.startup(realtime.hub.social)
+    await new_episodes.startup()
     await lists_sweep.startup()
     await image_upkeep.startup()
     await image_cleanup.startup()
@@ -115,6 +117,7 @@ async def leave() -> None:
     await image_cleanup.shutdown()
     await image_upkeep.shutdown()
     await lists_sweep.shutdown()
+    await new_episodes.shutdown()
     await as_events_sender.shutdown()
     await erasure_schedule.shutdown()
     await presence_batch.shutdown()
@@ -138,6 +141,7 @@ async def shutdown() -> None:
     await image_cleanup.shutdown()
     await image_upkeep.shutdown()
     await lists_sweep.shutdown()
+    await new_episodes.shutdown()
     await as_events_sender.shutdown()
     await realtime.shutdown()
     await erasure_schedule.shutdown()

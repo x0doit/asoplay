@@ -38,6 +38,7 @@ UNTOUCHED = {
     ("aviev_title_pages", None): "людей нет: кеш страниц тайтлов",
     ("aviev_watch_time", None): "людей нет: секунды просмотра по часам",
     ("aviev_cursors", None): "людей нет: курсоры списков соцсети",
+    ("aviev_episode_notices", None): "людей нет: о каких сериях уже сказали",
 }
 
 

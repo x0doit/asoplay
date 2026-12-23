@@ -98,6 +98,16 @@ export const episodeMethods = {
     });
   },
 
+  /** Счётчик «N эп.» и кнопки «Предыдущая» и «Следующая» по списку серий и текущей серии: на краях списка кнопки
+   *  выключены. Зовут показ серии (playEpisode), смену источника (_activateSourceForEpisode) и свежий список того же
+   *  источника (_refreshActiveSourceKeys): новая серия на открытой странице меняет и счётчик, и «Следующую» */
+  _syncEpisodeNav() {
+    const count = $("#avEpCount"), p = $("#avPrevEp"), n = $("#avNextEp");
+    if (count) count.textContent = `${this.episodes.length} эп.`;
+    if (p) p.disabled = this.currentEp === 0;
+    if (n) n.disabled = this.currentEp === this.episodes.length - 1;
+  },
+
   /** Окно «Отметить серию N как непросмотренную?» в строке row; прежнее закрывается; в строке без окна — ничего */
   openEpisodeUnwatchConfirm(epNum, row) {
     this.closeEpisodeUnwatchConfirm();

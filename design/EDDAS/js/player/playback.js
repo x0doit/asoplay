@@ -46,9 +46,7 @@ export const playbackMethods = {
     $("#avEpInfo").innerHTML = `<span class="sp-ep-num">${ep.num}</span><span class="sp-ep-title">${esc(ep.name)}</span>`;
     this._resume?.episode(Number(ep.num));
     this._chatEpisode(ep.num);
-    const p = $("#avPrevEp"), n = $("#avNextEp");
-    if (p) p.disabled = i === 0;
-    if (n) n.disabled = i === this.episodes.length - 1;
+    this._syncEpisodeNav();
     this.status(`Загружаем озвучки для ${ep.num}-й серии…`);
 
     try {

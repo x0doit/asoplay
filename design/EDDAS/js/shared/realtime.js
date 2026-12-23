@@ -22,6 +22,7 @@
  *   av:me              {user}                             — имя, адрес страницы или аватар сменились в соцсети
  *   av:counters        {messages, notifications, friend_requests} — новое в соцсети: колокольчик в шапке
  *   av:comment         {object, comment_id, thread, moment, action, likes_count} — событие ветки, на которую подписан чат
+ *   av:episodes        {mal_id, episode}                  — у тайтла, на который подписана страница, вышла серия
  *   av:link            {up, failures}                     — соединение есть / его нет столько попыток подряд
  * Обрыв соединение переживает само: переподключается с растущей паузой, сразу — при возврате сети и когда вкладка
  * снова на экране (живое пингует, если её не было на экране от 10 с: повисшее видно за 10 с). Как на сайте соцсети,
@@ -34,7 +35,8 @@ const WATCH_CHECK_EVERY = 15_000;
 const IDLE_AFTER = 5 * 60_000;
 // Кадры сервера, что страница слушает событиями document (список — в шапке): тип кадра → av:тип, «_» → «-»
 const FRAME_EVENTS = new Map(["presence", "social_presence", "friendship", "friend_deleted", "friend_lists", "lists",
-  "me", "counters", "comment", "settings", "personal"].map((type) => [type, `av:${type.replaceAll("_", "-")}`]));
+  "me", "counters", "comment", "episodes", "settings", "personal",
+].map((type) => [type, `av:${type.replaceAll("_", "-")}`]));
 
 let backend = "";
 export let watchingNow = () => null;  // что играет здесь: watching() из start — presenceWatching (js/app.js)
@@ -160,8 +162,8 @@ function _scheduleRetry(delay) {
   _schedule(delay ?? (failures > 10 ? 300_000 : Math.min(30_000, 1000 * 2 ** (failures - 1))));
 }
 
-/** Ветки комментариев на экране (чат серии): сервер шлёт кадры «comment» только по ним; после переподключения —
- *  подписка заново, пропущенное за обрыв чат перечитывает сам (av:link) */
+/** Ключи на экране — тайтл страницы и ветка чата серии: сервер шлёт кадры «comment» и «episodes» только по ним; после
+ *  переподключения — подписка заново, пропущенное за обрыв чат перечитывает сам (av:link) */
 export function watchComments(objects) {
   commentObjects = Array.isArray(objects) ? objects.slice(0, 2) : [];
   _send({ type: "comments.watch", objects: commentObjects });
