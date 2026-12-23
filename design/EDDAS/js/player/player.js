@@ -157,9 +157,9 @@ export class Player {
   /** Скрыть слой статуса поверх плеера */
   hideOverlay() { const o = $("#avPlayerOverlay"); if (o) o.classList.add("hide"); }
 
-  /** Плеер уходит со страницы: таймеры сторожей досмотра и тишины, отсчёта и плашки, меню кадра, слушатели
-   *  сообщений, клавиш и полноэкранного режима, «Продолжить», чат и уборка каркаса страницы (_shellCleanup) — сняты,
-   *  кадр убран. destroyed — асинхронные шаги дальше ничего не рисуют */
+  /** Плеер уходит со страницы: таймеры сторожей досмотра и тишины, отсчёта, плашки и паузы для «смотрит», меню кадра,
+   *  слушатели сообщений, клавиш и полноэкранного режима, «Продолжить», чат и уборка каркаса страницы (_shellCleanup) —
+   *  сняты, кадр убран. destroyed — асинхронные шаги дальше ничего не рисуют */
   destroy() {
     this.destroyed = true;
     this._unwatchBackendStatus();
@@ -168,6 +168,7 @@ export class Player {
     if (this._silenceInt) clearInterval(this._silenceInt);
     if (this._countdownInt) clearInterval(this._countdownInt);
     if (this._shotNoticeTimer) clearTimeout(this._shotNoticeTimer);
+    this._dropWatchPause();
     this._hidePlayerContextMenu();
     if (this._onMessage) window.removeEventListener("message", this._onMessage);
     this._unbindKeys?.();
