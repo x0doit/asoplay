@@ -11,6 +11,7 @@ import { _avatarHtml, _upgradeAvatars, _privacyGate } from "./ui.js";
 import { LIST_LABELS, LIST_ORDER } from "./lists-common.js";
 import { _switchActivityMode, renderActivityGraph } from "./activity.js";
 import { _profileStats, _profileLists } from "./profile-lists.js";
+import { setLiveActivity } from "./live-activity.js";
 
 /** Человек сам удалил аккаунт — как profile/deleted.tpl соцсети: имя, аватар (фото сервер отдаёт только вошедшим, гостю
  *  — буква) и «Профиль удалён пользователем»; списков и активности нет */
@@ -157,6 +158,7 @@ export async function viewProfile(handle, { lists = false } = {}) {
         } catch (_) { return null; }
       };
       renderActivityGraph(box, activity, fetchFn);
+      setLiveActivity(is_owner ? box : null);  // свой дневник сменился в любой вкладке — блок перечитывается
     }
   }
 

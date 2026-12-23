@@ -13,9 +13,9 @@
  *   av:social-presence {user_id, online_where, last_seen} — друг зашёл в Anime Social или вышел оттуда
  *   av:friendship      {user_id, status}                  — дружба изменилась (заявка, принята, удалена)
  *   av:friend-deleted  {user_id}                          — друг сам удалил аккаунт: «Профиль удалён»
- *   av:lists           {items}                            — сервер перенёс тайтлы: правило 30 дней, досмотр по каталогу
+ *   av:lists           {items, activity?}                 — смена записей списков: уборка, досмотр, прогресс, вручную
  *   av:settings        {settings | privacy}               — свои настройки или приватность сменились
- *   av:personal        {what, mal_id, …}                  — своя оценка или озвучка, выбранная на тайтле, сменились
+ *   av:personal        {what, mal_id, …, activity}        — своя оценка, озвучка на тайтле или прогресс сменились
  *   av:session-ended   {reason}                           — вход закрыт: выход в другой вкладке, блокировка или
  *                                                           (reason: account_deleted) человек сам удалил аккаунт
  *   av:me              {user}                             — имя, адрес страницы или аватар сменились в соцсети

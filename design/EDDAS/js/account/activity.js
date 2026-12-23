@@ -1,6 +1,6 @@
 /*
  * Активность в профиле: отрисовка блока, вид (граф или лента) и режим (обзор или дневник), загрузка
- * периода; renderActivityGraph — вход для профиля.
+ * периода; renderActivityGraph — вход для профиля, refreshActivity — своя активность сменилась.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -67,6 +67,33 @@ async function _loadActivityPeriod(container, days) {
   }
 }
 
+/** Своя активность сменилась (live-activity.js): один GET периода на экране — граф, числа и 10 последних действий.
+ *  Кэш периодов сброшен до запроса: период, выбранный во время него, придёт свежим. Лента без фильтра до 10 записей
+ *  берёт эти 10; раскрытая («Показать ещё») или с фильтром по виду или дню перечитывается своим запросом — столько же
+ *  записей, новые сверху. Граф, сдвинутый от правого края, остаётся на месте. Новое действие (период, режим) отменяет
+ *  ответ; сбой — на экране прежнее */
+export async function refreshActivity(container) {
+  const days = container._activity?.period_days;
+  if (!days || !container._fetch) return;
+  container._cache.clear();
+  const seq = container._periodSeq = (container._periodSeq || 0) + 1;
+  const fresh = await container._fetch(days).catch(() => null);
+  if (seq !== container._periodSeq || !container.isConnected) return;
+  if (fresh?.hidden) { _hideActivity(container); return; }
+  if (fresh?.period_days !== days || !Array.isArray(fresh.days)) return;
+  container._cache.set(days, fresh);
+  const count = Math.max(10, (container._recentItems || []).length);
+  const plain = count === 10 && container._recentGroup === "all" && !container._dayFilter;
+  if (plain) {
+    container._recentSeq = (container._recentSeq || 0) + 1;  // ждущий ответ ленты устарел
+    Object.assign(container, { _recentBusy: false, _recentError: false, _recentItems: fresh.recent || [] });
+    container._recentHasMore = container._recentItems.length >= 10;
+  }
+  const g = container.querySelector(".gh-scroll");
+  _paintActivity(container, fresh, g && g.scrollWidth - g.clientWidth - g.scrollLeft > 1 ? g.scrollLeft : null);
+  if (!plain) _reloadRecent(container, false, count);
+}
+
 /** Главная точка входа. fetchFn(days) → новые данные графа. */
 export function renderActivityGraph(container, activity, fetchFn) {
   container._fetch = fetchFn || container._fetch;
@@ -108,8 +135,8 @@ export function renderActivityGraph(container, activity, fetchFn) {
 
 /** Перерисовывает блок по activity: шапка с периодами и видом; в виде «График» — календарь (30 дней)
  *  или граф; ниже «История действий» с фильтрами. Месяц календаря — прежний, если есть в днях, иначе
- *  последний; вешает обработчики, рисует ленту и прокручивает граф к последним неделям */
-function _paintActivity(container, activity) {
+ *  последний; вешает обработчики, рисует ленту и прокручивает граф к последним неделям (left — к прежнему месту) */
+function _paintActivity(container, activity, left = null) {
   container._activity = activity;
   const { days = [], totals = {}, period_days = 365 } = activity || {};
   const view = container._view || "grid";
@@ -161,9 +188,9 @@ function _paintActivity(container, activity) {
     </section>`;
 
   _bindGhInteractions(container);
-  // When the year does not fit, open the scrolled graph at its latest weeks.
+  // When the year does not fit, open the scrolled graph at its latest weeks; a live re-read keeps a moved graph.
   const graph = container.querySelector(".gh-scroll");
-  if (graph) graph.scrollLeft = graph.scrollWidth;
+  if (graph) graph.scrollLeft = left ?? graph.scrollWidth;
   _bindRecentList(container);
   _paintRecent(container);
 }
