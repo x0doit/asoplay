@@ -71,7 +71,7 @@ class Redirects(unittest.IsolatedAsyncioTestCase):
             answers = {KODIK: lambda: httpx.Response(302, headers={"location": target})}
             with patch.object(player_client, "_log_upstream_failure",
                               player_client._RefusalLog("upstream failed for")), \
-                    self.assertLogs(player.log, "INFO") as logs:
+                    self.assertLogs(player_client.log, "INFO") as logs:
                 result, seen, _ = await self.fetch(answers)
             self.assertEqual((result.status_code, result.detail), (502, "player_upstream_failed"), target)
             self.assertIn("bad redirect", logs.output[-1], target)  # текст сбоя — в журнале, не в ответе

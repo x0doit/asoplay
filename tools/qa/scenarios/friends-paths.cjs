@@ -1,6 +1,6 @@
 /*
  * Сценарий QA «friends-paths» — пути страницы друзей, которых не проходит «friends»: «Отклонить» заявку, клик мимо «⋯»
- * и перечитка списка, когда на вкладку вернулись позже FRIENDS_STALE.
+ * и возврат на вкладку: строки рисуются заново, без запроса.
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -9,7 +9,7 @@ const { routeFetch } = require("../local-names.cjs");
 
 module.exports = {
   // «Отклонить» drops the request and lowers the counter without re-reading the friends (unlike «Принять»); a click
-  // outside closes «⋯»; coming back to the tab later than FRIENDS_STALE re-reads the list, earlier does not.
+  // outside closes «⋯»; coming back to the tab repaints the rows and reads nothing.
   async friendsPaths(browser) {
     const F = (id, name) => ({ id, name, avatar: null, sex: 1, profile_path: `/@friend${id}`, social_url: `https://social.test/profile${id}`,
       verified: false, elite: false, on_asoplay: false, watching: null, social: null, last_seen: null });
@@ -61,18 +61,16 @@ module.exports = {
     await page.click(".friends-page .page-head__title"); await page.waitForTimeout(150);
     await check(page, "friends-paths: a click outside closes «⋯»", opened && !(await page.$(".friends__menu:not([hidden])")), `opened ${opened}`);
 
-    // Сценарий о самом времени: часы страницы уходят вперёд, иначе пришлось бы ждать FRIENDS_STALE (60 с) по-настоящему
-    const back = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    // Возврат на вкладку: строки рисуются заново («был в сети … назад» свежее), список не перечитывается. Признак
+    // перерисовки — метки на строке больше нет; затем окно 400 мс для «запроса нет»
     const quiet = loads();
-    await back(); await page.waitForTimeout(400);                     // раньше FRIENDS_STALE запроса нет — окно
-    const early = loads() - quiet;
-    await page.evaluate(() => { const real = Date.now; Date.now = () => real.call(Date) + 61_000; });
-    await back();
-    // Поздний GET — ждём признак (опрос, предел 5 с), затем 400 мс: запрос ровно один
-    for (const until = Date.now() + 5000; loads() - quiet < 1 && Date.now() < until;) await page.waitForTimeout(50);
+    await page.evaluate(() => { document.querySelector(".friends__item").dataset.qaOld = "1"; });
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    const repainted = await page.waitForFunction(() => !document.querySelector(".friends__item[data-qa-old]"), null,
+      { timeout: 5000 }).then(() => true, () => false);
     await page.waitForTimeout(400);
-    await check(page, "friends-paths: back on the tab after FRIENDS_STALE re-reads the friends, earlier does not",
-      early === 0 && loads() - quiet === 1, JSON.stringify({ early, late: loads() - quiet - early }));
+    await check(page, "friends-paths: back on the tab repaints the friends without reading them again",
+      repainted && loads() === quiet, JSON.stringify({ repainted, reads: loads() - quiet }));
     await check(page, "friends-paths: no JS errors", !errors.length, errors.join(" | "));
     await ctx.close();
   },

@@ -85,7 +85,7 @@ class Lists(Panel, unittest.TestCase):
                 stack.enter_context(item)
             body = health_section.health()
         self.assertEqual([body["sources"], body["cooling"]], [["c", "b"], ["a"]])
-        self.assertEqual(CORE_STATUS(), {"ok": True, "sources": ["c", "b"], "cooling": ["a"], "vpn": False, "site": {}})
+        self.assertEqual(CORE_STATUS(), {"ok": True, "sources": ["c", "b"], "cooling": ["a"], "site": {}})
 
 
 class Frames(Panel, HubCase):
@@ -98,12 +98,12 @@ class Frames(Panel, HubCase):
 
     def test_a_source_moves_between_the_lists_in_one_frame_each_way(self):
         _, ws = self.connect(1, "Сакура")
-        self.run_async(self.hub.sweep())  # первое состояние хаб запоминает без кадра
+        self.run_async(self.hub.broadcast_status())  # первое состояние хаб запоминает без кадра
         cool("a")
-        self.run_async(self.hub.sweep())
-        self.run_async(self.hub.sweep())  # ничего не поменялось — кадра нет
+        self.run_async(self.hub.broadcast_status())
+        self.run_async(self.hub.broadcast_status())  # ничего не поменялось — кадра нет
         warm("a")
-        self.run_async(self.hub.sweep())
+        self.run_async(self.hub.broadcast_status())
         frames = [[f["status"]["sources"], f["status"]["cooling"]] for f in ws.events("status")]
         self.assertEqual(frames, [[["c", "b"], ["a"]], [["c", "a", "b"], []]])
 

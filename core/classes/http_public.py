@@ -26,6 +26,8 @@ import anyio
 import httpcore
 import httpx
 
+from core.classes import tcp_info
+
 # Как у anyio.connect_tcp: следующий адрес пробуется, если предыдущий не подключился за это время
 _HAPPY_EYEBALLS_DELAY = 0.25
 # NAT64 (RFC 6052): последние 32 бита — адрес IPv4, он и проверяется
@@ -97,12 +99,19 @@ class _TlsInDeadline(httpcore.AsyncNetworkStream):
 
     async def start_tls(self, ssl_context: ssl.SSLContext, server_hostname: str | None = None,
                         timeout: float | None = None) -> httpcore.AsyncNetworkStream:
-        """TLS не дольше остатка срока попытки; сбой — «tls: …» того же типа (ConnectTimeout, ConnectError)."""
+        """TLS не дольше остатка срока попытки; сбой — «tls: …» того же типа (ConnectTimeout, ConnectError). Срок держит
+        своя отмена, а не httpcore: тот на тайм-ауте закрывает сокет раньше ошибки, а строке TCP_INFO нужен открытый."""
         if self._deadline is not None:
             left = max(0.0, self._deadline - anyio.current_time())
             timeout = left if timeout is None else min(timeout, left)
+        sock = self._stream.get_extra_info("socket")  # до TLS
         try:
-            return await self._stream.start_tls(ssl_context, server_hostname, timeout)
+            with anyio.fail_after(timeout):
+                return await self._stream.start_tls(ssl_context, server_hostname, None)
+        except TimeoutError as exc:
+            tcp_info.tls_stall(sock, server_hostname or "?")
+            await self._stream.aclose()
+            raise httpcore.ConnectTimeout(f"tls: {server_hostname} timed out") from exc
         except httpcore.ConnectTimeout as exc:
             raise httpcore.ConnectTimeout(f"tls: {server_hostname} timed out") from exc
         except httpcore.ConnectError as exc:

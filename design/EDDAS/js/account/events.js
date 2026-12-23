@@ -80,8 +80,9 @@ window.addEventListener("beforeunload", () => {
 
 document.addEventListener("av:presence", (e) => _titleFriends?.presence(e.detail));
 document.addEventListener("av:friend-deleted", (e) => _titleFriends?.deleted(e.detail?.user_id));
-document.addEventListener("visibilitychange", () => _titleFriends?.visible());
-document.addEventListener("av:resync", () => _titleFriends?.resync());
+document.addEventListener("av:friend-lists", (e) => _titleFriends?.lists(e.detail));
+document.addEventListener("av:friendship", () => _titleFriends?.reread());
+document.addEventListener("av:resync", () => _titleFriends?.reread());
 document.addEventListener("av:friend-deleted", (e) => {
   const onProfile = () => !!document.querySelector(".profile-page");
   if (!onProfile()) return;  // профиля на экране нет — и модуль не нужен

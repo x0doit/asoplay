@@ -17,7 +17,7 @@ from typing import Any
 
 import httpx
 
-from core.classes import http_public
+from core.classes import http_public, tcp_info
 from core.functions.player_hosts import proxy_url_refusal
 
 log = logging.getLogger("asoplay.player_proxy")
@@ -126,6 +126,7 @@ _log_upstream_failure = _RefusalLog("upstream failed for")  # текст оши�
 _log_connect_retry = _RefusalLog("connect retry for")  # повтор соединения: хост и попытка, без адреса с запросом
 _log_connect_retry_failed = _RefusalLog("connect retry failed for")  # повтор тоже не соединился
 _log_stream_break = _RefusalLog("upstream broke mid-body for")  # исключение апстрима посреди тела: хост, байт, тип
+tcp_info.sink = _RefusalLog("tls stall at")  # TCP_INFO зависшего рукопожатия TLS (core/classes/tcp_info.py)
 
 
 def _capped(timeout: Any) -> httpx.Timeout:

@@ -7,8 +7,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Человек на AsoPlay, пока хоть одна его вкладка открыта и на экране (core/functions/presence.py). Событие о нём
 уходит его друзьям из Anime Social, которые сейчас на сайте, — с учётом его настроек (hide_presence, show_watching), а
 самой соцсети — одно из трёх (clients.md 9.1): видим (со «смотрит»), скрыт (вкладки есть, но в фоне, в простое или с
-hide_presence; и пауза GRACE после последней — перезагрузку держим мы) или ушёл. HubPresence — миксин Hub
-(core/functions/realtime.py): своего состояния нет.
+hide_presence; и пауза GRACE после последней — перезагрузку держим мы) или ушёл. Записи списков человека его друзьям
+на сайте — кадром friend_lists, по правилу privacy.lists_shown и не у удалённого им аккаунта, как у блока «Друзья»
+тайтла. HubPresence — миксин Hub (core/functions/realtime.py): своего состояния нет.
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ import asyncio
 import logging
 from typing import Any
 
-from core.classes import as_sessions
+from core.classes import accounts, as_sessions
 from core.config.config import SITE_URL
 from core.functions import friends as friend_data, presence, privacy as privacy_rules, social_counters
 
@@ -31,7 +32,7 @@ class HubPresence:
     Миксин Hub (core/functions/realtime.py): своего состояния нет. Берёт у Hub:
     - атрибуты из Hub.__init__: _clock, _loop, _privacy, _titles, briefs, by_user, conns, followers,
       friends, on_screen, published, social, told;
-    - методы Hub: send, spawn (через social_counters.changed)."""
+    - методы Hub: send, spawn (через social_counters.changed); HubBackground: arm_fade; HubSocial: _to_people."""
     async def load_friends(self, conn: Conn) -> None:
         """Друзья из соцсети — по токену сессии соцсети этого человека; без неё друзей нет."""
         ua = conn.ws.headers.get("user-agent") or ""
@@ -74,8 +75,8 @@ class HubPresence:
             return hit[1]
         try:
             rules = (await asyncio.to_thread(privacy_rules.for_users, [user_id])).get(user_id, privacy_rules.Privacy())
-        except Exception:  # noqa: BLE001 — база недоступна: никому не показываем
-            return privacy_rules.Privacy(hide_presence=True)
+        except Exception:  # noqa: BLE001 — база недоступна: никому не показываем ни присутствия, ни списков
+            return privacy_rules.Privacy(hide_presence=True, hide_lists=True)
         self._privacy[user_id] = (self._clock() + PRIVACY_TTL, rules)
         return rules
 
@@ -98,6 +99,7 @@ class HubPresence:
     async def publish(self, user_id: int) -> None:
         """Сообщить друзьям, если для них что-то изменилось: зашёл, вышел, начал или перестал смотреть."""
         mark = presence.presence.current().get(user_id)
+        self.arm_fade(user_id)  # идёт пауза — таймер «вышел» на её конец
         back = mark is not None and user_id not in self.on_screen  # вернулся на экран после перерыва (или впервые)
         (self.on_screen.add if mark is not None else self.on_screen.discard)(user_id)
         rules = await self._rules(user_id) if mark else privacy_rules.Privacy()
@@ -151,18 +153,34 @@ class HubPresence:
         else:
             self.told.pop(user_id, None)
 
-    def stale_presence(self) -> list[int]:
-        """Для sweep: кому сообщить заново — видимым, чья пауза истекла, и скрытым, у кого вкладок нет дольше GRACE."""
-        current, around = presence.presence.current(), presence.presence.around()
-        stale = {uid for uid in {*self.published, *self.on_screen} if uid not in current}
-        return sorted(stale | {uid for uid in self.told if uid not in current and uid not in around})
-
-    async def privacy_changed(self, user_id: int) -> None:
-        """Человек поменял настройки: сбросить кеш и сообщить друзьям, если для них что-то изменилось."""
+    async def privacy_changed(self, user_id: int, lists_opened: bool = False) -> None:
+        """Человек поменял настройки: сбросить кеш и сообщить друзьям, если для них что-то изменилось; списки скрыты —
+        его друзьям на сайте friend_lists {hidden: true}: блоки «Друзья» тайтла уберут его статусы сразу; снял скрытие
+        (lists_opened) — {hidden: false}: блоки перечитают себя один раз."""
         self._privacy.pop(user_id, None)
         await self.publish(user_id)
+        shown = privacy_rules.lists_shown(await self._rules(user_id))
+        if not shown or lists_opened:
+            await self._to_people(sorted(self.followers.get(user_id, ())),
+                                  {"type": "friend_lists", "user_id": user_id, "hidden": not shown})
 
-    def privacy_changed_from_thread(self, user_id: int) -> None:
+    async def lists_to_friends(self, user_id: int, items: list[dict[str, Any]]) -> None:
+        """Записи списков человека сменились: его друзьям на сайте — кадр friend_lists {user_id, items: [{mal_id,
+        status}]}, те же данные, что у GET /account/friends/title/{id}; списки скрыты (privacy.lists_shown) или аккаунт
+        удалён им самим — ничего, как у блока; соцсеть не ответила — тоже ничего."""
+        viewers = sorted(self.followers.get(user_id, ()))
+        if not viewers or not privacy_rules.lists_shown(await self._rules(user_id)):
+            return
+        try:
+            who = await asyncio.to_thread(accounts.by_id, user_id)  # кеш accounts.TTL
+        except Exception:  # noqa: BLE001 — не знаем, удалён ли: не показываем, как при сбое _rules
+            return
+        if not who or who.get("deleted"):
+            return
+        shown = [{"mal_id": item["mal_id"], "status": item.get("status")} for item in items]
+        await self._to_people(viewers, {"type": "friend_lists", "user_id": user_id, "items": shown})
+
+    def privacy_changed_from_thread(self, user_id: int, lists_opened: bool = False) -> None:
         """privacy_changed из обычного обработчика (поток)."""
         if self._loop is not None:
-            asyncio.run_coroutine_threadsafe(self.privacy_changed(user_id), self._loop)
+            asyncio.run_coroutine_threadsafe(self.privacy_changed(user_id, lists_opened), self._loop)

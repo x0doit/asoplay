@@ -43,7 +43,8 @@ from core.classes.jikan import catalog as jikan_catalog
 from core.classes.vpn import bridge as vpn_bridge
 from core.functions import (
     as_events_sender, erasure_schedule, image_cleanup, image_schedule, image_upkeep, lists_sweep, presence_batch,
-    realtime, realtime_social, sessions, site_settings, source_routing as routing, sources, title_completion,
+    realtime, realtime_social, sessions, site_settings, source_health, source_routing as routing, sources,
+    title_completion,
 )
 from core.functions.selfcheck import loop as selfcheck_loop, publish as selfcheck_publish
 from core.modules import profile_pages, seo, title_cache, title_pages
@@ -136,9 +137,10 @@ realtime_social.status_provider = lambda: {
     "ok": True,
     "sources": sources.player_sources(),
     "cooling": sources.player_cooling(),
-    "vpn": vpn_bridge.is_active(),
     "site": site_settings.public_state(),
 }
+# Источник начал остывать или успех снял остывание — состояние вкладкам сразу, конец остывания — таймером хаба
+source_health.announce = realtime.hub.cooling_changed
 realtime_ws.extra_origins = {o.rstrip("/") for o in config.ALLOWED_ORIGINS if o != "*"}
 # Соцсеть сказала, что сессии больше нет: её вкладки переподключаются гостями (sessions не импортирует realtime)
 sessions.on_closed = realtime.drop_session

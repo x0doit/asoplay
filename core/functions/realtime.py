@@ -73,8 +73,11 @@ class Hub(HubTabs, HubBackground, HubPresence, HubSocial, HubComments):
         self._titles: dict[int, tuple[str, str]] = {}
         self._status: dict[str, Any] | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
-        self._task: asyncio.Task | None = None
         self._check: asyncio.Task | None = None  # сверка сессий в пути — следующая не начинается поверх
+        # Сверка сессий человека по client_session_ended в пути, и у кого за это время пришло ещё событие
+        self._people: dict[int, asyncio.Task] = {}
+        self._again: set[int] = set()
+        self._fades: dict[int, asyncio.TimerHandle] = {}  # таймер «вышел» человека — на конец его паузы
         # Ссылки на фоновые задачи: без них asyncio может собрать задачу на полпути
         self._background: set[asyncio.Task] = set()
         # Соединение сервер–сервер с realtime соцсети
@@ -158,9 +161,9 @@ async def shutdown() -> None:
     await hub.stop()
 
 
-def privacy_changed(user_id: int) -> None:
-    """Из обычного обработчика (поток): человек поменял настройки присутствия."""
-    hub.privacy_changed_from_thread(user_id)
+def privacy_changed(user_id: int, lists_opened: bool = False) -> None:
+    """Из обычного обработчика (поток): человек поменял настройки присутствия; lists_opened — снял скрытие списков."""
+    hub.privacy_changed_from_thread(user_id, lists_opened)
 
 
 def status_changed() -> None:

@@ -54,7 +54,7 @@ def _summary() -> dict[str, Any]:
         })
     with connect() as conn:
         cur = conn.cursor()
-        # «Активен» — была открыта вкладка AsoPlay (сессия отмечается при каждом запросе и раз в 5 минут)
+        # «Активен» — была открыта вкладка AsoPlay (сессия отмечается при каждом запросе и подключении /ws)
         cur.execute(
             """SELECT COUNT(DISTINCT user_id),
                       COUNT(DISTINCT CASE WHEN last_seen_at >= %s THEN user_id END),

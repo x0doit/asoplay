@@ -118,7 +118,7 @@ def friends_on_title(mal_id: int, request: Request, user: dict[str, Any] = Depen
     for uid in live | set(statuses):
         rules = privacy.get(uid, privacy_rules.OPEN)
         now = uid in live and not rules.hide_presence and rules.show_watching
-        status = None if rules.hide_lists else statuses.get(uid)
+        status = statuses.get(uid) if privacy_rules.lists_shown(rules) else None
         if now or status:
             picked[uid] = (now, status)
     if not picked:

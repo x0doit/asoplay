@@ -42,6 +42,12 @@ class Privacy:
 OPEN = Privacy()
 
 
+def lists_shown(rules: Privacy) -> bool:
+    """Видны ли друзьям статусы человека в списках: одно правило для блока «Друзья» тайтла
+    (GET /account/friends/title/{id}) и кадра friend_lists (core/functions/realtime_presence.py)."""
+    return not rules.hide_lists
+
+
 def for_users(user_ids: Iterable[int]) -> dict[int, Privacy]:
     """Настройки людей; у кого строки нет — всё по умолчанию (OPEN)."""
     out: dict[int, Privacy] = {}

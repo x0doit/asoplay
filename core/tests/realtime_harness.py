@@ -10,6 +10,7 @@ import json
 import unittest
 from unittest.mock import patch
 
+from core.classes import accounts
 from core.functions import presence, privacy as privacy_rules, realtime, realtime_social
 
 
@@ -58,6 +59,8 @@ class HubCase(unittest.TestCase):
             patch.object(presence, "presence", self.store),
             patch.object(privacy_rules, "for_users", side_effect=lambda ids: {u: self.privacy[u] for u in ids if u in self.privacy}),
             patch.object(presence, "title_cards", side_effect=lambda ids: {m: self.titles[m] for m in ids if m in self.titles}),
+            # Открытый профиль из соцсети (friend_lists): никто аккаунт не удалял
+            patch.object(accounts, "by_id", side_effect=lambda uid: {**user(uid, ""), "deleted": False}),
             # Hub без core.py: состояние сервера связываем явно, как core.py
             patch.object(realtime_social, "status_provider", lambda: {"ok": True, "sources": [], "vpn": False}),
         ]

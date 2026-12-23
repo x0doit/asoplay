@@ -48,7 +48,6 @@ export async function _loadFriends(view) {
     return;
   }
   if (!box.isConnected) return;
-  view.loadedAt = Date.now();
   if (!fresh.connected) {
     view.linked = false;
     view.data = null;
