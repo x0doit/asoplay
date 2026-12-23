@@ -10,7 +10,8 @@ import * as site from "../shared/site.js";
 import { imgUrl, $, $$, esc, errorPage } from "./base.js";
 import { hasCyrillic, fitHeroTitle, cleanBBCode } from "./text.js";
 import { state, rating, lightbox } from "./state.js";
-import { makeCard, enrichWithShiki } from "./cards.js";
+import { placeCards } from "./cards.js";
+import { liveGrid } from "./live-grids.js";
 
 /** Звёзды «Ваша оценка» тайтла: десять кнопок с подсветкой под мышью, повторный клик снимает оценку; подпись —
  *  оценка, «Не оценено» или приглашение войти */
@@ -163,25 +164,23 @@ export function renderCharacters(chars) {
     box.appendChild(el);
   });
 }
-/** Похожие тайтлы MyAnimeList — до 12, кроме скрытых в панели, с названиями Shikimori; нет — пустое состояние */
+/** Похожие тайтлы MyAnimeList — до 12, кроме скрытых в панели, с названиями Shikimori; нет — пустое состояние. Правка
+ *  скрытых в панели перерисовывает их из того же ответа, MyAnimeList заново не спрашивается (js/app/live-grids.js) */
 export function renderRecommendations(recs) {
   const box = $("#avRecs"); if (!box) return;
-  recs = (recs || []).filter(r => !site.isHidden(r.entry?.mal_id));
-  if (!recs?.length) {
-    box.innerHTML = errorPage({ title: "Похожих тайтлов пока нет", message: "Рекомендации появятся, когда их добавят пользователи MyAnimeList.", icon: "fas fa-shapes" });
-    return;
-  }
-  box.innerHTML = "";
-  const frag = document.createDocumentFragment();
-  recs.slice(0, 12).forEach(r => {
-    const entry = r.entry;
-    if (!entry?.mal_id) return;
-    frag.appendChild(makeCard({
-      mal_id: entry.mal_id,
-      title: entry.title,
-      images: { jpg: { large_image_url: entry.images?.jpg?.large_image_url || entry.images?.jpg?.image_url } },
-    }));
-  });
-  box.appendChild(frag);
-  enrichWithShiki(box, recs.slice(0, 12).map(r => ({ mal_id: r.entry.mal_id })));
+  const draw = () => {
+    const shown = (recs || []).filter(r => !site.isHidden(r.entry?.mal_id));
+    if (shown.length) {
+      placeCards(box, shown.slice(0, 12).map(r => r.entry).filter(entry => entry?.mal_id).map(entry => ({
+        mal_id: entry.mal_id,
+        title: entry.title,
+        images: { jpg: { large_image_url: entry.images?.jpg?.large_image_url || entry.images?.jpg?.image_url } },
+      })));
+    } else if (!box.hasAttribute("data-empty")) {
+      box.innerHTML = errorPage({ title: "Похожих тайтлов пока нет", message: "Рекомендации появятся, когда их добавят пользователи MyAnimeList.", icon: "fas fa-shapes" });
+      box.setAttribute("data-empty", "");
+    }
+  };
+  draw();
+  liveGrid(box, { redraw: draw });
 }

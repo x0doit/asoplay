@@ -37,10 +37,14 @@ export const season = () => { const m = new Date().getMonth() + 1; return m <= 3
 export const SEASON_RU = { winter: "Зима", spring: "Весна", summer: "Лето", fall: "Осень" };
 export const year = () => new Date().getFullYear();
 
+const DATA = response => response.data;
+// Мимо кеша браузера: ответы каталога он держит 5 минут, а живая сетка перечитывает их после правки панели
+const FRESH = { cache: "no-cache" };
+
 /** Данные каталога с /proxy/jikan по пути path с пределом CATALOG_TIMEOUT; select выбирает данные из ответа, нет их —
- *  ошибка */
-async function loadCatalogData(path, select = response => response.data) {
-  const response = await fetchJson(`${JIKAN()}${path}`, { timeout: CATALOG_TIMEOUT });
+ *  ошибка; fresh — мимо кеша браузера */
+async function loadCatalogData(path, select = DATA, fresh = false) {
+  const response = await fetchJson(`${JIKAN()}${path}`, { timeout: CATALOG_TIMEOUT, ...(fresh ? FRESH : {}) });
   const data = select(response);
   if (data == null) throw new Error("Invalid catalog response");
   return data;
@@ -69,29 +73,32 @@ export function renderCatalogFailure(container, error, russianSearch = false) {
   });
 }
 /** Страница каталога по фильтрам params: /anime или текущий сезон (seasonal), по умолчанию 24 тайтла (params.limit
- *  меняет) и без 18+; пустые фильтры не уходят */
-function loadCatalogPage(params = {}, seasonal = false) {
+ *  меняет) и без 18+; пустые фильтры не уходят; fresh — мимо кеша браузера */
+function loadCatalogPage(params = {}, seasonal = false, fresh = false) {
   const query = new URLSearchParams({ sfw: "true", limit: "24" });
   for (const [key, value] of Object.entries(params)) if (value !== "" && value != null) query.set(key, value);
   const path = seasonal ? `/seasons/${year()}/${season()}` : "/anime";
-  return loadCatalogData(`${path}?${query}`, catalogPage);
+  return loadCatalogData(`${path}?${query}`, catalogPage, fresh);
 }
 
 // ---------- API ----------
+// fresh у списков каталога и поиска — перечитывание живой сетки (js/app/live-grids.js)
 export const api = {
   search: (q, lim = 24) => loadCatalogPage({ q, limit: lim, order_by: "popularity" }).then(d => d.data),
-  top: (lim = 18) => loadCatalogData(`/top/anime?limit=${lim}&filter=bypopularity`),
-  season: (lim = 18) => loadCatalogData(`/seasons/${year()}/${season()}?limit=${lim}&sfw=true`),
+  top: (lim = 18, fresh = false) => loadCatalogData(`/top/anime?limit=${lim}&filter=bypopularity`, DATA, fresh),
+  season: (lim = 18, fresh = false) =>
+    loadCatalogData(`/seasons/${year()}/${season()}?limit=${lim}&sfw=true`, DATA, fresh),
   details: id => loadCatalogData(`/anime/${id}/full`),
   characters: id => loadCatalogData(`/anime/${id}/characters`).catch(() => []),
   recommendations: id => loadCatalogData(`/anime/${id}/recommendations`).catch(() => []),
-  byGenre: (g, l = 24) => loadCatalogPage({ genres: g, limit: l, order_by: "popularity" }).then(d => d.data),
+  byGenre: (g, l = 24, fresh = false) =>
+    loadCatalogPage({ genres: g, limit: l, order_by: "popularity" }, false, fresh).then(d => d.data),
   genres: () => loadCatalogData("/genres/anime")
     .then(data => (data || []).filter(g => !/Hentai|Erotica/i.test(g.name))),
   movies: (lim = 24, page = 1) => loadCatalogPage({ type: "movie", order_by: "popularity", limit: lim, page }).then(d => d.data),
   random: () => loadCatalogData(`/random/anime?sfw=true&_=${Date.now()}`),
-  catalog: params => loadCatalogPage(params),
-  seasonNow: params => loadCatalogPage(params, true),
+  catalog: (params, fresh = false) => loadCatalogPage(params, false, fresh),
+  seasonNow: (params, fresh = false) => loadCatalogPage(params, true, fresh),
   topPaged: (page = 1) =>
     loadCatalogData(`/top/anime?limit=24&filter=bypopularity&page=${page}`, catalogPage),
 
@@ -112,8 +119,8 @@ export const api = {
     } catch { return []; }
   },
   // Закреплённые в панели Anime Social — первыми в карусели, в её порядке. Широкого баннера у AniList
-  // бывает нет — тогда фоном обложка
-  pinnedRich: async ids => {
+  // бывает нет — тогда фоном обложка. strict — сбой ошибкой, а не пустым списком (дочитывание живой карусели)
+  pinnedRich: async (ids, strict = false) => {
     if (!ids.length) return [];
     try {
       const j = await fetchJson(ANILIST(), {
@@ -126,9 +133,10 @@ export const api = {
       });
       const byId = new Map((j.data?.Page?.media || []).filter(m => m.idMal).map(m => [m.idMal, m]));
       return ids.map(id => byId.get(id)).filter(Boolean).map(m => ({ ...heroSlide(m), pinned: true }));
-    } catch { return []; }
+    } catch (e) { if (strict) throw e; return []; }
   },
-  trending: (lim = 18) => loadCatalogPage({ status: "airing", order_by: "popularity", limit: lim }).then(d => d.data),
+  trending: (lim = 18, fresh = false) =>
+    loadCatalogPage({ status: "airing", order_by: "popularity", limit: lim }, false, fresh).then(d => d.data),
 
   shiki: async id => { try { return await fetchJson(`${BACKEND}/shiki/anime/${id}`, { timeout: 6000 }); } catch { return null; } },
   shikiBatch: async ids => {
@@ -137,10 +145,10 @@ export const api = {
     try { return await fetchJson(`${BACKEND}/shiki/batch?ids=${list.join(",")}`, { timeout: 6000 }); } catch { return {}; }
   },
   // Поиск по-русски с фильтрами каталога: фильтрует и сортирует сервер (core/functions/catalog_ru.py)
-  shikiSearch: async (q, lim = 24, page = 1, filters = {}) => {
+  shikiSearch: async (q, lim = 24, page = 1, filters = {}, fresh = false) => {
     return fetchJson(
       `${BACKEND}/shiki/search?${new URLSearchParams({ q, limit: String(lim), page: String(page), ...filters })}`,
-      { timeout: 15000 }
+      { timeout: 15000, ...(fresh ? FRESH : {}) }
     );
   },
   anilistByMal: async id => {

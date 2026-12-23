@@ -1,5 +1,5 @@
 /*
- * Путь и пейджер каталога, случайный тайтл и страница жанра.
+ * Путь и пейджер каталога, случайный тайтл и страница жанра — с живой сеткой (js/app/live-grids.js).
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -10,6 +10,7 @@ import { trGenre } from "./text.js";
 import { fetchJson, renderCatalogFailure, api } from "./api.js";
 import { renderGrid, renderSkeletons } from "./cards.js";
 import { setActiveNav } from "./home.js";
+import { liveCards } from "./live-grids.js";
 import { routeVersion, nav } from "./route.js";
 
 /** Путь каталога для вида kind: поиск — catalog, остальные — по имени вида */
@@ -98,7 +99,8 @@ export async function viewRandom() {
   });
 }
 
-/** Страница жанра id: заголовок с русским названием и сетка до 24 тайтлов; сбой — сбой каталога */
+/** Страница жанра id: заголовок с русским названием и сетка до 24 тайтлов; сбой — сбой каталога, сбой перечитывания
+ *  живой сетки — показанное остаётся */
 export async function viewGenre(id, name) {
   setActiveNav(null);
   $("#outlet").innerHTML = `
@@ -107,8 +109,9 @@ export async function viewGenre(id, name) {
       <section class="ed-panel catalog-results"><div class="ed-panel__body"><div class="ed-grid av-grid catalog-grid" id="g"></div></div></section>
     </div>`;
   const g = $("#g"); renderSkeletons(g, 18);
-  try {
-    const data = await api.byGenre(id, 24);
-    if (g.isConnected) renderGrid(g, data);
-  } catch (e) { renderCatalogFailure(g, e); }
+  await liveCards(g, {
+    read: fresh => api.byGenre(id, 24, fresh),
+    draw: data => renderGrid(g, data),
+    fail: e => renderCatalogFailure(g, e),
+  });
 }

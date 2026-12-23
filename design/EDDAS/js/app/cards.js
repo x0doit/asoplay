@@ -1,11 +1,13 @@
 /*
  * Карточки и сетка тайтлов: плитка с постером, карточка из ответа Jikan, русские названия и обложки Shikimori, отбор
- * настоящих тайтлов (без клипов, рекламы, промо-роликов и слишком коротких), сетка и заглушки на время загрузки.
+ * настоящих тайтлов (без клипов, рекламы, промо-роликов, слишком коротких и скрытых в панели Anime Social), сетка,
+ * которая перерисовывается на месте (те же карточки остаются), и заглушки на время загрузки.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
+import * as site from "../shared/site.js";
 import { SHIKI_ORIGIN, JIKAN, imgUrl, $, $$, esc, errorPage } from "./base.js";
 import { STATUS_RU, TYPE_RU, tr, parseEpDurationMin, dropTitleRepeats } from "./text.js";
 import { state } from "./state.js";
@@ -114,12 +116,28 @@ function _isRealAnime(a, ctx = "") {
   return true;
 }
 
-/** Сетка карточек в контейнере: только настоящие тайтлы с mal_id, без повторов по mal_id и по названиям Jikan — до
- *  отрисовки, не больше limit, затем названия Shikimori; пусто — пустое состояние для поиска или для подборки */
+/** Карточки items в контейнере el по порядку: те же id в том же порядке — контейнер не трогается; карточка с тем же
+ *  mal_id остаётся вместе с русским названием, новым — makeCard и названия Shikimori: в первой отрисовке сразу, а
+ *  добранным в сетку с карточками — после паузы 0,3–3 с и только пока сетка на странице (кадр панели приходит во все
+ *  вкладки разом) */
+export function placeCards(el, items) {
+  const before = [...el.querySelectorAll(".av-card")];
+  if (before.length === items.length && before.every((card, i) => card.dataset.mal === String(items[i].mal_id))) return;
+  const kept = new Map(before.map(card => [card.dataset.mal, card]));
+  el.replaceChildren(...items.map(a => kept.get(String(a.mal_id)) || makeCard(a)));
+  el.removeAttribute("data-empty");
+  const added = items.filter(a => !kept.has(String(a.mal_id)));
+  if (!before.length) enrichWithShiki(el, added);
+  else if (added.length) setTimeout(() => el.isConnected && enrichWithShiki(el, added), 300 + Math.random() * 2700);
+}
+
+/** Сетка карточек в контейнере: только настоящие тайтлы с mal_id и не скрытые в панели, без повторов по mal_id и по
+ *  названиям Jikan — до отрисовки, не больше limit (placeCards: перерисовка на месте); пусто — пустое состояние для
+ *  поиска или для подборки, уже пусто — не трогается */
 export function renderGrid(el, list, limit, ctx = "") {
-  el.innerHTML = "";
   el.removeAttribute("aria-busy");
   const renderEmpty = () => {
+    if (el.hasAttribute("data-empty")) return;
     el.innerHTML = errorPage(ctx === "search" ? {
       title: "По вашему запросу ничего не найдено",
       message: "Попробуйте изменить название, убрать часть фильтров или поискать по другому критерию.",
@@ -132,25 +150,22 @@ export function renderGrid(el, list, limit, ctx = "") {
       action: { href: "/", label: "На главную" },
       variant: "empty",
     });
+    el.setAttribute("data-empty", "");
   };
-  if (!list?.length) { renderEmpty(); return; }
   const seen = new Set();
-  const unique = list.filter(a => {
+  // Скрытые — и в ответе из кеша браузера, и в уже загруженном, когда скрытие пришло живым кадром
+  const unique = (list || []).filter(a => {
     if (!_isRealAnime(a, ctx)) return false;
-    if (!a.mal_id) return false;
+    if (!a.mal_id || site.isHidden(a.mal_id)) return false;
     if (seen.has(a.mal_id)) return false;
     seen.add(a.mal_id);
     return true;
   });
   if (!unique.length) { renderEmpty(); return; }
   // Повторы по названиям Jikan («… Season 2» за первым сезоном) — в данных, до отрисовки, и только потом срез до limit:
-  // нарисованная карточка больше не удаляется. Контейнер очищен выше, поэтому «виденные» — на эту отрисовку
+  // нарисованная карточка больше не удаляется. «Виденные» — на эту отрисовку
   const distinct = dropTitleRepeats(unique);
-  const sliced = limit ? distinct.slice(0, limit) : distinct;
-  const frag = document.createDocumentFragment();
-  sliced.forEach(a => frag.appendChild(makeCard(a)));
-  el.appendChild(frag);
-  enrichWithShiki(el, sliced);
+  placeCards(el, limit ? distinct.slice(0, limit) : distinct);
 }
 /** Заглушки n карточек на время загрузки; контейнер помечен aria-busy */
 export function renderSkeletons(el, n = 12) {

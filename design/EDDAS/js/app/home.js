@@ -1,5 +1,6 @@
 /*
- * Главная: отметка раздела в навигации, раздел с подборкой и сама главная — карусель тренда и три подборки.
+ * Главная: отметка раздела в навигации, раздел с подборкой и сама главная — карусель тренда и три подборки. Подборки
+ * живые: правки скрытых тайтлов в панели доходят до открытой главной (js/app/live-grids.js).
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -10,6 +11,7 @@ import { $, esc, errorPage } from "./base.js";
 import { api } from "./api.js";
 import { renderGrid, renderSkeletons } from "./cards.js";
 import { heroTimer, renderHeroCarousel } from "./hero.js";
+import { liveCards } from "./live-grids.js";
 
 // ---------- views: catalog family ----------
 /** Раздел view отмечается в навигации (setActiveSection) */
@@ -32,7 +34,7 @@ function homeSection(id, title, href, linkLabel) {
 }
 
 /** Главная: карусель тренда и три подборки — топ по популярности, текущий сезон и «Сейчас смотрят», по 12 карточек;
- *  сбой подборки — её пустое состояние */
+ *  сбой подборки — её пустое состояние, сбой перечитывания — показанное остаётся */
 export async function viewHome() {
   setActiveNav("home");
   clearInterval(heroTimer);
@@ -47,23 +49,20 @@ export async function viewHome() {
   renderHeroCarousel($("#avCarousel"));
   ["topGrid", "seasonGrid", "trendGrid"].forEach(id => renderSkeletons($(`#${id}`), 12));
   const sections = [
-    [$("#topGrid"), () => api.top(18)],
-    [$("#seasonGrid"), () => api.season(18)],
-    [$("#trendGrid"), () => api.trending(18)],
+    [$("#topGrid"), fresh => api.top(18, fresh)],
+    [$("#seasonGrid"), fresh => api.season(18, fresh)],
+    [$("#trendGrid"), fresh => api.trending(18, fresh)],
   ];
-  await Promise.all(sections.map(async ([container, load]) => {
-    try {
-      const data = await load();
-      if (container.isConnected) renderGrid(container, data, 12);
-    } catch {
-      if (container.isConnected) {
-        container.removeAttribute("aria-busy");
-        container.innerHTML = errorPage({
-          title: "Подборка временно недоступна",
-          message: "Источник каталога не ответил. Обновите страницу чуть позже.",
-          variant: "sad",
-        });
-      }
-    }
-  }));
+  await Promise.all(sections.map(([container, read]) => liveCards(container, {
+    read,
+    draw: data => renderGrid(container, data, 12),
+    fail: () => {
+      container.removeAttribute("aria-busy");
+      container.innerHTML = errorPage({
+        title: "Подборка временно недоступна",
+        message: "Источник каталога не ответил. Обновите страницу чуть позже.",
+        variant: "sad",
+      });
+    },
+  })));
 }
