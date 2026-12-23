@@ -1,7 +1,7 @@
 """
 Сторож сборки мусора (core/classes/gc_watch.py): сборка поколения 2 дольше 100 мс — одна строка WARNING с длительностью,
 собранным, неуборными и выделенными блоками; короче — тишина; поколения 0 и 1 не мерятся; сторож ставится один раз, и
-core/__main__.py ставит его до uvicorn.run. Часы — gc_watch._clock, сборки — прямыми вызовами обратного вызова.
+core/worker.py ставит его до uvicorn.Config. Часы — gc_watch._clock, сборки — прямыми вызовами обратного вызова.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -11,7 +11,7 @@ import inspect
 import unittest
 from unittest.mock import patch
 
-from core import __main__ as entry
+from core import worker
 from core.classes import gc_watch
 
 
@@ -44,14 +44,14 @@ class GcWatch(unittest.TestCase):
             gc_watch._on_gc("stop", {"generation": 2, "collected": 0, "uncollectable": 0})
         warning.assert_not_called()
 
-    def test_it_is_installed_once_and_main_installs_it_before_uvicorn(self):
+    def test_it_is_installed_once_and_prepare_installs_it_before_uvicorn(self):
         before = list(gc.callbacks)
         self.addCleanup(lambda: gc.callbacks.__setitem__(slice(None), before))
         gc_watch.install()
         gc_watch.install()
         self.assertEqual(gc.callbacks.count(gc_watch._on_gc), 1)
-        source = inspect.getsource(entry.main)
-        self.assertLess(source.index("gc_watch.install()"), source.index("uvicorn.run("))
+        source = inspect.getsource(worker.prepare)
+        self.assertLess(source.index("gc_watch.install()"), source.index("uvicorn.Config("))
 
 
 if __name__ == "__main__":

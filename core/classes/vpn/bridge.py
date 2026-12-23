@@ -12,9 +12,13 @@ core/classes/vpn/xray.py; его функции и константы берут
 destinations_pinned() — xray запущен этим процессом с рабочим конфигом, где назначение не подменяется именем из
 TLS (routeOnly, core/classes/vpn/xray.py prepare_runtime). Чужой уже работающий xray (порт занят — «reusing») может
 быть со старым конфигом: клиент картинок через мост (core/classes/http_bridge.py) тогда не ходит.
+
+Запрет (banned): при замене без простоя порт xray до выхода прежнего процесса — его. Новый до ступени «мост»
+(core/lifecycle.py) мост не трогает: proxy_url() — None без пробы порта; картинка «via vpn» ждёт снятия (wait_window).
 """
 from __future__ import annotations
 
+import asyncio
 import atexit
 import logging
 import os
@@ -35,6 +39,9 @@ _pinned = False  # xray запущен здесь с рабочим конфиг
 _restart_lock = threading.Lock()
 _watchdog_stop = threading.Event()
 _watchdog_thread: threading.Thread | None = None
+banned = False  # замена без простоя: до ступени «мост» порт xray — у прежнего процесса (ставит core/lifecycle.py)
+WINDOW_WAIT = 15.0  # сколько картинка «via vpn» ждёт снятия запрета
+POLL = 0.2  # опрос флага запрета
 
 
 def is_enabled() -> bool:
@@ -194,9 +201,20 @@ def destinations_pinned() -> bool:
     return _pinned and is_active()
 
 
+async def wait_window() -> None:
+    """Пока стоит запрет — ждать его снятия, не дольше WINDOW_WAIT; запрета нет — сразу. Опрос, а не Event: событие,
+    созданное при импорте, привязалось бы к первому циклу событий."""
+    for _ in range(round(WINDOW_WAIT / POLL)):
+        if not banned:
+            return
+        await asyncio.sleep(POLL)
+
+
 def proxy_url() -> str | None:
     """The bridge's HTTP proxy for a fallback request, or None when it is off
     or down (a background restart is then scheduled if the bridge is wanted)."""
+    if banned:
+        return None
     if is_active():
         return VPN_PROXY_URL
     ensure_active(blocking=False)

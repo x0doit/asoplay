@@ -14,8 +14,9 @@ from unittest.mock import patch
 
 import httpx
 
-from core import core as main  # связывает realtime_social.status_provider, как на сервере
+from core import core  # noqa: F401 — связывает realtime_social.status_provider, как на сервере
 from core.api.sections import health as health_section
+from core.classes.vpn import bridge as vpn_bridge
 from core.functions import realtime_social, site_settings, source_health, sources
 from core.tests.realtime_harness import HubCase
 
@@ -50,7 +51,7 @@ class Panel:
         for item in (patch.object(sources, "all_sources", return_value=list(LOADED)),
                      patch.object(site_settings, "source_order", return_value=list(ORDER)),
                      patch.object(site_settings, "public_state", return_value={}),
-                     patch.object(main.vpn_bridge, "is_active", return_value=False)):
+                     patch.object(vpn_bridge, "is_active", return_value=False)):
             item.start()
             self.addCleanup(item.stop)
 

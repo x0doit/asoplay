@@ -1,7 +1,7 @@
 """
 Фильтр «uvicorn.error» для обрывов источника (core/modules/player/breaks.py): снимает запись, только если её
 исключение — UpstreamBodyBroke (isinstance, не имя) или группа, все листья которой — UpstreamBodyBroke; записи без
-исключения, чужие классы и смешанные группы проходят. Ставит его core/__main__.py до uvicorn.run, один раз и только на
+исключения, чужие классы и смешанные группы проходят. Ставит его core/worker.py до uvicorn.Config, один раз и только на
 «uvicorn.error»; настройка журнала uvicorn его не снимает.
 
 Автор: Чепела Даниил Максимович.
@@ -18,7 +18,7 @@ from unittest.mock import patch
 import httpx
 import uvicorn
 
-from core import __main__ as entry
+from core import worker
 from core.modules.player import breaks
 from core.modules.player.breaks import UpstreamBodyBroke
 
@@ -81,17 +81,18 @@ class Install(unittest.TestCase):
             with self.subTest(logger=name or "root"):
                 self.assertFalse(any(isinstance(f, breaks.BodyBreakFilter) for f in logging.getLogger(name).filters))
 
-    def test_main_puts_it_before_uvicorn_and_uvicorn_keeps_it(self):
-        seen = []
+    def test_prepare_puts_it_before_uvicorn_and_uvicorn_keeps_it(self):
+        seen, real = [], uvicorn.Config
 
-        def run(app, **kwargs):  # что делает uvicorn.run до первого запроса: Config — с его настройкой журнала
+        def config(app, **kwargs):  # настройка журнала uvicorn — в Config
             seen.append([type(f) for f in UVICORN_ERROR.filters])
             with patch("sys.stdout", io.StringIO()), patch("sys.stderr", io.StringIO()):
-                uvicorn.Config(app, log_level=kwargs.get("log_level"))
+                made = real(app, **kwargs)
             seen.append(UVICORN_ERROR.filter(record(UpstreamBodyBroke("a"))) is False)  # снята и после настройки
+            return made
 
-        with patch.object(entry.uvicorn, "run", run):
-            entry.main()
+        with patch.object(worker.uvicorn, "Config", config):
+            worker.prepare(deferred=False)
         self.assertEqual(seen, [[breaks.BodyBreakFilter], True])
 
 

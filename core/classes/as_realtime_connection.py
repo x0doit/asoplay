@@ -88,20 +88,24 @@ class LinkConnection:
             async with self._connect(self.url, ssl=_tls(self.url), open_timeout=OPEN_TIMEOUT,
                                      max_size=8 * 1024 * 1024) as ws:
                 await ws.send(json.dumps({"type": "auth", "client_id": client_id, "client_secret": secret}))
-                # Снимок можно слать сразу за входом: соцсеть обработает его после ready
-                await ws.send(json.dumps({"type": "snapshot", **await self._snapshot()}, ensure_ascii=False))
+                # Кадры до подключения снимок заменит; кадры с этой минуты — в очередь и следом за снимком: изменение
+                # за время его построения и отправки не теряется (кадр несёт всё о человеке, повтор безвреден)
                 while not self._queue.empty():
                     self._queue.get_nowait()
                 self.connected = True
-                sender = asyncio.create_task(self._send_loop(ws))
+                sender: asyncio.Task | None = None
                 try:
+                    # Снимок можно слать сразу за входом: соцсеть обработает его после ready
+                    await ws.send(json.dumps({"type": "snapshot", **await self._snapshot()}, ensure_ascii=False))
+                    sender = asyncio.create_task(self._send_loop(ws))
                     async for message in ws:
                         outcome = await self._handle(message)
                         if outcome:
                             return outcome
                 finally:
                     self.connected = False
-                    sender.cancel()
+                    if sender is not None:
+                        sender.cancel()
                     if self.ready:
                         self.ready = False
                         self._down_since = time.monotonic()

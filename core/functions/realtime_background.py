@@ -111,15 +111,18 @@ class HubBackground:
             self._people.pop(user_id, None)
             self._again.discard(user_id)
 
-    async def start(self) -> None:
-        """Запуск при старте сервера: цикл событий, состояние сервера и связь с соцсетью."""
+    async def start(self, link: bool = True) -> None:
+        """Запуск при старте сервера: цикл событий, состояние сервера и связь с соцсетью. link=False — связь позже
+        (social.start на ступени «связь и задачи» замены без простоя, core/lifecycle.py)."""
         self._loop = asyncio.get_running_loop()
         self._status = self.status()
-        self.social.start()
+        if link:
+            self.social.start()
 
-    async def stop(self) -> None:
-        """Остановка: связь с соцсетью, сверки сессий, таймеры «вышел» и все вкладки — с кодом 1012, они переподключатся
-        сами. Снятые таймеры «вышел» не теряют: соцсеть при подключении получит снимок, а он заменяет всё."""
+    async def quiet(self) -> None:
+        """Связь с соцсетью без переподключения, сверки сессий и таймеры «вышел» — снять; вкладки остаются. Дальше ни
+        кадров соцсети, ни «ушёл». Снятые таймеры «вышел» не теряют: соцсеть при подключении получит снимок, а он
+        заменяет всё."""
         await self.social.stop()
         for task in (self._check, *self._people.values()):
             if task is not None:
@@ -130,6 +133,10 @@ class HubBackground:
         for handle in self._fades.values():
             handle.cancel()
         self._fades.clear()
+
+    async def stop(self) -> None:
+        """Остановка: quiet и все вкладки — с кодом 1012, они переподключатся сами."""
+        await self.quiet()
         # 1012 — сервер перезапускается: вкладки переподключатся сами
         for conn in list(self.conns.values()):
             await self.close(conn, 1012)

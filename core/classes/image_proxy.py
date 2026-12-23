@@ -137,6 +137,8 @@ async def _fetch_once(url: str, allowed: Callable[[httpx.URL], bool], via: str, 
     resting = breaker.resting(host)
     if resting:
         raise image_fetch.Failed(502, f"host resting {resting:.0f}s", network=True)
+    if via == "vpn":
+        await vpn_bridge.wait_window()  # замена без простоя: мост ещё у прежнего процесса — ждать до мест (bridge.py)
     try:
         await slots.acquire(visitor, host, _SLOT_WAIT)
     except TimeoutError:

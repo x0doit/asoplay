@@ -80,8 +80,9 @@ async def startup() -> None:
 
 
 async def shutdown() -> None:
-    """Остановить отправку пакетов."""
+    """Остановить отправку пакетов и дождаться отмены задачи: пакет, начатый в потоке, дойдёт сам."""
     global _task
     if _task is not None:
-        _task.cancel()
-        _task = None
+        task, _task = _task, None
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)

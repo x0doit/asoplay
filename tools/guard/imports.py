@@ -5,7 +5,8 @@
 
 Граф строится по AST (код не исполняется). Импорт внутри функции тоже считается связью — именно такими «ленивыми»
 импортами сейчас обходят циклы. Слои пакета core снизу вверх:
-config ← classes ← functions ← auth ← api / admin / modules / static ← core.py ← __main__.py;
+config ← classes ← functions ← auth ← api / admin / modules / static ← core.py, lifecycle.py ← __main__.py,
+worker.py;
 импорт вверх — ошибка. Для старого пакета server слоёв нет: только циклы и sys.path (база для сравнения).
 
 Пока идёт рефакторинг, известные проблемы записаны в baseline/imports.json: сторож падает только на новых.
@@ -22,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LAYERS = {"config": 0, "classes": 1, "functions": 2, "auth": 3, "api": 4, "admin": 4, "modules": 4, "static": 4,
-          "core": 5, "__main__": 6}
+          "core": 5, "lifecycle": 5, "__main__": 6, "worker": 6}
 
 
 def _modules(package: str) -> dict[str, Path]:
