@@ -7,10 +7,10 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Соцсеть присылает события людям AsoPlay (core/classes/as_realtime.py): друг зашёл в соцсеть или вышел, изменилась
 дружба, страницу заблокировали или человек сам удалил аккаунт (вход закрыт; удалил — его друзьям кадр
 friend_deleted), сменил имя, адрес страницы или аватар (profile_info: его вкладкам — кадр me с ним самим, почта —
-только им). Состояние сервера (status — то, что раньше вкладки спрашивали у /health раз в 30
-секунд) приходит при подключении и при изменении; его даёт status_provider — связывает core.py. Сигнал
-account_erased и каждое подключение к соцсети (snapshot_ok) — повод для прохода стирания
-(core/functions/erasure_schedule.py). HubSocial — миксин Hub (core/functions/realtime.py): своего состояния нет.
+только им). Состояние сервера (status — то, что раньше вкладки спрашивали у /health раз в 30 секунд) приходит при
+подключении и при изменении; его даёт status_provider — связывает core.py. Сигнал account_erased и каждое
+подключение к соцсети (snapshot_ok) — повод для прохода стирания (core/functions/erasure_schedule.py), а подключение —
+и для сверки сессий. HubSocial — миксин Hub (core/functions/realtime.py): своего состояния нет.
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ class HubSocial:
     Миксин Hub (core/functions/realtime.py): своего состояния нет. Берёт у Hub:
     - атрибуты из Hub.__init__: _loop, _status, briefs, by_user, conns, friends;
     - методы Hub: close, send, spawn;
-    - метод HubPresence: set_friends."""
+    - методы HubPresence: set_friends, lists_to_friends; HubBackground: check_soon."""
     async def social_snapshot(self) -> dict[str, Any]:
         """Снимок для соцсети при каждом подключении: запасной пакет (кто на AsoPlay, что смотрит) и hidden — у кого
         вкладки есть, но «в сети» его не показывать (фон, простой, hide_presence; clients.md 9.1). В пакете 9.4 его
@@ -102,6 +102,7 @@ class HubSocial:
             social_counters.changed(self, to)  # числа колокольчика: новое уведомление, сообщение, заявка, прочитано
         elif name == "snapshot_ok":
             erasure_schedule.soon()  # первым — сбой ниже не съест повод: стёртые за время разрыва (§18)
+            self.check_soon()  # и вход, закрытый за время разрыва (бан, удаление): сверка сессий с вкладками
             social_counters.catch_up(self)  # снимок принят: события разрыва потеряны — числа колокольчика заново
         elif name == "account_erased":
             erasure_schedule.soon()  # соцсеть стёрла кого-то насовсем: забрать список сразу (сигнал без to и данных)
@@ -152,10 +153,11 @@ class HubSocial:
         await self._to_people([uid], {"type": "me", "user": found})
 
     async def lists_changed(self, user_id: int, items: list[dict[str, Any]], activity: bool | None = None) -> None:
-        """Записи списков человека сменились (правило 30 дней, досмотр по каталогу, прогресс, ручные смены): кадр
-        «lists» во все его вкладки; activity — только у ручных смен (core/functions/personal_live.py)."""
+        """Записи списков человека сменились (правило 30 дней, досмотр, прогресс, ручные смены): кадр «lists» во все его
+        вкладки, друзьям на сайте — friend_lists; activity — только у ручных смен (core/functions/personal_live.py)."""
         extra = {} if activity is None else {"activity": bool(activity)}
         await self._to_people([user_id], {"type": "lists", "items": items, **extra})
+        await self.lists_to_friends(user_id, items)
 
     def lists_changed_from_thread(self, user_id: int, items: list[dict[str, Any]],
                                   activity: bool | None = None) -> None:
@@ -184,7 +186,7 @@ class HubSocial:
             log.exception("Could not read the server status for realtime")
             if self._status is not None:
                 return self._status
-            return {"ok": False, "sources": [], "cooling": [], "vpn": False}
+            return {"ok": False, "sources": [], "cooling": []}
 
     async def broadcast_status(self) -> None:
         """Состояние сервера и решения панели Anime Social — всем вкладкам, если что-то поменялось."""
@@ -195,6 +197,6 @@ class HubSocial:
         self._status = status
 
     def status_changed_from_thread(self) -> None:
-        """broadcast_status из обычного обработчика (поток)."""
+        """broadcast_status из обычного обработчика (поток) или из цикла хаба (таймер остывания)."""
         if self._loop is not None:
             asyncio.run_coroutine_threadsafe(self.broadcast_status(), self._loop)

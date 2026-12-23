@@ -167,10 +167,11 @@ def privacy_put(
             (user["id"], *insert, utc_now()),
         )
         conn.commit()
-    if "hide_presence" in given or "show_watching" in given:
-        # Друзья на сайте сразу увидят «вышел» или перестанут видеть, что он смотрит
+    if given.keys() & {"hide_presence", "show_watching", "hide_lists"}:
+        # Друзья на сайте сразу увидят «вышел» или перестанут видеть, что он смотрит; скрыл списки — его статусы
+        # уйдут из блоков «Друзья» тайтла, снял скрытие — блоки перечитают себя
         from core.functions import realtime
-        realtime.privacy_changed(int(user["id"]))
+        realtime.privacy_changed(int(user["id"]), lists_opened=given.get("hide_lists") is False)
     if "hide_lists" in given:
         lists.changed(int(user["id"]))  # блок «Аниме» в профиле соцсети скроется или вернётся
     privacy = read_privacy(user["id"])

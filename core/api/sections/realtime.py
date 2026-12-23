@@ -8,11 +8,13 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
                     {"type": "watching", "mal_id": 52991, "title": "…"}  плеер заиграл; mal_id null — перестал
                     {"type": "ping"}                                     → {"type": "pong"}
   сервер → браузер  {"type": "hello", "user_id": 17 | null, "status": {...}}   сразу после подключения
-                    {"type": "status", "status": {...}}                 изменились источники или VPN
+                    {"type": "status", "status": {...}}                 источник остыл или вернулся, решения панели
                     {"type": "presence", "user": {...}, "on_asoplay": true, "watching": {...} | null}
                     {"type": "social_presence", "user_id": 17, "online_where": "site", "last_seen": …}  друг в соцсети
                     {"type": "friendship", "user_id": 17, "status": "friends"}   изменилась дружба
                     {"type": "friend_deleted", "user_id": 17}           друг сам удалил аккаунт: «Профиль удалён»
+                    {"type": "friend_lists", "user_id": 17, "items": [{"mal_id": 52991, "status": "watching"}]}
+                                                                        списки друга сменились; скрыл — "hidden": true
                     {"type": "me", "user": {...}}                       имя, адрес страницы или аватар — в соцсети
                     {"type": "settings", "settings" | "privacy": {...}}  свои настройки или приватность после записи
                     {"type": "counters", "messages": 2, "notifications": 5, "friend_requests": 1}   колокольчик;

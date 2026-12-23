@@ -86,7 +86,7 @@ class HubSocialTests(unittest.TestCase):
         asyncio.run(self.hub.handle(sakura, json.dumps({"type": "watching", "mal_id": 52991, "title": "из вкладки"})))
         asyncio.run(self.hub.leave(sakura))
         self.clock.t += 31
-        asyncio.run(self.hub.sweep())
+        asyncio.run(self.hub.publish(1))  # пауза кончилась — то, что делает таймер «вышел»
         self.assertEqual(self.sent_to_social, [
             (1, True, None),
             (1, True, {"title": "Фрирен", "url": f"{SITE_URL}/anime/52991"}),

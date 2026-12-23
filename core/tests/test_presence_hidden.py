@@ -69,8 +69,9 @@ class Hidden(unittest.TestCase):
         asyncio.run(self.hub.handle(conn, json.dumps(data)))
 
     def later(self, seconds=31):
+        """Пауза кончилась — то, что делает таймер «вышел» (realtime_background.arm_fade)."""
         self.clock.t += seconds
-        asyncio.run(self.hub.sweep())
+        asyncio.run(self.hub.publish(1))
 
     def told(self):
         out = []

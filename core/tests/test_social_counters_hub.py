@@ -65,7 +65,7 @@ class PresenceTriggers(unittest.TestCase):
         """Вкладка в фоне дольше GRACE: для соцсети и друзей человек ушёл."""
         self.frame(type="visible", value=False)
         self.clock.t += 31
-        asyncio.run(self.hub.sweep())
+        asyncio.run(self.hub.publish(1))  # пауза кончилась — то, что делает таймер «вышел»
 
     def test_coming_back_to_the_screen_asks_once_per_return(self):
         self.frame(type="visible", value=True)

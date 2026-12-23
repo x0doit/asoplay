@@ -623,19 +623,31 @@
  "HubBackground": [
   "class()"
  ],
- "HubBackground._loop_forever": [
+ "HubBackground._check_forever": [
   "async def(self) -> None"
+ ],
+ "HubBackground._fade": [
+  "async def(self, user_id: int) -> None"
+ ],
+ "HubBackground._fade_due": [
+  "def(self, user_id: int) -> None"
+ ],
+ "HubBackground.arm_fade": [
+  "def(self, user_id: int) -> None"
  ],
  "HubBackground.check_sessions": [
   "async def(self) -> None"
+ ],
+ "HubBackground.check_soon": [
+  "def(self) -> None"
+ ],
+ "HubBackground.cooling_changed": [
+  "def(self, source: str) -> None"
  ],
  "HubBackground.start": [
   "async def(self) -> None"
  ],
  "HubBackground.stop": [
-  "async def(self) -> None"
- ],
- "HubBackground.sweep": [
   "async def(self) -> None"
  ],
  "HubComments": [
@@ -665,23 +677,23 @@
  "HubPresence.friends_from_thread": [
   "def(self, user_id: int, ids: list[int]) -> None"
  ],
+ "HubPresence.lists_to_friends": [
+  "async def(self, user_id: int, items: list[dict[str, Any]]) -> None"
+ ],
  "HubPresence.load_friends": [
   "async def(self, conn: Conn) -> None"
  ],
  "HubPresence.privacy_changed": [
-  "async def(self, user_id: int) -> None"
+  "async def(self, user_id: int, lists_opened: bool=False) -> None"
  ],
  "HubPresence.privacy_changed_from_thread": [
-  "def(self, user_id: int) -> None"
+  "def(self, user_id: int, lists_opened: bool=False) -> None"
  ],
  "HubPresence.publish": [
   "async def(self, user_id: int) -> None"
  ],
  "HubPresence.set_friends": [
   "def(self, user_id: int, ids: frozenset[int]) -> None"
- ],
- "HubPresence.stale_presence": [
-  "def(self) -> list[int]"
  ],
  "HubSocial": [
   "class()"
@@ -1144,6 +1156,9 @@
  "Presence.is_around": [
   "def(self, user_id: int) -> bool"
  ],
+ "Presence.pause_left": [
+  "def(self, user_id: int) -> float | None"
+ ],
  "Presence.tab": [
   "def(self, user_id: int, tab_id: int, visible: bool, mal_id: int=0, title: str='') -> None"
  ],
@@ -1451,6 +1466,9 @@
  "SITE_URL": [
   "= 62ef6f2f9e34"
  ],
+ "SLACK": [
+  "= 1b390cd54a0c"
+ ],
  "SOURCES": [
   "= 4ca415060ab4",
   "= 668c6ac9c9b3",
@@ -1492,9 +1510,6 @@
  ],
  "SWEEP_DAYS": [
   "= 22d200f8670d"
- ],
- "SWEEP_EVERY": [
-  "= ac3478d69a3c"
  ],
  "Seen": [
   "class()"
@@ -4014,6 +4029,7 @@
  "announce": [
   "= 6eef6648406c",
   "= 6eef6648406c",
+  "= 6eef6648406c",
   "def(*, force: bool=False) -> None",
   "def(entries: list[tuple[int, dict[str, Any]]]) -> None",
   "def(events: int, moved: list[tuple[int, dict[str, Any]]]) -> None"
@@ -4823,6 +4839,9 @@
  "lists_moved": [
   "= 6eef6648406c"
  ],
+ "lists_shown": [
+  "def(rules: Privacy) -> bool"
+ ],
  "lists_sweep_at": [
   "def() -> str"
  ],
@@ -5156,7 +5175,7 @@
   "= 172567c8c836"
  ],
  "privacy_changed": [
-  "def(user_id: int) -> None"
+  "def(user_id: int, lists_opened: bool=False) -> None"
  ],
  "privacy_get": [
   "@router.get('/privacy') def(user: dict[str, Any]=Depends(current_user_required)) -> dict[str, bool]"
@@ -5298,7 +5317,7 @@
   "def(source: str) -> None"
  ],
  "realtime_social.status_provider": [
-  "= 08a050902e34"
+  "= e66f0e1b8e59"
  ],
  "realtime_ws.extra_origins": [
   "= 4641e5957bc3"
@@ -5648,6 +5667,9 @@
  ],
  "source_enabled": [
   "def(source: str) -> bool"
+ ],
+ "source_health.announce": [
+  "= 5c0f2e7d5695"
  ],
  "source_health_status": [
   "@router.get('/source-health') def()"

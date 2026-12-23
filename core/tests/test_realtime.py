@@ -64,7 +64,7 @@ class HubTests(HubCase):
         self.run_async(self.hub.leave(sakura))
         self.assertEqual(len(naruto_ws.events()), 1)                    # перезагрузка страницы — не «вышел»
         self.clock.t += 31
-        self.run_async(self.hub.sweep())
+        self.run_async(self.hub.publish(1))  # пауза кончилась — то, что делает таймер «вышел»
         left = naruto_ws.events()[-1]
         self.assertEqual((left["user"]["id"], left["on_asoplay"], left["watching"]), (1, False, None))
         self.assertNotIn(1, self.hub.briefs)
@@ -90,15 +90,16 @@ class HubTests(HubCase):
     def test_status_changes_reach_every_tab(self):
         _, guest_ws = self.connect(0, "")
         _, sakura_ws = self.connect(1, "Сакура")
-        status = {"ok": True, "sources": ["kodik"], "vpn": False}
+        status = {"ok": True, "sources": ["kodik"], "cooling": []}
         with patch.object(realtime_social, "status_provider", lambda: dict(status)):
-            self.run_async(self.hub.sweep())
-            self.run_async(self.hub.sweep())
+            self.run_async(self.hub.broadcast_status())
+            self.run_async(self.hub.broadcast_status())
             self.assertEqual(guest_ws.events("status"), [])
-            status["vpn"] = True
-            self.run_async(self.hub.sweep())
+            status["cooling"] = ["aniboom"]
+            self.run_async(self.hub.broadcast_status())
         for ws in (guest_ws, sakura_ws):
-            self.assertEqual(ws.events("status"), [{"type": "status", "status": {"ok": True, "sources": ["kodik"], "vpn": True}}])
+            self.assertEqual(ws.events("status"),
+                             [{"type": "status", "status": {"ok": True, "sources": ["kodik"], "cooling": ["aniboom"]}}])
 
     def test_status_without_binding_fails_clearly(self):
         with patch.object(realtime_social, "status_provider", None):
@@ -106,19 +107,19 @@ class HubTests(HubCase):
                 self.hub.status()
 
     def test_a_failing_status_keeps_the_last_known_state(self):
-        known = {"ok": True, "sources": ["kodik"], "vpn": True}
+        known = {"ok": True, "sources": ["kodik"], "cooling": ["aniboom"]}
         _, ws = self.connect(1, "Сакура")
         with patch.object(realtime_social, "status_provider", lambda: dict(known)):
-            self.run_async(self.hub.sweep())
+            self.run_async(self.hub.broadcast_status())
         with patch.object(realtime_social, "status_provider", broken_status), self.assertLogs("asoplay.realtime"):
             self.assertEqual(self.hub.status(), known)
-            self.run_async(self.hub.sweep())
+            self.run_async(self.hub.broadcast_status())
         # Ни «всё хорошо, источников нет», ни «всё плохо»: вкладкам ничего не пришло
         self.assertEqual(ws.events("status"), [])
 
     def test_a_status_failing_from_the_start_says_not_ok(self):
         with patch.object(realtime_social, "status_provider", broken_status), self.assertLogs("asoplay.realtime"):
-            self.assertEqual(self.hub.status(), {"ok": False, "sources": [], "cooling": [], "vpn": False})
+            self.assertEqual(self.hub.status(), {"ok": False, "sources": [], "cooling": []})
 
     def test_records_moved_by_the_30_day_rule_reach_only_their_persons_tabs(self):
         _, tab1 = self.connect(1, "Сакура")
@@ -176,11 +177,13 @@ class HubTests(HubCase):
             self.hub.social.stop = social_stop
             loop = asyncio.get_running_loop()
             self.hub._loop, self.hub._task, self.hub._check = loop, loop.create_future(), loop.create_future()
-            background = (self.hub._task, self.hub._check)  # проход sweep и сверка сессий
+            self.hub._fades[1] = loop.call_later(60, stopped.append, "fade")  # таймер «вышел» Сакуры
+            background = (self.hub._task, self.hub._check, self.hub._fades[1])  # цикл и ход сверки сессий, таймер
             await self.hub.stop()
             return background
-        task, check = self.run_async(scenario())
-        self.assertEqual((stopped, task.cancelled(), check.cancelled()), (["social"], True, True))
+        task, check, fade = self.run_async(scenario())
+        self.assertEqual((stopped, task.cancelled(), check.cancelled(), fade.cancelled(), self.hub._fades),
+                         (["social"], True, True, True, {}))
         self.assertEqual((sakura_ws.closed, guest_ws.closed), (1012, 1012))  # сервер перезапускается — переподключатся сами
         self.assertEqual((self.hub._task, self.hub._check, self.hub._loop), (None, None, None))
 

@@ -16,7 +16,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 import time
-from typing import Iterable
+from typing import Callable, Iterable
 
 import httpx
 
@@ -26,6 +26,9 @@ COOLDOWN_SECONDS = 60.0
 MAX_ERROR_LENGTH = 180
 # Окно для «Обзора» в панели Anime Social: доля ошибок и задержка за последние сутки, по часам
 WINDOW_HOURS = 24
+# Задаёт core/core.py: источник начал остывать или успех снял остывание — кадр состояния вкладкам; конец остывания по
+# времени ловит таймер хаба. Здоровье ниже realtime: связь — снаружи, а не импортом
+announce: Callable[[str], None] | None = None
 
 
 @dataclass
@@ -107,8 +110,10 @@ def cooldown_remaining(source: str) -> int:
 
 
 def mark_success(source: str, latency_ms: int | None = None) -> None:
-    """Засчитать успех: обе серии сбоев и остывание сбрасываются, задержка — в почасовые итоги."""
+    """Засчитать успех: обе серии сбоев и остывание сбрасываются (снятое остывание — announce), задержка — в почасовые
+    итоги."""
     state = _state(source)
+    cooling = state.cooldown_until > time.time()
     state.successes += 1
     state.consecutive_failures = 0
     state.parse_titles.clear()
@@ -118,6 +123,8 @@ def mark_success(source: str, latency_ms: int | None = None) -> None:
     hour = state._hour()
     hour[0] += 1
     hour[2] += max(0, latency_ms or 0)
+    if cooling and announce is not None:
+        announce(state.name)
 
 
 def mark_failure(source: str, error: object, title: str | None = None) -> None:
@@ -125,7 +132,8 @@ def mark_failure(source: str, error: object, title: str | None = None) -> None:
     - сбой связи или источника — FAIL_THRESHOLD подряд дают остывание на COOLDOWN_SECONDS;
     - ошибка разбора — в свою серию, где тайтл (title) считается один раз: остывание — после FAIL_THRESHOLD разных
       тайтлов. Без тайтла каждая ошибка — как новый тайтл;
-    - быстрый отказ — ни в какую серию."""
+    - быстрый отказ — ни в какую серию.
+    Начало остывания — announce."""
     state = _state(source)
     state.failures += 1
     state._hour()[1] += 1
@@ -143,7 +151,10 @@ def mark_failure(source: str, error: object, title: str | None = None) -> None:
         state.consecutive_failures += 1
         streak = state.consecutive_failures
     if streak >= FAIL_THRESHOLD:
+        cooling = state.cooldown_until > time.time()
         state.cooldown_until = time.time() + COOLDOWN_SECONDS
+        if not cooling and announce is not None:
+            announce(state.name)
 
 
 def available_sources(sources: Iterable[str]) -> list[str]:

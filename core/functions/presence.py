@@ -129,6 +129,17 @@ class Presence:
         with self._lock:
             return user_id in self._tabs or self._clock() - self._gone.get(user_id, float("-inf")) <= self.grace
 
+    def pause_left(self, user_id: int) -> float | None:
+        """Сколько секунд ещё идёт пауза человека: «здесь» после последней вкладки на экране или «рядом» после последней
+        закрытой — ближайшая из идущих; ни одна не идёт — None. По ней хаб ставит таймер «вышел»
+        (core/functions/realtime_background.py)."""
+        now = self._clock()
+        with self._lock:
+            left = self._left.get(user_id)
+            starts = [at for at in (left.at if left else None, self._gone.get(user_id)) if at is not None]
+        ends = [at + self.grace - now for at in starts if now - at <= self.grace]
+        return min(ends) if ends else None
+
 
 presence = Presence()
 
