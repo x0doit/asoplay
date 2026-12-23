@@ -71,6 +71,9 @@ export async function viewMyFriends() {
   const onVisible = () => {
     if (view.linked && document.visibilityState === "visible" && Date.now() - view.loadedAt > FRIENDS_STALE) _loadFriends(view);
   };
+  // Связь вернулась после обрыва (av:resync): кадры за обрыв не дошли — список перечитывается, как при возврате на
+  // вкладку, но без срока
+  const onResync = () => { if (view.linked) _loadFriends(view); };
   const onOutside = (e) => { if (!e.target.closest(".friends__menu-wrap")) _closeFriendMenus(view); };
   const onKey = (e) => { if (e.key === "Escape") _closeFriendMenus(view); };
   document.addEventListener("av:presence", onPresence);
@@ -78,6 +81,7 @@ export async function viewMyFriends() {
   document.addEventListener("av:friendship", onFriendship);
   document.addEventListener("av:friend-deleted", onFriendship);
   document.addEventListener("visibilitychange", onVisible);
+  document.addEventListener("av:resync", onResync);
   document.addEventListener("pointerdown", onOutside);
   document.addEventListener("keydown", onKey);
   // Занимаем state.current до первого await: роутер снимает подписки при уходе со страницы
@@ -89,6 +93,7 @@ export async function viewMyFriends() {
       document.removeEventListener("av:friendship", onFriendship);
       document.removeEventListener("av:friend-deleted", onFriendship);
       document.removeEventListener("visibilitychange", onVisible);
+      document.removeEventListener("av:resync", onResync);
       document.removeEventListener("pointerdown", onOutside);
       document.removeEventListener("keydown", onKey);
     },

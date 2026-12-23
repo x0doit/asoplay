@@ -1,6 +1,6 @@
 /*
  * Блок «Друзья» на странице тайтла и его живые обновления: присутствие, удалённый аккаунт, возврат
- * на вкладку.
+ * на вкладку, связь после обрыва.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -91,6 +91,13 @@ export async function renderTitleFriends(malId, alive) {
       if (_titleFriends !== view) return;
       if (!alive() || !box.isConnected) { _titleFriends = null; return; }
       if (document.visibilityState === "visible" && Date.now() - loadedAt > FRIENDS_STALE) load();
+    },
+    // Связь вернулась после обрыва (av:resync): кадры за обрыв не дошли — блок перечитывается, как при возврате на
+    // вкладку, но без срока
+    resync() {
+      if (_titleFriends !== view) return;
+      if (!alive() || !box.isConnected) { _titleFriends = null; return; }
+      load();
     },
     // Друг сам удалил аккаунт — его списков больше не видно: из блока он уходит
     deleted(uid) {

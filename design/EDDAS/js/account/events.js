@@ -1,7 +1,7 @@
 /*
- * Подписки слоя аккаунта на события страницы и живого соединения: десять прежних — в порядке прежнего account.js, и в
- * конце три для своих настроек, оценок, озвучек и прогресса во всех вкладках (account/live-prefs.js,
- * account/live-personal.js).
+ * Подписки слоя аккаунта на события страницы и живого соединения: прежние — в порядке прежнего account.js, затем свои
+ * настройки, оценки, озвучки и прогресс во всех вкладках (account/live-prefs.js, account/live-personal.js) и в конце
+ * догрузка после обрыва связи: перечитывание и событие av:resync для разделов на экране.
  * Модули профиля и настроек — ленивые (account/lazy-views.js): их берёт import(), только когда их страница на экране,
  * а после загрузки она заново проверяется — пока модуль шёл, страницу могли сменить.
  *
@@ -9,8 +9,8 @@
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
-import { ctx } from "./context.js";
-import { _storeListEntry, onListUpdated } from "./live-lists.js";
+import { ctx, _fetchJson } from "./context.js";
+import { applyLists, onListUpdated, rereadLists } from "./live-lists.js";
 import { _progressQueues } from "./progress.js";
 import { _titleFriends } from "./title-friends.js";
 import { renderHeader } from "./header.js";
@@ -22,9 +22,9 @@ import { applyPersonal, rereadPersonal } from "./live-personal.js";
 document.addEventListener("av:session-ended", (e) => _sessionEnded(e.detail?.reason || ""));
 document.addEventListener("av:hello", (e) => { if (e.detail?.user_id === null) _sessionEnded(""); });
 
-// Имя, адрес страницы или аватар сменились в соцсети (кадр me): шапка и «Настройки → Аккаунт» — сразу
-document.addEventListener("av:me", (e) => {
-  const user = e.detail?.user;
+/** Имя, адрес страницы или аватар человека сменились в соцсети (кадр me или перечитывание после обрыва): шапка и
+ *  «Настройки → Аккаунт» — сразу; запись другого человека — ничего */
+function applyMe(user) {
   if (!ctx?.state.user || !user || user.id !== ctx.state.user.id) return;
   ctx.state.user = user;
   renderHeader();
@@ -32,30 +32,25 @@ document.addEventListener("av:me", (e) => {
   if (!kv) return;  // «Настроек» на экране нет — и модуль не нужен
   lazy("./settings.js", import.meta.url, () => import("./settings.js"), { background: true, still: () => kv.isConnected })
     .then((m) => { if (m) kv.innerHTML = m._accountKv(user); });
-});
-window.addEventListener("av:list-updated", onListUpdated);
+}
 
-// Записи списков сменились (кадр «lists» по /ws: правило 30 дней, досмотр по каталогу, авто-правила прогресса, «не
-// смотрел» и ручные смены статуса и избранного — в любой вкладке, и в этой): store и производный state.favorites
-// обновляются, а открытые страницы перекрашивают список так же, как после события плеера. Без статуса и не в
-// избранном — записи больше нет: «не смотрел» снял статус, который ставил сам, или тайтл убрали из списков
-document.addEventListener("av:lists", (e) => {
-  if (!ctx?.state.user) return;
-  ctx.state.lists = ctx.state.lists || {};
-  ctx.state.favorites = ctx.state.favorites || {};
-  for (const entry of e.detail?.items || []) {
-    if (!entry?.mal_id) continue;
-    const key = String(entry.mal_id);
-    if (!entry.status && !entry.is_favorite) delete ctx.state.lists[key];
-    else ctx.state.lists[key] = _storeListEntry(entry, ctx.state.lists[key]);
-    const v = ctx.state.lists[key];
-    if (v?.is_favorite) ctx.state.favorites[key] = { at: v.at, title: v.title, cover: v.cover };
-    else delete ctx.state.favorites[key];
-    window.dispatchEvent(new CustomEvent("av:list-updated", {
-      detail: { mal_id: Number(entry.mal_id), applied: [entry.status], entry: ctx.state.lists[key] || null },
-    }));
-  }
-});
+/** После обрыва связи кадр me мог не дойти: GET /auth/me; вход подтверждён, человек тот же, а его запись другая —
+ *  как по кадру. Не вошёл, проверить нельзя или за время ответа вышел — ничего: выход решает hello */
+async function rereadMe() {
+  const was = ctx?.state.user;
+  if (!was) return;
+  const r = await _fetchJson("/auth/me").catch(() => null);
+  const user = r?.authenticated ? r.user : null, now = ctx.state.user;
+  if (!user || user.id !== was.id || now?.id !== was.id) return;
+  if (Object.keys({ ...now, ...user }).every((k) => JSON.stringify(now[k]) === JSON.stringify(user[k]))) return;
+  applyMe(user);
+}
+
+document.addEventListener("av:me", (e) => applyMe(e.detail?.user));
+window.addEventListener("av:list-updated", onListUpdated);
+// Записи списков сменились (кадр «lists»: правило 30 дней, досмотр по каталогу, правила прогресса, «не смотрел» и
+// ручные смены статуса и избранного — в любой вкладке, и в этой): store и экран — account/live-lists.js
+document.addEventListener("av:lists", (e) => applyLists(e.detail?.items));
 
 // Flush on tab close so the last 0-8 s of progress doesn't vanish.
 window.addEventListener("beforeunload", () => {
@@ -86,6 +81,7 @@ window.addEventListener("beforeunload", () => {
 document.addEventListener("av:presence", (e) => _titleFriends?.presence(e.detail));
 document.addEventListener("av:friend-deleted", (e) => _titleFriends?.deleted(e.detail?.user_id));
 document.addEventListener("visibilitychange", () => _titleFriends?.visible());
+document.addEventListener("av:resync", () => _titleFriends?.resync());
 document.addEventListener("av:friend-deleted", (e) => {
   const onProfile = () => !!document.querySelector(".profile-page");
   if (!onProfile()) return;  // профиля на экране нет — и модуль не нужен
@@ -99,12 +95,16 @@ document.addEventListener("av:friend-deleted", (e) => {
 document.addEventListener("av:settings", (e) => applyPrefs(e.detail));
 // Своя оценка, озвучка, выбранная на тайтле, или прогресс сменились (кадр «personal»; приходит и вкладке, что сменила)
 document.addEventListener("av:personal", (e) => applyPersonal(e.detail));
-// Связь вернулась после обрыва: кадры за обрыв не дошли — настройки, оценки, озвучки и история перечитываются; при
-// первом подключении — нет
+// Связь вернулась после обрыва: кадры за обрыв не дошли — настройки, оценки, озвучки, история, списки и своя запись
+// перечитываются, а разделы на экране (блок «Друзья» тайтла, «Друзья») узнают это по av:resync, как по
+// RealtimeOnResync на сайте соцсети; при первом подключении, входе и выходе — нет
 let linkWasUp = false, linkDropped = false;
 document.addEventListener("av:link", (e) => {
   if (!e.detail?.up) { linkDropped = linkWasUp; return; }
-  if (linkDropped) { rereadPrefs(); rereadPersonal(); }
+  if (linkDropped) {
+    rereadPrefs(); rereadPersonal(); rereadLists(); rereadMe();
+    document.dispatchEvent(new CustomEvent("av:resync"));
+  }
   linkWasUp = true;
   linkDropped = false;
 });
