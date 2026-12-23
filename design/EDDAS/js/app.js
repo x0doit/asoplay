@@ -119,11 +119,14 @@ bind();
 
 /** Что сейчас играет — для «смотрит» друзьям: { mal_id, title }, название — как в шапке страницы тайтла (Shikimori
  *  заменяет там английское на русское), иначе английское или исходное. null — гость, открыт не плеер или он убран,
- *  полторы минуты без сигнала плеера (пауза). Зовёт realtime: при смене страницы, на первом сигнале плеера, на
- *  открытии соединения и раз в 15 с; пока не null, вкладка «на экране» и без действий человека */
+ *  пауза или конец серии дольше 10 с (отметка _watchPaused, js/player/autonext.js), полторы минуты без сигнала
+ *  плеера (кадр завис, нет сети). Зовёт realtime: при смене страницы, на первом сигнале плеера и первом после
+ *  полутора минут тишины, на пуске после паузы и через 10 с паузы, на открытии соединения и раз в 15 с; пока не null,
+ *  вкладка «на экране» и без действий человека */
 function presenceWatching() {
   const p = state.current;
-  if (!state.user || !(p instanceof Player) || p.destroyed || Date.now() - (p._lastPlaybackAt || 0) > 90_000) return null;
+  if (!state.user || !(p instanceof Player) || p.destroyed || p._watchPaused
+      || Date.now() - (p._lastPlaybackAt || 0) > 90_000) return null;
   // Название — как в шапке страницы: Shikimori заменяет там английское на русское
   const shown = document.querySelector("#avHeroTitle")?.textContent.trim();
   return { mal_id: p.malId, title: shown || p.anime?.title_english || p.anime?.title || "" };

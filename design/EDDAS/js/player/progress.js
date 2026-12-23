@@ -115,16 +115,17 @@ export const progressMethods = {
   },
 
   /** Точка просмотра серии epNum — сюда сходятся сигналы всех плееров. Без номера или без позиции — ничего. Первый
-   *  сигнал — «смотрит» для друзей (realtime.refreshWatching); вошедшему без записи в истории — запись тайтла
-   *  (название, обложка, всего серий); позиция — в хранилище аккаунта и в прогресс списка (_applyEpisodeProgress,
-   *  renderOnAnyChange — туда же). Вошедшему — событие прогресса на сервер не чаще раза в 30 с, с forceEvent —
-   *  сразу */
+   *  сигнал и первый после полутора минут тишины — «смотрит» для друзей сразу (realtime.refreshWatching); вошедшему
+   *  без записи в истории — запись тайтла (название, обложка, всего серий); позиция — в хранилище аккаунта и в
+   *  прогресс списка (_applyEpisodeProgress, renderOnAnyChange — туда же). Вошедшему — событие прогресса на сервер не
+   *  чаще раза в 30 с, с forceEvent — сразу */
   _recordProgressPoint(epNum, seconds, duration, { renderOnAnyChange = false, forceEvent = false } = {}) {
     if (!epNum || seconds <= 0) return;
-    // Сюда сходятся сигналы всех плееров: по ним «смотрит» в присутствии на AsoPlay
-    const firstSignal = !this._lastPlaybackAt;
+    // Сюда сходятся сигналы всех плееров: по ним «смотрит» в присутствии на AsoPlay. После полутора минут тишины
+    // (presenceWatching в js/app.js) оно погашено — первый сигнал возвращает его сразу, а не на сверке раз в 15 с
+    const quiet = !this._lastPlaybackAt || Date.now() - this._lastPlaybackAt > 90_000;
     this._lastPlaybackAt = Date.now();
-    if (firstSignal) realtime.refreshWatching();
+    if (quiet) realtime.refreshWatching();
     const title = this.anime._ru || this.anime.title_english || this.anime.title || "";
     const poster = this.anime.images?.jpg?.large_image_url || this.anime.images?.jpg?.image_url || "";
     const total = this.anime?.episodes || this.episodes.length || 0;

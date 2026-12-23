@@ -24,6 +24,8 @@ function opened(openedAgo, { autoNext = true, episode = 0 } = {}) {
     state: { autoNext, user: null, backendSources: [] },
     window: { addEventListener: (type, fn) => { if (type === 'message') listeners.push(fn); } },
     realtime: { refreshWatching() {} },
+    // Пауза и конец серии ставят таймер «смотрит» (10 с) — здесь он не срабатывает
+    setTimeout: () => 1, clearTimeout() {},
     saveProgress() {}, getProgress: () => null, getWatch: () => null, ensureWatchEntry() {},
     parseEpDurationMin: () => 24,
   });

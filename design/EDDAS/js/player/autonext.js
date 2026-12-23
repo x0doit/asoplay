@@ -1,14 +1,18 @@
 /*
- * Сигналы плеера и автопереход: слушатель сообщений кадра (только от нашего кадра) и клавиш, «играет», автопереход и
- * сторож досмотра.
+ * Сигналы плеера и автопереход: слушатель сообщений кадра (только от нашего кадра) и клавиш, «играет», пауза для
+ * «смотрит», автопереход и сторож досмотра.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
 import { bindPlayerKeys } from "./keys.js";
+import * as realtime from "../shared/realtime.js";
 import { $ } from "../app/base.js";
 import { state } from "../app/state.js";
+
+// Пауза или конец серии дольше этого — друзья больше не видят «смотрит»; короче — мигало бы на двойном щелчке
+const WATCH_PAUSE_MS = 10_000;
 
 export const autoNextMethods = {
   /** Слушатели плеера, один раз на плеер. Сообщения кадров (yummyani, Kodik, Aksor и наш) принимаются только от
@@ -112,17 +116,44 @@ export const autoNextMethods = {
   },
 
   /** Играет ли видео — по сигналам play, pause и конца серии от нашего кадра и Kodik (ключи kodik_player_*): нужно
-   *  правилу ↑ и ↓ со страницы и полоскам чата (видео стоит — их нет); пошло видео — адрес кадра снова принимает
-   *  сообщение об ошибке (fallback.js) */
+   *  правилу ↑ и ↓ со страницы, полоскам чата (видео стоит — их нет) и «смотрит» друзьям: пауза и конец серии гасят
+   *  его через 10 с (_armWatchPause), пуск возвращает сразу; пошло видео — адрес кадра снова принимает сообщение об
+   *  ошибке (fallback.js) */
   _trackPlaying(d) {
     const key = String(d.key || "");
     if (key === "kodik_player_play" || key === "kodik_player_video_started") {
       this._playing = true;
       this._fallbackSrc = "";  // кадр сыграл — с его адреса снова примем сообщение об ошибке (js/player/fallback.js)
+      if (this._dropWatchPause()) realtime.refreshWatching();  // «смотрит» сразу, а не на сверке раз в 15 с
     }
-    else if (key === "kodik_player_pause" || key === "kodik_player_video_ended") this._playing = false;
+    else if (key === "kodik_player_pause" || key === "kodik_player_video_ended") {
+      this._playing = false;
+      this._armWatchPause();
+    }
     else return;
     this._chat?.setPlaying(this._playing);
+  },
+
+  /** Пауза или конец серии: через 10 с отметка _watchPaused — по ней presenceWatching (js/app.js) отдаёт null — и
+   *  сразу сообщить серверу (realtime.refreshWatching). Таймер уже идёт или отметка стоит — ничего: повтор паузы срок
+   *  не продлевает. Правило полутора минут без сигнала плеера (_lastPlaybackAt) отметка не трогает */
+  _armWatchPause() {
+    if (this._watchPauseTimer || this._watchPaused) return;
+    this._watchPauseTimer = setTimeout(() => {
+      this._watchPauseTimer = 0;
+      this._watchPaused = true;
+      realtime.refreshWatching();
+    }, WATCH_PAUSE_MS);
+  },
+
+  /** Снять таймер и отметку паузы — на пуске, новом кадре (js/player/frame.js) и уходе со страницы (destroy): после
+   *  них запоздалый «не смотрит» не уйдёт. Ответ — стояла ли отметка, то есть «смотрит» уже погашено */
+  _dropWatchPause() {
+    if (this._watchPauseTimer) clearTimeout(this._watchPauseTimer);
+    this._watchPauseTimer = 0;
+    const was = !!this._watchPaused;
+    this._watchPaused = false;
+    return was;
   },
 
   /** Автопереход на следующую серию по концу серии (kind ended, иначе ничего): один раз за серию, с включённым
