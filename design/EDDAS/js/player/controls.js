@@ -85,7 +85,7 @@ export const controlMethods = {
    *  asoplay:play; play: false — только перемотка, для пересозданного кадра, где зритель стоял на паузе
    *  (js/player/frame-reload.js). Kodik уже играл — только перемотка, без пуска (_seekPlayer); до своего старта он
    *  перемотку теряет, и она ждёт его пуска: нашего {method:"play"} или ▶ зрителя, если браузер не дал запустить
-   *  видео без нажатия. Нет кадра или перемотки — ничего */
+   *  видео без нажатия; наш пуск (play) взводит часы тишины (js/player/silence.js). Нет кадра или перемотки — ничего */
   _resumePlay(at, { play = true } = {}) {
     const target = this._iframeEl?.contentWindow;
     if (!target) return;
@@ -96,6 +96,7 @@ export const controlMethods = {
       this._seekPlayer(at);
     } else if (this._seekKind === "kodik") {
       this._kodikPendingSeek = at;
+      if (play) this._silenceWant();
       target.postMessage({ key: "kodik_player_api", value: { method: "play" } }, "*");
     }
   },
@@ -161,8 +162,7 @@ export const controlMethods = {
 
   /** Кнопки плеера, каждая — один раз: «Озвучка» открывает и закрывает окно озвучек; закрывают его и клик мимо
    *  окна и кнопки, клик по затемнению (.sp-dub-scrim с data-dub-close, на телефоне — фон под листом) и Esc.
-   *  «Предыдущая» и «Следующая» — соседние серии; «Автопереключение серий» — как в настройках, его смена
-   *  сохраняется */
+   *  «Предыдущая» и «Следующая» — соседние серии; «Автопереключение серий» — как в настройках, его смена сохраняется */
   _bindPlayerControls() {
     const trigger = $("#avDubTrigger");
     const pop = $("#avDubPop");

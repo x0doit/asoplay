@@ -14,13 +14,13 @@ export const autoNextMethods = {
   /** Слушатели плеера, один раз на плеер. Сообщения кадров (yummyani, Kodik, Aksor и наш) принимаются только от
    *  кадра — от его окна или его источника, а без кадра никакие: иначе чужая страница могла бы включить
    *  автопереход и подделать прогресс. По порядку: пересоздание кадра, меню, снимок, громкость, сообщения нашего
-   *  кадра; остальное — сигналы «Продолжить» и «играет», отметка, что плеер озвучки подаёт сигналы. Первые 5 с
-   *  после пуска серии дальше не считаются. Время — позиция, чат и точка прогресса; длительность — если больше 30
-   *  с; play — был сигнал плеера; конец серии (по ключу или по состоянию) — отметка досмотра и, если она удалась,
-   *  автопереход; позиция за 3 с до конца — отметка досмотра. Клавиши со страницы (js/player/keys.js): ← → и
-   *  пробел — нашему кадру, если он их берёт; ↑ и ↓ — ему же или громкостью Kodik через его API, по правилу как у
-   *  YouTube: играет, во весь экран или последним нажимали по блоку плеера (сам плеер, его кнопки, выбор серии);
-   *  другие плееры клавиш не получают */
+   *  кадра; остальное — сигналы «Продолжить», «играет» и сторожа тишины Kodik (js/player/silence.js), отметка, что
+   *  плеер озвучки подаёт сигналы. Первые 5 с после пуска серии дальше не считаются. Время — позиция, чат и точка
+   *  прогресса; длительность — если больше 30 с; play — был сигнал плеера; конец серии (по ключу или по состоянию) —
+   *  отметка досмотра и, если она удалась, автопереход; позиция за 3 с до конца — отметка досмотра. Клавиши со страницы
+   *  (js/player/keys.js): ← → и пробел — нашему кадру, если он их берёт; ↑ и ↓ — ему же или громкостью Kodik через его
+   *  API, по правилу как у YouTube: играет, во весь экран или последним нажимали по блоку плеера (сам плеер, его
+   *  кнопки, выбор серии); другие плееры клавиш не получают */
   _setupAutoNext() {
     if (this._msgBound) return;
     this._msgBound = true;
@@ -34,14 +34,12 @@ export const autoNextMethods = {
       if (this.destroyed) return;
       const iframe = this._iframeEl;
       if (!iframe) return;  // без кадра законных сообщений нет
-      if (iframe) {
-        const fromDirectFrame = e.source === iframe.contentWindow;
-        let fromFrameOrigin = false;
-        try {
-          fromFrameOrigin = !!e.origin && new URL(iframe.src).origin === e.origin;
-        } catch (_) {}
-        if (!fromDirectFrame && !fromFrameOrigin) return;
-      }
+      const fromDirectFrame = e.source === iframe.contentWindow;
+      let fromFrameOrigin = false;
+      try {
+        fromFrameOrigin = !!e.origin && new URL(iframe.src).origin === e.origin;
+      } catch (_) {}
+      if (!fromDirectFrame && !fromFrameOrigin) return;
       const d = e.data;
       if (d && typeof d === "object" && this._frameReload.message(d, e)) return;
       if (d && typeof d === "object" && this._handlePlayerContextMenuMessage(d)) return;
@@ -49,7 +47,7 @@ export const autoNextMethods = {
       if (d && typeof d === "object" && this._handlePlayerVolumeMessage(d)) return;
       if (d && typeof d === "object" && this._handleFrameErrorMessage(d)) return;
       if (d && typeof d === "object" && this._handleChatFrameMessage(d)) return;
-      if (d && typeof d === "object") { this._resumeSignal(d); this._trackPlaying(d); }
+      if (d && typeof d === "object") { this._resumeSignal(d); this._trackPlaying(d); this._silenceSignal(d); }
       this._dubSawEvent = true;
       const since = Date.now() - (this._playStartedAt || 0);
       if (since < 5000) return;
