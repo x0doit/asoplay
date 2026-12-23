@@ -896,6 +896,9 @@
  "KIND_GROUPS": [
   "= e0887ec6901e"
  ],
+ "KODIK_SYN_MSS": [
+  "= 6f34a3e0e1af"
+ ],
  "LAST_PAGE": [
   "= e1822db470e6"
  ],
@@ -1342,10 +1345,10 @@
   "class(httpcore.AsyncNetworkBackend)"
  ],
  "PublicOnlyBackend.__init__": [
-  "def(self, inner: httpcore.AsyncNetworkBackend, *, tls_in_connect: bool=False) -> None"
+  "def(self, inner: httpcore.AsyncNetworkBackend, *, tls_in_connect: bool=False, mss_for: typing.Callable[[str], int | None] | None=None) -> None"
  ],
  "PublicOnlyBackend._first": [
-  "async def(self, addresses: list[str], port: int, local_address: str | None, socket_options: typing.Iterable[typing.Any] | None) -> httpcore.AsyncNetworkStream"
+  "async def(self, addresses: list[str], port: int, local_address: str | None, socket_options: typing.Iterable[typing.Any] | None, mss: int | None=None, host: str='') -> httpcore.AsyncNetworkStream"
  ],
  "PublicOnlyBackend.connect_tcp": [
   "async def(self, host: str, port: int, timeout: float | None=None, local_address: str | None=None, socket_options: typing.Iterable[typing.Any] | None=None) -> httpcore.AsyncNetworkStream"
@@ -2216,6 +2219,9 @@
  "ZONE": [
   "= b3494ffe81f1"
  ],
+ "_ADVMSS_AT": [
+  "= 64ff4e739d8b"
+ ],
  "_AD_PAYLOAD_KEYS": [
   "= 901d8bed3903"
  ],
@@ -2474,6 +2480,12 @@
  ],
  "_OPAQUE": [
   "= ae55c2b50ce2"
+ ],
+ "_OPTIONS_AT": [
+  "= 64ff4e739d8b"
+ ],
+ "_OPT_TIMESTAMPS": [
+  "= 64ff4e739d8b"
  ],
  "_PAGE": [
   "= f83a383c0fa8",
@@ -3428,6 +3440,7 @@
   "def(exc: BaseException) -> bool"
  ],
  "_open": [
+  "async def(address: str, port: int, mss: int, host: str, local_address: str | None, socket_options: typing.Iterable[typing.Any] | None) -> anyio.abc.SocketStream",
   "async def(route: str, url: str, allowed: Callable[[httpx.URL], bool], timeout: httpx.Timeout) -> httpx.Response"
  ],
  "_origin": [
@@ -3661,10 +3674,14 @@
  ],
  "_report": [
   "def(raw: bytes | Exception, host: str) -> None",
-  "def(row: tuple) -> dict[str, Any]"
+  "def(row: tuple) -> dict[str, Any]",
+  "def(sock: socket.socket, host: str, mss: int, failed: str | None) -> None"
  ],
  "_report_loop": [
   "async def() -> None"
+ ],
+ "_reported": [
+  "= 97cdbdc7feff"
  ],
  "_reset": [
   "async def(what: str, name: str, admin: int) -> None"
@@ -3797,6 +3814,9 @@
  ],
  "_set": [
   "def(group: Group, target: Target, state: str, reason: str | None, trial: bool, now: int, mode: str, changes: list[Change], note: str | None=None) -> None"
+ ],
+ "_set_mss": [
+  "def(sock: socket.socket, mss: int) -> str | None"
  ],
  "_settings_view": [
   "def() -> dict[str, Any]"
@@ -4175,6 +4195,9 @@
  "adult": [
   "def(mal_id: Any) -> bool"
  ],
+ "advmss": [
+  "def(sock: typing.Any) -> str"
+ ],
  "aksor_document": [
   "async def(request: Request, rest: str) -> Response"
  ],
@@ -4462,7 +4485,8 @@
   "def() -> bool"
  ],
  "connect": [
-  "@contextmanager def() -> Iterator[Any]"
+  "@contextmanager def() -> Iterator[Any]",
+  "async def(address: str, port: int, mss: int, host: str, local_address: str | None=None, socket_options: typing.Iterable[typing.Any] | None=None) -> httpcore.AsyncNetworkStream"
  ],
  "cooldown_remaining": [
   "def(source: str) -> int"
@@ -5111,6 +5135,7 @@
   "= d4a1c99740de",
   "= d4a1c99740de",
   "= d4a1c99740de",
+  "= ea77bb90f150",
   "= ea77bb90f150",
   "= ea77bb90f150",
   "= ea77bb90f150",
@@ -5960,6 +5985,9 @@
  "sweep_dropped_after_30_days": [
   "def(conn, now: datetime, *, user_id: int | None=None, batch: int=SWEEP_BATCH, on_batch: Callable[[list[tuple[int, dict[str, Any]]]], None] | None=None, stop: Callable[[], bool] | None=None) -> int"
  ],
+ "syn_mss": [
+  "def(host: str) -> int | None"
+ ],
  "sync_watch_history_from_progress": [
   "def(conn, user_id: int, mal_id: int, *, episode_num: int, title: str='', poster_url: str='', episodes_total: int=0, updated_at: datetime | None=None) -> None"
  ],
@@ -6024,7 +6052,7 @@
  ],
  "transport": [
   "def(**kwargs: typing.Any) -> httpx.AsyncHTTPTransport",
-  "def(*, tls_in_connect: bool=False, **kwargs: typing.Any) -> httpx.AsyncHTTPTransport",
+  "def(*, tls_in_connect: bool=False, mss_for: typing.Callable[[str], int | None] | None=None, **kwargs: typing.Any) -> httpx.AsyncHTTPTransport",
   "def(exc: as_api.ASApiError) -> bool"
  ],
  "trouble": [

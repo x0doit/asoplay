@@ -11,6 +11,8 @@ core/functions/image_hosts.py) само по себе не говорит, ку�
 в порядке и с задержкой happy eyeballs, как anyio.connect_tcp. Второго разрешения имени нет, поэтому подменить
 ответ DNS между проверкой и подключением нельзя. TLS идёт по имени из адреса: SNI и проверку сертификата httpcore
 берёт из запроса, а не из адреса подключения. Сбой подключения начинается с этапа: «name:», «tcp:» или «tls:».
+Хосту, которому mss_for даёт MSS (клиент плеера — хостам Kodik), подключение к проверенному адресу идёт своим сокетом
+с TCP_MAXSEG до connect (core/classes/tcp_mss.py).
 
 Слой рассчитан на клиент без прокси: trust_env=False и без VPN-моста. Через мост клиент картинок идёт своим слоем —
 core/classes/http_bridge.py: имя через DoH по мосту, CONNECT ровно на проверенный адрес.
@@ -26,7 +28,7 @@ import anyio
 import httpcore
 import httpx
 
-from core.classes import tcp_info
+from core.classes import tcp_info, tcp_mss
 
 # Как у anyio.connect_tcp: следующий адрес пробуется, если предыдущий не подключился за это время
 _HAPPY_EYEBALLS_DELAY = 0.25
@@ -125,10 +127,12 @@ class _TlsInDeadline(httpcore.AsyncNetworkStream):
 class PublicOnlyBackend(httpcore.AsyncNetworkBackend):
     """Сетевой слой пула: имя разрешается здесь, подключение — только к его проверенным публичным адресам."""
 
-    def __init__(self, inner: httpcore.AsyncNetworkBackend, *, tls_in_connect: bool = False) -> None:
+    def __init__(self, inner: httpcore.AsyncNetworkBackend, *, tls_in_connect: bool = False,
+                 mss_for: typing.Callable[[str], int | None] | None = None) -> None:
         """inner — обычный слой пула; через него идут подключения к уже проверенным адресам. tls_in_connect — TLS
-        укладывается в тот же timeout, что имя и подключение (клиент плеера)."""
-        self._inner, self._tls_in_connect = inner, tls_in_connect
+        укладывается в тот же timeout, что имя и подключение (клиент плеера). mss_for — имя хоста → MSS для SYN или
+        None: хост с MSS подключается своим сокетом (tcp_mss.connect), а не через inner."""
+        self._inner, self._tls_in_connect, self._mss_for = inner, tls_in_connect, mss_for
 
     async def connect_tcp(self, host: str, port: int, timeout: float | None = None,
                           local_address: str | None = None,
@@ -136,11 +140,12 @@ class PublicOnlyBackend(httpcore.AsyncNetworkBackend):
         """Подключение к host: все его адреса публичные — первое удачное к ним, иначе Refused. Имя и подключение —
         в одном timeout, с tls_in_connect и TLS (start_tls получает остаток); сбой начинается с «name:» или «tcp:»."""
         stage, deadline = "name", None if timeout is None else anyio.current_time() + timeout
+        mss = self._mss_for(host) if self._mss_for else None
         try:
             with anyio.fail_after(timeout):
                 addresses = await public_addresses(host, port)
                 stage = "tcp"
-                stream = await self._first(addresses, port, local_address, socket_options)
+                stream = await self._first(addresses, port, local_address, socket_options, mss, host)
         except TimeoutError as exc:
             raise httpcore.ConnectTimeout(f"{stage}: {host} timed out") from exc
         except httpcore.ConnectError as exc:
@@ -148,17 +153,22 @@ class PublicOnlyBackend(httpcore.AsyncNetworkBackend):
         return _TlsInDeadline(stream, deadline) if self._tls_in_connect else stream
 
     async def _first(self, addresses: list[str], port: int, local_address: str | None,
-                     socket_options: typing.Iterable[typing.Any] | None) -> httpcore.AsyncNetworkStream:
+                     socket_options: typing.Iterable[typing.Any] | None, mss: int | None = None,
+                     host: str = "") -> httpcore.AsyncNetworkStream:
         """Первое удачное подключение: следующий адрес — через _HAPPY_EYEBALLS_DELAY после предыдущего, как у
-        anyio.connect_tcp. Все неудачны — ошибка единственной попытки или общая httpcore.ConnectError."""
+        anyio.connect_tcp; с mss — своим сокетом с TCP_MAXSEG (host — для строки журнала). Все неудачны — ошибка
+        единственной попытки или общая httpcore.ConnectError."""
         winner: list[httpcore.AsyncNetworkStream] = []
         errors: list[httpcore.ConnectError] = []
 
         async def attempt(address: str, done: anyio.Event) -> None:
             """Одна попытка: удачная первой отменяет остальные, опоздавшая закрывается."""
             try:
-                stream = await self._inner.connect_tcp(address, port, local_address=local_address,
-                                                       socket_options=socket_options)
+                if mss:
+                    stream = await tcp_mss.connect(address, port, mss, host, local_address, socket_options)
+                else:
+                    stream = await self._inner.connect_tcp(address, port, local_address=local_address,
+                                                           socket_options=socket_options)
             except httpcore.ConnectError as exc:
                 errors.append(exc)
             else:
@@ -193,9 +203,10 @@ class PublicOnlyBackend(httpcore.AsyncNetworkBackend):
         await self._inner.sleep(seconds)
 
 
-def transport(*, tls_in_connect: bool = False, **kwargs: typing.Any) -> httpx.AsyncHTTPTransport:
+def transport(*, tls_in_connect: bool = False, mss_for: typing.Callable[[str], int | None] | None = None,
+              **kwargs: typing.Any) -> httpx.AsyncHTTPTransport:
     """Транспорт httpx, который подключается только к публичным адресам; kwargs — как у AsyncHTTPTransport,
-    tls_in_connect — как у PublicOnlyBackend.
+    tls_in_connect и mss_for — как у PublicOnlyBackend.
 
     Прокси нельзя: подключение шло бы к нему, а проверять нужно цель.
     """
@@ -205,5 +216,5 @@ def transport(*, tls_in_connect: bool = False, **kwargs: typing.Any) -> httpx.As
     # У httpx нет публичного входа для сетевого слоя httpcore, поэтому слой ставится в пул транспорта.
     # core/tests/test_player_guard.py проверяет, что он на месте: обновление httpx не снимет проверку молча.
     pool = out._pool
-    pool._network_backend = PublicOnlyBackend(pool._network_backend, tls_in_connect=tls_in_connect)
+    pool._network_backend = PublicOnlyBackend(pool._network_backend, tls_in_connect=tls_in_connect, mss_for=mss_for)
     return out

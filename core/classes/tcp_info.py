@@ -9,7 +9,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 struct tcp_info из include/uapi/linux/tcp.h ядра 6.8. Поле, которого ядро не вернуло (у старого ядра структура короче),
 не печатается; время в мкс печатается в мс. Строку пишет sink, его ставит клиент плеера: строка раз в минуту на хост,
 не больше 30 в минуту, пропущенные — счётом. Без TCP_INFO (Windows) строки нет; чтение не удалось — строка с типом
-ошибки. Ни чтение, ни запись строки запрос не ломают.
+ошибки. Ни чтение, ни запись строки запрос не ломают. advmss — то же чтение для строки MSS подключения к хостам Kodik
+(core/classes/tcp_mss.py): объявленный MSS и метки времени.
 """
 from __future__ import annotations
 
@@ -31,6 +32,8 @@ _FIELDS = (
     ("segs_out", 136, "I", 1), ("segs_in", 140, "I", 1), ("data_segs_in", 152, "I", 1),
     ("rcv_ooopack", 224, "I", 1), ("total_rto", 240, "H", 1),
 )
+# Для строки MSS (core/classes/tcp_mss.py): tcpi_advmss и tcpi_options с битом TCPI_OPT_TIMESTAMPS
+_ADVMSS_AT, _OPTIONS_AT, _OPT_TIMESTAMPS = 84, 5, 1
 
 
 def tls_stall(sock: typing.Any, host: str) -> None:
@@ -42,6 +45,20 @@ def tls_stall(sock: typing.Any, host: str) -> None:
     except Exception as exc:  # noqa: BLE001 — сокета нет или чтение не поддержано: строка скажет чем
         raw = exc
     _report(raw, host)
+
+
+def advmss(sock: typing.Any) -> str:
+    """«advmss=N timestamps=on|off»: MSS, который сокет объявил в SYN, за вычетом опций, и согласованы ли метки
+    времени (с ними на опцию уходят 12 байт). Без TCP_INFO — «no tcp_info», чтение не удалось — с типом ошибки.
+    Ничего не бросает."""
+    if not hasattr(socket, "TCP_INFO"):
+        return "no tcp_info"
+    try:
+        raw = sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, SIZE)
+        value = struct.unpack_from("=I", raw, _ADVMSS_AT)[0]
+        return f"advmss={value} timestamps={'on' if raw[_OPTIONS_AT] & _OPT_TIMESTAMPS else 'off'}"
+    except Exception as exc:  # noqa: BLE001 — строка журнала не ломает подключение
+        return f"no tcp_info: {type(exc).__name__}"
 
 
 def _report(raw: bytes | Exception, host: str) -> None:
