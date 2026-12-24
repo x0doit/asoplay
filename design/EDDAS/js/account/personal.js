@@ -45,9 +45,14 @@ export function _rememberGuestDub(malId, key) {
   try { localStorage.setItem(GUEST_DUBS_KEY, JSON.stringify(pairs.slice(-GUEST_DUBS_LIMIT))); } catch (_) {}
 }
 
+// Поколение личного: растёт с каждой загрузкой (_hydratePersonal) и сбросом (_resetPersonal). Ответы загрузки, после
+// начала которой был выход, вход или новая загрузка, уже чужие — не пишутся
+let _gen = 0;
+
 /** Гость: своего прежнего входа нет ни в чём — списки и избранное (кнопки страницы тайтла читают их без проверки
  *  входа), история, оценки, озвучки, настройки, приватность */
 export function _resetPersonal() {
+  _gen++;
   ctx.state.lists = {};
   ctx.state.favorites = {};
   ctx.state.watch = {};
@@ -61,8 +66,9 @@ export function _resetPersonal() {
 
 /** Параллельно грузит /account/{lists,history,ratings,dub-prefs,settings,privacy} в ctx.state: lists,
  *  favorites (из lists), watch, ratings, dubPrefs, autoNext, autoAddLists, favoriteDub, privacy;
- *  сбой отдельного запроса — его значение по умолчанию. */
+ *  сбой отдельного запроса — его значение по умолчанию. Пока шли, был выход, вход или новая загрузка — не пишет. */
 export async function _hydratePersonal() {
+  const gen = ++_gen;
   const out = await Promise.all([
     _fetchJson("/account/lists").catch(() => []),
     _fetchJson("/account/history").catch(() => []),
@@ -71,6 +77,7 @@ export async function _hydratePersonal() {
     _fetchJson("/account/settings").catch(() => ({ autonext: true, auto_add_lists: true })),
     _fetchJson("/account/privacy").catch(() => ({ ...PRIVACY_DEFAULTS })),
   ]);
+  if (gen !== _gen) return;
   const [lists, history, ratings, dubPrefs, settings, privacy] = out;
 
   // state.lists — единая карта (mal_id → {status, is_favorite, ...}).

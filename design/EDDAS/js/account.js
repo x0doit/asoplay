@@ -15,7 +15,7 @@ import "./account/events.js";
 
 export { setup, firstRequests } from "./account/session.js";
 export { getSocialConfig, registerUrl, socialSiteUrl, socialSiteName } from "./account/context.js";
-export { refresh, login } from "./account/auth.js";
+export { refresh, login, personalReady, personalPending } from "./account/auth.js";
 export { logout, renderHeader } from "./account/header.js";
 export { store } from "./account/store.js";
 export { openGate, closeGate } from "./account/gate.js";

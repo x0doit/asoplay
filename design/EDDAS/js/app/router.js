@@ -11,21 +11,38 @@
 import * as account from "../account.js";
 import { setupNavigation } from "../shared/navigation.js";
 import * as realtime from "../shared/realtime.js";
-import { $, errorPage } from "./base.js";
+import { $, errorPage, loadingBlock } from "./base.js";
 import { state } from "./state.js";
 import { heroTimer } from "./hero.js";
 import { viewHome } from "./home.js";
 import { viewCatalog } from "./catalog.js";
 import { viewRandom, viewGenre } from "./pager.js";
-import { nextRoute, nav } from "./route.js";
+import { nextRoute, nav, routeVersion } from "./route.js";
 import { viewAnime } from "./anime-view.js";
 
 // ---------- router ----------
+// Сетки: адрес рисует сетку и личное вошедшего (шесть /account/*) не читает — ни импортов из account, ни store или
+// state.* аккаунта. При первом входе страницы вошедший видит их сразу, а любой другой адрес, пока личное идёт
+// (account.personalPending), ждёт его: иначе кнопки и звёзды мигнули бы «гость → свой». По адресу на строку
+const GRIDS = [
+  /^\/?$/,               // viewHome (app/home.js)
+  /^\/top$/,             // viewCatalog (app/catalog.js)
+  /^\/season$/,          // viewCatalog
+  /^\/trending$/,        // viewCatalog
+  /^\/movies$/,          // viewCatalog
+  /^\/catalog$/,         // viewCatalog("search")
+  /^\/filter$/,          // viewCatalog("search")
+  /^\/search$/,          // viewCatalog("search")
+  /^\/genre\/\d+\/.+$/,  // viewGenre (app/pager.js)
+];
+
 /** Страница по адресу. Сначала уборка прежней: лист «Ещё» и поиск в шапке закрываются, в поле поиска — запрос из
  *  адреса /catalog или /search, иначе пусто (closeMobileMenu); номер перехода растёт (nextRoute); прежняя страница
  *  убирается (destroy у state.current: плеер тайтла, подписки страницы друзей), и друзьям сразу уходит, что больше
  *  не смотрит; карусель главной перестаёт листаться; прокрутка — наверх, без анимации; окно входа для гостя
- *  закрывается. Затем путь: «/» — главная; /top, /season, /trending и /movies — каталог этого вида, /catalog,
+ *  закрывается. Пока идёт личное вошедшего (первый вход страницы), адрес не из сеток (GRIDS) ждёт его под
+ *  «Загружаем…», а ушли, пока ждали, — ничего. Затем путь: «/» — главная; /top, /season, /trending и /movies —
+ *  каталог этого вида, /catalog,
  *  /filter и /search — поиск, все со строкой запроса; /random — случайный тайтл; /login — вход; старый /favorites
  *  ведёт на /my/favorites, а /watching, /history, /my/watching и /my/history — на /my/continue, заменой записи
  *  истории; разделы /my/: избранное, «Продолжить», списки (и список одного вида), настройки (и их раздел
@@ -46,6 +63,13 @@ export async function router() {
   const path = location.pathname || "/";
   const query = location.search.slice(1);
   const params = new URLSearchParams(location.search);
+
+  if (account.personalPending && !GRIDS.some((re) => re.test(path))) {
+    $("#outlet").innerHTML = loadingBlock();
+    const route = routeVersion;
+    await account.personalReady;
+    if (route !== routeVersion) return;
+  }
 
   if (path === "/" || path === "") return viewHome();
   if (path === "/top") return viewCatalog("top", query);

@@ -3,8 +3,9 @@
  * Вход SPA. Метит вложенный показ (is-embedded, is-compact-frame), ставит роутер для nav (app/router.js), при
  * запуске переводит старый адрес «/#/путь» и вешает обработчики страницы. Затем boot: /health, /auth/config и
  * /auth/me уходят разом, а ответы принимаются по порядку — состояние сервера (/health, дальше — по живому
- * соединению), картинки, вход и личные разделы (js/account.js); потом первая страница, «смотрит» для
- * друзей и перестройка открытого тайтла по правкам панели Anime Social. Страницы и их помощники лежат в js/app/,
+ * соединению), картинки, вход (js/account.js); потом первая страница (личное вошедшего ещё может идти: сетки
+ * сразу, остальное ждёт его), после личного — живое соединение и «смотрит» для друзей, и перестройка открытого
+ * тайтла по правкам панели Anime Social. Страницы и их помощники лежат в js/app/,
  * плеер — в js/player/, личное — в js/account.js с хранилищем на сервере: гостю вместо записи — окно входа.
  *
  * Автор: Чепела Даниил Максимович.
@@ -110,7 +111,9 @@ bind();
   document.addEventListener("av:status", (e) => applyBackendStatus(e.detail));
   // Соединение не поднимается третью попытку подряд — один раз спрашиваем /health, жив ли сервер
   document.addEventListener("av:link", (e) => { if (!e.detail.up && e.detail.failures === 3) refreshBackend(); });
-  realtime.start({ backendUrl: BACKEND, watching: presenceWatching });
+  // Живое соединение — после личного вошедшего (account.personalReady): живой кадр «personal» или «lists», пришедший
+  // раньше полного снимка, затёрся бы им
+  account.personalReady.then(() => realtime.start({ backendUrl: BACKEND, watching: presenceWatching }));
   // Тайтл, который сейчас открыт, скрыли или пометили 18+ в панели Anime Social — страница перестраивается сразу
   document.addEventListener("av:site", (e) => {
     const p = state.current;
