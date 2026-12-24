@@ -145,7 +145,7 @@ class TitlePage(unittest.IsolatedAsyncioTestCase):
                     patch.object(title_cache, "load_cached", side_effect=[cached] if cached is None else cached), \
                     patch.object(title_cache, "fetch_and_store", side_effect=fetched), \
                     patch.object(title_pages.site_settings, "hidden", return_value=False):
-                page = await title_pages.canonical_title("1535")
+                page = await title_pages.canonical_title("1535", None)  # 503 — раньше перехода, запрос не нужен
                 self.assertEqual((page.status_code, page.headers["X-Robots-Tag"]), (503, "noindex"))
                 self.assertNotIn("secret_db_user", page.body.decode())
 

@@ -8,8 +8,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 (core/modules/title_render.py): его читают поисковики и превью ссылок. Данные — из кеша страниц
 (core/modules/title_cache.py), его заполняет только сервер из своего каталога: тайтла нет в кеше — загрузка при
 заходе, запись устарела — страница из кеша, обновление в фоне. Адрес без slug или с чужим slug ведёт 301 на
-канонический; тайтл, скрытый панелью Anime Social, отдаётся с 451 и noindex. Чтение кеша страниц и рендер идут в
-потоке: цикл событий не ждёт ни базу, ни сверку темы с диском. Карта сайта и robots.txt — core/modules/seo.py.
+канонический, строка запроса — как есть (ссылки на серию ?ep=N и ?ep=N&chat=0 её не теряют); тайтл, скрытый
+панелью Anime Social, отдаётся с 451 и noindex. Чтение кеша страниц и рендер идут в потоке: цикл событий не ждёт
+ни базу, ни сверку темы с диском. Карта сайта и robots.txt — core/modules/seo.py.
 
 Маршруты оболочки SPA (главная, каталог, личные разделы) и постоянные переходы со старых адресов личных разделов
 (/favorites, /watching, /history, /my/watching, /my/history) — register_shell_routes; core/static.py ставит их
@@ -38,13 +39,19 @@ def _unavailable() -> HTMLResponse:
     return shell
 
 
+def _moved(target: str, request: Request) -> RedirectResponse:
+    """Постоянный переход 301 на наш путь target; строка запроса — как есть (ссылки на серию, старые закладки)."""
+    query = request.url.query
+    return RedirectResponse(f"{target}?{query}" if query else target, status_code=301)
+
+
 # ---------- public routes ----------
 @router.get("/anime/{stub}/", response_class=HTMLResponse)
 @router.get("/anime/{stub}", response_class=HTMLResponse)
-async def canonical_title(stub: str):
+async def canonical_title(stub: str, request: Request):
     """Страница тайтла /anime/{mal_id}-{slug}/. Нет в кеше — из каталога; база или каталог недоступны — общая
     оболочка с 503 (подробность — в журнале), нет в MAL — заглушка 404; запись устарела — из кеша, обновление в фоне;
-    slug не тот — 301 на канонический адрес; скрыт панелью — 451 и noindex."""
+    slug не тот — 301 на канонический адрес со строкой запроса; скрыт панелью — 451 и noindex."""
     m = re.match(r"^(\d{1,9})(?:-([a-z0-9-]+))?$", stub)
     if not m:
         raise HTTPException(404, "bad anime path")
@@ -74,7 +81,7 @@ async def canonical_title(stub: str):
 
     canonical_slug = info["slug"]
     if incoming_slug != canonical_slug:
-        return RedirectResponse(title_cache.canonical_path(mal_id, canonical_slug), status_code=301)
+        return _moved(title_cache.canonical_path(mal_id, canonical_slug), request)
 
     page = await asyncio.to_thread(title_render.render_title_page, info)
     if site_settings.hidden(mal_id):
@@ -136,5 +143,4 @@ def _attach_redirect(app, path: str, target: str) -> None:
     @app.get(path, include_in_schema=False)
     def _redirect(request: Request):
         """Старая закладка — на новый адрес, со строкой запроса."""
-        query = request.url.query
-        return RedirectResponse(f"{target}?{query}" if query else target, status_code=301)
+        return _moved(target, request)
