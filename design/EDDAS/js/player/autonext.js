@@ -7,6 +7,7 @@
  */
 
 import { bindPlayerKeys } from "./keys.js";
+import { armNextPlay } from "./next-play.js";
 import * as realtime from "../shared/realtime.js";
 import { $ } from "../app/base.js";
 import { state } from "../app/state.js";
@@ -176,7 +177,7 @@ export const autoNextMethods = {
     const elapsedMs = Date.now() - (this._playStartedAt || 0);
     if (!played && (elapsedMs < 60_000 || (this._duration > 30 && elapsedMs < this._duration * 500))) return;
     this._autoFired = true;
-    this.playEpisode(this.currentEp + 1);
+    armNextPlay(this, this.playEpisode(this.currentEp + 1));  // пуск новой серии (js/player/next-play.js)
   },
 
   /** Сторож досмотра раз в 2 с: с включённым автопереходом и не на последней серии позиция за 3 с до конца

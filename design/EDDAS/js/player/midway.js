@@ -19,7 +19,7 @@ import { clock } from "./resume.js";
 const SWITCH_NOTICE_MS = 3000;
 const FROM_START_MS = 6000;
 // Kodik слушает своё API после загрузки документа — перемотка и пуск через столько после load
-const KODIK_SETTLE_MS = 300;
+export const KODIK_SETTLE_MS = 300;
 
 /** Как перематывается плеер по адресу url: "kodik" — API Kodik (kodikplayer.com, путь серии), "frame" — наш чистый
  *  кадр (CVH: …yummyani.me/…/iframeCVH.html; VK: обёртка iframevk(.html) или vk.com, vk.ru, vkvideo.ru, vkvideo.com
