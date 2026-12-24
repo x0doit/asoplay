@@ -8,10 +8,12 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 (seo.py) — адреса; имена хранилища (load_cached, store_title, stale, forget, canonical_path, canonical_url,
 TTL_FRESH) — тоже отсюда. Кеш заполняет только сервер, из своего каталога: тайтла нет — fetch_and_store берёт его
 из Jikan (русское название — с Shikimori), запись устарела (fresh_until, TTL_FRESH) — страница отдаётся из кеша, а
-refresh_later обновляет её в фоне: одна загрузка на тайтл, не больше REFRESH_PER_MINUTE в минуту. Каталог
-недоступен — запись остаётся прежней, попытка — при следующем заходе; Shikimori не ответил — прежнее русское
-название, а без него запись живёт RU_RETRY, не неделю. Данные от браузера сюда не попадают: их читают поисковики и
-превью ссылок.
+refresh_later обновляет её в фоне: одна загрузка на тайтл, не больше REFRESH_PER_MINUTE в минуту. Тайтл, открытый в
+приложении без полной загрузки страницы (ответ карточки Shikimori зовёт opened), грузится так же, если записи нет или
+она устарела, — не больше OPENED_PER_MINUTE таких загрузок в минуту, их доля в общем пределе; иначе он не попал бы в
+карту сайта. Каталог недоступен — запись остаётся прежней, попытка — при следующем заходе; Shikimori не ответил —
+прежнее русское название, а без него запись живёт RU_RETRY, не неделю. Данные от браузера сюда не попадают: их
+читают поисковики и превью ссылок.
 """
 from __future__ import annotations
 
@@ -34,6 +36,7 @@ log = logging.getLogger("asoplay.title_cache")
 
 RU_RETRY = timedelta(minutes=15)  # Shikimori не ответил, а русского названия ещё нет — повтор через столько
 REFRESH_PER_MINUTE = 30
+OPENED_PER_MINUTE = 10  # загрузок после открытия в приложении за минуту — доля в REFRESH_PER_MINUTE
 
 
 # ---------- заполнение из каталога ----------
@@ -91,6 +94,8 @@ _loop: asyncio.AbstractEventLoop | None = None  # цикл событий сер
 _refreshing: set[int] = set()       # тайтлы, чья загрузка уже идёт
 _refreshed_at: list[float] = []     # когда назначены загрузки последней минуты
 _tasks: set[asyncio.Task] = set()   # ссылки на задачи, пока они идут
+_opened_at: list[float] = []        # когда открытия в приложении назначили загрузки последней минуты
+_checking: set[int] = set()         # тайтлы, чью запись проверяют после открытия
 
 
 def refresh_later(mal_id: int) -> bool:
@@ -131,6 +136,40 @@ async def _refresh(mal_id: int) -> None:
         log.info("Title page %s kept as it was: catalog refresh failed (%s)", mal_id, exc)
     finally:
         _refreshing.discard(mal_id)
+
+
+# ---------- тайтл открыт в приложении ----------
+def _opened_full() -> bool:
+    """Доля открытий за последнюю минуту выбрана."""
+    now = time.monotonic()
+    while _opened_at and now - _opened_at[0] >= 60:
+        _opened_at.pop(0)
+    return len(_opened_at) >= OPENED_PER_MINUTE
+
+
+def opened(mal_id: int) -> None:
+    """Тайтл открыли в приложении (из цикла событий; маршрут не ждёт): записи кеша нет или она устарела — загрузка в
+    фоне через refresh_later. Тайтл уже грузится или проверяется, проверок уже OPENED_PER_MINUTE или доля минуты
+    выбрана — ничего, ни чтения базы: следующее открытие попробует снова."""
+    if mal_id in _refreshing or mal_id in _checking or len(_checking) >= OPENED_PER_MINUTE or _opened_full():
+        return
+    _checking.add(mal_id)
+    task = asyncio.get_running_loop().create_task(_check_opened(mal_id))
+    _tasks.add(task)
+    task.add_done_callback(_tasks.discard)
+
+
+async def _check_opened(mal_id: int) -> None:
+    """Запись открытого тайтла: нет её или устарела — refresh_later; долю тратит только назначенная загрузка (общий
+    предел полон — нет). База недоступна — строка INFO, попытка при следующем открытии."""
+    try:
+        info = await asyncio.to_thread(load_cached, mal_id)
+        if (info is None or stale(info)) and not _opened_full() and refresh_later(mal_id):
+            _opened_at.append(time.monotonic())
+    except Exception as exc:  # noqa: BLE001 — ответ карточки от кеша страниц не зависит
+        log.info("Title page %s not checked after an open: %s", mal_id, type(exc).__name__)
+    finally:
+        _checking.discard(mal_id)
 
 
 # ---------- для панели Anime Social ----------

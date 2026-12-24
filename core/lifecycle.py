@@ -22,6 +22,7 @@ import logging
 import time
 
 from core.admin import summary as admin_summary
+from core.api.sections import catalog as catalog_routes
 from core.classes import db, http, http_cache, image_proxy
 from core.classes.adblock import engine as adblock
 from core.classes.jikan import catalog as jikan_catalog
@@ -70,12 +71,14 @@ async def startup() -> None:
     await realtime.startup(link=False)
     # Досмотр тайтла, которого нет в кеше страниц: каталог грузит title_cache, досмотр засчитает проверка после
     # записи страницы (core/functions/title_completion.py), а списки, которые она поменяла, уйдут людям кадром
-    # «lists», как у правила 30 дней. Запись, отставшую от карточки Shikimori, перечитывает круг новых серий.
+    # «lists», как у правила 30 дней. Запись, отставшую от карточки Shikimori, перечитывает круг новых серий. Тайтл,
+    # открытый в приложении (ответ карточки Shikimori), title_cache ставит в кеш страниц для карты сайта.
     # Подключается здесь, до первого запроса
     title_cache.bind_loop(asyncio.get_running_loop())
     title_completion.unknown_title = title_cache.refresh_soon
     title_completion.lists_moved = lists_sweep.announce
     new_episodes.refresh_page = title_cache.refresh_later
+    catalog_routes.title_opened = title_cache.opened
     if not deferred:
         await _start_link_and_tasks()
 

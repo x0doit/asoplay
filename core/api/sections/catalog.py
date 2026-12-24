@@ -9,10 +9,14 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 в панели Anime Social по жалобе правообладателя, не находятся и поиском (catalog_ru). Картинки /proxy/img —
 в core/api/sections/images.py. Заявленный краулер получает 403 до обработчика (З22.1, core/functions/crawlers.py):
 robots.txt эти пути закрывает, а каждый его запрос — запрос нашего адреса к Shikimori, Jikan и AniList с их пределами.
+Карточку Shikimori страница берёт, когда открывает тайтл (и для слайдов главной), а при наведении на карточку тайтла
+нет: её ответ 200 зовёт title_opened — его подключает lifecycle.py, и title_cache.opened ставит страницу тайтла в кеш
+страниц, а значит, и в карту сайта, если записи нет или она устарела.
 """
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
@@ -24,17 +28,21 @@ from core.functions import catalog_ru, crawlers
 
 router = APIRouter(dependencies=[Depends(crawlers.refuse)])
 STALE_MAX_AGE = 300  # карточку, отданную устаревшей, браузер держит столько секунд
+title_opened: Callable[[int], None] | None = None  # тайтл открыт в приложении; подключает lifecycle.py
 
 @router.get("/shiki/anime/{mal_id}")
 async def shiki_anime(mal_id: int):
     """Карточка тайтла с Shikimori по id MAL, кеш на сутки; ошибка апстрима — с его кодом. Отдана устаревшая (сбой,
-    пауза после 429) — браузер держит её STALE_MAX_AGE, а не сутки."""
+    пауза после 429) — браузер держит её STALE_MAX_AGE, а не сутки. Ответ 200 — тайтл открыт в приложении:
+    title_opened только назначает проверку его записи в кеше страниц, ответ её не ждёт."""
     url = f"{SHIKI_ORIGIN}/api/animes/{mal_id}"
     content, ct, status = await http_cache.cached_fetch(
         "GET", url, ttl=86400, timeout=10, headers=SHIKI_HEADERS
     )
     if status != 200:
         raise HTTPException(status, "shiki upstream")
+    if title_opened is not None:
+        title_opened(mal_id)
     fresh = (await http_cache.cache_read(http_cache.cache_key("GET", url), 86400)) is not None
     return Response(content=content, media_type=ct,
                     headers={"Cache-Control": f"public, max-age={86400 if fresh else STALE_MAX_AGE}"})

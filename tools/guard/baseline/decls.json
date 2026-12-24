@@ -1181,6 +1181,9 @@
  "OPEN": [
   "= b49dc5f80dc2"
  ],
+ "OPENED_PER_MINUTE": [
+  "= b1d5781111d8"
+ ],
  "OPEN_TIMEOUT": [
   "= b1d5781111d8"
  ],
@@ -3178,6 +3181,12 @@
  "_check": [
   "async def(probe: _Probe, url: str, headers: dict[str, str]) -> dict[str, Any]"
  ],
+ "_check_opened": [
+  "async def(mal_id: int) -> None"
+ ],
+ "_checking": [
+  "= 9aadf8ef192d"
+ ],
  "_clamp_days": [
   "def(days: int | None) -> int"
  ],
@@ -3670,6 +3679,12 @@
   "async def(address: str, port: int, mss: int, host: str, local_address: str | None, socket_options: typing.Iterable[typing.Any] | None) -> anyio.abc.SocketStream",
   "async def(route: str, url: str, allowed: Callable[[httpx.URL], bool], timeout: httpx.Timeout) -> httpx.Response",
   "def() -> Any"
+ ],
+ "_opened_at": [
+  "= 97d170e1550e"
+ ],
+ "_opened_full": [
+  "def() -> bool"
  ],
  "_origin": [
   "def(url: str) -> str",
@@ -5591,6 +5606,9 @@
  "open_session": [
   "def(uid: int, tokens: dict[str, Any], user: dict[str, Any], request: Request, user_ip: str, user_agent: str) -> str | None"
  ],
+ "opened": [
+  "def(mal_id: int) -> None"
+ ],
  "ospanel_dir": [
   "def() -> Path"
  ],
@@ -6365,6 +6383,9 @@
  ],
  "title_of": [
   "def(key: str) -> str | None"
+ ],
+ "title_opened": [
+  "= 6eef6648406c"
  ],
  "titles_list": [
   "@router.get('/titles') async def(q: str='', cursor: str='', _admin: int=Depends(admin_user)) -> dict[str, Any]"
