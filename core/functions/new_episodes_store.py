@@ -10,7 +10,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 источник не покажет новую серию, даже если карточка уже ждёт следующую; через 3 дня без серии — опрос раз в 6 часов,
 пока серия не появится у источника. Раз в 6 часов спрашивают и тайтл без срока (расписание неизвестно), и тот,
 которого у источника нет. Первый взгляд — сразу: номер запоминается без рассылки. Тайтл вышел (released) — опрос
-только в окне после его последней серии. Всё — в потоке.
+только в окне после его последней серии, а если у источника серий меньше, чем в карточке, — раз в 6 часов до конца
+дня выхода и ещё 3 дня (finale_ahead). Здесь же записи страниц тайтлов из «Смотрю» (pages): по ним считают досмотр
+(core/functions/title_completion.py), и запись, отставшая от карточки, перечитывается (behind). Всё — в потоке.
 """
 from __future__ import annotations
 
@@ -22,11 +24,13 @@ from typing import Any
 
 from core.classes.db import connect
 from core.functions.new_episodes_source import Card
+from core.functions.title_completion import FINISHED
 
 LOCK = "asoplay:new_episodes"
 STEP, STEP_BIG, STEP_SLOW = timedelta(minutes=30), timedelta(hours=2), timedelta(hours=6)
 SLOW_AFTER = timedelta(days=3)
 BIG = 1800  # видео в списке: около 1 МБ ответа (570 байт на видео, замер 02.11)
+PAGE_STEP = timedelta(hours=6)  # отставшую запись страницы перечитывают не чаще: карточку MAL каталог держит час
 COLUMNS = "mal_id, episode, pending, found_at, due_at, checked_at, videos, sent_at"
 
 
@@ -43,6 +47,14 @@ class Row:
     sent_at: datetime | None = None
 
 
+@dataclass(frozen=True)
+class Page:
+    """Запись страницы тайтла (aviev_title_pages): статус и число серий по каталогу MAL и когда она записана."""
+    status: str
+    episodes: int
+    cached_at: datetime
+
+
 def plan(row: Row, card: Card, now: datetime) -> bool:
     """Спросить ли источник сейчас; срок строки при этом сдвигается по карточке: следующая серия впереди, а срока нет
     или он ещё впереди — срок = она. Прошедший срок стоит, пока серия не найдётся (_poll его снимает)."""
@@ -53,9 +65,19 @@ def plan(row: Row, card: Card, now: datetime) -> bool:
         return True
     if row.due_at is not None and now < row.due_at:
         return False
-    if card.status != "ongoing" and (row.due_at is None or now >= row.due_at + SLOW_AFTER):
+    window = row.due_at is not None and now < row.due_at + SLOW_AFTER
+    if card.status != "ongoing" and not window and not finale_ahead(row, card, now):
         return False
     return now >= row.checked_at + step(row, now)
+
+
+def finale_ahead(row: Row, card: Card, now: datetime) -> bool:
+    """Тайтл вышел, а у источника серий меньше, чем в карточке, — финал ждут до конца дня выхода и ещё SLOW_AFTER: у
+    дня нет времени, а его пояс японский — сутки сверху; время без пояса, как utc_now. Дня нет или нумерация у
+    источника сквозная (номер не меньше числа серий карточки) — не ждут."""
+    if card.status != "released" or card.released_on is None or not 0 < row.episode < card.episodes:
+        return False
+    return now < datetime.combine(card.released_on, datetime.min.time()) + timedelta(days=1) + SLOW_AFTER
 
 
 def step(row: Row, now: datetime) -> timedelta:
@@ -80,6 +102,25 @@ def rows() -> dict[int, Row]:
         cur = conn.cursor()
         cur.execute(f"SELECT {COLUMNS} FROM aviev_episode_notices")
         return {int(row[0]): Row(*row) for row in cur.fetchall()}
+
+
+def pages() -> dict[int, Page]:
+    """Записи страниц тайтлов, которые у кого-то в «Смотрю»."""
+    with connect() as conn:
+        cur = conn.cursor()
+        cur.execute("SELECT mal_id, airing_status, episodes_total, cached_at FROM aviev_title_pages"
+                    " WHERE mal_id IN (SELECT mal_id FROM aviev_user_lists WHERE status = 'watching')")
+        return {int(row[0]): Page(str(row[1] or "").strip(), int(row[2] or 0), row[3]) for row in cur.fetchall()}
+
+
+def behind(page: Page | None, card: Card, now: datetime) -> bool:
+    """Запись страницы тайтла отстала от карточки: тайтл вышел, а запись этого не знает или ждёт другое число серий
+    (досмотр считают по ней). Перечитывать — не чаще раза в PAGE_STEP по времени записи; записи нет — нечего."""
+    if page is None or card.status != "released" or not card.episodes:
+        return False
+    if page.status == FINISHED and page.episodes == card.episodes:
+        return False
+    return now >= page.cached_at + PAGE_STEP
 
 
 def save(row: Row) -> None:

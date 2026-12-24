@@ -70,10 +70,12 @@ async def startup() -> None:
     await realtime.startup(link=False)
     # Досмотр тайтла, которого нет в кеше страниц: каталог грузит title_cache, досмотр засчитает проверка после
     # записи страницы (core/functions/title_completion.py), а списки, которые она поменяла, уйдут людям кадром
-    # «lists», как у правила 30 дней. Подключается здесь, до первого запроса
+    # «lists», как у правила 30 дней. Запись, отставшую от карточки Shikimori, перечитывает круг новых серий.
+    # Подключается здесь, до первого запроса
     title_cache.bind_loop(asyncio.get_running_loop())
     title_completion.unknown_title = title_cache.refresh_soon
     title_completion.lists_moved = lists_sweep.announce
+    new_episodes.refresh_page = title_cache.refresh_later
     if not deferred:
         await _start_link_and_tasks()
 
