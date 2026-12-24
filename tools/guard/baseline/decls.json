@@ -988,6 +988,7 @@
  "LIMIT": [
   "= 5b137062d2b0",
   "= b1d5781111d8",
+  "= c66c65175fec",
   "= dd7c1a3d9d56",
   "= e1822db470e6"
  ],
@@ -2157,6 +2158,7 @@
   "= 77de68daecd8"
  ],
  "TTL": [
+  "= 5656e9ef8c78",
   "= 9351b61c4edb",
   "= afea213dc1b7",
   "= df1f005bd0e9"
@@ -3273,6 +3275,9 @@
  "_domain_from_anchor": [
   "def(pattern: str) -> str | None"
  ],
+ "_done": [
+  "def(key: tuple[str, str], task: asyncio.Task) -> None"
+ ],
  "_down_until": [
   "= 3454bbbafed6"
  ],
@@ -3320,6 +3325,7 @@
   "def(path: str) -> str"
  ],
  "_fetch": [
+  "async def(key: tuple[str, str], fetch: Callable[[], Awaitable[list]]) -> list",
   "async def(request: Request, url: str, base: str | None, *, frame: bool=False, referer: str | None=None) -> Response"
  ],
  "_fetch_native": [
@@ -3490,7 +3496,8 @@
   "def(text: str, key: str) -> str"
  ],
  "_key": [
-  "def() -> bytes | None"
+  "def() -> bytes | None",
+  "def(source: str, title_id: Any) -> tuple[str, str]"
  ],
  "_keys": [
   "= c8e3c7b46b19"
@@ -3540,6 +3547,9 @@
  ],
  "_listing": [
   "= 471a37fd5db5"
+ ],
+ "_lists": [
+  "= bf21a9e8fbc5"
  ],
  "_lists_url": [
   "def(user_id: int) -> str"
@@ -3759,6 +3769,7 @@
  "_pending": [
   "= 9aadf8ef192d",
   "= 9aadf8ef192d",
+  "= bf21a9e8fbc5",
   "= bf21a9e8fbc5",
   "= bf21a9e8fbc5",
   "= bf21a9e8fbc5"
@@ -4933,8 +4944,14 @@
  "episode_number": [
   "def(raw: Any) -> int | None"
  ],
+ "episode_videos": [
+  "async def(source: str, anime_id, route: str='direct') -> list[dict]"
+ ],
  "episodes": [
   "@router.get('/src/episodes') async def(key: str, source: str='anilibria')"
+ ],
+ "episodes_from": [
+  "def(source: str, raw: list[dict]) -> list[dict]"
  ],
  "erase_person": [
   "def(cur: Any, user_id: int, now: datetime) -> tuple[dict[str, int], list[str]]"
@@ -5571,9 +5588,6 @@
  "native_dubs": [
   "async def(source: str, key: str, first_playable=None)"
  ],
- "native_episodes": [
-  "async def(source: str, key: str, route: str='direct')"
- ],
  "native_search": [
   "async def(source: str, q: str, mal_id: int | None=None, route: str='direct')"
  ],
@@ -5603,6 +5617,9 @@
  ],
  "notice": [
   "def() -> dict[str, Any] | None"
+ ],
+ "now": [
+  "= 8a5dd1921c57"
  ],
  "numbers": [
   "def(data: Any) -> dict[str, int] | None"
@@ -6181,6 +6198,9 @@
  "share": [
   "def(groups: dict[str, Group]) -> None"
  ],
+ "shared": [
+  "async def(source: str, title_id: Any, fetch: Callable[[], Awaitable[list]]) -> list"
+ ],
  "shell": [
   "def() -> str"
  ],
@@ -6200,6 +6220,7 @@
   "def(key: str) -> None"
  ],
  "shutdown": [
+  "async def() -> None",
   "async def() -> None",
   "async def() -> None",
   "async def() -> None",
@@ -6351,6 +6372,9 @@
  "stop_watchdog": [
   "def() -> None"
  ],
+ "store": [
+  "def(source: str, title_id: Any, videos: list, started: float) -> None"
+ ],
  "store_title": [
   "def(payload: dict[str, Any], *, sweep: bool=True, fresh_for: timedelta=TTL_FRESH) -> dict[str, Any]"
  ],
@@ -6401,6 +6425,9 @@
  ],
  "title_finished": [
   "def(conn: Any, payload: dict[str, Any], last: int, now: datetime) -> tuple[int, list[tuple[int, dict[str, Any]]]]"
+ ],
+ "title_id": [
+  "def(source: str, key: str)"
  ],
  "title_name": [
   "def(cur: Any, mal_id: int) -> str",

@@ -13,7 +13,8 @@ source_filters.unplayable_player_url — снятый и выключенный 
 «1168.5» не номер, как везде: source_episodes.episode_number), и сколько видео в списке всего.
 yummy_anime берёт те же данные того же каталога, а у oldyummy покрытие не меньше. Источник — напрямую, а если так он
 недоступен, через мост (source_routing.routed), мимо счёта сбоев источника и окна зрителей: опрос не решает, что
-показывать людям.
+показывать людям. Прочитанный список видео кладётся в общий список серий (core/functions/episode_lists.py) до кадра
+страницам и рассылки: страницы и люди из уведомления получают новую серию без запроса к источнику.
 """
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ from typing import Any
 
 from core.classes import http_cache
 from core.classes.http_cache import SHIKI_HEADERS, SHIKI_ORIGIN
-from core.functions import source_episodes, source_filters, source_routing as routing
+from core.functions import episode_lists, source_episodes, source_filters, source_routing as routing
 
 log = logging.getLogger("asoplay.new_episodes")
 
@@ -114,7 +115,9 @@ async def latest(mal_id: int, names: tuple[str, ...]) -> Found:
                 break
         if anime_id is None:
             return Found(0, 0)
+        started = episode_lists.now()
         videos = await client.videos(anime_id)
+        episode_lists.store("oldyummy", anime_id, videos, started)  # до кадра и рассылки: люди увидят новую серию
         numbers = (source_episodes.episode_number(v.get("number")) for v in videos
                    if isinstance(v, dict) and not source_filters.unplayable_player_url(v.get("iframe_url") or ""))
         return Found(max((n for n in numbers if n and n > 0), default=0), len(videos))

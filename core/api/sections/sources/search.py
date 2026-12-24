@@ -15,7 +15,8 @@ import httpx
 from fastapi import APIRouter, HTTPException, Query
 
 from core.functions import (
-    native_sources, site_settings, source_episodes, source_filters, source_health, source_routing as routing, sources,
+    episode_lists, native_sources, site_settings, source_episodes, source_filters, source_health,
+    source_routing as routing, sources,
 )
 
 log = logging.getLogger("asoplay")  # тот же журнал, что у core.py до деления
@@ -121,20 +122,28 @@ async def search(
 
 @router.get("/src/episodes")
 async def episodes(key: str, source: str = "anilibria"):
-    """Серии тайтла по ключу результата поиска: номер, название и ключ серии. Библиотека вернула None вместо тайтла —
-    502 source_gave_no_anime, свой источник ответил не 200 — 502 episodes_failed; оба раза одна строка WARNING."""
+    """Серии тайтла по ключу результата поиска: номер, название и ключ серии. Свой источник: остывает — 503, как у
+    всех шагов; список видео тайтла — общий на всех, кто открыл тайтл за 2 минуты (episode_lists), ключи серий — свои
+    у каждого запроса. Библиотека вернула None вместо тайтла — 502 source_gave_no_anime, свой источник ответил не
+    200 — 502 episodes_failed; оба раза одна строка WARNING."""
     sources.request_title.set(sources.title_of(key))
     if source in sources.NATIVE_SOURCES:
+        if not source_health.is_available(source):  # общий список не обходит остывание источника
+            raise sources._source_unavailable(source)
+        anime_id = native_sources.title_id(source, key)
+
+        def fetch():
+            """Список видео тайтла у источника — один запрос на всех, кто его ждёт; засчитывается источнику."""
+            return routing.source_call(source, "episodes",
+                                       lambda route: native_sources.episode_videos(source, anime_id, route),
+                                       timeout=12.0)
+
         try:
-            return await routing.source_call(
-                source,
-                "episodes",
-                lambda route: native_sources.native_episodes(source, key, route=route),
-                timeout=12.0,
-            )
+            videos = await episode_lists.shared(source, anime_id, fetch)
         except httpx.HTTPStatusError as exc:  # сбой уже засчитан источнику, страница возьмёт следующий
             log.warning("episodes failed: %s (title %s)", exc, sources.request_title.get())
             raise HTTPException(502, "episodes_failed") from exc
+        return native_sources.episodes_from(source, videos)
 
     search_result = sources.get(key)
 

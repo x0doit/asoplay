@@ -326,6 +326,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── source_health.py    source failure/cooldown state
 │   │   ├── sources.py          источники видео: реестр, ключи найденного, вызов напрямую или через VPN-мост
 │   │   ├── native_sources.py   свой источник (old.yummyani) в том же виде, что anicli-api
+│   │   ├── episode_lists.py    общий список видео тайтла для /src/episodes: один запрос на всех, 2 минуты
 │   │   ├── source_filters.py   фильтры найденного: год, имена озвучек, неиграбельные и VK-плееры, реклама
 │   │   ├── dub_names.py        реестр имён озвучек из /src/dubs для выбора любимой: вставка раз в минуту, до 5000
 │   │   └── player_hosts.py     политика плееров: белый список хостов прокси, VK, неиграющие плееры
@@ -1111,6 +1112,7 @@ Key capabilities:
 │   │   ├── source_health.py    source failure/cooldown state
 │   │   ├── sources.py          video sources: the registry, keys of found objects, calls direct or via the VPN bridge
 │   │   ├── native_sources.py   our own source (old.yummyani) shaped like anicli-api
+│   │   ├── episode_lists.py    the shared title video list for /src/episodes: one request for all, 2 minutes
 │   │   ├── source_filters.py   filters for found objects: year, dub names, unplayable and VK players, ads
 │   │   ├── dub_names.py        dub names from /src/dubs to pick a favourite from: one insert a minute, up to 5000
 │   │   └── player_hosts.py     player policy: the proxy host list, VK, players that do not play

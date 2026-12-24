@@ -6,7 +6,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Клиент — core/classes/sources/oldyummy.py; маршрут (напрямую или через мост VPN) — core/functions/source_routing.py,
 ключи найденного — core/functions/sources.py. Маршруты /src/… (core/api/sections/sources) зовут эти функции для
-своего источника и дальше работают с ключами так же, как у источников anicli-api.
+своего источника и дальше работают с ключами так же, как у источников anicli-api. Список видео тайтла для серий —
+общий на всех, кто открыл тайтл (core/functions/episode_lists.py).
 """
 from __future__ import annotations
 
@@ -48,30 +49,39 @@ async def native_search(source: str, q: str, mal_id: int | None = None, route: s
     raise HTTPException(400, f"unknown native source {source}")
 
 
-async def native_episodes(source: str, key: str, route: str = "direct"):
-    """Серии oldyummy по ключу тайтла — собранные по номерам из списка видео."""
+def title_id(source: str, key: str):
+    """Id тайтла у своего источника по ключу результата поиска (просроченный ключ — 410 из sources.get); ключ не
+    этого источника — 400 bad episode source."""
     obj = sources.get(key)
-
     if source == "oldyummy" and obj.get("source") == "oldyummy":
-        oy: OldYummy = routing.native("oldyummy", route)
-        raw = await oy.videos(obj["anime_id"])
-        by_num: dict[int, list[dict]] = {}
-        for v in raw:
-            try:
-                num = int(str(v.get("number") or "0").strip() or 0)
-            except (TypeError, ValueError):
-                num = 0
-            if not num:
-                continue
-            by_num.setdefault(num, []).append(v)
-        out = []
-        for num in sorted(by_num.keys()):
-            dubs = by_num[num]
-            ek = sources.put({"type": "episode", "source": "oldyummy", "dubs": dubs})
-            out.append({"num": num, "title": None, "key": ek, "preview": None})
-        return out
-
+        return obj["anime_id"]
     raise HTTPException(400, "bad episode source")
+
+
+async def episode_videos(source: str, anime_id, route: str = "direct") -> list[dict]:
+    """Все видео тайтла у своего источника по маршруту route: у oldyummy — все серии со всеми озвучками сразу."""
+    oy: OldYummy = routing.native(source, route)
+    return await oy.videos(anime_id)
+
+
+def episodes_from(source: str, raw: list[dict]) -> list[dict]:
+    """Серии по номерам из списка видео тайтла (общего, core/functions/episode_lists.py): у каждой — свой ключ на
+    этот вызов с её видео."""
+    by_num: dict[int, list[dict]] = {}
+    for v in raw:
+        try:
+            num = int(str(v.get("number") or "0").strip() or 0)
+        except (TypeError, ValueError):
+            num = 0
+        if not num:
+            continue
+        by_num.setdefault(num, []).append(v)
+    out = []
+    for num in sorted(by_num.keys()):
+        dubs = by_num[num]
+        ek = sources.put({"type": "episode", "source": source, "dubs": dubs})
+        out.append({"num": num, "title": None, "key": ek, "preview": None})
+    return out
 
 
 async def native_dubs(source: str, key: str, first_playable=None):
