@@ -5,7 +5,9 @@
 404 — названия нет, на неделю; срок записи — тот, что передан (store_title на поддельной базе); устаревшая страница
 отдаётся из кеша и обновляется в фоне — один раз на тайтл и не больше REFRESH_PER_MINUTE в минуту; каталог
 недоступен — запись остаётся прежней, попытка — при следующем заходе; адрес без slug или со старым slug ведёт 301 на
-канонический со строкой запроса как есть. Без сети и без базы.
+канонический со строкой запроса как есть; тайтл, открытый в приложении (ответ 200 карточки Shikimori), грузится в
+фоне, если записи нет или она устарела, — не больше OPENED_PER_MINUTE в минуту, долю тратит только назначенная
+загрузка. Без сети и без базы.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -16,11 +18,12 @@ import json
 import unittest
 from datetime import datetime, timedelta
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse
 
+from core.api.sections import catalog as catalog_routes
 from core.classes import http_cache
 from core.classes.jikan import catalog as jikan_catalog
 from core.modules import title_cache, title_pages, title_render, title_store
@@ -45,6 +48,8 @@ class Fresh(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         title_cache._refreshing.clear()
         title_cache._refreshed_at.clear()
+        title_cache._opened_at.clear()
+        title_cache._checking.clear()
         for p in (patch.object(title_store, "utc_now", return_value=NOW),
                   patch.object(title_render, "render_title_page", side_effect=lambda info: HTMLResponse("page")),
                   patch.object(title_pages.site_settings, "hidden", return_value=False)):
@@ -207,6 +212,42 @@ class CanonicalAddress(Fresh):
                    (("1535-old-name", "ep=5&chat=0"), ("1535", "ep=5&chat=0"), ("1535-old-name", ""))]
         self.assertEqual([(r.status_code, r.headers["location"]) for r in got],
                          [(301, "/anime/1535-death-note/?ep=5&chat=0")] * 2 + [(301, "/anime/1535-death-note/")])
+
+
+class OpenedInTheApp(Fresh):
+    async def test_an_opened_title_without_a_fresh_record_is_loaded_within_its_share(self):
+        hook, card = Mock(), (b'{"id": 1535}', "application/json", 200)
+        with patch.object(catalog_routes, "title_opened", hook), patch.object(
+                http_cache, "cached_fetch", AsyncMock(side_effect=[card, (b"{}", "application/json", 404)])):
+            await catalog_routes.shiki_anime(1535)
+            with self.assertRaises(HTTPException):
+                await catalog_routes.shiki_anime(1536)
+        hook.assert_called_once_with(1535)  # 404 — не открытие
+        rows = {1: None, 2: page(NOW - timedelta(days=1)), 3: page(NOW + timedelta(days=3))}
+        read = Mock(side_effect=rows.get)  # 4 и дальше — записи нет
+        later = Mock(side_effect=lambda mal_id: mal_id != 4)  # 4: общий предел полон — доля не тратится
+        title_cache._refreshing.add(5)  # уже грузится — база не читается
+        with patch.object(title_cache, "load_cached", read), patch.object(title_cache, "refresh_later", later):
+            for batch in ((1, 2, 3, 4, 5), range(6, 14), (14,)):  # 14: доля минуты выбрана — ни чтения, ни загрузки
+                for mal_id in batch:
+                    title_cache.opened(mal_id)
+                await self.settle()
+        self.assertEqual(sorted(c.args[0] for c in read.call_args_list), [1, 2, 3, 4, *range(6, 14)])
+        self.assertEqual(sorted(c.args[0] for c in later.call_args_list), [1, 2, 4, *range(6, 14)])
+        self.assertEqual(len(title_cache._opened_at), 10)
+        title_cache._opened_at.clear()
+        with patch.object(title_cache, "load_cached", return_value=page(NOW + timedelta(days=3))):
+            for mal_id in range(20, 32):  # 12 открытий разом: проверок одновременно не больше 10
+                title_cache.opened(mal_id)
+            self.assertEqual(sorted(title_cache._checking), list(range(20, 30)))
+            await self.settle()
+        self.assertEqual((title_cache._checking, title_cache._opened_at), (set(), []))
+        with patch.object(title_cache, "load_cached", side_effect=HTTPException(503)), \
+                self.assertLogs("asoplay.title_cache", "INFO") as logs:
+            title_cache.opened(15)
+            await self.settle()
+        self.assertEqual(logs.output,
+                         ["INFO:asoplay.title_cache:Title page 15 not checked after an open: HTTPException"])
 
 
 if __name__ == "__main__":

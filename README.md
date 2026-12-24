@@ -272,7 +272,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── title_render.py     HTML страницы тайтла: мета-теги, Open Graph, JSON-LD; общая оболочка и заглушка 404
 │   │   ├── error_pages.py      страницы ошибок для браузера: оболочка «Страница не найдена», тёмная 500
 │   │   ├── title_cache.py      кеш страниц тайтлов (aviev_title_pages): пишет только сервер из каталога,
-│   │   │                       устаревшие обновляет в фоне; адрес страницы
+│   │   │                       устаревшие и открытые в приложении без записи грузит в фоне; адрес страницы
 │   │   ├── seo.py              /sitemap.xml и /robots.txt
 │   │   ├── profile_pages.py    /@handle: страница профиля для поисковиков и превью ссылок (SSR)
 │   │   └── player/             прокси плеера /player/…, Shield, мост в кадр: routes.py (маршруты), kodik.py
@@ -1051,7 +1051,8 @@ Key capabilities:
 │   │   ├── title_render.py     title page HTML: meta tags, Open Graph, JSON-LD; the generic shell and the 404 stub
 │   │   ├── error_pages.py      error pages for the browser: the «Страница не найдена» shell, the dark 500
 │   │   ├── title_cache.py      the title page cache (aviev_title_pages): written only by the server from
-│   │   │                       the catalog, stale pages refreshed in the background; the page address
+│   │   │                       the catalog, stale pages and titles opened in the app with no page yet loaded
+│   │   │                       in the background; the page address
 │   │   ├── seo.py              /sitemap.xml and /robots.txt
 │   │   ├── profile_pages.py    /@handle: the profile page for crawlers and link previews (SSR)
 │   │   └── player/             the player proxy /player/…, Shield, the frame bridge: routes.py (the routes),
