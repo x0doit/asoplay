@@ -1,6 +1,6 @@
 /*
- * Начало и конец сессии: setup из app.js, вход, закрытый извне (выход в другой вкладке, бан, удаление
- * аккаунта), и окно «Аккаунт удалён».
+ * Начало и конец сессии: первые запросы входа и setup из app.js, вход, закрытый извне (выход в другой вкладке,
+ * бан, удаление аккаунта), и окно «Аккаунт удалён».
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -16,12 +16,25 @@ import { _signingOut } from "./header.js";
 import { refresh } from "./auth.js";
 import { lazy } from "../shared/lazy.js";
 
+/** Первые запросы слоя аккаунта, /auth/config и /auth/me: app.js шлёт их вместе с /health, а ответы принимает setup
+ *  в прежнем порядке. ctx ещё нет, а адрес сервера на сайте пустой (тот же адрес), поэтому адрес — полный, от адреса
+ *  документа, как у fetch. Отказ до setup не всплывает, а там — как прежде: настройки по умолчанию, вход не проверен */
+export function firstRequests(backendUrl) {
+  const at = (path) => new URL(`${backendUrl}${path}`, document.baseURI).href;
+  const held = (p) => { p.catch(() => {}); return p; };
+  return {
+    config: held(_fetchJson(at("/auth/config"))),
+    me: held(_fetchJson(at("/auth/me"), { credentials: "include" })),
+  };
+}
+
 /** Точка входа, её вызывает app.js. hooks — помощники приложения (nav, render, outlet, imgUrl, esc, адрес
- *  сервера, общий объект state); всё остальное в модуле берёт их через ctx */
-export async function setup(hooks) {
+ *  сервера, общий объект state); всё остальное в модуле берёт их через ctx. first — уже начатые первые запросы
+ *  (firstRequests); нет — setup начинает их сам */
+export async function setup(hooks, first = firstRequests(hooks.backendUrl)) {
   setContext(hooks);
   try {
-    const cfg = await _fetchJson("/auth/config");
+    const cfg = await first.config;
     if (cfg) {
       mergeAuthConfig(cfg);
       if (cfg.social) authConfig.social = { ...authConfig.social, ...cfg.social };
@@ -41,7 +54,7 @@ export async function setup(hooks) {
     }
     if (!_socialLogin()) document.querySelector(".as-hint")?.remove();
   });
-  await refresh();
+  await refresh({ me: first.me });
   maybeOfferAsAccount();
 }
 let _ending = false;  // конец уже обрабатывается: за 4001 сразу приходит гостевой hello

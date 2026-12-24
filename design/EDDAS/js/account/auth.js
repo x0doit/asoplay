@@ -18,11 +18,12 @@ const offerLocalImport = () =>
     .then((m) => m?.maybeOfferLocalImport());
 
 /** Перепроверяет вход по /auth/me: вошёл — _hydratePersonal и через 600 мс offerLocalImport,
- *  гость — _resetPersonal; затем renderHeader. Сбой или unavailable у вошедшего — всё как было.
+ *  гость — _resetPersonal; затем renderHeader. Сбой или unavailable у вошедшего — всё как было. me — уже
+ *  начатый запрос /auth/me (первый вход страницы, account/session.js firstRequests), иначе новый.
  *  Возвращает ctx.state.user. */
-export async function refresh() {
+export async function refresh({ me } = {}) {
   let r = null;
-  try { r = await _fetchJson("/auth/me", { credentials: "include" }); } catch (_) { r = null; }
+  try { r = await (me || _fetchJson("/auth/me", { credentials: "include" })); } catch (_) { r = null; }
   // Вход сейчас не проверить (сервер не ответил; база или соцсеть недоступны — unavailable): это не выход — вошедшая
   // вкладка остаётся как была, со своим
   if (ctx.state.user && (!r || r.unavailable)) return ctx.state.user;

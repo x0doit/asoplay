@@ -13,7 +13,7 @@
 
 import "./account/events.js";
 
-export { setup } from "./account/session.js";
+export { setup, firstRequests } from "./account/session.js";
 export { getSocialConfig, registerUrl, socialSiteUrl, socialSiteName } from "./account/context.js";
 export { refresh, login } from "./account/auth.js";
 export { logout, renderHeader } from "./account/header.js";

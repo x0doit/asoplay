@@ -1,8 +1,9 @@
 // -*- coding: utf-8 -*-
 /*
  * Вход SPA. Метит вложенный показ (is-embedded, is-compact-frame), ставит роутер для nav (app/router.js), при
- * запуске переводит старый адрес «/#/путь» и вешает обработчики страницы. Затем boot: состояние сервера (/health,
- * дальше — по живому соединению), картинки, вход и личные разделы (js/account.js), первая страница, «смотрит» для
+ * запуске переводит старый адрес «/#/путь» и вешает обработчики страницы. Затем boot: /health, /auth/config и
+ * /auth/me уходят разом, а ответы принимаются по порядку — состояние сервера (/health, дальше — по живому
+ * соединению), картинки, вход и личные разделы (js/account.js); потом первая страница, «смотрит» для
  * друзей и перестройка открытого тайтла по правкам панели Anime Social. Страницы и их помощники лежат в js/app/,
  * плеер — в js/player/, личное — в js/account.js с хранилищем на сервере: гостю вместо записи — окно входа.
  *
@@ -62,8 +63,9 @@ function applyBackendStatus({ ok, sources, cooling, site: panel }) {
 }
 
 /** Спросить сервер один раз — /health, ответ ждём 1,5 с (api.pingBackend), — и принять ответ (applyBackendStatus).
- *  Не ответил — сервера нет: ok false, источников нет, решения панели прежние. Зовут boot до всего остального и
- *  av:link, когда соединение не поднялось третью попытку подряд */
+ *  Не ответил — сервера нет: ok false, источников нет, решения панели прежние. Зовут boot (вместе с первыми
+ *  запросами входа, account.firstRequests; этот ответ принимается раньше их) и av:link, когда соединение не
+ *  поднялось третью попытку подряд */
 async function refreshBackend() {
   applyBackendStatus(await api.pingBackend());
 }
@@ -73,7 +75,11 @@ _migrateHashOnBoot();
 bind();
 
 (async function boot() {
-  await refreshBackend();
+  // /health, /auth/config и /auth/me — разом, а ответы — в прежнем порядке: состояние сервера, настройки входа,
+  // вход (account.setup). Первая страница — после всех трёх. /health не ответил — вход проверяется, как и прежде
+  const backend = refreshBackend();
+  const first = account.firstRequests(BACKEND);
+  await backend;
   images.install();  // до первой картинки на странице: не вышло через /proxy/img — повтор напрямую
   await account.setup({
     state,
@@ -98,7 +104,7 @@ bind();
     makeCard,
     imgUrl,
     enrichWithShiki,
-  });
+  }, first);
   router();
   // Дальше состояние сервера приходит по живому соединению, а не опросом /health раз в 30 секунд
   document.addEventListener("av:status", (e) => applyBackendStatus(e.detail));
