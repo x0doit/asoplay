@@ -19,6 +19,7 @@ function harness(anime, nodes = {}, site = {}) {
   const context = vm.createContext({
     console: { warn() {} }, Set, Map, esc: s => s, uniq: list => [...new Set(list)],
     document: { addEventListener() {}, removeEventListener() {} },  // плеер слушает av:status (status-watch.js)
+    realtime: { watchComments() {} },  // и подписывает страницу на её тайтл: кадр episodes (status-watch.js)
     state: { backendAvailable: true, backendSources: ['oldyummy'] },
     // players — виды плеера: init подписывается на них (js/player/kinds.js)
     site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [], players: () => ({}), ...site },

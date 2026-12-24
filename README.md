@@ -78,6 +78,10 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   которую за сутки выключали трижды, ждёт «Включить снова» в панели. Источник, который даёт только потоки m3u8,
   пробуется раз в 30 минут, и автомат его не выключает. Пока `features.selfcheck` выключен, автомат только
   наблюдает: что он выключил бы, видно в панели, а сайт он не трогает.
+- **Уведомления о новых сериях**: вышла новая серия тайтла, который у человека в «Смотрю», — он получает
+  уведомление AnimeSocial «Вышла 6-я серия «Фрирен»» со ссылкой на страницу тайтла (несколько сразу — «Вышли
+  серии 6–8 «Фрирен»»; кто уже начал новую серию, из нескольких — последнюю, его не получает). Открытая страница
+  тайтла сама добавляет серию в список.
 - **Автоматические статусы списков**: auto-watching, auto-completed и
   stale auto-dropped на основе реального прогресса просмотра.
 - **Реальная логика просмотра**: прогресс фиксируется по событиям плеера, а не
@@ -281,7 +285,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── friends.py          друзья из AnimeSocial: id с кешем, люди, статусы, вызовы соцсети от имени человека
 │   │   ├── realtime.py         хаб живых соединений: вкладки, кадры, фон; realtime_presence.py — присутствие
 │   │   │                       друзьям, realtime_social.py — события соцсети и состояние сервера,
-│   │   │                       realtime_comments.py — события веток комментариев подписанным вкладкам
+│   │   │                       realtime_comments.py — события веток комментариев и новые серии подписанным
+│   │   │                       вкладкам
 │   │   ├── site_settings.py    что решила панель: пометки тайтлов, плашка, функции, источники, хосты картинок,
 │   │   │                       выключенные виды плееров
 │   │   ├── selfcheck/          самопроверка плееров и источников: круг проб раз в 5 минут, правила, окно зрителей
@@ -299,6 +304,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── video_reports.py    жалобы «Не работает»: причины, статусы, очистка текста — для раздела и панели
 │   │   ├── lists.py            list/status/favorite domain и auto-rules; счётчики и записи публичного профиля
 │   │   ├── lists_sweep.py      правило 30 дней по расписанию: раз в сутки, замок, догон после простоя
+│   │   ├── new_episodes.py     «Вышла N-я серия»: круг раз в 15 минут, замок; new_episodes_store.py — строки
+│   │   │                       тайтлов и когда спрашивать источник, new_episodes_source.py — Shikimori и список
+│   │   │                       серий, new_episodes_send.py — уведомления соцсети
 │   │   ├── erasures.py         стирание тех, кого соцсеть удалила насовсем: проход по её списку; erasure_rules.py —
 │   │   │                       что стирать, erasure_schedule.py — когда (поводы соцсети и раз в сутки)
 │   │   ├── progress.py         позиции в сериях, «досмотрено», пороги «Смотрю»
@@ -453,6 +461,7 @@ mysql -u root AnimeSocial < core/migrations/2026-11-05_progress_last_seconds.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-10_dub_names.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-16_image_store.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-24_erasures.sql
+mysql -u root AnimeSocial < core/migrations/2026-12-24_episode_notices.sql
 ```
 
 Запустить приложение:
@@ -676,6 +685,18 @@ nginx перед AsoPlay; заголовкам прокси сервер вер�
 python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 ```
 
+Уведомления о новых сериях (`core/functions/new_episodes.py`). Раз в 15 минут под замком базы сервер проходит по
+тайтлам, которые у кого-то в «Смотрю». Когда ждать серию, говорит карточка Shikimori (не чаще раза в 12 часов): до
+выхода следующей серии источник видео не спрашивают, после — раз в 30 минут (список больше 1800 видео, около 1 МБ, —
+раз в 2 часа), пока номер не вырастет; через 3 дня без серии, без расписания и для тайтла, которого у источника
+нет, — раз в 6 часов. Номер — наибольший целый номер серии у источника среди видео с плеером, который AsoPlay может
+открыть; первый взгляд на тайтл запоминает его без уведомления. Номер вырос — открытым страницам тайтла уходит кадр
+`episodes` (страница на экране перечитывает серии через случайные 0–60 секунд), а людям со статусом «Смотрю», кроме
+тех, у кого уже есть прогресс новой серии (из нескольких — последней), — уведомление соцсети (`POST /clients/notify`,
+пачками до 1000 человек). Его получают те, кто хоть раз входил в AsoPlay через AnimeSocial и не выключил такие
+уведомления в соцсети. Нет связи — повтор в следующем круге, через 6 часов уведомление бросают; на 401 и 403 — снова
+через час. Что уже сказано о тайтле, хранит `aviev_episode_notices`. Работает, когда включён вход через AnimeSocial.
+
 Основные таблицы проекта:
 
 - `aviev_sessions` — HTTP-only login sessions.
@@ -693,6 +714,7 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 - `aviev_import_marks` — one-time localStorage import markers.
 - `aviev_task_runs` — the last run of each background task (the 30-day rule).
 - `aviev_as_events` — watch events for AnimeSocial, kept until it confirms them.
+- `aviev_episode_notices` — what new episode notices have announced for each title and when to ask the source.
 - `aviev_site_settings` — the panel's decisions (notice, features, sources, player kinds) and the self-check's `selfcheck` row.
 
 `aviev_activity` использует unique deduplication index:
@@ -819,6 +841,10 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   that gives only m3u8 streams is probed every 30 minutes and is not switched off by the self-check. While
   `features.selfcheck` is off, the self-check only watches: the panel shows what it would switch off, and the site
   is left as it is.
+- **New episode notices**: when a new episode of a title in a person's «Смотрю» comes out, they get an
+  AnimeSocial notice «Вышла 6-я серия «Фрирен»» with a link to the title page (several at once: «Вышли серии 6–8
+  «Фрирен»»; whoever has already started the new episode, the last of several, gets none). An open title page adds
+  the episode to its list by itself.
 - **Automatic list statuses** driven by real watch progress: auto-watching,
   auto-completed and stale auto-dropped states.
 - **Real watch-progress logic** driven by player events instead of wall-clock
@@ -1026,7 +1052,7 @@ Key capabilities:
 │   │   ├── friends.py          friends from AnimeSocial: cached ids, people, statuses, calls on a person's behalf
 │   │   ├── realtime.py         the live connection hub: tabs, frames, background; realtime_presence.py —
 │   │   │                       presence to friends, realtime_social.py — social events and server status,
-│   │   │                       realtime_comments.py — comment thread events to subscribed tabs
+│   │   │                       realtime_comments.py — comment thread events and new episodes to subscribed tabs
 │   │   ├── site_settings.py    what the panel decided: title flags, notice, features, sources, image hosts,
 │   │   │                       player kinds switched off
 │   │   ├── selfcheck/          the self-check of players and sources: a probe round every 5 minutes, the rules, the
@@ -1044,6 +1070,10 @@ Key capabilities:
 │   │   ├── video_reports.py    «Не работает» reports: kinds, statuses, text cleanup — for the section and the panel
 │   │   ├── lists.py            list/status/favorite domain and auto-rules; counts and entries for the public profile
 │   │   ├── lists_sweep.py      the 30-day rule on a schedule: once a day, a lock, catching up after downtime
+│   │   ├── new_episodes.py     «Вышла N-я серия» notices: a round every 15 minutes, a lock;
+│   │   │                       new_episodes_store.py — title rows and when to ask the source,
+│   │   │                       new_episodes_source.py — Shikimori and the episode list, new_episodes_send.py —
+│   │   │                       the social network's notices
 │   │   ├── erasures.py         erasing people AS erased for good: the pass over its list; erasure_rules.py — what
 │   │   │                       to erase, erasure_schedule.py — when (the social network's occasions and daily)
 │   │   ├── progress.py         episode positions, «watched», «Watching» thresholds
@@ -1200,6 +1230,7 @@ mysql -u root AnimeSocial < core/migrations/2026-11-05_progress_last_seconds.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-10_dub_names.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-16_image_store.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-24_erasures.sql
+mysql -u root AnimeSocial < core/migrations/2026-12-24_episode_notices.sql
 ```
 
 Start the application:
@@ -1431,6 +1462,19 @@ older than 8 days. A command sends past actions (without `--apply` it only count
 python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 ```
 
+New episode notices (`core/functions/new_episodes.py`). Every 15 minutes, under a database lock, the server goes
+through the titles someone has in «Смотрю». The Shikimori card (read at most every 12 hours) tells when an episode is
+due: until the next one airs, the video source is not asked; after that it is asked every 30 minutes (every 2 hours
+for a list of over 1800 videos, about 1 MB) until the number grows; after 3 days without the episode, without a
+schedule and for a title the source does not have, every 6 hours. The number is the source's highest whole episode
+number among the videos whose player AsoPlay can open; the first look at a title remembers it without a notice. When
+the number grows, open title pages get an `episodes` frame (a page on screen re-reads its episodes after a random
+0–60 seconds), and people with the title in «Смотрю», except those who already have progress in the new episode (the
+last of several), get a social network notice (`POST /clients/notify`, in batches of up to 1000 people). It reaches
+those who have signed in to AsoPlay through AnimeSocial at least once and have not switched such notices off there.
+Without a connection it is retried in the next round and dropped after 6 hours; after 401 and 403, again in an hour.
+`aviev_episode_notices` keeps what has been announced for each title. It works when sign-in with AnimeSocial is on.
+
 Core project tables:
 
 - `aviev_sessions` — HTTP-only login sessions.
@@ -1448,6 +1492,7 @@ Core project tables:
 - `aviev_import_marks` — one-time localStorage import markers.
 - `aviev_task_runs` — the last run of each background task (the 30-day rule).
 - `aviev_as_events` — watch events for AnimeSocial, kept until it confirms them.
+- `aviev_episode_notices` — what new episode notices have announced for each title and when to ask the source.
 - `aviev_site_settings` — the panel's decisions (notice, features, sources, player kinds) and the self-check's `selfcheck` row.
 
 `aviev_activity` uses a unique deduplication index:

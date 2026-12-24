@@ -8,7 +8,6 @@
 
 import * as account from "../account.js";
 import { SheetDrag } from "../shared/sheet-drag.js";
-import * as realtime from "../shared/realtime.js";
 import { EpisodeChat } from "../chat/episode-chat.js";
 import { ResumeButton, resumePoint } from "./resume.js";
 import { BACKEND, $, $$ } from "../app/base.js";
@@ -36,7 +35,7 @@ export const controlMethods = {
         ago: account.ago, site: () => account.socialSiteUrl(),
         gate: () => leaveFullscreen(() => account.openGate("comments")),
         confirm: account.confirmWithCountdown, dialog: account.openDialog,
-        watch: objects => realtime.watchComments(objects), sheetDrag: SheetDrag,
+        watch: objects => this._watchObjects(objects), sheetDrag: SheetDrag,
       });
       this._chat.setSeek(!!this._seekKind);
       this._onFullscreen = () => {

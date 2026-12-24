@@ -48,7 +48,8 @@ export const sourceMethods = {
   /** Свежие ключи серий активного источника (discoverBackend с refresh). Нет источника, сбой, ответ устарел
    *  (сменился запрос reqId или источник, ушли со страницы), серий нет или текущей серии в новом списке нет —
    *  false. Иначе новый список серий с той же текущей серией, кэш озвучек сброшен, список перерисован с отметкой
-   *  текущей, название серии обновлено; true */
+   *  текущей, название серии, счётчик «N эп.» и «Предыдущая»/«Следующая» обновлены (_syncEpisodeNav: новая серия
+   *  на открытой странице); true */
   async _refreshActiveSourceKeys(reqId) {
     const src = this._activeSource;
     if (!src) return false;
@@ -71,27 +72,26 @@ export const sourceMethods = {
     this.renderEpisodes();
     $$("#avEpisodesList .ep-row").forEach((b, idx) => b.classList.toggle("active", idx === this.currentEp));
     this._syncCurrentEpisodeTitle();
+    this._syncEpisodeNav();
     return true;
   },
 
   /** Сделать src активным источником со списком серий episodes и текущей серией index: кэш озвучек сброшен,
    *  счётчик «N эп.», список серий с отметкой текущей, строка серии над плеером (номер и название), «Продолжить» и
-   *  чат — на эту серию, «Предыдущая» и «Следующая» выключены на краях списка. Возвращает серию */
+   *  чат — на эту серию, «Предыдущая» и «Следующая» выключены на краях списка (_syncEpisodeNav). Возвращает
+   *  серию */
   _activateSourceForEpisode(src, episodes, index) {
     this._activeSource = src;
     this.episodes = episodes;
     this.currentEp = index;
     this._dubsCache.clear();
-    $("#avEpCount").textContent = `${this.episodes.length} эп.`;
     this.renderEpisodes();
     $$("#avEpisodesList .ep-row").forEach((b, idx) => b.classList.toggle("active", idx === this.currentEp));
     const ep = this.episodes[this.currentEp];
     $("#avEpInfo").innerHTML = `<span class="sp-ep-num">${ep.num}</span><span class="sp-ep-title">${esc(ep.name)}</span>`;
     this._resume?.episode(Number(ep.num));
     this._chatEpisode(ep.num);
-    const p = $("#avPrevEp"), n = $("#avNextEp");
-    if (p) p.disabled = this.currentEp === 0;
-    if (n) n.disabled = this.currentEp === this.episodes.length - 1;
+    this._syncEpisodeNav();
     return ep;
   },
 

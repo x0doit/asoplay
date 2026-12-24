@@ -6,8 +6,9 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть Hub (core/functions/realtime.py). Соцсеть шлёт события всех веток AsoPlay без подписки; здесь они расходятся
-только по вкладкам, подписанным на объект (индекс by_object), — без перебора всех соединений. Подписка есть и у гостей:
-комментарии открыты всем. События без гарантии доставки: после переподключения вкладка подписывается снова и
+только по вкладкам, подписанным на объект (индекс by_object), — без перебора всех соединений. По ключу тайтла страница
+узнаёт и о новой серии: кадр «episodes» шлёт круг уведомлений (core/functions/new_episodes.py). Подписка есть и у
+гостей: комментарии открыты всем. События без гарантии доставки: после переподключения вкладка подписывается снова и
 перечитывает первую страницу.
 """
 from __future__ import annotations
@@ -64,6 +65,15 @@ class HubComments:
         if _int_or_none(data.get("likes_count"), 2**31) and data.get("likes_count") is not None:
             frame["likes_count"] = data["likes_count"]
         for conn_id in list(self.by_object.get(key, ())):
+            conn = self.conns.get(conn_id)
+            if conn:
+                await self.send(conn, frame)
+
+    async def episodes_event(self, mal_id: int, episode: int) -> None:
+        """У тайтла mal_id вышла серия episode — кадр «episodes» вкладкам, подписанным на тайтл: страница сама решит,
+        перечитать ли список серий (js/player/status-watch.js)."""
+        frame = {"type": "episodes", "mal_id": mal_id, "episode": episode}
+        for conn_id in list(self.by_object.get(f"asoplay:anime:{mal_id}", ())):
             conn = self.conns.get(conn_id)
             if conn:
                 await self.send(conn, frame)
