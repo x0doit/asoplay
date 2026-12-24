@@ -6,31 +6,31 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Запросы — от имени человека через friend_data.social_call (core/functions/friends.py), в потоке: обработчики async,
-потому что тайтл берётся через title_cache.lookup (кеш страниц, нет — каталог с записью в кеш; заодно страница уже
-в кеше, когда её скачивает сервер соцсети для карточки ссылки). Ссылку и название строит сервер: клиент присылает
-только mal_id и номер серии. В адресах нет слова share: блокировщики рекламы режут такие запросы.
+потому что тайтл берётся через title_cache.lookup (кеш страниц, нет — каталог с записью в кеш). Запись и сообщения
+несут карточку тайтла или серии (поле card, core/modules/share_card.py), текст — только комментарий человека;
+карточку строит сервер: клиент присылает только mal_id и номер серии. Отказ соцсети по card (422 validation_failed)
+— как прочие её отказы: 403 с её кодом, окно пишет свою ошибку; без карточки не шлём. В адресах нет слова share:
+блокировщики рекламы режут такие запросы.
 """
 from __future__ import annotations
 
 import asyncio
 import re
 from typing import Any
-from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from core.config import animesocial
-from core.config.config import SITE_URL
 from core.functions import friends as friend_data, sessions, site_settings
 from core.functions.sessions import current_user_required
-from core.modules import title_cache, title_render
+from core.modules import share_card, title_cache
 
 router = APIRouter(prefix="/account/repost")
 
 TO_MAX = 10              # получателей за раз — как в окне сайта
-WALL_TEXT = 5000         # запись на стене целиком — предел соцсети
-MESSAGE_TEXT = 4000      # сообщение целиком — предел соцсети
+WALL_TEXT = 5000         # комментарий записи на стене — предел соцсети
+MESSAGE_TEXT = 4000      # комментарий сообщения — предел соцсети
 MAL_TOP = 10_000_000     # id тайтла — меньше этого (как presence.MAL_MAX)
 EP_TOP = 10_001          # номер серии — до 10 000, как в прогрессе
 _TO = re.compile(r"[ut][1-9][0-9]{0,9}")
@@ -79,17 +79,10 @@ async def _page(mal_id: int) -> dict[str, Any]:
     return info
 
 
-def _link(info: dict[str, Any], ep: int) -> str:
-    """Адрес страницы тайтла, как в canonical; серия — ?ep=N&chat=0: страница откроет эту серию без чата (голая
-    ?ep=N — ссылка ответа в чате серии, comments.py: она чат открывает)."""
-    url = title_cache.canonical_url(int(info["mal_id"]), info["slug"])
-    return f"{url}?ep={ep}&chat=0" if ep else url
-
-
-def _line(info: dict[str, Any], ep: int) -> str:
-    """Строка о тайтле для текста: название, как в заголовке страницы, и серия — «Фрирен, 5 серия»."""
-    name = title_render.title_name(info)
-    return f"{name}, {ep} серия" if ep else name
+def _body(text: str, card: dict[str, Any]) -> dict[str, Any]:
+    """Тело записи и сообщения: карточка и комментарий, если он есть. Без комментария запись выходит без текста, а
+    сообщение получает запасной текст соцсети."""
+    return {"text": text, "card": card} if text else {"card": card}
 
 
 def _target(item: Any) -> dict[str, Any] | None:
@@ -121,20 +114,16 @@ def _recipients(raw: list[Any]) -> list[str]:
 async def targets(request: Request, mal_id: str = "", ep: str = "",
                   user: dict[str, Any] = Depends(current_user_required),
                   session: str | None = Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]:
-    """Окно «Поделиться»: карточка ссылки, как её покажет стена соцсети (заголовок нашей страницы и домен), строка
-    о тайтле, сколько знаков остаётся на комментарий (text_max: запись и сообщение целиком — в пределах соцсети)
-    и кому отправить — GET /share/targets соцсети: недавние диалоги и беседы, потом друзья; can_send false —
-    показать неактивными. max — сколько выбрать за раз, не больше TO_MAX."""
+    """Окно «Поделиться»: карточка — та же, что уйдёт на стену и в сообщения (окно показывает её предпросмотр),
+    сколько знаков у комментария (text_max — пределы соцсети) и кому отправить — GET /share/targets соцсети:
+    недавние диалоги и беседы, потом друзья; can_send false — показать неактивными. max — сколько выбрать за раз,
+    не больше TO_MAX."""
     mal, num = _ids(_query_whole(mal_id, MAL_TOP), _query_whole(ep, EP_TOP) if ep else None, bool(ep))
-    info = await _page(mal)
+    card = await share_card.build(await _page(mal), num)
     data = await asyncio.to_thread(friend_data.social_call, request, session, "GET", "/share/targets")
     data = data if isinstance(data, dict) else {}
     top = data.get("max")
-    host = (urlsplit(SITE_URL).hostname or "").removeprefix("www.")
-    line = _line(info, num)
-    return {"card": {"title": title_render.head_title(info), "host": host}, "line": line,
-            "text_max": {"wall": WALL_TEXT - (len(line) + 1 if num else 0),
-                         "message": MESSAGE_TEXT - len(line) - len(_link(info, num)) - 2},
+    return {"card": card, "text_max": {"wall": WALL_TEXT, "message": MESSAGE_TEXT},
             "max": min(top, TO_MAX) if _whole(top, TO_MAX + 1) else TO_MAX,
             "items": [t for t in map(_target, data.get("items") or []) if t]}
 
@@ -142,16 +131,16 @@ async def targets(request: Request, mal_id: str = "", ep: str = "",
 @router.post("/wall")
 async def wall(payload: WallIn, request: Request, user: dict[str, Any] = Depends(current_user_required),
                session: str | None = Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]:
-    """«На своей стене»: запись с комментарием и карточкой ссылки — её заголовок и домен соцсеть берёт с нашей
-    страницы. Серия — строкой «Название, N серия» в тексте: в карточке её не видно. Пределы и антиспам — соцсети;
-    ответ — адрес записи на сайте соцсети (url), если он на её домене."""
+    """«На своей стене»: запись с комментарием и карточкой тайтла или серии; ссылка и заголовок записи у соцсети —
+    url и title карточки. Пределы и антиспам — соцсети; ответ — адрес записи на сайте соцсети (url), если он на её
+    домене."""
     mal, num = _ids(_whole(payload.mal_id, MAL_TOP), _whole(payload.ep, EP_TOP), payload.ep is not None)
-    info = await _page(mal)
-    text = "\n".join(x for x in (payload.text.strip(), _line(info, num) if num else "") if x)
+    text = payload.text.strip()
     if len(text) > WALL_TEXT:
         raise HTTPException(400, "text too long")
+    card = await share_card.build(await _page(mal), num)
     post = await asyncio.to_thread(friend_data.social_call, request, session, "POST", f"/users/{int(user['id'])}/wall",
-                                   {"text": text, "link": _link(info, num)})
+                                   _body(text, card))
     url = post.get("url") if isinstance(post, dict) else None
     return {"ok": True, "url": url if isinstance(url, str) and url.startswith(animesocial.site_url() + "/") else ""}
 
@@ -159,22 +148,22 @@ async def wall(payload: WallIn, request: Request, user: dict[str, Any] = Depends
 @router.post("/send")
 async def send(payload: SendIn, request: Request, user: dict[str, Any] = Depends(current_user_required),
                session: str | None = Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]:
-    """«В сообщении»: каждому из to — одно сообщение: комментарий, строка «Название[, N серия]» и адрес; по запросу
-    на получателя. Отказ получателя — в failed с кодом соцсети, остальным уходит. Лимит (429) или соцсеть недоступна
-    (503) — рассылка останавливается, остальным — flood или unavailable. Связи с соцсетью нет — 409, а если часть уже
-    ушла — остальным unlinked."""
+    """«В сообщении»: каждому из to — одно сообщение: комментарий и карточка; по запросу на получателя. Отказ
+    получателя — в failed с кодом соцсети, остальным уходит. Лимит (429) или соцсеть недоступна (503) — рассылка
+    останавливается, остальным — flood или unavailable. Связи с соцсетью нет — 409, а если часть уже ушла —
+    остальным unlinked."""
     mal, num = _ids(_whole(payload.mal_id, MAL_TOP), _whole(payload.ep, EP_TOP), payload.ep is not None)
     to = _recipients(payload.to)
-    info = await _page(mal)
-    message = "\n".join(x for x in (payload.text.strip(), _line(info, num), _link(info, num)) if x)
+    message = payload.text.strip()
     if len(message) > MESSAGE_TEXT:
         raise HTTPException(400, "text too long")
+    card = await share_card.build(await _page(mal), num)
     sent: list[str] = []
     failed: list[dict[str, str]] = []
     for i, target in enumerate(to):
         path = f"/{'dialogs' if target[0] == 'u' else 'talks'}/{target[1:]}/messages"
         try:
-            await asyncio.to_thread(friend_data.social_call, request, session, "POST", path, {"text": message})
+            await asyncio.to_thread(friend_data.social_call, request, session, "POST", path, _body(message, card))
         except HTTPException as exc:
             stop = {429: "flood", 503: "unavailable"}.get(exc.status_code)
             if exc.status_code == 409 and exc.detail == friend_data.UNLINKED:

@@ -1,7 +1,8 @@
 /*
  * Окно «Поделиться» (js/account/repost.js, repost-html.js): гостю — окно входа; запрос — с тайтлом и серией;
- * кому писать нельзя — неактивны; выбор — до max, лишний — с подсказкой сайта; поиск оставляет выбранных; кнопки
- * неактивны, пока идёт запрос; итог — с формами числа сайта и причинами; тексты отказа и 5xx; 401 — окно входа.
+ * предпросмотр карточки из card в обеих вкладках; кому писать нельзя — неактивны; выбор — до max, лишний — с
+ * подсказкой сайта; поиск оставляет выбранных; кнопки неактивны, пока идёт запрос; итог — с формами числа сайта и
+ * причинами; тексты отказа и 5xx; 401 — окно входа.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -82,8 +83,10 @@ function world(answer) {
   return w;
 }
 const TARGETS = {
-  card: { title: "Фрирен — смотреть онлайн | AsoPlay", host: "asoplay.test" }, line: "Фрирен, 5 серия",
-  max: 2, text_max: { wall: 4984, message: 3940 }, items: [
+  card: { url: "https://asoplay.test/anime/52991-frieren/?ep=5&chat=0", title: "Фрирен",
+    description: "Эльфийка <b>Фрирен</b>", image: "https://asoplay.test/proxy/img?url=x", badge: "5 серия",
+    facts: ["ТВ-сериал", "2023"], action: "Смотреть 5 серию", icon: "play" },
+  max: 2, text_max: { wall: 5000, message: 4000 }, items: [
     { to: "u1", talk: false, name: "Аня", avatar: null, can_send: true },
     { to: "t2", talk: true, name: "Клуб", avatar: null, can_send: true },
     { to: "u3", talk: false, name: "Миша", avatar: null, can_send: true },
@@ -104,17 +107,22 @@ test("a guest gets the sign-in window and nothing is asked", async () => {
   assert.deepEqual([w.gates, w.requests, w.dialogs.length], [["repost"], [], 0]);
 });
 
-test("the wall tab shows what the wall will show; a pick stops at max; search keeps the picked", async () => {
+test("both tabs preview the card; a pick stops at max; search keeps the picked", async () => {
   const [{ openRepost }] = await load();
   const w = world(async () => TARGETS);
   await openRepost({ malId: 52991, ep: 5 });
   const d = w.dialogs[0];
   assert.equal(w.requests[0][0], "/account/repost/targets?mal_id=52991&ep=5");
   assert.match(d.html, /Поделиться серией 5<\/h2>/);
-  assert.match(d.html, /<p class="repost-box__line">Фрирен, 5 серия<\/p>/);
-  assert.match(d.html, /repost-link__title">Фрирен — смотреть онлайн \| AsoPlay</);
-  assert.match(d.html, /repost-link__host">asoplay\.test</);
-  assert.match(d.html, /id="avRepostText" rows="3" maxlength="4984"/);
+  assert.doesNotMatch(d.html, /repost-box__line|repost-link/, "no episode line and no link card: the card has it");
+  const frame = '<span class="repost-card__frame"><img src="https://asoplay.test/proxy/img?url=x"';
+  assert.ok(d.html.includes(`<div class="repost-card">${frame}`), "the wall card starts with the 16:9 frame");
+  assert.ok(d.html.includes('__title">Фрирен</span><span class="repost-card__chips"><span class="repost-card__chip ' +
+    'is-on">5 серия</span><span class="repost-card__chip">ТВ-сериал</span>'), "title, the episode chip, the facts");
+  assert.ok(d.html.includes('<i class="fas fa-play" aria-hidden="true"></i>Смотреть 5 серию</span>' +
+    '<span class="repost-card__descr">Эльфийка &#60;b&#62;Фрирен&#60;/b&#62;</span>'), "the action, plain text");
+  assert.match(d.html, /<div class="repost-card repost-card--msg">/);
+  assert.match(d.html, /id="avRepostText" rows="3" maxlength="5000"/);
   const [anya, club, misha, bob] = d.rows;
   assert.deepEqual(d.rows.map((r) => r.disabled), [false, false, false, true]);
   assert.match(d.html, /Боб<\/span><span class="repost-chat__sub">Не принимает сообщения/);

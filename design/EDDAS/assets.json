@@ -20,6 +20,7 @@
       "css/overlay/02-trailer.css",
       "css/overlay/03-repost.css",
       "css/overlay/04-repost-chats.css",
+      "css/overlay/05-repost-card.css",
       "css/auth/01-sign-in.css",
       "css/account/01-settings.css",
       "css/account/02-friends.css",

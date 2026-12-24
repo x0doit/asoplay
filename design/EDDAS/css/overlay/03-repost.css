@@ -1,8 +1,8 @@
 /*
- * Окно «Поделиться» (js/account/repost.js): вкладки «На своей стене» и «В сообщении», карточка ссылки, как на стене
- * Anime Social, «Выбрано» и итог; список переписок — 04-repost-chats.css. Правила — как у окна «Поделиться» сайта
- * соцсети (его css/feed/07-repost-chat.css и карточка .post-link из css/feed/09-post-link.css). В именах нет слова
- * share: блокировщики рекламы прячут такие элементы.
+ * Окно «Поделиться» (js/account/repost.js): вкладки «На своей стене» и «В сообщении», «Выбрано» и итог; список
+ * переписок — 04-repost-chats.css, предпросмотр карточки и строка кнопок — 05-repost-card.css. Правила — как у окна
+ * «Поделиться» сайта соцсети (его css/feed/07-repost-chat.css). В именах нет слова share: блокировщики рекламы прячут
+ * такие элементы.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -26,60 +26,6 @@
 .repost-box__tabs .ed-tabs__item {
   flex: 1 1 0;
   justify-content: center;
-}
-
-/* Что появится на стене под комментарием: строка о серии в тексте записи и карточка ссылки */
-.repost-box__line {
-  margin: 0 0 var(--space-2);
-  font: 400 15px/1.5 var(--font-sans);
-  color: var(--text);
-}
-
-.repost-link {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-}
-
-.repost-link__icon {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-3);
-  color: var(--text-muted);
-  font-size: 15px;
-}
-
-.repost-link__body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.repost-link__title,
-.repost-link__host {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.repost-link__title {
-  font: 600 14px/1.4 var(--font-sans);
-  color: var(--text-strong);
-}
-
-.repost-link__host {
-  font: 400 13px/1.4 var(--font-sans);
-  color: var(--text-muted);
 }
 
 .repost-box__pane > .ed-field__note:empty {
