@@ -1,0 +1,80 @@
+/*
+ * Кнопки поверх видео (js/player/skip.js): «Пропустить опенинг» — на странице и во весь экран, «Следующая серия» —
+ * только во весь экран. Справа над панелью кадра, край в край с ней: правый край 12 px, в кадре уже 700 px — 8 px;
+ * зазор над панелью 12 px (решение 24.12). У нашего кадра (player/frame.html) панель 56 px в 12 px от низа, а в кадре
+ * уже 700 px — 50 px в 8 px: кадр решает по своей ширине (@media), здесь — по ширине слоя кнопок (@container); кадр и
+ * слой оба во всю ширину видео. У Kodik «Следующая серия» — над его кнопками «Пропустить опенинг» и «Пропустить
+ * эндинг»: его панель 30 px в 9 px от низа, его кнопка 38 px в 42 px над панелью, наша — в 12 px над ней, и правый
+ * край, как у его кнопок, в 9 px. Подложка — как у панели кадра (--slate-900, это его --panel, в обеих темах), без
+ * размытия и градиента. Только токены EDDAS, кроме мест по чужой вёрстке.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* Слой во всё видео: нажатия проходят к кадру, кроме самих кнопок; под строкой статуса плеера (у неё z-index 5) */
+.sp-skips {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.sp-skip {
+  position: absolute;
+  right: max(var(--space-3), env(safe-area-inset-right));
+  bottom: 80px;
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--slate-900);
+  box-shadow: var(--shadow-float);
+  color: var(--on-brand-fill);
+  font: 600 14px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.sp-skip--op:not([hidden]) {
+  display: inline-flex;
+}
+
+/* Отдельным правилом: браузер без :fullscreen выбросил бы весь список селекторов, а с ним и «Пропустить опенинг» */
+.sp-player:fullscreen .sp-skip--next:not([hidden]) {
+  display: inline-flex;
+}
+
+.sp-skip i {
+  font-size: 14px;
+}
+
+.sp-skip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sp-skip:hover {
+    background: var(--slate-800);
+  }
+}
+
+/* Наш кадр уже 700 px: его панель ниже и ближе к краю, зазор над ней тот же */
+@container (max-width: 700px) {
+  .sp-skips:not(.is-kodik) .sp-skip {
+    right: max(var(--space-2), env(safe-area-inset-right));
+    bottom: 70px;
+  }
+}
+
+/* Kodik: над его кнопками, правый край — как у них */
+.sp-skips.is-kodik .sp-skip {
+  right: max(9px, env(safe-area-inset-right));
+  bottom: 131px;
+}

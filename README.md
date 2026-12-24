@@ -185,6 +185,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
   кадр ошибки `player_off`, и плеер переходит к другой озвучке.
 - Автопереход серий: следующая серия идёт сама, с начала; если браузер не даёт пустить видео без нажатия, на кадре
   остаётся ▶.
+- Кнопки поверх видео: «Пропустить опенинг» — на 85 с вперёд в первые 6 минут серии; «Следующая серия» — во весь
+  экран в последние 2,5 минуты, серия отмечается досмотренной. Обе — у нашего кадра; у Kodik — только «Следующая
+  серия», свою «Пропустить опенинг» он показывает сам, где знает время опенинга.
 - Same-origin player proxy для iframe и media URL — только к хостам самих плееров
   (белый список) и только на публичные адреса; проксируемые документы идут с CSP sandbox.
 - AsoPlay Shield для фильтрации рекламных URL, блокировки popup/navigation
@@ -210,7 +213,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── app/trailer.js      окно трейлера на странице тайтла
 │   │   ├── player/             keys.js — клавиши ← → и пробел для нашего кадра; resume.js — «Продолжить с m:ss»;
 │   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек;
-│   │   │                       next-play.js — пуск следующей серии после автоперехода
+│   │   │                       next-play.js — пуск следующей серии после автоперехода;
+│   │   │                       skip.js — «Пропустить опенинг» и «Следующая серия» поверх видео
 │   │   ├── account/            fav-dub-settings.js — выбор любимой озвучки; profile-activity.js — группировка
 │   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке;
 │   │   │                       repost.js — окно «Поделиться» (разметка и тексты — repost-html.js)
@@ -977,6 +981,9 @@ Key capabilities:
   server sends the `player_off` error frame, and the player moves on to another dub.
 - Auto-next: the next episode starts by itself from the beginning; if the browser does not let a video start
   without a click, the frame keeps its ▶.
+- Buttons over the video: "Пропустить опенинг" jumps 85 s ahead in the first 6 minutes of an episode;
+  "Следующая серия" shows in full screen in the last 2.5 minutes and marks the episode as watched. Our frame has
+  both; Kodik gets only "Следующая серия", as it shows its own opening skip where it knows the opening time.
 - Same-origin player proxy for iframe and media URLs — only to the players' own hosts
   (a list) and only to public addresses; proxied documents carry a CSP sandbox.
 - AsoPlay Shield for filtering ad URLs, blocking popup/navigation flows and
@@ -1002,7 +1009,8 @@ Key capabilities:
 │   │   ├── app/trailer.js      the trailer dialog on the title page
 │   │   ├── player/             keys.js — ← → and Space for our frame; resume.js — "Продолжить с m:ss";
 │   │   │                       kinds.js — a switched-off player kind leaves the dub picker;
-│   │   │                       next-play.js — starts the next episode after auto-next
+│   │   │                       next-play.js — starts the next episode after auto-next;
+│   │   │                       skip.js — "Пропустить опенинг" and "Следующая серия" over the video
 │   │   ├── account/            fav-dub-settings.js — the favourite dub picker; profile-activity.js — diary
 │   │   │                       grouping and activity calendar; social-bell.js — the Anime Social bell in the header;
 │   │   │                       repost.js — the «Поделиться» window (markup and texts in repost-html.js)
