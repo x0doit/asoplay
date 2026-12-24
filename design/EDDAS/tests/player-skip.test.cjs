@@ -1,8 +1,9 @@
 /*
- * Кнопки поверх видео (js/player/skip.js, жалобы №6 и #25): «Пропустить опенинг» — нашему кадру перемотка на 85 с
- * вперёд, один раз за загрузку серии, у Kodik и других кадров кнопки нет; «Следующая серия» — серия отмечается
- * досмотренной уже за 2,5 минуты до конца и следующая начинается сама, у Kodik — и с длиной серии из первых 5 с, и
- * сразу по перемотке на паузе (тогда он шлёт только её); вне своих минут, на последней серии и без позиции кнопок нет.
+ * Кнопки поверх видео (js/player/skip.js, жалобы №6 и #25): «Пропустить опенинг» — только по точному времени
+ * опенинга, а его пока нет ни у одного кадра: кнопка скрыта у всех на любой позиции; «Следующая серия» — серия
+ * отмечается досмотренной уже за 2,5 минуты до конца и следующая начинается сама, у Kodik — и с длиной серии из
+ * первых 5 с, и сразу по перемотке на паузе (тогда он шлёт только её); вне своих минут, на последней серии и без
+ * позиции кнопок нет.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -64,23 +65,16 @@ const ready = send => send({ type: 'asoplay:frame-ready', seek: true });
 const seeks = posted => posted.filter(m => m?.type === 'asoplay:seek').map(m => m.time);
 const plays = posted => posted.filter(m => m?.type === 'asoplay:play');
 
-test('«Пропустить опенинг»: our frame seeks 85 s ahead once per episode load; Kodik and other frames get none', () => {
-  const our = opened();
+test('«Пропустить опенинг» stays hidden on our frame and on Kodik at any position, and nothing seeks', () => {
+  const our = opened(), kodik = opened({ kodik: true });
   ready(our.send);
-  our.at(100);
-  assert.equal(our.op.hidden, false, 'shown at 1:40 of our frame');
-  our.op.onclick();
-  our.op.onclick();
-  our.at(190);
-  assert.deepEqual([seeks(our.posted), our.op.hidden], [[185], true]);
-  our.p.playEpisode(0);  // та же серия заново — новый запрос: кнопка снова есть
-  ready(our.send);
-  our.at(30);
-  const kodik = opened({ kodik: true });
-  kodik.at(100);
-  const other = opened();
-  other.at(100);
-  assert.deepEqual([our.op.hidden, kodik.op.hidden, other.op.hidden], [false, true, true]);
+  const seen = [];
+  for (const t of [1, 30, 100, 300, 400, DURATION - 200, DURATION - 60]) {
+    our.at(t);
+    kodik.at(t);
+    seen.push([our.op.hidden, kodik.op.hidden]);
+  }
+  assert.deepEqual([seen, seeks(our.posted), seeks(kodik.posted)], [Array(7).fill([true, true]), [], []]);
 });
 
 test('«Следующая серия»: the episode is watched 2.5 minutes before its end, and the next one starts', async () => {

@@ -185,7 +185,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
   кадр ошибки `player_off`, и плеер переходит к другой озвучке.
 - Автопереход серий: следующая серия идёт сама, с начала; если браузер не даёт пустить видео без нажатия, на кадре
   остаётся ▶.
-- Кнопки поверх видео: «Пропустить опенинг» — на 85 с вперёд в первые 6 минут серии; «Следующая серия» — во весь
+- Кнопки поверх видео: «Пропустить опенинг» — только по точному времени опенинга; «Следующая серия» — во весь
   экран в последние 2,5 минуты, серия отмечается досмотренной. Обе — у нашего кадра; у Kodik — только «Следующая
   серия», свою «Пропустить опенинг» он показывает сам, где знает время опенинга.
 - Same-origin player proxy для iframe и media URL — только к хостам самих плееров
@@ -981,7 +981,7 @@ Key capabilities:
   server sends the `player_off` error frame, and the player moves on to another dub.
 - Auto-next: the next episode starts by itself from the beginning; if the browser does not let a video start
   without a click, the frame keeps its ▶.
-- Buttons over the video: "Пропустить опенинг" jumps 85 s ahead in the first 6 minutes of an episode;
+- Buttons over the video: "Пропустить опенинг" shows only when the exact opening time is known;
   "Следующая серия" shows in full screen in the last 2.5 minutes and marks the episode as watched. Our frame has
   both; Kodik gets only "Следующая серия", as it shows its own opening skip where it knows the opening time.
 - Same-origin player proxy for iframe and media URLs — only to the players' own hosts
