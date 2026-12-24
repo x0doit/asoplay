@@ -9,7 +9,8 @@ completed / dropped / postponed), и отдельный флаг is_favorite. К
 запись помечена `status_source` = manual | auto — manual побеждает auto.
 
 Автоматические правила:
-    - на 10-й минуте просмотра тайтл попадает в watching (auto),
+    - на 10-й минуте просмотра тайтл попадает в watching (auto); dropped (auto) от правила 30 дней — тоже, но только
+      по сигналу самого события: позиция от 10 минут или досмотр серии; ручной dropped остаётся,
     - на последней серии по каталогу сервера — в completed (auto),
     - через 30 дней простоя watching → dropped (auto).
 Все три правила подчиняются настройке `auto_add_lists` в aviev_account_settings; тайтл, который человек сам убрал

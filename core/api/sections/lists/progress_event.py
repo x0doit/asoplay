@@ -96,7 +96,9 @@ def progress_event(
 
         # 2) auto-rule: 10 минут или завершённая серия → watching (auto), если нет ручного статуса или стоит
         #    «в планах»: начатый тайтл из планов переходит в «Смотрю», как на MAL. Так и короткие серии не выпадают
-        #    из списков только потому, что физически короче 10 минут.
+        #    из списков только потому, что физически короче 10 минут. «Брошено» от правила 30 дней (auto) — тоже
+        #    в «Смотрю», но только по сигналу самого события (resumed): старые серии из SELECT его не снимают, иначе
+        #    снимала бы любая точка тайтла. Ручное «Брошено» зритель выбрал сам — оно остаётся.
         cur.execute(
             """SELECT 1
                 FROM aviev_episode_progress
@@ -112,7 +114,9 @@ def progress_event(
         if auto_ok and has_watching_signal:
             prev_status = current.get("status") if current else None
             prev_source = current.get("status_source") if current else None
-            if (prev_status is None and prev_source != "manual") or prev_status == "planned":
+            resumed = (prev_status == "dropped" and prev_source == "auto"
+                       and auto_watching_qualified(event.seconds, event.duration))
+            if (prev_status is None and prev_source != "manual") or prev_status == "planned" or resumed:
                 upsert_status(
                     conn, user["id"], event.mal_id,
                     status="watching", source="auto",
