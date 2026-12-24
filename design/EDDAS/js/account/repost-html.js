@@ -1,7 +1,8 @@
 /*
  * Разметка и тексты окна «Поделиться» (js/account/repost.js): вкладки «На своей стене» и «В сообщении», строки
- * списка, итог. Разметка и подписи — с окна «Поделиться» сайта соцсети (wall/shareBox.tpl, wall/repost_chat.tpl
- * и его тексты feed.share.*); почему не ушло — его же слова, а для отказов, которых на сайте нет, — короткие свои.
+ * списка, предпросмотр карточки, итог. Разметка и подписи — с окна «Поделиться» сайта соцсети (wall/shareBox.tpl,
+ * wall/repost_chat.tpl и его тексты feed.share.*), карточка — с его wall/card.tpl; почему не ушло — его же слова, а
+ * для отказов, которых на сайте нет, — короткие свои.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -9,6 +10,9 @@
 
 import { esc } from "./context.js";
 import { _plural } from "./ui.js";
+
+// Значок сайта в предпросмотре карточки: у соцсети там значок клиента из её панели
+const ICON = "/design/EDDAS/img/icons/favicon-32.png";
 
 // Почему не ушло: слова сайта (feed.share.why_*) для отказов соцсети и остановки рассылки сервером
 const WHY = {
@@ -65,7 +69,25 @@ function _row(item) {
     `<span class="repost-chat__check" aria-hidden="true"><i class="fas fa-check"></i></span></button>`;
 }
 
-/** Вкладка «В сообщении»: поиск, список, поле, «Выбрано» и «Отправить»; никого нет — пустое состояние сайта. */
+/** Предпросмотр карточки, которую сервер приложит к записи и сообщениям (card из /targets), — разметка карточки
+ *  сайта (wall/card.tpl, вид «Ж»): кадр 16:9, значок и имя сайта, название, метки, кнопка, описание; msg — узкая,
+ *  как в сообщении. Только показ: не ссылка и не кнопка. */
+function _card(card, msg) {
+  const chips = (card.badge ? `<span class="repost-card__chip is-on">${esc(card.badge)}</span>` : "") +
+    (card.facts || []).map((f) => `<span class="repost-card__chip">${esc(f)}</span>`).join("");
+  const frame = card.image
+    ? `<span class="repost-card__frame"><img src="${esc(card.image)}" alt="" decoding="async"></span>` : "";
+  return `<div class="repost-card${msg ? " repost-card--msg" : ""}">${frame}` +
+    `<span class="repost-card__info"><span class="repost-card__site"><img src="${ICON}" alt="" width="16" ` +
+    `height="16">AsoPlay</span><span class="repost-card__title">${esc(card.title)}</span>` +
+    (chips ? `<span class="repost-card__chips">${chips}</span>` : "") +
+    `<span class="ed-btn ed-btn--primary ed-btn--sm repost-card__btn"><i class="fas fa-play" aria-hidden="true"></i>` +
+    `${esc(card.action || "Открыть")}</span>` +
+    (card.description ? `<span class="repost-card__descr">${esc(card.description)}</span>` : "") + "</span></div>";
+}
+
+/** Вкладка «В сообщении»: поиск, список, поле, предпросмотр, «Выбрано» и «Отправить»; никого нет — пустое состояние
+ *  сайта. */
 function _msgPane(data) {
   if (!data.items.length) {
     return `<div class="ed-empty"><div class="ed-empty__icon"><i class="fas fa-comments" aria-hidden="true"></i></div>
@@ -81,13 +103,14 @@ function _msgPane(data) {
       <textarea class="ed-textarea" id="avRepostMsg" rows="2" maxlength="${data.text_max.message}"
         placeholder="Необязательно: несколько слов к ссылке"></textarea></div>
     <div class="ed-field__note is-error" id="avRepostMsgNote" role="alert"></div>
+    ${_card(data.card, true)}
     <div class="ed-dialog__actions"><span class="repost-box__picked" aria-live="polite"></span>
       <button type="button" class="ed-btn ed-btn--ghost" data-dialog-close>Отмена</button>
       <button type="button" class="ed-btn ed-btn--primary" id="avRepostSend" disabled>Отправить</button></div>`;
 }
 
-/** Окно целиком: заголовок, вкладки и обе вкладки; «На своей стене» — комментарий и то, что появится на стене:
- *  строка о серии в тексте записи и карточка ссылки (значок, заголовок нашей страницы, домен). */
+/** Окно целиком: заголовок, вкладки и обе вкладки; «На своей стене» — комментарий и карточка, как она появится на
+ *  стене. Строка кнопок каждой вкладки прилипает к низу окна (css/overlay/05-repost-card.css). */
 export function _html(data, ep) {
   return `<button type="button" class="ed-iconbtn av-dialog__close" aria-label="Закрыть" title="Закрыть"
       data-dialog-close><i class="fas fa-xmark" aria-hidden="true"></i></button>
@@ -102,10 +125,7 @@ export function _html(data, ep) {
         <div class="ed-field"><label class="ed-field__label" for="avRepostText">Комментарий</label>
           <textarea class="ed-textarea" id="avRepostText" rows="3" maxlength="${data.text_max.wall}"
             placeholder="Необязательно: что вы об этом думаете"></textarea></div>
-        ${ep ? `<p class="repost-box__line">${esc(data.line)}</p>` : ""}
-        <div class="repost-link"><span class="repost-link__icon" aria-hidden="true"><i class="fas fa-link"></i></span>
-          <span class="repost-link__body"><span class="repost-link__title">${esc(data.card.title)}</span>
-          <span class="repost-link__host">${esc(data.card.host)}</span></span></div>
+        ${_card(data.card, false)}
         <div class="ed-field__note is-error" id="avRepostWallNote" role="alert"></div>
         <div class="ed-dialog__actions">
           <button type="button" class="ed-btn ed-btn--ghost" data-dialog-close>Отмена</button>

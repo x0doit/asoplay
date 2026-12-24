@@ -1,0 +1,151 @@
+/*
+ * Предпросмотр карточки «Поделиться» в окне (js/account/repost-html.js): вид «Ж. Широкий кадр» соцсети — кадр 16:9
+ * сверху во всю ширину, значок и имя AsoPlay, название, метки, кнопка, описание; правила — с её карточки
+ * (css/feed/13-client-card.css). «На своей стене» — как запись на стене: две колонки, кнопка справа; «В сообщении»
+ * (repost-card--msg) — одна колонка до 360 px, на телефоне — одна колонка во всю ширину; кнопка там под текстом.
+ * Кадр 16:9 — обёрткой с отступом сверху: aspect-ratio в Safari 14 нет. Строка кнопок вкладки прилипает к низу окна:
+ * с карточкой окно выше экрана, а «Отправить» и «Опубликовать у себя» должны быть видны всегда.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+.repost-card {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: inherit;
+}
+
+.repost-card__frame {
+  position: relative;
+  display: block;
+  padding-top: 56.25%;
+  background: var(--surface-3);
+}
+
+.repost-card__frame img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.repost-card__info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px var(--space-4);
+  align-items: center;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.repost-card__site {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font: 600 12px/1.3 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.repost-card__site img {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.repost-card__title {
+  display: -webkit-box;
+  grid-column: 1;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 600 19px/1.3 var(--font-display);
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+.repost-card__chips {
+  display: flex;
+  grid-column: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.repost-card__chip {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  font: 500 12px/1.6 var(--font-sans);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.repost-card__chip.is-on {
+  background: var(--brand-fill);
+  color: var(--on-brand-fill);
+}
+
+.repost-card__btn {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.repost-card__descr {
+  display: -webkit-box;
+  grid-column: 1 / -1;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font: 400 14px/1.5 var(--font-sans);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.repost-card--msg {
+  width: min(360px, 100%);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.repost-card--msg .repost-card__info {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 10px 12px 12px;
+}
+
+.repost-card--msg .repost-card__title { font-size: 16px; }
+.repost-card--msg .repost-card__descr { font-size: 13px; -webkit-line-clamp: 2; }
+.repost-card--msg .repost-card__btn { grid-column: 1; grid-row: 5; justify-content: center; margin-top: 4px; }
+
+.repost-box__pane > .ed-dialog__actions {
+  position: sticky;
+  bottom: calc(-1 * var(--space-6));
+  z-index: 1;
+  margin: var(--space-4) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  padding: var(--space-3) var(--space-6) var(--space-6);
+  border-top: 1px solid var(--border);
+  background: var(--overlay);
+}
+
+@media (max-width: 767px) {
+  .repost-box__pane > .ed-dialog__actions {
+    bottom: calc(-1 * (var(--space-6) + env(safe-area-inset-bottom)));
+    margin: var(--space-4) calc(-1 * var(--space-4)) calc(-1 * (var(--space-6) + env(safe-area-inset-bottom)));
+    padding: var(--space-3) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+  }
+
+  .repost-card__info { grid-template-columns: minmax(0, 1fr); padding: 10px 12px 12px; }
+  .repost-card__title { font-size: 16px; }
+  .repost-card__descr { font-size: 13px; -webkit-line-clamp: 2; }
+  .repost-card__btn { grid-column: 1; grid-row: 5; justify-content: center; margin-top: 4px; }
+}

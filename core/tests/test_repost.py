@@ -1,8 +1,8 @@
 """
-«Поделиться» (core/api/sections/repost.py): кому отправить из /share/targets соцсети, запись на своей стене со
-ссылкой на страницу тайтла (отказ соцсети — её код, не 503) и рассылка по одному сообщению — с отказами, остановкой
-на лимите и проверкой входа.
-Соцсеть, кеш страниц и сессии — подделки; живую базу и соцсеть не трогают.
+«Поделиться» (core/api/sections/repost.py): кому отправить из /share/targets соцсети и карточка для предпросмотра,
+запись на своей стене с карточкой тайтла или серии (отказ соцсети — её код, не 503) и рассылка по одному сообщению
+с той же карточкой — с отказами, остановкой на лимите и проверкой входа. Поля карточки — test_repost_card.py.
+Соцсеть, Shikimori, кеш страниц и сессии — подделки; живую базу, соцсеть и Shikimori не трогают.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -14,9 +14,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.api.sections import repost
-from core.classes import as_api, as_sessions
+from core.classes import as_api, as_sessions, http_cache
 from core.functions import sessions, site_settings
-from core.modules import title_cache, title_render
+from core.modules import share_card, title_cache
 
 PAGE = {"mal_id": 52991, "slug": "frieren", "title_ru": "Фрирен", "title_en": "Frieren", "title_jp": ""}
 
@@ -53,24 +53,27 @@ class RepostTests(unittest.TestCase):
         async def lookup(mal_id):
             return {"mal_id": mal_id, "slug": "frieren"} if mal_id == 52991 else None  # из каталога: без названий
 
+        async def shiki(method, url, **kwargs):  # Shikimori не ответил: карточка без описания, с постером
+            raise http_cache.HTTPException(503, "upstream rate limited")
+
         for p in (patch.object(as_sessions, "enabled", return_value=True),
                   patch.object(as_sessions, "access_token", return_value="asa_token"),
                   patch.object(as_sessions, "forget_if_dead", return_value=False),
                   patch.object(as_api, "call", side_effect=self.social),
                   patch.object(title_cache, "lookup", side_effect=lookup),
                   patch.object(title_cache, "load_cached", return_value=dict(PAGE)),
-                  patch.object(site_settings, "hidden", side_effect=lambda mal_id: mal_id in self.hidden)):
+                  patch.object(site_settings, "hidden", side_effect=lambda mal_id: mal_id in self.hidden),
+                  patch.object(http_cache, "cached_fetch", side_effect=shiki)):
             p.start()
             self.addCleanup(p.stop)
         self.url = title_cache.canonical_url(52991, "frieren")
+        self.card = share_card.card(PAGE, 5, None)
 
-    def test_targets_bring_the_wall_card_and_whom_to_send(self):
+    def test_targets_bring_the_card_and_whom_to_send(self):
         data = self.client.get("/account/repost/targets", params={"mal_id": "52991", "ep": "5"}).json()
-        self.assertEqual(data["card"]["title"], title_render.head_title(PAGE))  # <title> нашей страницы
-        self.assertEqual((data["line"], data["max"]), ("Фрирен, 5 серия", 10))
-        link = f"{self.url}?ep=5&chat=0"  # chat=0: друг идёт смотреть, чат серии не открывается
-        self.assertEqual(data["text_max"], {"wall": 5000 - len("Фрирен, 5 серия") - 1,
-                                            "message": 4000 - len("Фрирен, 5 серия") - len(link) - 2})
+        self.assertEqual(data["card"], self.card)  # та же карточка, что уйдёт на стену и в сообщения
+        self.assertEqual(data["card"]["url"], f"{self.url}?ep=5&chat=0")  # chat=0: чат серии не открывается
+        self.assertEqual((data["text_max"], data["max"]), ({"wall": 5000, "message": 4000}, 10))
         self.assertEqual(data["items"], [
             {"to": "t4", "talk": True, "name": "Клуб", "avatar": None, "can_send": True},
             {"to": "u11", "talk": False, "name": "Аня К", "avatar": None, "can_send": False}])
@@ -78,13 +81,16 @@ class RepostTests(unittest.TestCase):
         self.assertEqual(self.client.get("/account/repost/targets", params={"mal_id": "52991"}).status_code, 451)
         self.assertEqual(self.client.get("/account/repost/targets", params={"mal_id": "1"}).status_code, 404)
 
-    def test_the_wall_post_links_the_title_page_and_names_the_episode_in_its_text(self):
+    def test_the_wall_post_carries_the_card_and_only_the_comment_as_text(self):
         self.assertEqual(self.client.post("/account/repost/wall", json={"mal_id": 52991, "text": " Смотрите "}).json(),
                          {"ok": True, "url": ""})  # адрес не на домене соцсети — не отдаётся
-        self.client.post("/account/repost/wall", json={"mal_id": 52991, "ep": 5})
+        self.client.post("/account/repost/wall", json={"mal_id": 52991, "ep": 5, "text": "  "})
         self.assertEqual(self.social.requests, [
-            ("POST", "/users/7/wall", {"text": "Смотрите", "link": self.url}),
-            ("POST", "/users/7/wall", {"text": "Фрирен, 5 серия", "link": f"{self.url}?ep=5&chat=0"})])
+            ("POST", "/users/7/wall", {"text": "Смотрите", "card": share_card.card(PAGE, 0, None)}),
+            ("POST", "/users/7/wall", {"card": self.card})])  # без комментария — без текста
+        self.social.refuse = {"/users/7/wall": (422, "validation_failed")}  # карточку не приняли: 403 с её кодом
+        r = self.client.post("/account/repost/wall", json={"mal_id": 52991})
+        self.assertEqual((r.status_code, r.json()), (403, {"detail": "validation_failed"}))
         self.social.refuse = {"/users/7/wall": (403, "user_banned")}  # страница заблокирована: отказ, а не 503
         r = self.client.post("/account/repost/wall", json={"mal_id": 52991})
         self.assertEqual((r.status_code, r.json()), (403, {"detail": "user_banned"}))
@@ -96,8 +102,7 @@ class RepostTests(unittest.TestCase):
         self.assertEqual(r, {"sent": ["u11"], "failed": [{"to": "t4", "reason": "not_member"},
                                                          {"to": "u12", "reason": "flood"},
                                                          {"to": "u13", "reason": "flood"}]})
-        text = f"Глянь\nФрирен, 5 серия\n{self.url}?ep=5&chat=0"
-        self.assertEqual(self.social.requests, [("POST", f"/{p}/messages", {"text": text})
+        self.assertEqual(self.social.requests, [("POST", f"/{p}/messages", {"text": "Глянь", "card": self.card})
                                                 for p in ("dialogs/11", "talks/4", "dialogs/12")])
         self.social.requests, self.social.refuse = [], {"/dialogs/11/messages": (500, "server_error")}
         r = self.client.post("/account/repost/send", json={"mal_id": 52991, "to": ["u11", "t4"]}).json()
@@ -108,12 +113,12 @@ class RepostTests(unittest.TestCase):
         send = [{"to": []}, {"to": ["u1", "u1"]}, {"to": [f"u{i}" for i in range(1, 12)]}, {"to": ["u0"]},
                 {"to": [f"u{2 ** 31}"]}, {"to": ["g4"]}, {"to": [11]}, {"to": ["u1"], "ep": True},
                 {"to": ["u1"], "ep": 2.5}, {"to": ["u1"], "ep": 0}, {"to": ["u1"], "mal_id": True},
-                {"to": ["u1"], "text": "я" * 4000}]
+                {"to": ["u1"], "text": "я" * 4001}]
         for extra in send:
             self.assertEqual(self.client.post("/account/repost/send", json={"mal_id": 52991, **extra}).status_code,
                              400, extra)
         self.assertEqual(self.client.post("/account/repost/wall", json={"mal_id": 52991, "ep": 5,
-                                                                         "text": "я" * 4990}).status_code, 400)
+                                                                         "text": "я" * 5001}).status_code, 400)
         for params in ({"mal_id": "52991", "ep": "1.5"}, {"mal_id": "abc"}, {"mal_id": "52991", "ep": "0"}):
             self.assertEqual(self.client.get("/account/repost/targets", params=params).status_code, 400, params)
         self.assertEqual(self.social.requests, [])

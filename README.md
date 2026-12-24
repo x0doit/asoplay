@@ -62,10 +62,11 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   видят «онлайн на AsoPlay». Всё меняется сразу — по живому соединению вкладки с сервером и
   сервера с realtime соцсети — и настраивается в приватности.
 - **«Поделиться»**: тайтлом (кнопка у тайтла) или серией (кнопка в плеере) — на своей стене AnimeSocial, в её
-  диалогах и беседах, как окно «Поделиться» на сайте соцсети. На стене появляется запись со ссылкой на страницу
-  тайтла: карточка — заголовок страницы и домен, серия — строкой в тексте записи. В переписки уходит по сообщению
-  с названием и ссылкой, до 10 за раз; кому писать нельзя, в списке неактивны, а кому не ушло, видно в итоге.
-  Ссылка на серию открывает её без чата серии; ссылка из уведомления об ответе, как и раньше, открывает чат.
+  диалогах и беседах, как окно «Поделиться» на сайте соцсети. Запись и сообщения несут карточку тайтла или серии:
+  кадр тайтла с Shikimori (нет его — постер), название, метка серии, вид, год, число серий, оценка, кнопка «Смотреть» и
+  описание; окно показывает её до отправки, текст — только комментарий. В переписки уходит по сообщению, до 10 за
+  раз; кому писать нельзя, в списке неактивны, а кому не ушло, видно в итоге. Ссылка карточки серии открывает её
+  без чата серии; ссылка из уведомления об ответе, как и раньше, открывает чат.
 - **Раздел «AsoPlay» в панели AnimeSocial**: администраторы соцсети управляют сайтом из её `/cpanel`.
   Кнопка «Не работает» в плеере отправляет жалобу — как на сайте соцсети, вместе с серией, озвучкой
   и источником — в очередь модераторов; открытая вкладка «Жалобы» обновляется сама. Тайтл можно
@@ -272,6 +273,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла, маршруты оболочки SPA
 │   │   ├── title_render.py     HTML страницы тайтла: мета-теги, Open Graph, JSON-LD; общая оболочка и заглушка 404
+│   │   ├── share_card.py       карточка «Поделиться»: кадр тайтла или постер, название, метки, кнопка, описание
 │   │   ├── error_pages.py      страницы ошибок для браузера: оболочка «Страница не найдена», тёмная 500
 │   │   ├── title_cache.py      кеш страниц тайтлов (aviev_title_pages): пишет только сервер из каталога,
 │   │   │                       устаревшие и открытые в приложении без записи грузит в фоне; адрес страницы
@@ -844,10 +846,11 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   and the server's link to the social network's realtime — and follows the privacy settings.
 - **«Поделиться»**: share a title (the button on the title) or an episode (the button in the player) on your
   AnimeSocial wall and in its dialogs and group chats, like the social network's own «Поделиться» window. The
-  wall gets a post linking to the title page: the link card shows the page title and the domain, the episode is
-  a line in the post text. Dialogs and group chats get one message each with the name and the link, up to 10 at
-  once; people who cannot be messaged are inactive in the list, and the result says whom it did not reach. An
-  episode link opens the episode without its chat; a link from a reply notification opens the chat, as before.
+  post and the messages carry a title or episode card: a frame of the title from Shikimori (or the poster), the name,
+  the episode label, the kind, year, episode count and score, a «Смотреть» button and the description; the window
+  previews it before sending, and the text is only your comment. Dialogs and group chats get one message each, up to 10
+  at once; people who cannot be messaged are inactive in the list, and the result says whom it did not reach. An
+  episode card opens the episode without its chat; a link from a reply notification opens the chat, as before.
 - **The «AsoPlay» section in the AnimeSocial panel**: social network admins run the site from its
   `/cpanel`. The player's «Не работает» button files a report — like reports on the social network,
   with the episode, dub and source — into the moderators' queue; an open «Жалобы» tab refreshes by
@@ -1059,6 +1062,7 @@ Key capabilities:
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page, the SPA shell routes
 │   │   ├── title_render.py     title page HTML: meta tags, Open Graph, JSON-LD; the generic shell and the 404 stub
+│   │   ├── share_card.py       the «Поделиться» card: a frame of the title or the poster, name, labels, button, text
 │   │   ├── error_pages.py      error pages for the browser: the «Страница не найдена» shell, the dark 500
 │   │   ├── title_cache.py      the title page cache (aviev_title_pages): written only by the server from
 │   │   │                       the catalog, stale pages and titles opened in the app with no page yet loaded

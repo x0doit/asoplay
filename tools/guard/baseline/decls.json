@@ -5,6 +5,9 @@
  "ACTIONS": [
   "= 7df6604363ff"
  ],
+ "ACTION_MAX": [
+  "= 8d172afc7def"
+ ],
  "ADBLOCK_CACHE_DIR": [
   "= ff8f2bf1b1a4"
  ],
@@ -102,6 +105,9 @@
  "BACKOFF_MAX": [
   "= 19c716d9c153",
   "= 22d200f8670d"
+ ],
+ "BADGE_MAX": [
+  "= 8d172afc7def"
  ],
  "BAD_KEYS_WAIT": [
   "= e26973e6ee8a"
@@ -414,6 +420,9 @@
  "DELAY": [
   "= e8dc057d3346"
  ],
+ "DESCR_MAX": [
+  "= 8d172afc7def"
+ ],
  "DETAILS_MAX": [
   "= a4ac914c09d7"
  ],
@@ -479,6 +488,12 @@
  ],
  "Empty": [
   "class(Exception)"
+ ],
+ "FACTS_MAX": [
+  "= c5cb49fdc06b"
+ ],
+ "FACT_MAX": [
+  "= c5cb49fdc06b"
  ],
  "FAILED_TTL": [
   "= e6c3dd630428"
@@ -968,7 +983,8 @@
  ],
  "KINDS": [
   "= 2081d71fbd6c",
-  "= 3a60903c9581"
+  "= 3a60903c9581",
+  "= 71261dbaaa4b"
  ],
  "KIND_GROUPS": [
   "= e0887ec6901e"
@@ -2137,6 +2153,7 @@
   "= db63fca62705"
  ],
  "TITLE_MAX": [
+  "= 8d172afc7def",
   "= 9f9af029585b"
  ],
  "TMP_AGE": [
@@ -2294,6 +2311,9 @@
  "URL": [
   "= 1de4a764f1a2",
   "= f0c8db9c5926"
+ ],
+ "URL_MAX": [
+  "= 8d172afc7def"
  ],
  "URL_STALE_AFTER": [
   "= 77de68daecd8"
@@ -2467,6 +2487,9 @@
  "_BASE_OPEN": [
   "= 76ee3cbac508"
  ],
+ "_BB": [
+  "= a8a001149e8a"
+ ],
  "_BLOCKED_HEADERS": [
   "= cf9816cd6025"
  ],
@@ -2512,6 +2535,9 @@
  ],
  "_CVH_API_HOST": [
   "= 5c46c15439fc"
+ ],
+ "_CYRILLIC": [
+  "= 3a50c02f3092"
  ],
  "_DASH_TYPE": [
   "= 113ce71a99e6"
@@ -3137,6 +3163,9 @@
  "_batch": [
   "async def(rows: list[tuple[int, str]]) -> None"
  ],
+ "_body": [
+  "def(text: str, card: dict[str, Any]) -> dict[str, Any]"
+ ],
  "_bridge_desired": [
   "= 97cdbdc7feff"
  ],
@@ -3233,6 +3262,9 @@
  "_csv": [
   "def(name: str) -> tuple[str, ...]"
  ],
+ "_cut": [
+  "def(text: str, limit: int) -> str"
+ ],
  "_cvh": [
   "async def(anime_id: str) -> str"
  ],
@@ -3266,6 +3298,9 @@
  "_decode_text": [
   "def(response: httpx.Response) -> str"
  ],
+ "_description": [
+  "def(shiki: dict[str, Any] | None) -> str"
+ ],
  "_doh": [
   "= 6eef6648406c"
  ],
@@ -3287,6 +3322,9 @@
  "_due": [
   "= bf21a9e8fbc5"
  ],
+ "_episodes": [
+  "def(n: int) -> str"
+ ],
  "_epoch": [
   "= bf21a9e8fbc5"
  ],
@@ -3307,6 +3345,9 @@
  ],
  "_expiry": [
   "def(tokens: dict[str, Any], field: str, lifetime: int) -> int"
+ ],
+ "_facts": [
+  "def(info: dict[str, Any]) -> list[str]"
  ],
  "_fail": [
   "def(status: int, detail: str, **headers: str) -> HTTPException"
@@ -3447,6 +3488,9 @@
   "= bf21a9e8fbc5",
   "def(mal_id: int | None, ep: int | None, ep_given: bool) -> tuple[int, int]"
  ],
+ "_image": [
+  "def(shiki: dict[str, Any] | None, poster: str) -> str"
+ ],
  "_image_hosts": [
   "def() -> list[dict[str, Any]]"
  ],
@@ -3532,12 +3576,6 @@
  ],
  "_limiter": [
   "= 77d9795d7846"
- ],
- "_line": [
-  "def(info: dict[str, Any], ep: int) -> str"
- ],
- "_link": [
-  "def(info: dict[str, Any], ep: int) -> str"
  ],
  "_list_entry_for_title": [
   "def(conn, user_id: int, mal_id: int) -> dict[str, Any] | None"
@@ -4670,6 +4708,9 @@
  "brief": [
   "def(user: dict[str, Any]) -> dict[str, Any]"
  ],
+ "build": [
+  "async def(info: dict[str, Any], ep: int) -> dict[str, Any]"
+ ],
  "build_batch": [
   "def() -> dict[str, Any]"
  ],
@@ -4733,7 +4774,8 @@
   "def(mal_id: int, slug: str) -> str"
  ],
  "card": [
-  "async def(mal_id: int) -> tuple[Card | None, bool]"
+  "async def(mal_id: int) -> tuple[Card | None, bool]",
+  "def(info: dict[str, Any], ep: int, shiki: dict[str, Any] | None) -> dict[str, Any]"
  ],
  "catalog": [
   "async def(path: str, params: dict | None=None) -> dict"
@@ -5666,6 +5708,9 @@
  ],
  "page": [
   "def(mal_id: int) -> tuple[str, str]"
+ ],
+ "page_url": [
+  "def(info: dict[str, Any], ep: int) -> str"
  ],
  "pages": [
   "def() -> dict[int, Page]"
