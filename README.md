@@ -352,8 +352,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── image_fetch.py      картинка одним путём: перенаправления с проверкой, только картинки без сжатия
 │   │   ├── image_store.py      хранилище картинок на диске: файл на адрес, тип по байтам, объём
 │   │   ├── image_limits.py     места выборок картинок (всего, на посетителя, на хост) и пауза хоста после сбоев
-│   │   ├── jikan/              каталог MAL: catalog.py (ответы Jikan, фильтры), pages.py (страницы MAL: кеш, лимит,
-│   │   │                       очередь), params.py (проверка запроса), php_bridge.py (запуск PHP)
+│   │   ├── jikan/              каталог MAL: catalog.py (ответы Jikan, фильтры), scans.py (фоновые сборки списков),
+│   │   │                       pages.py (страницы MAL: кеш, лимит, очередь), params.py (проверка запроса),
+│   │   │                       php_bridge.py (запуск PHP)
 │   │   ├── jikan/php/          PHP-мост, Composer manifest и lockfile
 │   │   ├── adblock/            блокировщик плеера: rules.py (разбор фильтров AdGuard), lists.py (загрузка списков), engine.py (проверка адреса)
 │   │   ├── vpn/                VPN-мост: xray.py (конфиг и процесс xray), bridge.py (жизненный цикл, сторож)
@@ -443,9 +444,13 @@ composer --working-dir=core/classes/jikan/php install --no-dev --no-scripts --no
 MongoDB и поисковый сервер не нужны. Бэкенд получает HTML MyAnimeList,
 а библиотека Jikan разбирает его в дочернем CLI-процессе без сетевого доступа.
 Результаты кэшируются; одинаковые запросы объединяются, новые запросы к MAL
-ограничены одним в секунду на процесс AsoPlay. Доступ к MAL всё ещё необходим:
-это встроенный парсер, а не локальная копия всей базы MAL. `/health` показывает
-версию и готовность движка в поле `catalog`; это не гарантия доступности MAL.
+ограничены одним в секунду на процесс AsoPlay. Страница каталога далеко от
+начала списка требует всех страниц MAL до неё, поэтому страницы списков тайтлов
+MAL с третьей хранятся 6 часов, а список, не собранный за 25 секунд,
+дособирается в фоне: ответ — 503 с `Retry-After`, и страница каталога
+повторяет запрос сама. Доступ к MAL всё ещё необходим: это встроенный парсер,
+а не локальная копия всей базы MAL. `/health` показывает версию и готовность
+движка в поле `catalog`; это не гарантия доступности MAL.
 
 Создать runtime configuration:
 
@@ -1132,8 +1137,9 @@ Key capabilities:
 │   │   ├── image_fetch.py      one image over one path: checked redirects, images only, no compression
 │   │   ├── image_store.py      the image store on disk: a file per address, the type from the bytes, the size
 │   │   ├── image_limits.py     image fetch places (in all, per visitor, per host) and a host's rest after failures
-│   │   ├── jikan/              MAL catalog: catalog.py (Jikan answers, filters), pages.py (MAL pages: cache, rate limit,
-│   │   │                       queue), params.py (request checks), php_bridge.py (PHP runs)
+│   │   ├── jikan/              MAL catalog: catalog.py (Jikan answers, filters), scans.py (background list builds),
+│   │   │                       pages.py (MAL pages: cache, rate limit, queue), params.py (request checks),
+│   │   │                       php_bridge.py (PHP runs)
 │   │   ├── jikan/php/          PHP bridge, Composer manifest and lockfile
 │   │   ├── adblock/            player ad-block: rules.py (AdGuard filter parsing), lists.py (loading the lists), engine.py (URL checks)
 │   │   ├── vpn/                VPN bridge: xray.py (xray config and process), bridge.py (lifecycle, watchdog)
@@ -1225,9 +1231,13 @@ No separate PHP website, Jikan REST deployment, Docker, MongoDB or search
 server is required. Python fetches MyAnimeList HTML and Jikan parses it in a
 CLI child process without network access. Results are cached, concurrent
 identical requests are coalesced, and uncached MAL requests are limited to
-one per second per AsoPlay process. MAL must remain reachable: this is an
-embedded parser, not an offline copy of its database. `/health.catalog`
-reports the parser version and runtime readiness, not MAL availability.
+one per second per AsoPlay process. A catalog page far down a list needs every
+MAL page before it, so MAL title list pages from the third one are kept for
+6 hours, and a list not built within 25 seconds keeps building in the
+background: the answer is 503 with `Retry-After`, and the catalog page repeats
+the request itself. MAL must remain reachable: this is an embedded parser, not
+an offline copy of its database. `/health.catalog` reports the parser version
+and runtime readiness, not MAL availability.
 
 Create runtime configuration:
 

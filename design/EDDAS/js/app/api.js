@@ -14,8 +14,9 @@ const ANILIST_DIRECT = "https://graphql.anilist.co";
 const ANILIST = () => state.useProxy ? `${BACKEND}/proxy/anilist` : ANILIST_DIRECT;
 
 // ---------- fetch helpers ----------
-/** JSON по адресу с пределом времени timeout (по умолчанию 9 с); ответ не 2xx — ошибка с кодом в status и телом в
- *  body. Свой signal в opts заменяет сигнал таймера — тогда timeout не действует */
+/** JSON по адресу с пределом времени timeout (по умолчанию 9 с); ответ не 2xx — ошибка с кодом в status, телом в
+ *  body и секундами Retry-After в retryAfter (нет его — 0). Свой signal в opts заменяет сигнал таймера — тогда timeout
+ *  не действует */
 export async function fetchJson(url, opts = {}) {
   const { timeout = 9000, ...rest } = opts;
   const ctl = new AbortController();
@@ -25,6 +26,7 @@ export async function fetchJson(url, opts = {}) {
     if (!r.ok) {
       const err = new Error(`${r.status}`);
       err.status = r.status;
+      err.retryAfter = Number(r.headers?.get("retry-after")) || 0;
       try { err.body = await r.text(); } catch (_) {}
       throw err;
     }

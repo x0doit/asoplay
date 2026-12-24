@@ -393,6 +393,12 @@
  "DEDUP_BY_TITLE_PER_DAY": [
   "= 2963797c74fa"
  ],
+ "DEEP_PAGE": [
+  "= 77de68daecd8"
+ ],
+ "DEEP_TTL": [
+  "= 4c0b713ccb5c"
+ ],
  "DEFAULT_AT": [
   "= 2d230e76bd6f"
  ],
@@ -473,6 +479,9 @@
  ],
  "Empty": [
   "class(Exception)"
+ ],
+ "FAILED_TTL": [
+  "= e6c3dd630428"
  ],
  "FAIL_THRESHOLD": [
   "= 77de68daecd8"
@@ -1669,6 +1678,9 @@
  ],
  "SAVED": [
   "= 4ed761fb05d7"
+ ],
+ "SCANS": [
+  "= da4b9237bacc"
  ],
  "SEED": [
   "= 1190c80eed01"
@@ -3295,6 +3307,7 @@
   "def(status: int, detail: str, **headers: str) -> HTTPException"
  ],
  "_failed": [
+  "= bf21a9e8fbc5",
   "def(session: str, exc: as_api.ASApiError, pause: bool=True) -> NoReturn"
  ],
  "_failing": [
@@ -3332,6 +3345,9 @@
  ],
  "_finish": [
   "def(location: str) -> RedirectResponse"
+ ],
+ "_finished": [
+  "def(key: str, done: asyncio.Task) -> None"
  ],
  "_first_route_timeout": [
   "def(timeout)"
@@ -4046,6 +4062,9 @@
  "_scan": [
   "async def(path: str, params: dict, keep: Callable[[dict], bool], need: int, pages: int=0, known: set | frozenset=frozenset()) -> tuple[list, bool]"
  ],
+ "_scans": [
+  "= bf21a9e8fbc5"
+ ],
  "_scraper": [
   "async def(source: str, title: Title, route: str) -> bool"
  ],
@@ -4342,6 +4361,9 @@
  "_vpn_preferred_until": [
   "= bf21a9e8fbc5"
  ],
+ "_waiting": [
+  "= bf21a9e8fbc5"
+ ],
  "_wake": [
   "= 2ba852815e74",
   "= 6eef6648406c"
@@ -4502,6 +4524,7 @@
   "def(events: int, moved: list[tuple[int, dict[str, Any]]]) -> None"
  ],
  "answer": [
+  "async def(key: str, build: Callable[[], Awaitable[dict]], timeout: float) -> dict",
   "async def(url: str, headers: dict[str, str]) -> dict[str, Any]"
  ],
  "answered": [
@@ -6177,6 +6200,8 @@
   "def(key: str) -> None"
  ],
  "shutdown": [
+  "async def() -> None",
+  "async def() -> None",
   "async def() -> None",
   "async def() -> None",
   "async def() -> None",

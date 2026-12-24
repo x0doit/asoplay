@@ -8,7 +8,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Запрос сюда приходит уже проверенным (core/classes/jikan/params.py). Страница MAL качается под общим лимитом MAL
 (core/classes/http.py) и разбирается PHP-парсером (core/classes/jikan/php_bridge.py, через модуль). При сбое MAL
 отдаётся устаревший кеш. Ответы в формате Jikan, фильтры и нарезка на страницы — core/classes/jikan/catalog.py: имена
-отсюда берут через него (jikan_catalog.TOO_LARGE, forget_title, shutdown).
+отсюда берут через него (jikan_catalog.TOO_LARGE, forget_title), его shutdown гасит и здешние запросы.
 """
 from __future__ import annotations
 
@@ -26,6 +26,10 @@ from core.classes.jikan import php_bridge
 
 _VERSION = "embedded-jikan-5-v1"
 TOO_LARGE = "Catalog response too large"  # 502: страница MAL больше 10 МБ — наполнение (image_titles) берёт её за ответ
+# Страницы списков тайтлов MAL с DEEP_PAGE-й живут DEEP_TTL: глубина по популярности и оценке за часы почти не меняется,
+# а глубокая страница каталога читает список с первой страницы MAL (core/classes/jikan/catalog.py)
+DEEP_PAGE = 3
+DEEP_TTL = 6 * 3600
 _pending: dict[str, asyncio.Task] = {}
 _network = asyncio.Semaphore(2)
 _retry_after = 0.0
@@ -74,12 +78,15 @@ async def _fetch_native(path: str, params: dict) -> dict:
 
 
 async def _native(path: str, params: dict) -> dict:
-    """Разобранная страница MAL из кеша на диске или новым запросом. Кеш: карточка — час, жанры — сутки, остальное —
-    15 минут. Одинаковые запросы ждут одну задачу (не больше 64 сразу); при сбое 5xx — устаревший кеш до 7 дней."""
+    """Разобранная страница MAL из кеша на диске или новым запросом. Кеш: карточка — час, жанры — сутки, страницы
+    списков тайтлов с DEEP_PAGE-й — 6 часов, остальное — 15 минут. Одинаковые запросы ждут одну задачу (не больше 64
+    сразу); при сбое 5xx — устаревший кеш до 7 дней."""
     key = http_cache.cache_key("PARSE", f"{_VERSION}/{path}", params)
     ttl = 3600 if re.fullmatch(r"anime/\d+(?:/full)?", path) else 900
     if path == "genres/anime":
         ttl = 86400
+    elif path in ("anime", "top/anime") and int(params.get("page") or 1) >= DEEP_PAGE:
+        ttl = DEEP_TTL
     cached = await http_cache.cache_read(key, ttl)
     if cached:
         return json.loads(cached[0])

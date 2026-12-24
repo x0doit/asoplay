@@ -8,7 +8,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 разбор PHP-парсером, кеш на диске и одна задача на одинаковые запросы — core/classes/jikan/pages.py; здесь ответы
 в формате Jikan: карточка, сезон, случайный тайтл, списки с фильтрами и нарезкой на страницы. Скрытые по жалобе
 правообладателя тайтлы уходят из списков через фильтр, который регистрирует core.py (register_title_filter):
-site_settings выше по слоям. Имена страниц (TOO_LARGE, forget_title, shutdown) берут через этот модуль.
+site_settings выше по слоям. Список тайтлов, не уложившийся в ответ, дособирается в фоне (core/classes/jikan/scans.py).
+Имена страниц (TOO_LARGE, forget_title) берут через этот модуль; shutdown здесь гасит и фоновые сборки, и запросы к MAL.
 """
 from __future__ import annotations
 
@@ -22,8 +23,8 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from core.classes.jikan import php_bridge
-from core.classes.jikan.pages import TOO_LARGE, _native, forget_title, shutdown  # noqa: F401 — имена каталога
+from core.classes.jikan import pages, php_bridge, scans
+from core.classes.jikan.pages import TOO_LARGE, _native, forget_title  # noqa: F401 — имена каталога
 from core.classes.jikan.params import _validate
 
 log = logging.getLogger("asoplay.catalog")
@@ -65,6 +66,12 @@ async def startup() -> None:
     except (HTTPException, OSError, asyncio.TimeoutError) as exc:
         _status.update(ready=False)
         log.error("Embedded Jikan unavailable: %s", getattr(exc, "detail", str(exc)))
+
+
+async def shutdown() -> None:
+    """Отменить фоновые сборки списков и запросы к MAL, которые ещё идут, и дождаться их."""
+    await scans.shutdown()
+    await pages.shutdown()
 
 
 def _safe(item: dict) -> bool:
@@ -134,21 +141,31 @@ async def catalog(path: str, params: dict | None = None) -> dict:
 async def _scan(path: str, params: dict, keep: Callable[[dict], bool], need: int, pages: int = 0,
                 known: set | frozenset = frozenset()) -> tuple[list, bool]:
     """Строки MAL по страницам с первой, прошедшие keep и не из known, — пока их не больше need, страницы не кончились
-    и (pages > 0) не прочитано pages страниц. Второе — у MAL есть ещё."""
+    (пустая страница MAL — тоже конец: предохранитель от сломанного has_next_page) и (pages > 0) не прочитано pages
+    страниц. Второе — у MAL есть ещё."""
     rows, number = [], 1
     while True:
         result = await _native(path, dict(params, page=number))
         rows.extend(x for x in result["data"] if keep(x) and x.get("mal_id") not in known)
-        if len(rows) > need or not result["has_next_page"] or number == pages:
-            return rows, result["has_next_page"]
+        more = result["has_next_page"] and bool(result["data"])
+        if len(rows) > need or not more or number == pages:
+            return rows, more
         number += 1
 
 
 async def fetch(path: str, params: dict | None = None, *, timeout: float = 25) -> tuple[bytes, str, int]:
-    """Ответ каталога: JSON байтами, тип и код. 404 — {"data":null}, дольше timeout — 504, другие ошибки — как были."""
+    """Ответ каталога: JSON байтами, тип и код. 404 — {"data":null}; дольше timeout — 504, а у списка тайтлов — 503
+    с Retry-After: сборка идёт дальше, повтор её дождётся (core/classes/jikan/scans.py); другие ошибки — как были."""
+    titles = path in ("anime", "top/anime")
     try:
-        data = await asyncio.wait_for(catalog(path, params), timeout)
+        if titles:  # ключ сборки — путь и все проверенные параметры: родные, sfw, start_to, page и limit
+            key = json.dumps([path, _validate(path, params or {})], sort_keys=True)
+            data = await scans.answer(key, lambda: catalog(path, params), timeout)
+        else:
+            data = await asyncio.wait_for(catalog(path, params), timeout)
     except asyncio.TimeoutError as exc:
+        if titles:
+            raise HTTPException(503, "Catalog page is being prepared", headers={"Retry-After": "10"}) from exc
         raise HTTPException(504, "Embedded catalog request timed out") from exc
     except HTTPException as exc:
         if exc.status_code != 404:

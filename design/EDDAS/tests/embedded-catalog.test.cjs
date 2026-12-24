@@ -56,6 +56,11 @@ test('catalog errors never switch to an unrelated taxonomy', async () => {
     assert.equal(h.calls.length, 1);
   }
 });
+test('a page the server is still preparing carries its Retry-After', async () => {
+  const headers = { get: name => (name === 'retry-after' ? '10' : null) };
+  const h = harness(() => ({ ...response({ detail: 'Catalog page is being prepared' }, 503), headers }));
+  await assert.rejects(h.api.catalog({ page: 98 }), e => e.status === 503 && e.retryAfter === 10);
+});
 test('network failure is not converted to empty results', async () => {
   const h = harness(() => { throw new TypeError('Failed to fetch'); });
   await assert.rejects(h.api.search('Naruto'));
