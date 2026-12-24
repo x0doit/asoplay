@@ -1,7 +1,8 @@
 /*
  * Каталог: поиск, топ, сезон, тренд и фильмы — панель фильтров и жанров, выдача Jikan, а для поиска по-русски —
  * Shikimori (данные — js/app/catalog-data.js), строки о совпадениях и учтённых фильтрах, пейджер и сбой каталога.
- * Сетка живая: правки скрытых тайтлов в панели доходят до открытой страницы (js/app/live-grids.js).
+ * Сетка живая: правки скрытых тайтлов в панели доходят до открытой страницы (js/app/live-grids.js). Глубокую страницу,
+ * которую сервер ещё собирает (503 с Retry-After), каталог ждёт сам: заглушка, строка «Готовим страницу» и повтор.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -19,11 +20,16 @@ import { liveGrid } from "./live-grids.js";
 import { catalogPathFor, renderPager } from "./pager.js";
 import { nav } from "./route.js";
 
+/** Сервер ещё собирает страницу: 503 с Retry-After — повтор через столько секунд, пока ответ такой и страница та же;
+ *  503 без Retry-After (пауза MAL после 429) и прочие сбои — сразу блок сбоя */
+const preparing = e => e?.status === 503 && e.retryAfter > 0;
+
 /** Каталог вида kind (поиск, топ, сезон, тренд, фильмы) по запросу queryStr: панель фильтров и жанров и выдача с
  *  Jikan — кириллический запрос только в поиске идёт через Shikimori, в остальных видах q уходит в Jikan; «любой из»
  *  жанров — запрос на жанр, не больше трёх, выдача сливается без повторов; строки «Показаны лучшие совпадения» и
- *  «Учтены / не учтены», пейджер и сбой каталога. Перечитывание живой сетки — та же загрузка без заглушек: тот же
- *  ответ не трогает страницу, сбой оставляет показанное */
+ *  «Учтены / не учтены», пейджер и сбой каталога; собираемую сервером страницу ждёт под заглушкой со строкой «Готовим
+ *  страницу». Перечитывание живой сетки — та же загрузка без заглушек: тот же ответ не трогает страницу, сбой
+ *  оставляет показанное */
 export async function viewCatalog(kind, queryStr) {
   setActiveNav(kind);
   const p = new URLSearchParams(queryStr || "");
@@ -128,7 +134,18 @@ export async function viewCatalog(kind, queryStr) {
   renderSkeletons(g, 24);
   await liveGrid(g, { redraw: draw, load: async (fresh, isCurrent) => {
     try {
-      const res = await catalogData(filters, fresh);
+      let res = null;
+      while (!res) {
+        try {
+          res = await catalogData(filters, fresh);
+        } catch (e) {
+          // Ушли со страницы, открыли другую или фильтры — повторов нет; перечитывание показанного не ждёт
+          if (!preparing(e) || !isCurrent() || (fresh && shown)) throw e;
+          line(more, "Готовим страницу");
+          await new Promise(resolve => setTimeout(resolve, e.retryAfter * 1000));
+          if (!isCurrent()) return;
+        }
+      }
       if (!isCurrent()) return;
       if (JSON.stringify(res.pagination) !== JSON.stringify(shown?.pagination)) {
         renderPager(pager, kind, queryStr || "", page, res.pagination);
@@ -143,6 +160,10 @@ export async function viewCatalog(kind, queryStr) {
       const named = list => list.map(id => names.get(String(id)) || String(id)).join(", ");
       const anyOf = genres.length > 1 && !genresAll && res.used.length;
       line(note, anyOf ? `Учтены: ${named(res.used)}. Не учтены: ${named(res.ignored)}` : `Не учтены: ${named(res.ignored)}`);
-    } catch (e) { if (isCurrent() && !(fresh && shown)) renderCatalogFailure(g, e, russianSearch); }
+    } catch (e) {
+      if (!isCurrent() || (fresh && shown)) return;
+      line(more, "");
+      renderCatalogFailure(g, e, russianSearch);
+    }
   } });
 }

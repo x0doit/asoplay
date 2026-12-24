@@ -1,0 +1,89 @@
+/*
+ * Страница каталога (js/app/catalog.js), пока сервер собирает глубокую страницу: 503 с Retry-After — заглушка
+ * остаётся, под сеткой строка «Готовим страницу», повтор сам и без предела, пока не придёт ответ; ушли со страницы —
+ * повторов больше нет; 503 без Retry-After — сразу блок сбоя.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ *
+ * Код фронтенда — из design/EDDAS/js, путь — от папки проверок (__dirname/..).
+ *   node --test design/EDDAS/tests/catalog-prepare.test.cjs
+ */
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { test } = require('node:test');
+
+const asUrl = code => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
+// Соседи catalog.js — заглушки: разметки и сети нет; элементы, ответы, сбои и «страница та же» — в globalThis.stand
+const IMPORTS = {
+  './base.js': 'export const $ = s => globalThis.stand.el(s); export const $$ = () => [];',
+  './text.js': 'export const tr = (m, k) => k; export const trGenre = n => n; export const hasCyrillic = () => false;',
+  './api.js': 'export const season = () => "winter"; export const SEASON_RU = {}; export const year = () => 2026;\n'
+    + 'export const renderCatalogFailure = (g, e) => globalThis.stand.failures.push(e);',
+  './cards.js': 'export const renderGrid = (g, data) => { g.drawn = data; };\n'
+    + 'export const renderSkeletons = g => { g.skeleton = true; };',
+  './home.js': 'export const setActiveNav = () => {};',
+  './genres.js': 'export const getGenres = async () => []; export const CATALOG_TITLES = { search: "Каталог" };',
+  './catalog-html.js': 'export const catalogHtml = () => "";',
+  './catalog-data.js': 'export const catalogData = () => globalThis.stand.answer();',
+  './live-grids.js': 'export const liveGrid = (el, { load }) => load(false, () => globalThis.stand.current);',
+  './pager.js': 'export const catalogPathFor = k => k; export const renderPager = () => {};',
+  './route.js': 'export const nav = () => {};',
+};
+const source = readFileSync(join(__dirname, '..', 'js', 'app', 'catalog.js'), 'utf8')
+  .replace(/ from "(\.\/[a-z-]+\.js)";/g, (line, path) => {
+    assert.ok(path in IMPORTS, `catalog.js imports ${path}: no stand-in here`);
+    return ` from "${asUrl(IMPORTS[path])}";`;
+  });
+const catalog = import(asUrl(source));
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// Страница с ответами по очереди (ошибка — бросается); seen — перед каждым запросом: заглушка без сетки и строка под ней;
+// leaveAt — после этого запроса человек уходит со страницы, пока идёт пауза перед повтором
+function stand(answers, leaveAt = 0) {
+  const els = {};
+  const el = s => (els[s] ??= { textContent: '', hidden: true, innerHTML: '', isConnected: true,
+    addEventListener() {}, setAttribute() {}, querySelector: () => null });
+  const s = globalThis.stand = { el, failures: [], calls: 0, seen: [], current: true, answer: async () => {
+    const [grid, more] = [el('#g'), el('#catalogMore')];
+    s.seen.push([grid.skeleton === true && !grid.drawn, more.hidden ? '' : more.textContent]);
+    const next = answers[s.calls++];
+    if (s.calls === leaveAt) setTimeout(() => { s.current = false; }, 0);
+    if (next instanceof Error) throw next;
+    return next;
+  } };
+  return s;
+}
+const failure = (status, retryAfter) => Object.assign(new Error(String(status)), { status, retryAfter });
+const data = { data: [{ mal_id: 1 }], pagination: { last_visible_page: 99 }, truncated: false, used: [], ignored: [] };
+
+test('a page the server is still preparing waits under the skeleton, with no limit, until it comes', async () => {
+  const { viewCatalog } = await catalog;
+  const s = stand([...Array(7).fill(failure(503, 0.001)), data]);
+  await viewCatalog('search', 'page=98');
+  assert.equal(s.calls, 8);
+  assert.deepEqual(s.seen, [[true, ''], ...Array(7).fill([true, 'Готовим страницу'])]);
+  assert.deepEqual(s.el('#g').drawn, data.data);
+  assert.equal(s.el('#catalogMore').hidden, true);
+  assert.deepEqual(s.failures, []);
+});
+
+test('leaving the page during the pause ends the repeats', async () => {
+  const { viewCatalog } = await catalog;
+  const s = stand(Array(50).fill(failure(503, 0.05)), 3);
+  await viewCatalog('search', 'page=98');
+  await pause(150);
+  assert.equal(s.calls, 3);
+  assert.deepEqual(s.failures, []);
+});
+
+test('a 503 without Retry-After fails at once', async () => {
+  const { viewCatalog } = await catalog;
+  const paused = failure(503, 0);
+  const s = stand([paused, data]);
+  await viewCatalog('search', 'page=98');
+  assert.equal(s.calls, 1);
+  assert.deepEqual(s.failures, [paused]);
+  assert.equal(s.el('#catalogMore').hidden, true);
+});
