@@ -3625,6 +3625,9 @@
  "_module_proxy_url": [
   "def(url: str, base: str) -> str"
  ],
+ "_moved": [
+  "def(target: str, request: Request) -> RedirectResponse"
+ ],
  "_names": [
   "= bf21a9e8fbc5"
  ],
@@ -4675,7 +4678,7 @@
   "def(mal_id: int, slug: str) -> str"
  ],
  "canonical_title": [
-  "@router.get('/anime/{stub}/', response_class=HTMLResponse) @router.get('/anime/{stub}', response_class=HTMLResponse) async def(stub: str)"
+  "@router.get('/anime/{stub}/', response_class=HTMLResponse) @router.get('/anime/{stub}', response_class=HTMLResponse) async def(stub: str, request: Request)"
  ],
  "canonical_url": [
   "def(mal_id: int, slug: str) -> str"

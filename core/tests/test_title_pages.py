@@ -4,7 +4,8 @@
 ответил (сбой, пауза после 429, на паузе отдан устаревший ответ) — прежнее название, а без него — пусто на RU_RETRY;
 404 — названия нет, на неделю; срок записи — тот, что передан (store_title на поддельной базе); устаревшая страница
 отдаётся из кеша и обновляется в фоне — один раз на тайтл и не больше REFRESH_PER_MINUTE в минуту; каталог
-недоступен — запись остаётся прежней, попытка — при следующем заходе. Без сети и без базы.
+недоступен — запись остаётся прежней, попытка — при следующем заходе; адрес без slug или со старым slug ведёт 301 на
+канонический со строкой запроса как есть. Без сети и без базы.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -14,6 +15,7 @@ import contextlib
 import json
 import unittest
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from fastapi import HTTPException
@@ -32,6 +34,11 @@ NOW = datetime(2026, 11, 2, 12, 0)
 
 def page(fresh_until):
     return {"mal_id": 1535, "slug": "death-note", "fresh_until": fresh_until}
+
+
+def req(query=""):
+    """Запрос для canonical_title: маршрут читает из него только строку запроса."""
+    return SimpleNamespace(url=SimpleNamespace(query=query))
 
 
 class Fresh(unittest.IsolatedAsyncioTestCase):
@@ -158,8 +165,8 @@ class StalePages(Fresh):
             await asyncio.sleep(0.05)
         with patch.object(title_cache, "load_cached", return_value=page(NOW - timedelta(hours=1))), \
                 patch.object(title_cache, "fetch_and_store", fetch):
-            first = await title_pages.canonical_title("1535-death-note")
-            second = await title_pages.canonical_title("1535-death-note")
+            first = await title_pages.canonical_title("1535-death-note", req())
+            second = await title_pages.canonical_title("1535-death-note", req())
             await self.settle()
         self.assertEqual((first.status_code, second.status_code), (200, 200))
         self.assertEqual(calls, [1535])
@@ -167,7 +174,7 @@ class StalePages(Fresh):
     async def test_a_fresh_page_is_not_refreshed(self):
         with patch.object(title_cache, "load_cached", return_value=page(NOW + timedelta(days=3))), \
                 patch.object(title_cache, "refresh_later") as refresh:
-            await title_pages.canonical_title("1535-death-note")
+            await title_pages.canonical_title("1535-death-note", req())
         refresh.assert_not_called()
 
     async def test_refreshes_are_limited_per_minute(self):
@@ -191,6 +198,15 @@ class StalePages(Fresh):
             await self.settle()
         store.assert_not_called()
         self.assertTrue(any("kept as it was" in line for line in logs.output))
+
+
+class CanonicalAddress(Fresh):
+    async def test_a_missing_or_old_slug_moves_to_the_canonical_address_with_the_query(self):
+        with patch.object(title_cache, "load_cached", return_value=page(NOW + timedelta(days=3))):
+            got = [await title_pages.canonical_title(stub, req(query)) for stub, query in
+                   (("1535-old-name", "ep=5&chat=0"), ("1535", "ep=5&chat=0"), ("1535-old-name", ""))]
+        self.assertEqual([(r.status_code, r.headers["location"]) for r in got],
+                         [(301, "/anime/1535-death-note/?ep=5&chat=0")] * 2 + [(301, "/anime/1535-death-note/")])
 
 
 if __name__ == "__main__":
