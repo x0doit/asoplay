@@ -29,8 +29,8 @@ from core.classes.jikan import catalog as jikan_catalog
 from core.classes.vpn import bridge as vpn_bridge
 from core.config import animesocial
 from core.functions import (
-    as_events_sender, erasure_schedule, image_cleanup, image_schedule, image_upkeep, lists_sweep, new_episodes,
-    presence_batch, realtime, site_settings, source_routing as routing, sources, title_completion,
+    as_events_sender, episode_lists, erasure_schedule, image_cleanup, image_schedule, image_upkeep, lists_sweep,
+    new_episodes, presence_batch, realtime, site_settings, source_routing as routing, sources, title_completion,
 )
 from core.functions.selfcheck import loop as selfcheck_loop
 from core.modules import title_cache
@@ -157,6 +157,7 @@ async def shutdown() -> None:
     await image_proxy.shutdown()
     await http_cache.shutdown()
     await http.shutdown()
+    await episode_lists.shutdown()  # до клиентов источников: идущие запросы списков серий ещё держат их
     await routing.shutdown()
     vpn_bridge.shutdown()
     db.pool_off()  # последним: остановки выше ещё пишут в базу; занятые соединения закроются при возврате
