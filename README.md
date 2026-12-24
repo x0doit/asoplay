@@ -61,6 +61,11 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   соцсети) и колонка «Смотрят сейчас»; блок «Друзья» на странице тайтла; в самой соцсети друзья
   видят «онлайн на AsoPlay». Всё меняется сразу — по живому соединению вкладки с сервером и
   сервера с realtime соцсети — и настраивается в приватности.
+- **«Поделиться»**: тайтлом (кнопка у тайтла) или серией (кнопка в плеере) — на своей стене AnimeSocial, в её
+  диалогах и беседах, как окно «Поделиться» на сайте соцсети. На стене появляется запись со ссылкой на страницу
+  тайтла: карточка — заголовок страницы и домен, серия — строкой в тексте записи. В переписки уходит по сообщению
+  с названием и ссылкой, до 10 за раз; кому писать нельзя, в списке неактивны, а кому не ушло, видно в итоге.
+  Ссылка на серию открывает её без чата серии; ссылка из уведомления об ответе, как и раньше, открывает чат.
 - **Раздел «AsoPlay» в панели AnimeSocial**: администраторы соцсети управляют сайтом из её `/cpanel`.
   Кнопка «Не работает» в плеере отправляет жалобу — как на сайте соцсети, вместе с серией, озвучкой
   и источником — в очередь модераторов; открытая вкладка «Жалобы» обновляется сама. Тайтл можно
@@ -120,7 +125,7 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   Файлы обновляются из того же источника; Font Awesome — только из npm.
 - **Экраны AsoPlay** — в папках разделов `css/<раздел>/NN-тема.css`: `base` (каркас,
   постеры, пустые состояния), `catalog`, `title` (шапка, плеер, серии, сведения),
-  `overlay` (окна, трейлер), `auth`, `account` (списки, настройки, друзья, профиль),
+  `overlay` (окна, трейлер, «Поделиться»), `auth`, `account` (списки, настройки, друзья, профиль),
   `diary`, `embed` (внутри чужого фрейма), `devices` (планшет, телефон, телефон боком,
   сенсор и наведение), `social` (плашка, «Не работает», жалоба, колокольчик). Набор
   `site` в `assets.json` перечисляет файлы по порядку — это и есть порядок каскада;
@@ -201,7 +206,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── player/             keys.js — клавиши ← → и пробел для нашего кадра; resume.js — «Продолжить с m:ss»;
 │   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек
 │   │   ├── account/            fav-dub-settings.js — выбор любимой озвучки; profile-activity.js — группировка
-│   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке
+│   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке;
+│   │   │                       repost.js — окно «Поделиться» (разметка и тексты — repost-html.js)
 │   │   ├── chat/               чат серии: episode-chat.js и его части (data, view, actions, strips, panel, dom, logic);
 │   │   │                       fullscreen.js — во весь экран: карточка плеера с колонкой чата
 │   │   └── shared/             общее для app.js и account.js:
@@ -254,6 +260,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── random.py           /random/watchable: случайный тайтл, который есть у источника
 │   │   ├── realtime.py         WebSocket /ws: протокол кадров, проверка Origin, вход по cookie
 │   │   ├── reports.py          /reports, /reports/kinds: жалоба «Не работает» из плеера
+│   │   ├── repost.py           /account/repost/…: «Поделиться» на своей стене и в переписках AnimeSocial
 │   │   └── social_login.py     /auth/as/…: вход через AnimeSocial, «кто вошёл», переход на сайт соцсети
 │   ├── admin/                  админ-API для раздела «AsoPlay» в /cpanel AnimeSocial (HMAC)
 │   │   ├── router.py           вход: подключает части в порядке маршрутов
@@ -827,6 +834,12 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   «Смотрят сейчас» column; a «Друзья» block on title pages; on the social network itself friends
   see «онлайн на AsoPlay». Everything updates at once — over the tab's live connection to the server
   and the server's link to the social network's realtime — and follows the privacy settings.
+- **«Поделиться»**: share a title (the button on the title) or an episode (the button in the player) on your
+  AnimeSocial wall and in its dialogs and group chats, like the social network's own «Поделиться» window. The
+  wall gets a post linking to the title page: the link card shows the page title and the domain, the episode is
+  a line in the post text. Dialogs and group chats get one message each with the name and the link, up to 10 at
+  once; people who cannot be messaged are inactive in the list, and the result says whom it did not reach. An
+  episode link opens the episode without its chat; a link from a reply notification opens the chat, as before.
 - **The «AsoPlay» section in the AnimeSocial panel**: social network admins run the site from its
   `/cpanel`. The player's «Не работает» button files a report — like reports on the social network,
   with the episode, dub and source — into the moderators' queue; an open «Жалобы» tab refreshes by
@@ -888,7 +901,7 @@ network, so both services look like one family. The functionality is unchanged.
   needs. Update them from the same source; update Font Awesome only from npm.
 - **AsoPlay screens** live in section folders `css/<section>/NN-topic.css`: `base`
   (shell, posters, empty states), `catalog`, `title` (header, player, episodes,
-  details), `overlay` (dialogs, trailer), `auth`, `account` (lists, settings,
+  details), `overlay` (dialogs, trailer, «Поделиться»), `auth`, `account` (lists, settings,
   friends, profile), `diary`, `embed` (inside another site's frame), `devices`
   (tablet, phone, landscape phone, touch and hover) and `social` (notice, «Не
   работает», report, bell). The `site` set in `assets.json` lists the files in
@@ -972,7 +985,8 @@ Key capabilities:
 │   │   ├── player/             keys.js — ← → and Space for our frame; resume.js — "Продолжить с m:ss";
 │   │   │                       kinds.js — a switched-off player kind leaves the dub picker
 │   │   ├── account/            fav-dub-settings.js — the favourite dub picker; profile-activity.js — diary
-│   │   │                       grouping and activity calendar; social-bell.js — the Anime Social bell in the header
+│   │   │                       grouping and activity calendar; social-bell.js — the Anime Social bell in the header;
+│   │   │                       repost.js — the «Поделиться» window (markup and texts in repost-html.js)
 │   │   ├── chat/               the episode chat: episode-chat.js and its parts (data, view, actions, strips, panel,
 │   │   │                       dom, logic); fullscreen.js — full screen: the player card with the chat column
 │   │   └── shared/             shared by app.js and account.js:
@@ -1025,6 +1039,7 @@ Key capabilities:
 │   │   ├── random.py           /random/watchable: a random title a source has
 │   │   ├── realtime.py         WebSocket /ws: the frame protocol, the Origin check, sign-in by cookie
 │   │   ├── reports.py          /reports, /reports/kinds: the «Не работает» report from the player
+│   │   ├── repost.py           /account/repost/…: «Поделиться» on your wall and in AnimeSocial dialogs and chats
 │   │   └── social_login.py     /auth/as/…: sign-in with AnimeSocial, «who is signed in», jump to the site
 │   ├── admin/                  admin API for the «AsoPlay» section in AnimeSocial /cpanel (HMAC)
 │   │   ├── router.py           entry: includes the parts in route order

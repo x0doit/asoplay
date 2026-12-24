@@ -11,8 +11,9 @@ import * as site from "../shared/site.js";
 import { SHIKI_ORIGIN, imgUrl, esc, loadingBlock } from "./base.js";
 
 /** Разметка каркаса тайтла a: шапка (постер, метки с 18+, названия, оценка, серии, длительность, жанры, начало
- *  описания, «Смотреть», трейлер, выбор списка, «В избранное», ссылки на MyAnimeList, Shikimori и AniList), место
- *  блока друзей, строка о поддержке Anime Social, каркас плеера и списка серий, панели «Описание» со сведениями,
+ *  описания, «Смотреть», трейлер, выбор списка, «В избранное», «Поделиться» (у скрытого тайтла его нет), ссылки на
+ *  MyAnimeList, Shikimori и AniList), место блока друзей, строка о поддержке Anime Social, каркас плеера и списка
+ *  серий («Поделиться» в подвале плеера скрыта, пока её не покажет плеер), панели «Описание» со сведениями,
  *  «Персонажи» с заглушками и «Похожее» */
 export function animeShellHtml({
   a, poster, titleMain, titleOrig, synopsis, shortDesc, genres, trailerId, trailerButton, duration, externalLink,
@@ -66,6 +67,10 @@ export function animeShellHtml({
             <button class="ed-btn ed-btn--secondary" id="avFavBtn" type="button" aria-pressed="false">
               <i class="far fa-star fav-icon" aria-hidden="true"></i><span class="fav-label">В избранное</span>
             </button>
+            <button class="ed-btn ed-btn--secondary" id="avRepostBtn" type="button"
+              ${site.isHidden(a.mal_id) ? "hidden" : ""}>
+              <i class="fas fa-share" aria-hidden="true"></i><span>Поделиться</span>
+            </button>
           </div>
           <div class="title-links">
             ${a.url ? externalLink(a.url, "MyAnimeList") : ""}
@@ -116,7 +121,11 @@ export function animeShellHtml({
               <button class="ed-btn ed-btn--ghost ed-btn--sm sp-nav" id="avPrevEp" type="button"><i class="fas fa-backward-step" aria-hidden="true"></i><span>Предыдущая</span></button>
               <button class="ed-btn ed-btn--ghost ed-btn--sm sp-nav" id="avNextEp" type="button"><span>Следующая</span><i class="fas fa-forward-step" aria-hidden="true"></i></button>
             </div>
-            <button class="ed-btn ed-btn--ghost ed-btn--sm sp-report" id="avReportBtn" type="button" title="Сообщить модераторам, что видео не работает"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Не работает</span></button>
+            <div class="sp-tools">
+              <button class="ed-btn ed-btn--ghost ed-btn--sm sp-report" id="avReportBtn" type="button" title="Сообщить модераторам, что видео не работает"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Не работает</span></button>
+              <button class="ed-btn ed-btn--ghost ed-btn--sm sp-repost" id="avRepostEpBtn" type="button" hidden>
+                <i class="fas fa-share" aria-hidden="true"></i><span>Поделиться</span></button>
+            </div>
             <label class="ed-switch sp-auto"><span>Автопереключение серий</span><input type="checkbox" role="switch" id="avAutoNext" /></label>
           </div>
 

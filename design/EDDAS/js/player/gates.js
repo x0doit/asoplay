@@ -104,6 +104,19 @@ export const gateMethods = {
     report.addEventListener("click", () => account.openVideoReport(this._reportContext()));
   },
 
+  /** Кнопка «Поделиться» в подвале плеера — один раз (нет её — ничего): серия, что сейчас в плеере, пока серий нет
+   *  или номер не целый — тайтл. У скрытого тайтла кнопки нет, как и «Не работает» */
+  _bindRepost() {
+    const btn = $("#avRepostEpBtn");
+    if (!btn || btn._bound) return;
+    btn._bound = true;
+    btn.hidden = site.isHidden(this.malId);
+    btn.addEventListener("click", () => {
+      const num = Number(this.episodes?.[this.currentEp]?.num);
+      account.openRepost({ malId: this.malId, ep: Number.isInteger(num) && num > 0 ? num : 0 });
+    });
+  },
+
   /** Что сейчас в плеере — уходит модераторам с жалобой «Не работает»: тайтл, номер серии, озвучка, источник
    *  (озвучки, иначе активный) и хост кадра */
   _reportContext() {

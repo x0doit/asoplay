@@ -1,0 +1,132 @@
+/*
+ * Окно «Поделиться» (js/account/repost.js), вкладка «В сообщении»: поиск и список диалогов, бесед и друзей
+ * с выбором — как wall/repost_chat.tpl и css/feed/07-repost-chat.css сайта соцсети; неактивные — кому писать нельзя.
+ * В именах нет слова share: блокировщики рекламы прячут такие элементы.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+.repost-box__search {
+  margin-bottom: var(--space-2);
+}
+
+.repost-box__chats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(320px, 42vh);
+  margin: 0 calc(var(--space-2) * -1) var(--space-4);
+  padding: 0 var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.repost-box__none {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4) 0;
+  font: 400 14px/1.5 var(--font-sans);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.repost-chat {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: 6px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.repost-chat[hidden] {
+  display: none;
+}
+
+.repost-chat:disabled {
+  opacity: 0.5;
+}
+
+.repost-chat[aria-pressed="true"] {
+  background: var(--selected);
+}
+
+.repost-chat:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.repost-chat__ava {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font: 600 14px/1 var(--font-sans);
+}
+
+.repost-chat__ava img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.repost-chat__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.repost-chat__name {
+  overflow: hidden;
+  font: 500 15px/1.35 var(--font-sans);
+  color: var(--text-strong);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.repost-chat__sub {
+  font: 400 13px/1.35 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.repost-chat__check {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  color: transparent;
+  font-size: 11px;
+}
+
+.repost-chat[aria-pressed="true"] .repost-chat__check {
+  border-color: var(--brand-fill);
+  background: var(--brand-fill);
+  color: var(--on-brand-fill);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .repost-chat:not(:disabled):hover {
+    background: var(--hover);
+  }
+
+  .repost-chat[aria-pressed="true"]:hover {
+    background: var(--selected);
+  }
+}

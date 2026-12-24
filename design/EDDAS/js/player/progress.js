@@ -35,18 +35,21 @@ export const progressMethods = {
   },
 
   /** С какой серии начать, номер в списке. ?ep=N в адресе (ссылка ветки комментариев серии) — эта серия, и чат
-   *  откроется сам; ?ep из адреса убирается. Иначе серия, которую смотрела эта вкладка. Иначе по истории:
-   *  последняя серия досмотрена (92% или последние 90 секунд) — следующая, иначе та же, чтобы продолжить с места
-   *  паузы; следующей нет — та же; истории нет или серии нет в списке — первая */
+   *  откроется сам; с chat=0 (ссылка «Поделиться») — без чата; ?ep и chat из адреса убираются. Иначе серия, которую
+   *  смотрела эта вкладка. Иначе по истории: последняя серия досмотрена (92% или последние 90 секунд) — следующая,
+   *  иначе та же, чтобы продолжить с места паузы; следующей нет — та же; истории нет или серии нет в списке — первая */
   _resumeIndex() {
-    // ?ep=N — ссылка ветки комментариев серии (уведомление об ответе): эта серия и открытый чат
+    // ?ep=N — ссылка ветки комментариев серии (уведомление об ответе): эта серия и открытый чат; ?ep=N&chat=0 —
+    // ссылка «Поделиться» (core/api/sections/repost.py): друг идёт смотреть, чат серии ему — спойлеры
     const params = new URLSearchParams(location.search);
     const askedEp = Number(params.get("ep") || 0);
     if (askedEp) {
+      const quiet = params.get("chat") === "0";
       params.delete("ep");
+      params.delete("chat");
       history.replaceState(history.state, "", location.pathname + (params.size ? `?${params}` : "") + location.hash);
       const askedIdx = this.episodes.findIndex(e => Number(e.num) === askedEp);
-      if (askedIdx >= 0) { this._openChatOnce = true; return askedIdx; }
+      if (askedIdx >= 0) { this._openChatOnce = !quiet; return askedIdx; }
     }
     const tabEp = this._readTabEpisodeNum();
     if (tabEp) {

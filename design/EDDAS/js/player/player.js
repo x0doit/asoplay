@@ -87,6 +87,7 @@ export class Player {
   async init() {
     this.status("Ищем аниме…");
     this._bindReport();
+    this._bindRepost();
     this._watchBackendStatus();
     this._watchKinds();
     // Скрыт в панели Anime Social по жалобе правообладателя: страница есть, видео нет

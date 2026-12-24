@@ -1,6 +1,6 @@
 /*
- * Части Anime Social: плашка-объявление и «Не работает» из раздела «AsoPlay» её панели, «В сети», окно
- * жалобы, колокольчик в шапке.
+ * Части Anime Social: плашка-объявление и «Не работает» из раздела «AsoPlay» её панели, «Поделиться» в подвале
+ * плеера, «В сети», окно жалобы, колокольчик в шапке.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -42,9 +42,19 @@
   background: linear-gradient(135deg, var(--online) 50%, var(--online-client) 50%);
 }
 
-/* «Не работает» — справа в подвале плеера, перед автопереключением */
-.sp-report {
-  margin-left: auto;
+/* «Не работает» и «Поделиться» — вдвоём в подвале плеера, перед автопереключением: не помещаются в строку —
+   переносятся вместе; у скрытого тайтла нет обеих, и группы тоже */
+.sp-tools {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.sp-tools:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.sp-report,
+.sp-repost {
   color: var(--text-muted);
 }
 
@@ -88,10 +98,15 @@
     margin-bottom: var(--space-3);
   }
 
-  .sp-report {
+  /* «Не работает» и «Поделиться» — пополам в одну строку */
+  .sp-tools {
     flex: 1 1 100%;
+  }
+
+  .sp-report,
+  .sp-repost {
+    flex: 1 1 0;
     justify-content: center;
-    margin-left: 0;
   }
 }
 

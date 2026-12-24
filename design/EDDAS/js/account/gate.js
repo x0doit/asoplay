@@ -42,7 +42,7 @@ export function closeGate() {
 }
 
 /** Тексты окна входа для kind (favorites, lists, settings, ratings, comments, history, watching,
- *  friends, report, progress): { title, body, points }; body — HTML, openGate его не экранирует.
+ *  friends, repost, report, progress): { title, body, points }; body — HTML, openGate его не экранирует.
  *  Неизвестный kind — тексты favorites. */
 function _gateCopy(kind) {
   const presets = {
@@ -97,6 +97,11 @@ function _gateCopy(kind) {
       title: "Друзья — для вошедших",
       body: `Друзья приходят из ${esc(socialSiteName())}: после входа здесь видно, кто из них сейчас на AsoPlay, кто в сети и что смотрит.`,
       points: ["Кто на AsoPlay и что смотрит", `Кто в сети в ${socialSiteName()}`, "Друзья на странице тайтла"],
+    },
+    repost: {
+      title: "«Поделиться» — для вошедших",
+      body: `Поделиться в ${esc(socialSiteName())} можно после входа.`,
+      points: ["На своей стене", "В диалогах и беседах"],
     },
     report: {
       title: "Жалобы — для вошедших",
