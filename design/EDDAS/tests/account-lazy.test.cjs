@@ -17,7 +17,8 @@ const JS = join(__dirname, "..", "js");
 const ORIGIN = "https://asoplay.test/design/EDDAS/js/";
 const NAMES = [["viewLogin", "./login-page.js"], ["viewMyFavorites", "./continue.js"], ["viewMyContinue", "./continue.js"],
   ["viewMyLists", "./my-lists.js"], ["viewMySettings", "./settings.js"], ["viewMyFriends", "./friends-page.js"],
-  ["viewProfile", "./profile.js"], ["openVideoReport", "./report.js"], ["maybeOfferLocalImport", "./local-import.js"]];
+  ["viewProfile", "./profile.js"], ["openVideoReport", "./report.js"], ["openRepost", "./repost.js"],
+  ["maybeOfferLocalImport", "./local-import.js"]];
 
 /** Модуль как скрипт контекста: без строк import и слова export; import.meta.url — его адрес, import("…") — __import. */
 function script(rel) {
@@ -68,7 +69,7 @@ test("a part goes in one wave: every address of its row becomes a modulepreload 
   assert.deepEqual([w.imported, shown], [["./profile.js", "./profile.js"], [["h", { lists: true }], ["h2", undefined]]]);
 });
 
-test("the nine names load their modules and call their functions with the same arguments", async () => {
+test("the ten names load their modules and call their functions with the same arguments", async () => {
   const calls = [];
   const mods = {};
   for (const [name, spec] of NAMES) (mods[spec] ||= {})[name] = (...args) => calls.push([name, ...args]);
@@ -94,13 +95,15 @@ test("a page left while its module was loading does not draw; the same route dra
 });
 
 test("a failed load asks to reload after a person's action and stays silent in the background", async () => {
-  const w = world(VIEWS, { fail: ["./report.js", "./local-import.js", "./settings.js"] });
+  const w = world(VIEWS, { fail: ["./report.js", "./repost.js", "./local-import.js", "./settings.js"] });
   assert.equal(await w.get("openVideoReport")({}), undefined);
   assert.equal(w.asked.length, 1, "the report is a click: ask to reload");
+  assert.equal(await w.get("openRepost")({ malId: 1 }), undefined);
+  assert.equal(w.asked.length, 2, "«Поделиться» is a click too");
   await w.get("maybeOfferLocalImport")();
-  assert.equal(w.asked.length, 1, "the import offer runs in the background: silent");
+  assert.equal(w.asked.length, 2, "the import offer runs in the background: silent");
   await w.get("viewMySettings")();
-  assert.equal(w.asked.length, 2, "a page is a person's step too");
+  assert.equal(w.asked.length, 3, "a page is a person's step too");
 });
 
 test("av:me takes the settings module only with «Настройки» on screen and writes only into it still there", async () => {

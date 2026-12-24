@@ -36,7 +36,7 @@ function watched(st, { has = ['oldyummy'], hidden = false } = {}) {
     anime: { year: 2008 }, titles: ['Toradora'], _askedSources: new Set(),
     status: m => log.statuses.push(m),
     renderUnavailable: msg => log.plates.push(msg || 'Видео пока не найдено'),
-    _bindReport() {}, _isNonAnime: () => false, _premiere: () => null, renderTakedown() {},
+    _bindReport() {}, _bindRepost() {}, _isNonAnime: () => false, _premiere: () => null, renderTakedown() {},
     discoverBackend: async src => {
       p._askedSources.add(src);
       log.searched.push(src);

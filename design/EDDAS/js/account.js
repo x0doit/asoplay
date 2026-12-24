@@ -4,8 +4,8 @@
  * войти (гость). Новый прогресс гостя в localStorage не сохраняется; в этом браузере хранится только выбранная
  * гостем озвучка каждого тайтла. Код — в js/account/*: здесь только открытые имена для app.js и app/router.js
  * (import * as account) и подписки на события (account/events.js). Страницы и окна, что нужны не на каждой странице
- * (вход, списки, настройки, друзья, профиль, жалоба, предложение импорта), — account/lazy-views.js: их модули
- * грузятся при первом вызове, одной волной.
+ * (вход, списки, настройки, друзья, профиль, жалоба, «Поделиться», предложение импорта), — account/lazy-views.js:
+ * их модули грузятся при первом вызове, одной волной.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -24,7 +24,7 @@ export { confirmWithCountdown } from "./account/ui.js";
 export { renderTitleFriends } from "./account/title-friends.js";
 export {
   viewLogin, viewMyFavorites, viewMyContinue, viewMyLists, viewMySettings, viewMyFriends, viewProfile, openVideoReport,
-  maybeOfferLocalImport,
+  openRepost, maybeOfferLocalImport,
 } from "./account/lazy-views.js";
 
 // Для чата серии (js/chat/episode-chat.js): «5 минут назад» словами соцсети и окно EDDAS

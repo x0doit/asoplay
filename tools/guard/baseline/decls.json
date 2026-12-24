@@ -456,6 +456,9 @@
  "ENV_FILE": [
   "= de597316493b"
  ],
+ "EP_TOP": [
+  "= 6c447a8fe767"
+ ],
  "ERASE": [
   "= a6067d5411c9"
  ],
@@ -1051,6 +1054,9 @@
   "= 9dfdd483be2b",
   "= 9dfdd483be2b"
  ],
+ "MAL_TOP": [
+  "= 9dfdd483be2b"
+ ],
  "MAX_AGE": [
   "= e6c3dd630428"
  ],
@@ -1078,6 +1084,9 @@
  ],
  "MAX_WATCH": [
   "= da4b9237bacc"
+ ],
+ "MESSAGE_TEXT": [
+  "= e0b2d81c80b9"
  ],
  "Mark": [
   "class()"
@@ -1785,6 +1794,12 @@
  "Send": [
   "= 8d8972fe49f2"
  ],
+ "SendIn": [
+  "class(WallIn)"
+ ],
+ "SendIn.to": [
+  "list[Any] = 1ca22a8db984"
+ ],
  "Sender": [
   "class()"
  ],
@@ -2117,6 +2132,9 @@
  "TOTAL": [
   "= 1574bddb75c7"
  ],
+ "TO_MAX": [
+  "= b1d5781111d8"
+ ],
  "TRIAL": [
   "= f142b51ba867"
  ],
@@ -2250,6 +2268,9 @@
  "UNAVAILABLE": [
   "= 5e788bec4caf"
  ],
+ "UNLINKED": [
+  "= be15870ba7fe"
+ ],
  "UNTOUCHED": [
   "= 495d31bb7abb"
  ],
@@ -2323,6 +2344,9 @@
   "= 70142f66475a",
   "= c23f7da70705"
  ],
+ "WALL_TEXT": [
+  "= f8237d8959e0"
+ ],
  "WARN_EVERY": [
   "= df1f005bd0e9"
  ],
@@ -2353,6 +2377,18 @@
  ],
  "Wait.__init__": [
   "def(self, until: float, *, own: bool=False)"
+ ],
+ "WallIn": [
+  "class(BaseModel)"
+ ],
+ "WallIn.ep": [
+  "Any = 6eef6648406c"
+ ],
+ "WallIn.mal_id": [
+  "Any = 6eef6648406c"
+ ],
+ "WallIn.text": [
+  "str = de8d55ada60e"
  ],
  "Window": [
   "class()"
@@ -2699,7 +2735,7 @@
   "= e6c3dd630428"
  ],
  "_REFUSALS": [
-  "= e5951c2c8451",
+  "= 6077341a95f1",
   "= ee2a67f6cef3"
  ],
  "_REPORT_COLUMNS": [
@@ -2891,6 +2927,9 @@
  ],
  "_TMP": [
   "= 3bcf8945fff6"
+ ],
+ "_TO": [
+  "= e194ee95a117"
  ],
  "_TODO": [
   "= 01126b745031"
@@ -3374,7 +3413,8 @@
  ],
  "_ids": [
   "= a902315319ba",
-  "= bf21a9e8fbc5"
+  "= bf21a9e8fbc5",
+  "def(mal_id: int | None, ep: int | None, ep_given: bool) -> tuple[int, int]"
  ],
  "_image_hosts": [
   "def() -> list[dict[str, Any]]"
@@ -3460,6 +3500,12 @@
  ],
  "_limiter": [
   "= 77d9795d7846"
+ ],
+ "_line": [
+  "def(info: dict[str, Any], ep: int) -> str"
+ ],
+ "_link": [
+  "def(info: dict[str, Any], ep: int) -> str"
  ],
  "_list_entry_for_title": [
   "def(conn, user_id: int, mal_id: int) -> dict[str, Any] | None"
@@ -3642,6 +3688,7 @@
   "def(token: str) -> tuple[int, str, str] | None"
  ],
  "_page": [
+  "async def(mal_id: int) -> dict[str, Any]",
   "def(items: list, page: int, limit: int, has_next: bool) -> dict",
   "def(items: list[dict[str, Any]], key: str='id') -> dict[str, Any]"
  ],
@@ -3774,6 +3821,9 @@
  "_query_id": [
   "def(q: str) -> int | None"
  ],
+ "_query_whole": [
+  "def(value: str, top: int) -> int | None"
+ ],
  "_queue": [
   "= a605eff5f277"
  ],
@@ -3805,6 +3855,9 @@
  "_reason": [
   "def(exc: BaseException) -> str",
   "def(exc: BaseException) -> str"
+ ],
+ "_recipients": [
+  "def(raw: list[Any]) -> list[str]"
  ],
  "_record": [
   "def(key: str, url: str, content_type: str, size: int, mal_id: int | None, kind: str) -> int | None"
@@ -4102,6 +4155,7 @@
  ],
  "_target": [
   "def(handle: str, *, deleted_ok: bool=False) -> dict[str, Any]",
+  "def(item: Any) -> dict[str, Any] | None",
   "def(snap: publish.Snapshot, what: str, name: str, manual: bool) -> dict[str, Any]"
  ],
  "_task": [
@@ -4294,6 +4348,9 @@
  ],
  "_who": [
   "def(request: Request) -> tuple[str, str]"
+ ],
+ "_whole": [
+  "def(value: Any, top: int) -> int | None"
  ],
  "_why_off": [
   "def(target: Target, viewers: Viewers) -> str | None"
@@ -5046,6 +5103,9 @@
  ],
  "has_video": [
   "async def(iframe_url: str) -> bool"
+ ],
+ "head_title": [
+  "def(info: dict[str, Any]) -> str"
  ],
  "health": [
   "@router.get('/health') def()",
@@ -5935,6 +5995,7 @@
   "= 01621af1b1f4",
   "= 1173cb0fcdfa",
   "= 38a8009d6ab6",
+  "= 451783f91c25",
   "= 603dd6e11367",
   "= 60402b34e88b",
   "= 82e1a4f1c862",
@@ -6033,6 +6094,9 @@
  ],
  "selfcheck_publish.announce": [
   "= b2257f533a37"
+ ],
+ "send": [
+  "@router.post('/send') async def(payload: SendIn, request: Request, user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
  ],
  "send_message": [
   "@router.post('/messages/{peer_id}') def(peer_id: int, payload: MessageIn, request: Request, user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
@@ -6274,6 +6338,9 @@
   "def() -> contextlib.ExitStack | None",
   "def() -> contextlib.ExitStack | None"
  ],
+ "targets": [
+  "@router.get('/targets') async def(request: Request, mal_id: str='', ep: str='', user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
+ ],
  "tcp_info.sink": [
   "= 278b71dfbf4c"
  ],
@@ -6290,7 +6357,8 @@
   "def(conn: Any, payload: dict[str, Any], last: int, now: datetime) -> tuple[int, list[tuple[int, dict[str, Any]]]]"
  ],
  "title_name": [
-  "def(cur: Any, mal_id: int) -> str"
+  "def(cur: Any, mal_id: int) -> str",
+  "def(info: dict[str, Any]) -> str"
  ],
  "title_of": [
   "def(key: str) -> str | None"
@@ -6414,6 +6482,9 @@
  ],
  "wake": [
   "def() -> None"
+ ],
+ "wall": [
+  "@router.post('/wall') async def(payload: WallIn, request: Request, user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
  ],
  "watched": [
   "def() -> list[int]"

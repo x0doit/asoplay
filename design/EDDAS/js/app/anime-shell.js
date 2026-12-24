@@ -14,10 +14,10 @@ import { state, favs, lightbox } from "./state.js";
 import { animeShellHtml } from "./anime-shell-html.js";
 import { renderRatingStars, renderSeasonsBar } from "./anime-extras.js";
 
-/** Каркас страницы тайтла: шапка (постер, названия, описание, трейлер, «Смотреть», «В избранное», выбор списка),
- *  место блока друзей, каркас плеера (озвучка, видео, «Предыдущая» и «Следующая», «Не работает», автопереключение
- *  серий), список серий и панели «Описание» со сведениями, «Персонажи» и «Похожее»; затем привязки шапки, оценка и
- *  полоса сезонов; возвращает уборку подписок */
+/** Каркас страницы тайтла: шапка (постер, названия, описание, трейлер, «Смотреть», «В избранное», «Поделиться»,
+ *  выбор списка), место блока друзей, каркас плеера (озвучка, видео, «Предыдущая» и «Следующая», «Не работает»,
+ *  «Поделиться», автопереключение серий), список серий и панели «Описание» со сведениями, «Персонажи» и «Похожее»;
+ *  затем привязки шапки, оценка и полоса сезонов; возвращает уборку подписок */
 export function renderAnimeShell({ a, banner, poster, titleMain, titleOrig, synopsis }) {
   const cleanup = [];
   const shortDesc = synopsis.slice(0, 260) + (synopsis.length > 260 ? "…" : "");
@@ -119,6 +119,7 @@ export function renderAnimeShell({ a, banner, poster, titleMain, titleOrig, syno
     await favs.toggle(malId, { title: curTitle, cover: poster });
     paintFav();
   });
+  $("#avRepostBtn")?.addEventListener("click", () => account.openRepost({ malId }));
 
   // list picker — open/close + status selection.
   // Дропдаун обязан жить во `fixed`-позиции: родитель .cinema-hero

@@ -67,13 +67,23 @@ def override_head(shell: str, *, title: str | None = None,
     return shell
 
 
+def title_name(info: dict[str, Any]) -> str:
+    """Главное название тайтла: русское, иначе английское, иначе «Anime #id»."""
+    return info.get("title_ru") or info.get("title_en") or f"Anime #{info['mal_id']}"
+
+
+def head_title(info: dict[str, Any]) -> str:
+    """<title> страницы тайтла; его же показывает карточка ссылки на стене соцсети («Поделиться»)."""
+    return f"{title_name(info)} — смотреть онлайн | {SITE_NAME}"
+
+
 def render_title_page(info: dict[str, Any]) -> HTMLResponse:
     """Страница тайтла: title, description и robots в head, canonical, Open Graph и JSON-LD; данные тайтла для SPA
     (av-preload) и noscript для поисковиков без JS."""
     title_ru = info.get("title_ru") or ""
     title_en = info.get("title_en") or ""
     title_jp = info.get("title_jp") or ""
-    main_title = title_ru or title_en or f"Anime #{info['mal_id']}"
+    main_title = title_name(info)
     synopsis = (info.get("synopsis") or "").strip()
     short_desc = synopsis[:160] + ("…" if len(synopsis) > 160 else "")
     poster = info.get("poster_url") or ""
@@ -112,7 +122,7 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
         }
     jsonld = {k: v for k, v in jsonld.items() if v is not None}
 
-    page_title = f"{main_title} — смотреть онлайн | {SITE_NAME}"
+    page_title = head_title(info)
     page_description = short_desc or (main_title + " — смотреть онлайн в русской озвучке")
     head_extra = (
         f'<meta name="author" content="{html.escape(AUTHOR_NAME)} (x0doit)">\n'

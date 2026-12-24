@@ -138,9 +138,12 @@ def social_session(request: Request, session: str | None) -> tuple[str | None, s
 
 
 # Отказы соцсети, которые человеку объясняются словами (detail — код соцсети); peer_deleted — собеседник сам удалил
-# аккаунт: написать нельзя
-_REFUSALS = {"privacy", "friends", "blacklist", "blacklisted", "blocked", "banned", "peer_banned", "peer_deleted",
-             "self", "not_found", "already_friends", "already_sent", "incoming_request", "validation_failed"}
+# аккаунт: написать нельзя; not_member — не участник беседы («Поделиться» в беседу); user_banned — страница
+# заблокирована администрацией (запись на стене, reference.md: POST /users/{user_id}/wall)
+_REFUSALS = {"privacy", "friends", "blacklist", "blacklisted", "blocked", "banned", "user_banned", "peer_banned",
+             "peer_deleted", "self", "not_found", "not_member", "already_friends", "already_sent", "incoming_request",
+             "validation_failed"}
+UNLINKED = "not linked to Anime Social"  # detail ответа 409: связи с соцсетью нет или её сессия умерла
 
 
 def social_call(request: Request, session: str | None, method: str, path: str,
@@ -149,12 +152,12 @@ def social_call(request: Request, session: str | None, method: str, path: str,
     работает — 409; отказ соцсети — его код в detail (403/404/409); лимит — 429 с её Retry-After."""
     token, user_ip, user_agent = social_session(request, session)
     if not token:
-        raise HTTPException(409, "not linked to Anime Social")
+        raise HTTPException(409, UNLINKED)
     try:
         return as_api.call(method, path, token=token, body=body, user_ip=user_ip, user_agent=user_agent)
     except as_api.ASApiError as exc:
         if session and as_sessions.forget_if_dead(session, exc, token):  # токен всё ещё её — связь удаляется
-            raise HTTPException(409, "not linked to Anime Social") from exc
+            raise HTTPException(409, UNLINKED) from exc
         if exc.code == "rate_limited":
             raise HTTPException(429, "rate_limited", headers={"Retry-After": str(exc.retry_after or 60)}) from exc
         if exc.code in _REFUSALS:

@@ -32,7 +32,7 @@ from core import lifecycle, static
 from core.admin import router as admin_router, social as admin_social, summary as admin_summary
 from core.api import http as api_http
 from core.api.sections import account, activity, auth, catalog, friends, health, lists, messages, profile, social_login
-from core.api.sections import comments, images, random as random_api, realtime as realtime_ws, reports
+from core.api.sections import comments, images, random as random_api, realtime as realtime_ws, reports, repost
 from core.api.sections import sources as source_api
 from core.api.sections.sources import probes as source_probes
 from core.classes.jikan import catalog as jikan_catalog
@@ -119,6 +119,7 @@ app.include_router(social_login.router)
 app.include_router(account.router)
 app.include_router(friends.router)
 app.include_router(messages.router)
+app.include_router(repost.router)
 app.include_router(comments.router)
 app.include_router(realtime_ws.router)
 app.include_router(lists.router)

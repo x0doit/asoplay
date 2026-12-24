@@ -26,11 +26,13 @@
   color: var(--on-brand-fill);
 }
 
+/* Подвал плеера: «Предыдущая» и «Следующая» слева, остальное справа; что не поместилось в строку, переносится и тоже
+   прижимается вправо */
 .sp-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--space-2) var(--space-4);
   padding: var(--space-2) var(--space-4);
 }
@@ -39,6 +41,7 @@
   display: flex;
   gap: var(--space-1);
   margin-left: calc(var(--space-3) * -1);
+  margin-right: auto;
 }
 
 .sp-auto {
