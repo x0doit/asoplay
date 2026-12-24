@@ -225,11 +225,17 @@
  "Card": [
   "class()"
  ],
+ "Card.episodes": [
+  "int = b6589fc6ab0d"
+ ],
  "Card.names": [
   "tuple[str, ...] = da39a3ee5e6b"
  ],
  "Card.next_at": [
   "datetime | None = da39a3ee5e6b"
+ ],
+ "Card.released_on": [
+  "date | None = 6eef6648406c"
  ],
  "Card.status": [
   "str = da39a3ee5e6b"
@@ -1210,6 +1216,9 @@
  "PAGE_500": [
   "= 4e33b7ce33cb"
  ],
+ "PAGE_STEP": [
+  "= 4e553283720c"
+ ],
  "PARALLEL": [
   "= 1b6453892473"
  ],
@@ -1281,6 +1290,18 @@
  ],
  "PUBLIC_SUFFIX_FILE": [
   "= f6af1a87f11c"
+ ],
+ "Page": [
+  "class()"
+ ],
+ "Page.cached_at": [
+  "datetime = da39a3ee5e6b"
+ ],
+ "Page.episodes": [
+  "int = da39a3ee5e6b"
+ ],
+ "Page.status": [
+  "str = da39a3ee5e6b"
  ],
  "Pool": [
   "class()"
@@ -1488,6 +1509,9 @@
  ],
  "REPORT_EVERY": [
   "= e6c3dd630428"
+ ],
+ "REREADS": [
+  "= 1b6453892473"
  ],
  "RESOURCES": [
   "= b27b89c91ddf"
@@ -3141,6 +3165,7 @@
  ],
  "_count": [
   "def(target: Target, outcome: str) -> None",
+  "def(value: Any) -> int",
   "def(value: Any) -> int"
  ],
  "_csv": [
@@ -3169,6 +3194,9 @@
  ],
  "_dash_hint": [
   "def(content_type: str, url: str) -> bool"
+ ],
+ "_day": [
+  "def(value: Any) -> date | None"
  ],
  "_decide": [
   "def(group: Group, target: Target, viewers: Viewers, manual: set[str], now: int, mode: str, changes: list[Change]) -> None"
@@ -3845,6 +3873,9 @@
  "_reported": [
   "= 97cdbdc7feff"
  ],
+ "_reread": [
+  "def(mal_id: int) -> bool"
+ ],
  "_reset": [
   "async def(what: str, name: str, admin: int) -> None"
  ],
@@ -4113,7 +4144,7 @@
  "_title": [
   "async def(job: Job, skip: set[str] | None=None) -> None",
   "async def(kind: str, title: Title) -> TitleProbe",
-  "async def(mal_id: int, row: Row | None, sleep: Sleep) -> bool",
+  "async def(mal_id: int, row: Row | None, sleep: Sleep) -> tuple[bool, source.Card | None]",
   "async def(source: str, title: Title) -> tuple[TitleProbe, bool | None]",
   "def(raw: str | None) -> str"
  ],
@@ -4503,6 +4534,9 @@
  "batch_needed": [
   "= ffa6e535e0cc"
  ],
+ "behind": [
+  "def(page: Page | None, card: Card, now: datetime) -> bool"
+ ],
  "bind_host": [
   "def() -> str"
  ],
@@ -4878,6 +4912,9 @@
  ],
  "filter_videos": [
   "async def(videos: list[dict[str, Any]]) -> list[dict[str, Any]]"
+ ],
+ "finale_ahead": [
+  "def(row: Row, card: Card, now: datetime) -> bool"
  ],
  "find": [
   "async def(q: str) -> tuple[list[dict[str, Any]], bool]",
@@ -5509,6 +5546,9 @@
  "page": [
   "def(mal_id: int) -> tuple[str, str]"
  ],
+ "pages": [
+  "def() -> dict[int, Page]"
+ ],
  "parse_json": [
   "def(value: Any) -> Any"
  ],
@@ -5780,6 +5820,9 @@
  ],
  "refresh_later": [
   "def(mal_id: int) -> bool"
+ ],
+ "refresh_page": [
+  "= 6eef6648406c"
  ],
  "refresh_person": [
   "def(user_id: int, live: Iterable[str]) -> dict[str, Any] | None"

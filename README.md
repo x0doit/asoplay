@@ -305,8 +305,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── lists.py            list/status/favorite domain и auto-rules; счётчики и записи публичного профиля
 │   │   ├── lists_sweep.py      правило 30 дней по расписанию: раз в сутки, замок, догон после простоя
 │   │   ├── new_episodes.py     «Вышла N-я серия»: круг раз в 15 минут, замок; new_episodes_store.py — строки
-│   │   │                       тайтлов и когда спрашивать источник, new_episodes_source.py — Shikimori и список
-│   │   │                       серий, new_episodes_send.py — уведомления соцсети
+│   │   │                       тайтлов, когда спрашивать источник, записи страниц тайтлов, new_episodes_source.py —
+│   │   │                       Shikimori и список серий, new_episodes_send.py — уведомления соцсети
 │   │   ├── erasures.py         стирание тех, кого соцсеть удалила насовсем: проход по её списку; erasure_rules.py —
 │   │   │                       что стирать, erasure_schedule.py — когда (поводы соцсети и раз в сутки)
 │   │   ├── progress.py         позиции в сериях, «досмотрено», пороги «Смотрю»
@@ -674,8 +674,9 @@ nginx перед AsoPlay; заголовкам прокси сервер вер�
 События просмотра (`core/functions/as_events.py`) засчитывают задания компендиума и достижения соцсети: серия,
 впервые досмотренная в плеере, досмотр тайтла и оценка. Досмотр — первый досмотр последней серии по каталогу
 сервера (`core/functions/title_completion.py`: тайтл вышел целиком, номер серии равен числу серий), что бы ни
-стояло в списках; тайтла ещё нет в кеше страниц — засчитается после его загрузки. Ручное «Просмотрено» и импорт
-событий не дают. Событие пишется в `aviev_as_events` той же транзакцией, что и само действие, — только у тех, у
+стояло в списках; тайтла ещё нет в кеше страниц — засчитается после его загрузки; кеш узнал, что тайтл вышел, позже
+досмотра — засчитается тогда же, если с досмотра прошло не больше 8 суток. Ручное «Просмотрено» и импорт событий не
+дают. Событие пишется в `aviev_as_events` той же транзакцией, что и само действие, — только у тех, у
 кого есть живая сессия соцсети, — и уходит кадром `events` по тому же соединению сервер–сервер
 (`core/functions/as_events_sender.py`). Из очереди его удаляет только ответ `events_ok`; при сбое или обрыве оно
 уходит снова, а повтор соцсеть дважды не засчитывает. Старше 8 суток соцсеть событие не засчитает. Прошлые
@@ -689,13 +690,16 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 тайтлам, которые у кого-то в «Смотрю». Когда ждать серию, говорит карточка Shikimori (не чаще раза в 12 часов): до
 выхода следующей серии источник видео не спрашивают, после — раз в 30 минут (список больше 1800 видео, около 1 МБ, —
 раз в 2 часа), пока номер не вырастет; через 3 дня без серии, без расписания и для тайтла, которого у источника
-нет, — раз в 6 часов. Номер — наибольший целый номер серии у источника среди видео с плеером, который AsoPlay может
-открыть; первый взгляд на тайтл запоминает его без уведомления. Номер вырос — открытым страницам тайтла уходит кадр
+нет, — раз в 6 часов. Тайтл вышел, а у источника серий меньше, чем в карточке, — раз в 6 часов ещё 3 дня после дня
+выхода. Номер — наибольший целый номер серии у источника среди видео с плеером, который AsoPlay может открыть;
+первый взгляд на тайтл запоминает его без уведомления. Номер вырос — открытым страницам тайтла уходит кадр
 `episodes` (страница на экране перечитывает серии через случайные 0–60 секунд), а людям со статусом «Смотрю», кроме
 тех, у кого уже есть прогресс новой серии (из нескольких — последней), — уведомление соцсети (`POST /clients/notify`,
 пачками до 1000 человек). Его получают те, кто хоть раз входил в AsoPlay через AnimeSocial и не выключил такие
 уведомления в соцсети. Нет связи — повтор в следующем круге, через 6 часов уведомление бросают; на 401 и 403 — снова
-через час. Что уже сказано о тайтле, хранит `aviev_episode_notices`. Работает, когда включён вход через AnimeSocial.
+через час. Что уже сказано о тайтле, хранит `aviev_episode_notices`. Карточка говорит, что тайтл вышел, а кеш
+страницы тайтла — нет или ждёт другое число серий: запись перечитывается из каталога, не чаще раза в 6 часов на тайтл
+и не больше 4 за круг, — по ней засчитывается досмотр. Работает, когда включён вход через AnimeSocial.
 
 Основные таблицы проекта:
 
@@ -1071,7 +1075,7 @@ Key capabilities:
 │   │   ├── lists.py            list/status/favorite domain and auto-rules; counts and entries for the public profile
 │   │   ├── lists_sweep.py      the 30-day rule on a schedule: once a day, a lock, catching up after downtime
 │   │   ├── new_episodes.py     «Вышла N-я серия» notices: a round every 15 minutes, a lock;
-│   │   │                       new_episodes_store.py — title rows and when to ask the source,
+│   │   │                       new_episodes_store.py — title rows, when to ask the source, title page records,
 │   │   │                       new_episodes_source.py — Shikimori and the episode list, new_episodes_send.py —
 │   │   │                       the social network's notices
 │   │   ├── erasures.py         erasing people AS erased for good: the pass over its list; erasure_rules.py — what
@@ -1452,7 +1456,9 @@ Watch events (`core/functions/as_events.py`) count toward AnimeSocial's compendi
 episode the player finishes for the first time, a finished title, and a rating. A title counts as finished when
 its last episode by the server's catalog is finished for the first time (`core/functions/title_completion.py`:
 the title has finished airing and the episode number equals the episode count), whatever the lists say; a title
-not yet in the page cache counts once it is loaded. A manual «Просмотрено» and imports give no events. An event is written to `aviev_as_events` in the same transaction as the
+not yet in the page cache counts once it is loaded; if the cache learns only later that the title has finished
+airing, it still counts, if the last episode was finished no more than 8 days ago. A manual «Просмотрено» and
+imports give no events. An event is written to `aviev_as_events` in the same transaction as the
 action itself, only for people with a live AnimeSocial session, and goes out as an `events` frame over the same
 server-to-server link (`core/functions/as_events_sender.py`). Only an `events_ok` answer removes it from the queue;
 after a failure or a break it goes again, and AnimeSocial never counts a repeat twice. It does not count events
@@ -1466,14 +1472,18 @@ New episode notices (`core/functions/new_episodes.py`). Every 15 minutes, under 
 through the titles someone has in «Смотрю». The Shikimori card (read at most every 12 hours) tells when an episode is
 due: until the next one airs, the video source is not asked; after that it is asked every 30 minutes (every 2 hours
 for a list of over 1800 videos, about 1 MB) until the number grows; after 3 days without the episode, without a
-schedule and for a title the source does not have, every 6 hours. The number is the source's highest whole episode
-number among the videos whose player AsoPlay can open; the first look at a title remembers it without a notice. When
-the number grows, open title pages get an `episodes` frame (a page on screen re-reads its episodes after a random
-0–60 seconds), and people with the title in «Смотрю», except those who already have progress in the new episode (the
-last of several), get a social network notice (`POST /clients/notify`, in batches of up to 1000 people). It reaches
-those who have signed in to AsoPlay through AnimeSocial at least once and have not switched such notices off there.
-Without a connection it is retried in the next round and dropped after 6 hours; after 401 and 403, again in an hour.
-`aviev_episode_notices` keeps what has been announced for each title. It works when sign-in with AnimeSocial is on.
+schedule and for a title the source does not have, every 6 hours. Once the title has finished airing and the source
+has fewer episodes than the card, every 6 hours for 3 more days after the release day. The number is the source's
+highest whole episode number among the videos whose player AsoPlay can open; the first look at a title remembers
+it without a notice. When the number grows, open title pages get an `episodes` frame (a page on screen re-reads
+its episodes after a random 0–60 seconds), and people with the title in «Смотрю», except those who already have
+progress in the new episode (the last of several), get a social network notice (`POST /clients/notify`, in batches
+of up to 1000 people). It reaches those who have signed in to AsoPlay through AnimeSocial at least once and have
+not switched such notices off there. Without a connection it is retried in the next round and dropped after 6
+hours; after 401 and 403, again in an hour. `aviev_episode_notices` keeps what has been announced for each title.
+When the card says the title has finished airing and the title page cache does not know it or expects another
+episode count, the page record is reread from the catalog, at most every 6 hours per title and at most 4 per
+round: finished titles are counted by it. It works when sign-in with AnimeSocial is on.
 
 Core project tables:
 

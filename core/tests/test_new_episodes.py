@@ -2,7 +2,7 @@
 Уведомления «Вышла N-я серия» (АП-Л2) без сети и базы: первый взгляд без рассылки, рост номера — кадр страницам и одна
 рассылка (несколько серий — одна новость), срок по Shikimori и шаги опроса, отказы соцсети (повтор, 429, 401/403 раз в
 час, 400 без кругов, через 6 часов — брошена), пачки по 1000, дробные номера источника, текст и кадр только вкладкам
-тайтла.
+тайтла, финал после выхода тайтла, перечитывание записи страницы, отставшей от карточки.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -19,19 +19,23 @@ from core.classes.as_api import ASApiError
 from core.functions import new_episodes as rounds, new_episodes_send as send, new_episodes_source as source
 from core.functions import new_episodes_store as store, realtime
 from core.functions.new_episodes_source import Card, Found
-from core.functions.new_episodes_store import Row
+from core.functions.new_episodes_store import Page, Row
+from core.functions.title_completion import FINISHED
 
 T0 = datetime(2026, 12, 24, 12, 0)
 FRIEREN = 52991
+OTHER = 5114
 URL = "https://play.test/anime/52991-frieren/"
 
 
 class World:
-    """Круг с подменами: часы, таблица, карточка, источник, получатели, соцсеть, кадры и паузы."""
+    """Круг с подменами: часы, таблица, записи страниц, карточка, источник, получатели, соцсеть, кадры, паузы и
+    перечитывания страниц."""
 
     def __init__(self, card: Card, found: Found):
         self.now, self.card, self.found = T0, card, found
         self.rows: dict[int, Row] = {}
+        self.watched, self.pages, self.rereads = [FRIEREN], {}, []
         self.polls, self.asked, self.frames, self.calls, self.sleeps = 0, [], [], [], []
         self.answers: list = []  # ответы соцсети по очереди; пусто — все «sent»
         self.users = [17, 20]
@@ -58,9 +62,18 @@ class World:
         async def sleep(delay):
             self.sleeps.append(delay)
 
+        def reread(mal_id):
+            """Перечитывание записи страницы: каталог MAL отдал прежнее, сдвинулось только время записи."""
+            self.rereads.append(mal_id)
+            if mal_id in self.pages:
+                self.pages[mal_id] = dataclasses.replace(self.pages[mal_id], cached_at=self.now)
+            return True
+
         clock = lambda: self.now  # noqa: E731
         with contextlib.ExitStack() as stack:
-            for item in (patch.object(store, "watched", return_value=[FRIEREN]),
+            for item in (patch.object(store, "watched", lambda: list(self.watched)),
+                         patch.object(store, "pages", lambda: dict(self.pages)),
+                         patch.object(rounds, "refresh_page", reread),
                          patch.object(store, "rows", lambda: {k: dataclasses.replace(v) for k, v in self.rows.items()}),
                          patch.object(store, "save", lambda row: self.rows.__setitem__(row.mal_id,
                                                                                        dataclasses.replace(row))),
@@ -78,9 +91,9 @@ class World:
         return self.rows[FRIEREN]
 
 
-def airing(at: datetime | None, status: str = "ongoing") -> Card:
-    """Карточка «Фрирен» со сроком at."""
-    return Card(status, at, ("Sousou no Frieren", "Frieren"))
+def airing(at: datetime | None, status: str = "ongoing", **more) -> Card:
+    """Карточка «Фрирен» со сроком at (more — число серий и день выхода)."""
+    return Card(status, at, ("Sousou no Frieren", "Frieren"), **more)
 
 
 class NewEpisodes(unittest.TestCase):
@@ -132,6 +145,42 @@ class NewEpisodes(unittest.TestCase):
         self.assertEqual([store.plan(done, released, T0 + timedelta(days=d, hours=1)) for d in (0, 3)], [True, False])
         missing = Row(1, episode=0, due_at=T0, checked_at=T0)  # у источника нет — раз в 6 часов
         self.assertEqual([store.plan(missing, card, T0 + timedelta(hours=h)) for h in (5, 6)], [False, True])
+
+    def test_the_finale_is_awaited_after_the_release_day(self):
+        card = airing(None, "released", episodes=12, released_on=T0.date())
+        row = Row(1, episode=11, checked_at=T0 - timedelta(hours=6))  # без срока: 11-я найдена, финала у источника нет
+        self.assertTrue(store.plan(row, card, T0))
+        row.checked_at = T0  # дальше — раз в 6 часов
+        self.assertEqual([store.plan(row, card, T0 + timedelta(hours=h)) for h in (5, 6)], [False, True])
+        end = datetime.combine(T0.date(), datetime.min.time()) + timedelta(days=4)  # конец дня выхода и ещё 3 дня
+        row.checked_at = end - timedelta(hours=7)
+        self.assertEqual([store.plan(row, card, end - timedelta(minutes=m)) for m in (1, 0)], [True, False])
+        before = end - timedelta(hours=1)
+        for other_row, other_card in ((dataclasses.replace(row, episode=12), card),  # финал уже есть
+                                      (dataclasses.replace(row, episode=13), card),  # нумерация у источника сквозная
+                                      (row, dataclasses.replace(card, released_on=None))):  # дня выхода нет
+            self.assertFalse(store.plan(other_row, other_card, before))
+
+    def test_a_title_page_behind_the_card_is_reread(self):
+        w = World(airing(None, "released", episodes=12, released_on=T0.date()), Found(12, 150))
+        old = T0 - timedelta(hours=7)
+        w.watched, w.pages = [FRIEREN, OTHER], {FRIEREN: Page("Currently Airing", 12, old),
+                                                OTHER: Page("Currently Airing", 12, old)}
+        with patch.object(rounds, "REREADS", 1):
+            w.run()  # предел 1 за круг: одна запись сейчас,
+            w.run()  # вторая — в следующем круге: время её записи не сдвинулось
+        self.assertEqual((w.rereads, w.rows, w.polls), ([FRIEREN, OTHER], {}, 0))  # вышедшему строку не заводят
+        w.now = T0 + timedelta(hours=5)
+        w.run()  # каталог MAL отдал прежнее — снова не раньше чем через 6 часов
+        w.now = T0 + timedelta(hours=6)
+        w.run()
+        self.assertEqual(w.rereads, [FRIEREN, OTHER, FRIEREN, OTHER])
+        w.watched, w.rereads = [FRIEREN], []
+        cases = ((FINISHED, 12, w.card), (FINISHED, 11, w.card), ("Currently Airing", 12, airing(None)))
+        for status, total, card in cases:
+            w.pages[FRIEREN], w.card = Page(status, total, old), card
+            w.run()
+        self.assertEqual(w.rereads, [FRIEREN])  # только запись с другим числом серий; у онгоинга не сверяют
 
     def test_refusals_of_the_social_network(self):
         w = World(airing(None), Found(5, 120))

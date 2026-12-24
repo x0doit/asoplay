@@ -5,11 +5,12 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Карточка Shikimori говорит, когда ждать: статус (ongoing, released, anons) и выход следующей серии
-(next_episode_at). Её берёт тот же кешированный запрос, что и русское название страницы тайтла, — не чаще раза
-в CARD_TTL. Список oldyummy говорит, что уже есть у AsoPlay: поиск по названиям карточки, тайтл с тем же номером MAL
-и все его видео — наибольший целый номер серии среди видео с плеером, который AsoPlay откроет (то же правило, что у
-озвучек: source_filters.unplayable_player_url — снятый и выключенный хост и вид, выключенный в панели, не в счёт;
-дробный вроде «1168.5» не номер, как везде: source_episodes.episode_number), и сколько видео в списке всего.
+(next_episode_at), а у вышедшего тайтла — сколько в нём серий (episodes) и день выхода последней (released_on). Её
+берёт тот же кешированный запрос, что и русское название страницы тайтла, — не чаще раза в CARD_TTL. Список oldyummy
+говорит, что уже есть у AsoPlay: поиск по названиям карточки, тайтл с тем же номером MAL и все его видео — наибольший
+целый номер серии среди видео с плеером, который AsoPlay откроет (то же правило, что у озвучек:
+source_filters.unplayable_player_url — снятый и выключенный хост и вид, выключенный в панели, не в счёт; дробный вроде
+«1168.5» не номер, как везде: source_episodes.episode_number), и сколько видео в списке всего.
 yummy_anime берёт те же данные того же каталога, а у oldyummy покрытие не меньше. Источник — напрямую, а если так он
 недоступен, через мост (source_routing.routed), мимо счёта сбоев источника и окна зрителей: опрос не решает, что
 показывать людям.
@@ -19,7 +20,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from core.classes import http_cache
@@ -36,10 +37,13 @@ _ids: dict[int, Any] = {}  # номер MAL → id тайтла у oldyummy: п�
 
 @dataclass(frozen=True)
 class Card:
-    """Карточка Shikimori: статус, выход следующей серии (UTC без пояса) и названия для поиска у источника."""
+    """Карточка Shikimori: статус, выход следующей серии (UTC без пояса), названия для поиска у источника, сколько
+    серий всего (0 — неизвестно) и день выхода последней (дата без времени и пояса; нет — None)."""
     status: str
     next_at: datetime | None
     names: tuple[str, ...]
+    episodes: int = 0
+    released_on: date | None = None
 
 
 @dataclass(frozen=True)
@@ -66,7 +70,23 @@ async def card(mal_id: int) -> tuple[Card | None, bool]:
     english = data.get("english") if isinstance(data.get("english"), list) else []
     names = [data.get("name"), *english[:1], data.get("russian")]
     clean = tuple(dict.fromkeys(n.strip() for n in names if isinstance(n, str) and n.strip()))
-    return Card(str(data.get("status") or ""), _utc(data.get("next_episode_at")), clean), went
+    return Card(str(data.get("status") or ""), _utc(data.get("next_episode_at")), clean, _count(data.get("episodes")),
+                _day(data.get("released_on"))), went
+
+
+def _count(value: Any) -> int:
+    """Число серий карточки; не целое или не больше нуля — 0 (неизвестно)."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0
+
+
+def _day(value: Any) -> date | None:
+    """День карточки («2026-12-13») — дата без пояса; нет его или не разобрать — None."""
+    if not isinstance(value, str):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
 
 
 def _utc(value: Any) -> datetime | None:
