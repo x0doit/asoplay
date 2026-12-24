@@ -5,8 +5,9 @@
  * по позиции плеера. Кнопки — только кадрам, которые страница перематывает и чьё время знает: нашему (CVH, VK) — обе,
  * Kodik — только «Следующая серия», над его кнопками (свою «Пропустить опенинг» он показывает сам, решение 24.12),
  * другим кадрам — никаких. Разметка — в каркасе страницы (js/app/anime-shell-html.js), место и вид —
- * css/title/08-player-skip.css; сверка — на каждой точке просмотра (js/player/progress.js), смене серии
- * (js/player/episodes.js) и новом кадре (js/player/frame.js).
+ * css/title/08-player-skip.css; сверка — на каждой точке просмотра (js/player/progress.js), перемотке Kodik
+ * (js/player/autonext.js: на паузе он шлёт только её), смене серии (js/player/episodes.js) и новом кадре
+ * (js/player/frame.js).
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).

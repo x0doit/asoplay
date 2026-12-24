@@ -1,8 +1,8 @@
 /*
  * Кнопки поверх видео (js/player/skip.js, жалобы №6 и #25): «Пропустить опенинг» — нашему кадру перемотка на 85 с
  * вперёд, один раз за загрузку серии, у Kodik и других кадров кнопки нет; «Следующая серия» — серия отмечается
- * досмотренной уже за 2,5 минуты до конца и следующая начинается сама, у Kodik — и с длиной серии из первых 5 с; вне
- * своих минут, на последней серии и без позиции кнопок нет.
+ * досмотренной уже за 2,5 минуты до конца и следующая начинается сама, у Kodik — и с длиной серии из первых 5 с, и
+ * сразу по перемотке на паузе (тогда он шлёт только её); вне своих минут, на последней серии и без позиции кнопок нет.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -100,6 +100,20 @@ test('«Следующая серия»: the episode is watched 2.5 minutes befo
   kodik.p._playStartedAt = Date.now() - 30_000;
   kodik.send({ key: 'kodik_player_time_update', value: DURATION - 100 });
   assert.deepEqual([kodik.next.hidden, kodik.layer.classes.has('is-kodik')], [false, true]);
+});
+
+test('Kodik on pause: a manual seek alone shows and hides «Следующая серия» at once, and its click works', () => {
+  const { p, send, next } = opened({ kodik: true });
+  send({ key: 'kodik_player_duration_update', value: DURATION });
+  send({ key: 'kodik_player_time_update', value: 300 });
+  const seen = [next.hidden];
+  send({ key: 'kodik_player_seek', value: { time: DURATION - 100.4 } });  // на паузе Kodik шлёт только её
+  seen.push(next.hidden);
+  send({ key: 'kodik_player_seek', value: { time: 600 } });
+  seen.push(next.hidden);
+  send({ key: 'kodik_player_seek', value: { time: DURATION - 90 } });
+  next.onclick();
+  assert.deepEqual([seen, p.currentEp], [[true, false, true], 1]);
 });
 
 test('no buttons without a position, outside their minutes, on the last episode or in other frames', () => {
