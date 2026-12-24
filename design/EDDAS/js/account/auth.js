@@ -17,10 +17,16 @@ const offerLocalImport = () =>
   lazy("./local-import.js", import.meta.url, () => import("./local-import.js"), { background: true })
     .then((m) => m?.maybeOfferLocalImport());
 
+// Личное вошедшего при первом входе страницы — шесть /account/* (_hydratePersonal): refresh их не ждёт.
+// personalReady выполняется, когда они дошли (у гостя и до входа — сразу; сбой — тоже выполняется), personalPending —
+// пока идут. Их ждут роутер (кроме сеток, app/router.js) и живое соединение (app.js)
+export let personalReady = Promise.resolve();
+export let personalPending = false;
+
 /** Перепроверяет вход по /auth/me: вошёл — _hydratePersonal и через 600 мс offerLocalImport,
  *  гость — _resetPersonal; затем renderHeader. Сбой или unavailable у вошедшего — всё как было. me — уже
- *  начатый запрос /auth/me (первый вход страницы, account/session.js firstRequests), иначе новый.
- *  Возвращает ctx.state.user. */
+ *  начатый запрос /auth/me первого входа страницы (account/session.js firstRequests): тогда шесть не ждём — шапка
+ *  сразу, а их конец — personalReady; без me — новый запрос, и шесть ждём. Возвращает ctx.state.user. */
 export async function refresh({ me } = {}) {
   let r = null;
   try { r = await (me || _fetchJson("/auth/me", { credentials: "include" })); } catch (_) { r = null; }
@@ -28,7 +34,13 @@ export async function refresh({ me } = {}) {
   // вкладка остаётся как была, со своим
   if (ctx.state.user && (!r || r.unavailable)) return ctx.state.user;
   ctx.state.user = r && r.authenticated ? r.user : null;
-  if (ctx.state.user) {
+  if (ctx.state.user && me) {
+    personalPending = true;
+    // Запросы _hydratePersonal ловит сам: отказ здесь — ошибка кода, её видно в консоли
+    personalReady = _hydratePersonal()
+      .then(() => { setTimeout(offerLocalImport, 600); }, (e) => console.error(e))
+      .finally(() => { personalPending = false; });
+  } else if (ctx.state.user) {
     await _hydratePersonal();
     // If this browser still has old guest data in localStorage, offer a
     // one-shot import on the next tick.
