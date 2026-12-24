@@ -23,6 +23,7 @@ function dubFailed(player, i) {
  *  тишина и вечное «Загружаем…». Устаревший запрос (сменили серию) или ушли со страницы — молча */
 function playDubOrNotice(player, i, opts) {
   const reqId = player._reqId, d = player.currentDubs[i];
+  player._nextPlay = null;  // выбор зрителя: пуска автоперехода нет (js/player/next-play.js)
   return player.playDub(i, opts).catch((err) => {
     if (player.destroyed || reqId !== player._reqId) return;
     console.warn("dub playback failed", err);

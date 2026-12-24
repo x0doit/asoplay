@@ -183,6 +183,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
   лист под видео); полный экран Kodik открывает ту же карточку.
 - Выключенный вид плеера (в панели или самопроверкой) уходит из выбора озвучек; вместо его кадра сервер отдаёт
   кадр ошибки `player_off`, и плеер переходит к другой озвучке.
+- Автопереход серий: следующая серия идёт сама, с начала; если браузер не даёт пустить видео без нажатия, на кадре
+  остаётся ▶.
 - Same-origin player proxy для iframe и media URL — только к хостам самих плееров
   (белый список) и только на публичные адреса; проксируемые документы идут с CSP sandbox.
 - AsoPlay Shield для фильтрации рекламных URL, блокировки popup/navigation
@@ -207,7 +209,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── account.js          auth UI, личные разделы, store, профили
 │   │   ├── app/trailer.js      окно трейлера на странице тайтла
 │   │   ├── player/             keys.js — клавиши ← → и пробел для нашего кадра; resume.js — «Продолжить с m:ss»;
-│   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек
+│   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек;
+│   │   │                       next-play.js — пуск следующей серии после автоперехода
 │   │   ├── account/            fav-dub-settings.js — выбор любимой озвучки; profile-activity.js — группировка
 │   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке;
 │   │   │                       repost.js — окно «Поделиться» (разметка и тексты — repost-html.js)
@@ -972,6 +975,8 @@ Key capabilities:
   portrait phone gets a sheet under the video); Kodik's full screen opens the same card.
 - A player kind switched off (in the panel or by the self-check) leaves the dub picker; instead of its frame the
   server sends the `player_off` error frame, and the player moves on to another dub.
+- Auto-next: the next episode starts by itself from the beginning; if the browser does not let a video start
+  without a click, the frame keeps its ▶.
 - Same-origin player proxy for iframe and media URLs — only to the players' own hosts
   (a list) and only to public addresses; proxied documents carry a CSP sandbox.
 - AsoPlay Shield for filtering ad URLs, blocking popup/navigation flows and
@@ -996,7 +1001,8 @@ Key capabilities:
 │   │   ├── account.js          auth UI, personal sections, store, profiles
 │   │   ├── app/trailer.js      the trailer dialog on the title page
 │   │   ├── player/             keys.js — ← → and Space for our frame; resume.js — "Продолжить с m:ss";
-│   │   │                       kinds.js — a switched-off player kind leaves the dub picker
+│   │   │                       kinds.js — a switched-off player kind leaves the dub picker;
+│   │   │                       next-play.js — starts the next episode after auto-next
 │   │   ├── account/            fav-dub-settings.js — the favourite dub picker; profile-activity.js — diary
 │   │   │                       grouping and activity calendar; social-bell.js — the Anime Social bell in the header;
 │   │   │                       repost.js — the «Поделиться» window (markup and texts in repost-html.js)

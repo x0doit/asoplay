@@ -8,6 +8,7 @@
 
 import { $ } from "../app/base.js";
 import { playerVolume } from "./settings.js";
+import { nextPlayReady } from "./next-play.js";
 
 export const frameMessageMethods = {
   /** Короткая плашка text поверх плеера (#artplayer) на ms (по умолчанию 1,8 с) — одна: новая заменяет прежнюю;
@@ -109,7 +110,8 @@ export const frameMessageMethods = {
   /** Сообщения нашего кадра. asoplay:frame-ready — что кадр умеет: перематывать (seek), принимать клавиши (keys),
    *  ↑ и ↓ (volumeKeys: кадр со старым кодом их не берёт, ими листают страницу), просить пересоздания (recover);
    *  пересозданный по просьбе — перемотка к позиции, а пуск — если зритель хотел показ (_frameReload.ready); кадр
-   *  после перехода посреди серии — перемотка к той же секунде и пуск (_midwayReady).
+   *  после перехода посреди серии — перемотка к той же секунде и пуск (_midwayReady); кадр следующей серии после
+   *  автоперехода — пуск с начала (nextPlayReady).
    *  asoplay:fullscreen — раскрыть на весь экран карточку плеера: видео, полоски и колонку чата
    *  (js/chat/fullscreen.js), а если что-то уже на весь экран — выйти. Кадру ответ «раскрыта» — сразу: с колонкой он
    *  уже экрана и, не дождавшись ответа 600 мс, раскрылся бы сам поверх неё; не вышло (браузер не передал странице
@@ -123,6 +125,7 @@ export const frameMessageMethods = {
       this._frameRecover = data.recover === true;
       this._frameReload.ready();  // пересоздан по просьбе: перемотка к позиции и пуск
       this._midwayReady();  // поставлен переходом посреди серии (js/player/midway.js): та же секунда и пуск
+      nextPlayReady(this);  // следующая серия после автоперехода (js/player/next-play.js): пуск с начала
       return true;
     }
     if (data?.type === "asoplay:controls") { this._chat?.frameControls(data.shown === true); return true; }

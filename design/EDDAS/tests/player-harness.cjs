@@ -12,7 +12,7 @@ const vm = require('node:vm');
 // Модули плеера по порядку: settings и части раньше ядра — player.js ставит методы частей на прототип Player
 const PLAYER_MODULES = ['settings', 'titles', 'dubs', 'dub-menu', 'sources', 'discovery', 'progress', 'episode-rows',
   'episodes', 'frame-messages', 'context-menu', 'controls', 'autonext', 'gates', 'playback', 'frame', 'fallback',
-  'midway', 'silence', 'status-watch', 'kinds', 'player'];
+  'midway', 'next-play', 'silence', 'status-watch', 'kinds', 'player'];
 
 // Шапка модуля — от начала файла до первой строки, что не import, не комментарий и не пустая: imports у нас всегда
 // сверху. Import кончается строкой модуля (и «;», если есть), а не первой «;» — import без неё не проглотит код дальше
