@@ -65,10 +65,10 @@ def _fill(template: str, **values: str) -> str:
 
 
 _FRAME_PAGE = _template("frame.html", {"safe_id", "proxied_src", "poster_attr", "sources_json", "hls_only",
-                                      "hls_src", "page_origins"},
+                                      "hls_src", "direct_json", "page_origins"},
                         frame_js=("frame/01-player.js", "frame/02-controls.js", "frame/02-events.js",
                                   "frame/03-tip.js", "frame/03-speed.js", "frame/04-recover.js", "frame/04-hls.js",
-                                  "frame/05-page.js"))
+                                  "frame/04-direct.js", "frame/05-page.js"))
 _BRIDGE_PAGE = _template("bridge.html", {"kodik_skin", "base_js", "is_kodik_js", "is_alloha_js", "proxy_version",
                                         "skips_js"},
                          bridge_js=("bridge/01-shield.js", "bridge/02-urls.js", "bridge/03-network.js",
@@ -96,6 +96,14 @@ def _player_off_frame() -> Response:
     return _cvh_error_frame("Плеер выключен", "player_off", status_code=403)
 
 
+def _cdn_source(url: str) -> str:
+    """Источник CSP для потока напрямую: соседние серверы того же CDN (p12.cdn.example — *.cdn.example), у хоста из двух
+    частей — он сам."""
+    host = urlsplit(url).hostname or ""
+    labels = host.split(".")
+    return " https://" + ("*." + ".".join(labels[1:]) if len(labels) > 2 else host)
+
+
 def _clean_video_frame(
     source_url: str,
     base_url: str,
@@ -104,9 +112,14 @@ def _clean_video_frame(
     element_id: str = "av-clean-video",
     sources: list[dict[str, str]] | None = None,
     page_origins: list[str] | None = None,
+    direct: bool = False,
+    expires_in: int = 0,
+    marks: dict | None = None,
 ) -> Response:
     """Чистый кадр AsoPlay с видео: источники и постер через прокси, адреса страниц сайта для перемотки и полного
-    экрана, своя CSP с песочницей."""
+    экрана, своя CSP с песочницей. direct (Kodik в нашем кадре, kodik_own.py) — видео напрямую с CDN, у источника
+    запасной адрес через прокси (proxy, пометка from=direct), CDN — в CSP; кадру — срок ссылок в секундах (expires_in,
+    0 — неизвестен) и своя разметка кнопок (marks — kodik_marks.find)."""
     source_items: list[dict[str, str]] = []
     seen_urls: set[str] = set()
     for item in sources or []:
@@ -114,10 +127,10 @@ def _clean_video_frame(
         if not raw_url or raw_url in seen_urls:
             continue
         seen_urls.add(raw_url)
-        source_items.append({
-            "label": str(item.get("label") or "Auto"),
-            "url": _proxy_url(raw_url, base_url),
-        })
+        entry = {"label": str(item.get("label") or "Auto"), "url": _proxy_url(raw_url, base_url)}
+        if direct:
+            entry = {"label": entry["label"], "url": raw_url, "proxy": entry["url"] + "&from=direct"}
+        source_items.append(entry)
     if not source_items and source_url:
         seen_urls.add(source_url)
         source_items.append({"label": "Auto", "url": _proxy_url(source_url, base_url)})
@@ -135,7 +148,11 @@ def _clean_video_frame(
     origins_json = title_render.script_json(page_origins or [])
     body = _fill(_FRAME_PAGE, safe_id=safe_id, proxied_src=proxied_src, poster_attr=poster_attr,
                  sources_json=sources_json, hls_only="true" if hls_only else "false",
-                 hls_src=title_render.script_json(_HLS_URL), page_origins=origins_json)
+                 hls_src=title_render.script_json(_HLS_URL), page_origins=origins_json,
+                 direct_json=title_render.script_json({"expiresIn": expires_in, "marks": marks} if direct else None,
+                                                      compact=True))
+    # Поток напрямую: CDN — с соседними серверами (CDN Kodik переводит на соседний pNN), у hls.js он ещё и в connect-src
+    cdn = "".join(sorted({_cdn_source(url) for url in seen_urls})) if direct else ""
     # Скрипты нашего адреса — hls.js, worker-src blob: — его разбор потока (Web Worker из blob:). Origin кадра в
     # песочнице пустой: 'self' Chrome и Firefox сверяют по адресу ответа, а Safari hls.js не грузит — HLS у него свой
     headers = {
@@ -143,8 +160,8 @@ def _clean_video_frame(
         "Content-Security-Policy": (
             "default-src 'self' data: blob:; "
             "script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; "
-            "img-src 'self' data: blob:; media-src 'self' data: blob:; "
-            f"connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; {_FRAME_SANDBOX}"
+            f"img-src 'self' data: blob:; media-src 'self' data: blob:{cdn}; "
+            f"connect-src 'self'{cdn}; object-src 'none'; base-uri 'none'; form-action 'none'; {_FRAME_SANDBOX}"
         ),
     }
     return Response(body, media_type="text/html", headers=headers)

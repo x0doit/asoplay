@@ -516,6 +516,9 @@
  "FAST": [
   "= 6780c0a07a9f"
  ],
+ "FEATURE": [
+  "= 038e5abd3aff"
+ ],
  "FIELDS": [
   "= 2b5a9c8817db"
  ],
@@ -612,6 +615,9 @@
   "bool | None = 6eef6648406c"
  ],
  "FeaturesIn.comments": [
+  "bool | None = 6eef6648406c"
+ ],
+ "FeaturesIn.kodik_own": [
   "bool | None = 6eef6648406c"
  ],
  "FeaturesIn.password_login": [
@@ -1932,7 +1938,7 @@
   "class()"
  ],
  "Settings.features": [
-  "dict[str, bool] = 6312287e0b4c"
+  "dict[str, bool] = 45979040da62"
  ],
  "Settings.notice": [
   "dict[str, Any] = 5cf6b9898c7f"
@@ -2429,6 +2435,7 @@
  "WAIT": [
   "= 60fa983c8c55",
   "= 70142f66475a",
+  "= c23f7da70705",
   "= c23f7da70705"
  ],
  "WALL_TEXT": [
@@ -2649,7 +2656,7 @@
   "= 5e2c4eef4eea"
  ],
  "_FRAME_PAGE": [
-  "= 6d2c00eebe71"
+  "= 8c58d92d931a"
  ],
  "_FRAME_SANDBOX": [
   "= 708cdc188489"
@@ -3234,6 +3241,7 @@
   "def(url: str) -> str"
  ],
  "_ask": [
+  "async def(address: str, html: str | None) -> Any",
   "async def(server: str, name: str, code: int, kind: str) -> tuple[list[str], int]",
   "def(cache: OrderedDict, key: Any, path: str, parse: Callable[[Any], Any], ttl: float=TTL) -> Any",
   "def(hub: Any, user_id: int) -> None"
@@ -3317,6 +3325,9 @@
  "_catalog": [
   "async def(coro: Any) -> Any"
  ],
+ "_cdn_source": [
+  "def(url: str) -> str"
+ ],
  "_cfg_cache": [
   "= 6eef6648406c"
  ],
@@ -3336,7 +3347,7 @@
   "def(days: int | None) -> int"
  ],
  "_clean_video_frame": [
-  "def(source_url: str, base_url: str, poster_url: str='', *, element_id: str='av-clean-video', sources: list[dict[str, str]] | None=None, page_origins: list[str] | None=None) -> Response"
+  "def(source_url: str, base_url: str, poster_url: str='', *, element_id: str='av-clean-video', sources: list[dict[str, str]] | None=None, page_origins: list[str] | None=None, direct: bool=False, expires_in: int=0, marks: dict | None=None) -> Response"
  ],
  "_client": [
   "= 6eef6648406c"
@@ -3864,6 +3875,9 @@
  ],
  "_oldyummy": [
   "async def(key: str)"
+ ],
+ "_on": [
+  "def() -> bool"
  ],
  "_on_gc": [
   "def(phase: str, info: dict) -> None"
@@ -5200,6 +5214,9 @@
  "failed": [
   "def(user_id: int, failures: list[Failure]) -> float"
  ],
+ "fallback_seen": [
+  "def(request: Request, url: str) -> None"
+ ],
  "favorite_add": [
   "@router.put('/favorites/{mal_id}') def(mal_id: int, payload: FavoriteIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
  ],
@@ -5305,6 +5322,7 @@
  ],
  "frame": [
   "@router.get('/frame') async def(request: Request, url: str=Query(..., min_length=8))",
+  "async def(request: Request, url: str) -> Response | None",
   "def(found: dict[str, int] | None) -> dict[str, Any]",
   "def(row: Row) -> dict[str, Any]"
  ],
@@ -5725,6 +5743,7 @@
   "= d4a1c99740de",
   "= d4a1c99740de",
   "= d4a1c99740de",
+  "= ea77bb90f150",
   "= ea77bb90f150",
   "= ea77bb90f150",
   "= ea77bb90f150",
@@ -6647,6 +6666,9 @@
  ],
  "store_title": [
   "def(payload: dict[str, Any], *, sweep: bool=True, fresh_for: timedelta=TTL_FRESH) -> dict[str, Any]"
+ ],
+ "stream": [
+  "async def(address: str, html: str | None=None) -> dict[str, Any] | None"
  ],
  "summary": [
   "@router.get('/summary') def(_admin: int=Depends(admin_user)) -> dict[str, Any]"

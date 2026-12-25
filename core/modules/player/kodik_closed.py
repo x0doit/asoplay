@@ -1,5 +1,6 @@
 """
-Прокси плеера, часть: закрытая часть Kodik (core/closed, вне git) для открытого кода — длина серии у озвучки.
+Прокси плеера, часть: закрытая часть Kodik (core/closed, вне git) для открытого кода — длина серии у озвучки и
+ссылки по качествам.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -8,9 +9,10 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Открытый код зовёт её, только если она есть: импорт — при первом вызове, один раз на процесс. Файла нет — None молча;
 любая другая ошибка импорта, в том числе нет зависимости внутри части, — одна строка WARNING с именем класса ошибки, без
 текста: сломанная часть не выглядит отсутствующей. Чужая разметка (kodik_foreign.py) берёт у неё только длину серии;
-нет части (ready) или длины — «unknown», чужой кнопки нет. Круг самопроверки пишет её состояние строкой журнала по
-документу Kodik своей пробы — только при смене, первая после старта процесса — всегда (probes.py, round_line); в
-открытый /health его нет.
+нет части (ready) или длины — «unknown», чужой кнопки нет. Свой плеер (kodik_own.py) берёт ссылки по качествам и их
+срок (stream); нет части или годных ссылок — кадр Kodik, как раньше. Круг самопроверки пишет её состояние строкой
+журнала по документу Kodik своей пробы — только при смене, первая после старта процесса — всегда (probes.py,
+round_line); в открытый /health его нет.
 """
 from __future__ import annotations
 
@@ -18,7 +20,10 @@ import asyncio
 import importlib
 import logging
 import math
+from collections.abc import Mapping
 from typing import Any
+
+from core.functions import player_hosts
 
 log = logging.getLogger("asoplay.player_proxy")
 
@@ -65,21 +70,44 @@ def ready() -> bool:
     return _load() is not None
 
 
-async def length(address: str, html: str | None = None) -> float | None:
-    """Длина серии у озвучки по адресу её документа Kodik (html — уже взятый документ): части нет, она не ответила в
-    срок, упала или ответ не годен — None."""
+async def _ask(address: str, html: str | None) -> Any:
+    """Ответ части по адресу документа Kodik (html — уже взятый документ); части нет, она не ответила в срок или
+    упала — None."""
     call = _load()
     if call is None:
         return None
     try:
-        found = await asyncio.wait_for(call(address, html), WAIT)
-    except Exception as exc:  # noqa: BLE001 — сбой части: длины нет
+        return await asyncio.wait_for(call(address, html), WAIT)
+    except Exception as exc:  # noqa: BLE001 — сбой части: ответа нет
         log.warning("kodik closed part failed: %s", type(exc).__name__)
         return None
-    value = getattr(found, "duration", None)
+
+
+async def length(address: str, html: str | None = None) -> float | None:
+    """Длина серии у озвучки по адресу её документа Kodik (html — уже взятый документ): части нет, она не ответила в
+    срок, упала или ответ не годен — None."""
+    value = getattr(await _ask(address, html), "duration", None)
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
         return None
     return float(value)
+
+
+async def stream(address: str, html: str | None = None) -> dict[str, Any] | None:
+    """Ссылки для нашего кадра (kodik_own.py): {qualities: {высота: адрес}, expires_at: Unix-время или None}. Годны
+    качества целым числом от 144 до 4320 с адресом https вида kodik (player_hosts.player_kind); таких нет, части нет,
+    она не ответила или упала — None."""
+    found = await _ask(address, html)
+    qualities = getattr(found, "qualities", None)
+    if not isinstance(qualities, Mapping):
+        return None
+    good = {height: url for height, url in qualities.items()
+            if isinstance(height, int) and not isinstance(height, bool) and 144 <= height <= 4320
+            and isinstance(url, str) and url.startswith("https://") and player_hosts.player_kind(url) == "kodik"}
+    if not good:
+        return None
+    expires = getattr(found, "expires_at", None)
+    return {"qualities": good,
+            "expires_at": expires if isinstance(expires, int) and not isinstance(expires, bool) else None}
 
 
 def seen(address: str, html: str) -> str:

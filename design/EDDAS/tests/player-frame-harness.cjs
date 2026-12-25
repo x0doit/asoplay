@@ -5,7 +5,8 @@
  * timeupdate (у Firefox — с timeupdate: frame({ firefox: true })), сброс ошибки и длительности; сбой — пауза, error и
  * сразу pause (если шло); перемотка до метаданных только запоминает точку, после — seeking и seeked.
  * frame({ hls: true }) — поток только HLS, своего HLS у браузера нет (canPlayType пустой), MSE есть: кадр берёт hls.js
- * (frame/04-hls.js), его скрипт — в head (scripts()), сам hls.js проверка подкладывает в ctx.Hls.
+ * (frame/04-hls.js), его скрипт — в head (scripts()), сам hls.js проверка подкладывает в ctx.Hls. frame({ direct,
+ * sources }) — поток напрямую (frame/04-direct.js: direct_json и свои источники с proxy), Date.now — часы проверки.
  * Часы, таймеры (с отменой), сторож и сеть — вручную.
  *
  * Автор: Чепела Даниил Максимович.
@@ -37,10 +38,11 @@ function frameParts() {
 }
 /** Скрипт кадра до подстановок: части без шапок с автором, склеенные, как _text() в frame.py. */
 const glued = () => frameParts().map(part).join("");
-/** Скрипт кадра с подстановками; hls — поток только HLS (hls_only). */
-const script = (hls) => glued().replace("@@safe_id@@", "av-test-video")
-  .replace("@@sources_json@@", JSON.stringify(SOURCES)).replace("@@page_origins@@", JSON.stringify([ORIGIN]))
-  .replace("@@hls_only@@", String(hls)).replace("@@hls_src@@", JSON.stringify(HLS_SRC));
+/** Скрипт кадра с подстановками; hls — поток только HLS (hls_only), direct — поток напрямую (direct_json). */
+const script = (hls, direct = null, sources = SOURCES) => glued().replace("@@safe_id@@", "av-test-video")
+  .replace("@@sources_json@@", JSON.stringify(sources)).replace("@@page_origins@@", JSON.stringify([ORIGIN]))
+  .replace("@@hls_only@@", String(hls)).replace("@@hls_src@@", JSON.stringify(HLS_SRC))
+  .replace("@@direct_json@@", JSON.stringify(direct));
 const SCRIPT = script(false), HLS_SCRIPT = script(true);
 
 /** Подделка элемента: классы, атрибуты, обработчики (с отпиской). */
@@ -95,7 +97,7 @@ function videoElement(firefox, hls) {
  *  из меню, toggle() — ▶/пауза в панели, speed(i) — скорость из меню, key(свойства) — клавиша в кадре; pending, times
  *  и reloads — что кадр ждёт и что написал странице.
  *  early — ▶ нажали раньше, чем пришёл скрипт кадра: слушатель и пометка, как их ставит frame.html. */
-function frame({ firefox = false, hash = "", early = false, hls = false } = {}) {
+function frame({ firefox = false, hash = "", early = false, hls = false, direct = null, sources = SOURCES } = {}) {
   const menuElement = (id) => {
     const menu = element(id, { buttons: [], appendChild(button) { this.buttons.push(button); } });
     Object.defineProperty(menu, "innerHTML", { get: () => "", set() { menu.buttons = []; } });
@@ -129,8 +131,9 @@ function frame({ firefox = false, hash = "", early = false, hls = false } = {}) 
       list.push(options && options.once ? once : fn);
     } };
   if (hls) ctx.MediaSource = { isTypeSupported: () => true };
+  if (direct) ctx.Date = { now: () => clock.now };
   ctx.window = ctx;
-  vm.runInNewContext(hls ? HLS_SCRIPT : SCRIPT, ctx);
+  vm.runInNewContext(direct ? script(hls, direct, sources) : hls ? HLS_SCRIPT : SCRIPT, ctx);
   timers.length = 0;  // первый показ (showStart через 500 мс) не нужен
   const run = (ms) => timers.filter((t) => t.ms === ms).forEach((t) => {
     timers.splice(timers.indexOf(t), 1);

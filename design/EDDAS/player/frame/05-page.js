@@ -1,6 +1,7 @@
 /*
- * Кадр плеера, часть 5: страница. Источник не годится или попытки кончились (часть 4) — странице asoplay:frame-reload с
- * позицией, игрой (play — хотел ли зритель показ), качеством и скоростью: она пересоздаст кадр со свежими ссылками
+ * Кадр плеера, часть 5: страница. Источник не годится или попытки кончились (часть 4) — у потока напрямую сначала
+ * запасной путь (04-direct.js), иначе странице asoplay:frame-reload с позицией, игрой (play — хотел ли зритель
+ * показ), качеством и скоростью: она пересоздаст кадр со свежими ссылками
  * (js/player/frame-reload.js), новый кадр возьмёт качество и скорость из #asoplay. Пока просьба ждёт, новое желание
  * зрителя уходит следом (frame-reload-wish); показ вернулся сам — просьба снимается (frame-reload-cancel), и поздний
  * отказ или молчание уже не в счёт. Отказ (frame-reload-no) или молчание 10 с — «Видео не загрузилось» на плашке и
@@ -57,7 +58,7 @@
   // Ссылки источника, видимо, не живы — странице: пересоздать кадр со свежими и продолжить с позиции. Страница со
   // старым кодом не ответит — через 10 с сдаёмся сами
   const askPage = (why) => {
-    if (reloadAsked || waitingServer || offline()) return;
+    if (reloadAsked || waitingServer || offline() || toProxy(why)) return;
     reloadAsked = restoring = true;
     plate("Восстанавливаем видео…");
     const label = sources[currentQuality] && sources[currentQuality].label;
@@ -123,10 +124,11 @@
     rate = video.defaultPlaybackRate = video.playbackRate = handoff.rate;
   }
   // Странице: этот плеер умеет перематывать — минуты в чате серии становятся кнопками, — принимает клавиши, ↑ и ↓ тоже,
-  // и возвращает показ после сбоя сам (recover: при нужде просит asoplay:frame-reload)
-  try {
-    parent.postMessage({ type: "asoplay:frame-ready", seek: true, keys: true, volumeKeys: true, recover: true }, "*");
-  } catch (_) {}
+  // и возвращает показ после сбоя сам (recover: при нужде просит asoplay:frame-reload); у потока Kodik — своя разметка
+  // его кнопок (marks, 04-direct.js)
+  const ready = { type: "asoplay:frame-ready", seek: true, keys: true, volumeKeys: true, recover: true };
+  if (direct) ready.marks = direct.marks;
+  try { parent.postMessage(ready, "*"); } catch (_) {}
   // Первая загрузка: у своего плеера браузера — load(), у hls.js — тем же путём, что восстановление (часть 4): время
   // странице пойдёт с метаданными, ▶ до них пустит показ, когда они придут
   if (viaHls) reloadSource();
