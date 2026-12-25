@@ -5,9 +5,10 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 /src/skip отдаёт края только при той же длине файла и назначает пересчёт; пока края серии не все, ставит в очередь
-N−1…N+2 днём и N−2 ночью, кроме серий с отпечатками. Очередь стоит на пределе трафика, источник встаёт после отказа
-и после трёх неудач подряд; панели — кадр admin_changed {tab: "skip"} при смене состояния, пока поиск идёт — не
-чаще раза в минуту, выключен — кадров нет. База, ключи источников, закачка и связь с соцсетью подменены.
+N−1…N+2 днём и N−2 ночью, кроме серий с отпечатками. Пределов трафика нет — очередь не стоит, сколько ни скачано;
+источник встаёт после отказа и после трёх неудач подряд; панели — кадр admin_changed {tab: "skip"} при смене
+состояния, пока поиск идёт — не чаще раза в минуту, выключен — кадров нет. База, ключи источников, закачка и связь
+с соцсетью подменены.
 """
 import asyncio
 import unittest
@@ -76,13 +77,13 @@ class Rules(unittest.TestCase):
         skip_traffic.status["stopped"].clear()
         episode._streak.clear()
 
-    def test_traffic_limit_and_source_stops(self):
+    def test_no_traffic_limit_and_source_stops(self):
         with mock.patch.object(job, "_daily", mock.AsyncMock()), \
-                mock.patch.object(skip_traffic, "room", return_value=episode.EPISODE_MAX - 1), \
-                mock.patch.object(skip_queue, "take") as take:
+                mock.patch.object(skip_traffic, "spent", return_value=(10 ** 13, 10 ** 14)), \
+                mock.patch.object(skip_queue, "take", return_value=[]) as take:
             self.assertFalse(asyncio.run(job._locked(NOW, None)))
-        self.assertEqual(skip_traffic.status["state"], "limit")
-        take.assert_not_called()  # места в окне меньше серии — очередь стоит
+        self.assertEqual(skip_traffic.status["state"], "idle")
+        take.assert_called_once()  # пределов трафика нет: сколько ни скачано, очередь берёт серии
         item = Item(GROUP, 5, "page", 0)
         with mock.patch.object(episode, "utc_now", return_value=NOW), \
                 mock.patch.object(episode.titles, "record", return_value=DUB["iframe_url"]), \

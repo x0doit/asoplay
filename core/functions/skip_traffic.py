@@ -5,9 +5,9 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Ночь — 00:30–05:00 UTC, как у заполнения картинок (core/functions/image_schedule.py); день — остальное. Трафик —
-aviev_skip_traffic по окнам: днём до 1 ГБ, ночью до 4 ГБ, за месяц до 100 ГБ (после неназванного объёма хостинг режет
-скорость всем сайтам). Очередь берёт одна задача на все процессы: GET_LOCK на своём соединении — при замене без
-простоя второй процесс не качает. Состояние задачи для панели — status. Всё синхронно: вызывают в потоке.
+aviev_skip_traffic по окнам: байты только считаются (панели — окно и месяц), пределов у закачки нет. Очередь берёт
+одна задача на все процессы: GET_LOCK на своём соединении — при замене без простоя второй процесс не качает.
+Состояние задачи для панели — status. Всё синхронно: вызывают в потоке.
 """
 from __future__ import annotations
 
@@ -19,11 +19,8 @@ from core.classes.db import connect
 
 LOCK = "asoplay:skip"
 NIGHT = ((0, 30), (5, 0))
-GB = 10 ** 9
-LIMITS = {"day": 1 * GB, "night": 4 * GB}
-MONTH = 100 * GB
 
-# Состояние фоновой задачи (core/modules/skip/job.py) для панели: state — off, idle, running, paused, limit, no_ffmpeg
+# Состояние фоновой задачи (core/modules/skip/job.py) для панели: state — off, idle, running, paused, no_ffmpeg
 # или busy_lock (очередь у другого процесса); stopped — вид плеера → до какого времени (UTC) он стоит после отказов;
 # cut — поправки зрителей своего края на сторону среза (core/functions/skip_fixes.py)
 status: dict[str, Any] = {"state": "off", "stopped": {}, "done": 0, "dropped": 0, "failed": 0, "cut": 0}
@@ -58,12 +55,6 @@ def spent(now: datetime) -> tuple[int, int]:
                     (day, part, first, (first + timedelta(days=32)).replace(day=1)))
         used, month = cur.fetchone()
     return int(used), int(month)
-
-
-def room(now: datetime) -> int:
-    """Сколько байт ещё можно скачать в окне now, не выходя за предел окна и месяца."""
-    used, month = spent(now)
-    return min(LIMITS[window(now)[1]] - used, MONTH - month)
 
 
 def spend(now: datetime, size: int) -> None:
