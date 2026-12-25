@@ -9,10 +9,10 @@ kodik не выключен, часть кода вне репозитория �
 нашлись не дольше WAIT — чистый кадр (frame.py, direct): качества от старшего, видео напрямую с CDN Kodik, у
 каждого источника запасной адрес через /player/proxy с пометкой from=direct — переход на него идёт строкой в журнал,
 не чаще строки в минуту на хост (fallback_seen); срок ссылок — остаток в секундах по часам сервера; своя разметка
-кнопок документа (kodik_marks.find) — кадру, он отдаст её странице. Иначе — None, и зеркало отдаёт кадр Kodik, как
-раньше: сбой документа тот кадр спросит и учтёт сам. Дольше WAIT зритель пустой кадр не смотрит: загрузка ссылок у
-части одна на документ и по сроку кадра не обрывается — следующий кадр той серии возьмёт её итог. Удачный кадр —
-успех документа в окне самопроверки, как у кадра Kodik.
+кнопок документа (kodik_marks.find с отрезками без вида) — кадру, он отдаст её странице. Иначе — None, и зеркало
+отдаёт кадр Kodik, как раньше: сбой документа тот кадр спросит и учтёт сам. Дольше WAIT зритель пустой кадр не
+смотрит: загрузка ссылок у части одна на документ и по сроку кадра не обрывается — следующий кадр той серии
+возьмёт её итог. Удачный кадр — успех документа в окне самопроверки, как у кадра Kodik.
 """
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ async def frame(request: Request, url: str) -> Response | None:
     selfcheck_window.document(url, True)
     return _clean_video_frame(sources[0]["url"], sources[0]["url"], element_id="av-kodik-video", sources=sources,
                               page_origins=_page_origins(request), direct=True, expires_in=max(left, 0),
-                              marks=kodik_marks.find(text))
+                              marks=kodik_marks.find(text, skips=True))
 
 
 def fallback_seen(request: Request, url: str) -> None:

@@ -47,12 +47,14 @@ export function takeKodikSkip(player, data) {
 }
 
 /** Своя разметка озвучки у Kodik в нашем кадре (asoplay:frame-ready, marks — kodik_marks.find сервера,
- *  core/modules/player/kodik_own.py) — на player._ownMarks: та же своя разметка, что у кадра Kodik. Опенинг в ней
- *  есть — чужую не спрашивают; нет — спросят, как у CVH и VK. Нет ни опенинга, ни эндинга — ничего */
+ *  core/modules/player/kodik_own.py) — на player._ownMarks: та же своя разметка, что у кадра Kodik, и отрезки без
+ *  вида — «Пропустить» Kodik (skips, js/player/kodik-skips.js). Опенинг в ней есть — чужую не спрашивают; нет —
+ *  спросят, как у CVH и VK. Нет ни опенинга, ни эндинга, ни отрезков — ничего */
 export function ownStreamMarks(player, marks) {
   const doc = player._frameSrc(), opening = markSpan(marks?.opening), ending = markSpan(marks?.ending);
-  if (!doc || !(opening || ending)) return;
-  player._ownMarks = { doc, opening, ending };
+  const skips = Array.isArray(marks?.skips) ? marks.skips.map(markSpan).filter(Boolean) : [];
+  if (!doc || !(opening || ending || skips.length)) return;
+  player._ownMarks = { doc, opening, ending, skips };
   if (opening) player._foreignAsked = doc;
 }
 

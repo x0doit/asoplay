@@ -10,7 +10,8 @@
 название [opening], [ending], [intro] или [credits] — по нему, прочие — как без названия: первый отрезок с началом
 не позже 180 с — опенинг, второй из ровно двух с началом не раньше 900 с — эндинг. Отрезок с началом не раньше конца
 Kodik не пропускает, а роняет весь разбор — тогда и у нас разметки нет. Для нас опенинг — opening или intro, эндинг —
-ending или credits; жанр меняет только надписи Kodik.
+ending или credits; жанр меняет только надписи Kodik. find(…, skips=True) отдаёт и отрезки без вида: их «Пропустить»
+у Kodik в нашем кадре показывает наша кнопка (kodik_own.py); мост кадра Kodik и чужая разметка берут find без них.
 """
 from __future__ import annotations
 
@@ -84,20 +85,27 @@ def parse(markup: str) -> list[dict[str, Any]] | None:
     return items or None
 
 
-def find(text: str) -> dict[str, Any] | None:
+def find(text: str, skips: bool = False) -> dict[str, Any] | None:
     """Своя разметка документа Kodik: {own: True, opening: [н, к] | None, ending: [н, к] | None}, секунды целыми —
     опенинг первый из размеченных, эндинг последний; отрезок, у которого после наложения конец не дальше начала или
-    бесконечен, — None. Вызова нет или он не разобрался (пустая строка, мусор) — None."""
+    бесконечен, — None. С skips — ещё skips: все отрезки без вида, [[н, к], …] по началу, только годные. Вызова нет
+    или он не разобрался (пустая строка, мусор) — None."""
     match = _CALL.search(text)
     items = parse(match.group(1)) if match else None
     if not items:
         return None
 
-    def pick(kind: str, order: list) -> list[int] | None:
-        """Первый отрезок вида kind в порядке order — [н, к] целыми, если н < к < ∞; иначе None."""
-        item = next((item for item in order if item["kind"] == kind), None)
+    def span(item: dict[str, Any] | None) -> list[int] | None:
+        """Отрезок — [н, к] целыми, если н < к < ∞; иначе None."""
         if not item or not item["start"] < item["end"] < math.inf:
             return None
         return [int(item["start"]), int(item["end"])]
 
-    return {"own": True, "opening": pick("opening", items), "ending": pick("ending", items[::-1])}
+    def pick(kind: str, order: list) -> list[int] | None:
+        """Первый отрезок вида kind в порядке order (span)."""
+        return span(next((item for item in order if item["kind"] == kind), None))
+
+    marks = {"own": True, "opening": pick("opening", items), "ending": pick("ending", items[::-1])}
+    if skips:
+        marks["skips"] = [found for found in (span(item) for item in items if item["kind"] is None) if found]
+    return marks

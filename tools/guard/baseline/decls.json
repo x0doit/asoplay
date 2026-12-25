@@ -5884,7 +5884,7 @@
  "find": [
   "async def(q: str) -> tuple[list[dict[str, Any]], bool]",
   "def(key: str) -> Stored | None",
-  "def(text: str) -> dict[str, Any] | None"
+  "def(text: str, skips: bool=False) -> dict[str, Any] | None"
  ],
  "fingerprint": [
   "async def(source: Path, out: Path, *opts: str) -> bytes",
