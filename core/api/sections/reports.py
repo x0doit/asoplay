@@ -20,10 +20,10 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from core.auth import current_user_required
 from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.functions import rate_limit, video_reports
-from core.functions.sessions import current_user_required
 
 router = APIRouter(prefix="/reports")
 

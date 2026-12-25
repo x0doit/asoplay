@@ -14,9 +14,9 @@ from typing import Any
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from core.auth import current_user_required
 from core.config import animesocial
 from core.functions import friends as friend_data, sessions
-from core.functions.sessions import current_user_required
 
 router = APIRouter(prefix="/account")
 

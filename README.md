@@ -279,6 +279,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── core.py                 сборка FastAPI: CORS, жизненный цикл, связи слоёв, роутеры
 │   ├── lifecycle.py            старт и остановка по группам замены: процесс, «связь и задачи», «мост»
 │   ├── static.py               статика и оболочка SPA (mount — последним, после маршрутов API)
+│   ├── auth.py                 HTTP-часть сессий: текущий пользователь (current_user_*) и cookie сессии
 │   ├── api/http.py             ответы об ошибках: админ-API — в обёртке API v2 (register); запросу страницы —
 │   │                           оболочка «Страница не найдена» и тёмная 500 (core/modules/error_pages.py)
 │   ├── requirements.txt        Python runtime dependencies
@@ -333,7 +334,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │                           строка в журнале, без трассы)
 │   ├── functions/
 │   │   ├── social_login.py     вход через AnimeSocial: PKCE, сессия AsoPlay со связью с соцсетью, вход паролем
-│   │   ├── sessions.py         сессии AsoPlay: создать, проверить, закрыть; cookie и текущий пользователь
+│   │   ├── sessions.py         сессии AsoPlay: создать, проверить, закрыть; имя cookie, состояние сессии
 │   │   ├── session_people.py   человек сессии из соцсети: память на сессию, один запрос /me на сессию
 │   │   ├── session_me.py       запрос /me токеном сессии и что значит отказ: закрыть, пауза сессии, окно
 │   │   ├── presence.py         присутствие на AsoPlay: вкладки и «смотрит»; presence_batch.py — пакет соцсети
@@ -1166,6 +1167,7 @@ Key capabilities:
 │   ├── core.py                 FastAPI wiring: CORS, lifecycle, layer links, routers
 │   ├── lifecycle.py            start and stop by swap groups: the process, «link and tasks», «bridge»
 │   ├── static.py               statics and the SPA shell (mount — last, after the API routes)
+│   ├── auth.py                 the HTTP part of sessions: the current user (current_user_*), the session cookie
 │   ├── api/http.py             error replies: the admin API in the API v2 envelope (register); a page request gets
 │   │                           the «Страница не найдена» shell and the dark 500 (core/modules/error_pages.py)
 │   ├── requirements.txt        Python runtime dependencies
@@ -1221,7 +1223,7 @@ Key capabilities:
 │   │                           mid-answer is one log line, not an error trace)
 │   ├── functions/
 │   │   ├── social_login.py     sign-in with AnimeSocial: PKCE, the AsoPlay session linked to it, password sign-in
-│   │   ├── sessions.py         AsoPlay sessions: create, check, revoke; the cookie and the current user
+│   │   ├── sessions.py         AsoPlay sessions: create, check, revoke; the cookie name, the session state
 │   │   ├── session_people.py   the session's person from AS: cached per session, one /me per session
 │   │   ├── session_me.py       /me with the session's token and what a refusal means: close, session pause, window
 │   │   ├── presence.py         presence on AsoPlay: tabs and «watching»; presence_batch.py — the batch for AS

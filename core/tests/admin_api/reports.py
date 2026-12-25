@@ -14,7 +14,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from core.admin import auth as admin_auth, reports as admin_reports
 from core.api.sections import reports as report_routes  # сама проверка называется reports
-from core.functions import sessions, video_reports
+from core.auth import current_user_required
+from core.functions import video_reports
 
 from core.tests.admin_api.lib import ScriptCursor, FakeConn, PanelCase, REPORT_ROW
 
@@ -65,7 +66,7 @@ class PublicReportTests(unittest.TestCase):
     def setUp(self):
         app = FastAPI()
         app.include_router(report_routes.router)
-        app.dependency_overrides[sessions.current_user_required] = lambda: {"id": 9}
+        app.dependency_overrides[current_user_required] = lambda: {"id": 9}
         self.client = TestClient(app)
         self.cursor = ScriptCursor({"FROM aviev_title_pages": [("Тетрадь смерти", "Death Note")]})
         self.conns = []

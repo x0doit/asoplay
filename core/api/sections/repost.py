@@ -21,9 +21,9 @@ from typing import Any
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from core.auth import current_user_required
 from core.config import animesocial
 from core.functions import friends as friend_data, sessions, site_settings
-from core.functions.sessions import current_user_required
 from core.modules import share_card, title_cache
 
 router = APIRouter(prefix="/account/repost")

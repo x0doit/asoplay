@@ -6,7 +6,7 @@
 У временного аккаунта (core/tests/temp_account.py) нет связи с соцсетью, и живой сервер закрывает его сессию на первом
 же вопросе «кто вошёл» (core/functions/session_me.py: Gone) — все его /account/* были бы 401. Поэтому его вопросы
 задаются приложению core/core.py здесь же, через TestClient без запуска (lifespan не идёт: ни фоновых задач, ни VPN),
-как в sql_trace.py. Подменено одно — «кто вошёл»: sessions.current_user_optional по cookie сессии временного аккаунта
+как в sql_trace.py. Подменено одно — «кто вошёл»: core.auth.current_user_optional по cookie сессии временного аккаунта
 отдаёт его человека (строки сессии и аккаунта в базе, как дал бы вход), без неё — гостя; current_user_required стоит
 на нём, и 401 остаётся настоящим кодом. Обработчики и база — настоящие; подмена живёт только здесь и снимается после
 прогона. /auth/me (LIVE_USER) спрашивает «кто вошёл» не зависимостью, а напрямую — ему отвечает живой сервер.
@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient
 from core.config import env
 
 env.load()  # до остальных импортов приложения, как в core.py
+from core.auth import current_user_optional  # noqa: E402
 from core.classes import accounts  # noqa: E402
 from core.classes.db import connect  # noqa: E402
 from core.functions import sessions  # noqa: E402
@@ -52,14 +53,14 @@ def temp_user(live: httpx.Client) -> Iterator[Callable[[str], httpx.Response]]:
         me = _person(token)
 
         def who(session: str | None = Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any] | None:
-            """Подмена sessions.current_user_optional: вошёл только тот, чья это сессия, — временный аккаунт."""
+            """Подмена core.auth.current_user_optional: вошёл только тот, чья это сессия, — временный аккаунт."""
             return me if session == token else None
 
-        app.dependency_overrides[sessions.current_user_optional] = who
+        app.dependency_overrides[current_user_optional] = who
         inside = TestClient(app, base_url=str(live.base_url), raise_server_exceptions=False, follow_redirects=False,
                             cookies={sessions.COOKIE_NAME: token}, client=("127.0.0.1", 50000))
         try:
             yield lambda path: (live.get(path, cookies={sessions.COOKIE_NAME: token}) if path in LIVE_USER
                                 else inside.get(path))
         finally:
-            app.dependency_overrides.pop(sessions.current_user_optional, None)
+            app.dependency_overrides.pop(current_user_optional, None)

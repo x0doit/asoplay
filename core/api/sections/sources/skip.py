@@ -31,9 +31,9 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from core.auth import current_user_optional, current_user_required
 from core.classes.clock import utc_now
 from core.functions import rate_limit, realtime, site_settings, skip_fixes, skip_queue, skip_store, sources
-from core.functions.sessions import current_user_optional, current_user_required
 from core.functions.skip_store import Group, Times
 
 router = APIRouter()

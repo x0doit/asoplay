@@ -12,13 +12,15 @@ from unittest.mock import patch
 
 from starlette.responses import Response
 
+from core.auth import clear_session_cookie, set_session_cookie
+from core.config import config
 from core.functions import sessions
 
 
 def attributes(action, secure: bool) -> dict:
     """Атрибуты Set-Cookie, которые action пишет в ответ при COOKIE_SECURE = secure (имена — строчными)."""
     resp = Response()
-    with patch.object(sessions.config, "COOKIE_SECURE", secure):
+    with patch.object(config, "COOKIE_SECURE", secure):
         action(resp)
     header = resp.headers["set-cookie"]
     assert header.startswith(sessions.COOKIE_NAME + "="), header
@@ -29,8 +31,8 @@ def attributes(action, secure: bool) -> dict:
 class SessionCookie(unittest.TestCase):
     def test_clearing_carries_the_flags_of_setting(self):
         for secure in (True, False):
-            set_flags = attributes(lambda resp: sessions.set_session_cookie(resp, "t" * 64), secure)
-            clear_flags = attributes(sessions.clear_session_cookie, secure)
+            set_flags = attributes(lambda resp: set_session_cookie(resp, "t" * 64), secure)
+            clear_flags = attributes(clear_session_cookie, secure)
             for name in ("secure", "httponly", "samesite", "path"):
                 self.assertEqual(clear_flags.get(name), set_flags.get(name), (name, secure))
             self.assertEqual(clear_flags.get("secure"), True if secure else None)

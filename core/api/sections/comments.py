@@ -16,12 +16,13 @@ from typing import Any, Literal
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Path, Query, Request
 from pydantic import BaseModel, Field, conint
 
+from core.auth import current_user_required
 from core.functions import comments, sessions
 from core.modules import title_cache
 
 router = APIRouter(prefix="/comments")
 _SESSION = Cookie(default=None, alias=sessions.COOKIE_NAME)
-_USER = Depends(sessions.current_user_required)  # действия — только вошедшему
+_USER = Depends(current_user_required)  # действия — только вошедшему
 
 
 class CommentIn(BaseModel):

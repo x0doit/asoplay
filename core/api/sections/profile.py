@@ -19,13 +19,13 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from core.auth import current_user_optional
 from core.classes import accounts
 from core.classes.accounts import resolve_handle
 from core.functions import lists, lists_public
 from core.functions.activity import LIST_KINDS
 from core.functions.activity_feed import fetch_recent_paged, graph_for_user_public
 from core.functions.privacy import read_privacy
-from core.functions.sessions import current_user_optional
 
 router = APIRouter()
 

@@ -3583,7 +3583,7 @@
   "= 190bcc10b0f9"
  ],
  "_USER": [
-  "= 679e7e187734"
+  "= 4bb5884669a1"
  ],
  "_USERS_CHUNK": [
   "= f83a383c0fa8"
@@ -5377,7 +5377,7 @@
   "@router.get('/to-social') def(request: Request, next: str='/', nonce: str='', session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> RedirectResponse"
  ],
  "as_whoami": [
-  "@router.get('/whoami') def(request: Request, user: dict[str, Any] | None=Depends(sessions.current_user_optional)) -> JSONResponse"
+  "@router.get('/whoami') def(request: Request, user: dict[str, Any] | None=Depends(current_user_optional)) -> JSONResponse"
  ],
  "ask": [
   "async def(source: str, gap: float, call: Any) -> Any"

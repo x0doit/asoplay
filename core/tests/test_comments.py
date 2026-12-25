@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.api.sections import comments as routes
+from core.auth import current_user_required
 from core.classes import as_api, as_sessions, as_tokens
 from core.functions import comments, realtime, sessions
 
@@ -39,7 +40,7 @@ class Calls:
 def client(token="tok", social=None):
     app = FastAPI()
     app.include_router(routes.router)
-    app.dependency_overrides[sessions.current_user_required] = lambda: {"id": 7}
+    app.dependency_overrides[current_user_required] = lambda: {"id": 7}
     social = social or Calls()
     for p in (patch.object(comments, "token_of", return_value=token), patch.object(as_api, "call", social)):
         p.start()
