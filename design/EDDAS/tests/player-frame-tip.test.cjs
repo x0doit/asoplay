@@ -15,7 +15,8 @@ const { glued } = require("./player-frame-harness.cjs");
 const ORIGIN = "https://asoplay.test";
 const SCRIPT = glued().replace("@@safe_id@@", "av-test-video")
   .replace("@@sources_json@@", "[]").replace("@@page_origins@@", JSON.stringify([ORIGIN]))
-  .replace("@@hls_only@@", "false").replace("@@hls_src@@", '""');
+  .replace("@@hls_only@@", "false").replace("@@hls_src@@", '""')
+  .replace("@@direct_json@@", "null");
 
 /** Подделка элемента: классы, атрибуты, обработчики, размеры. */
 function element(id, extra = {}) {

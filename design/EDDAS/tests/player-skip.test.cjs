@@ -4,7 +4,8 @@
  * (#25 (ii)) — с a + 1 до b − 1, пока не видна кнопка Kodik, и нажатие перематывает на b − 1;
  * «Следующая серия» — серия отмечается досмотренной уже за 2,5 минуты до конца и следующая начинается сама, у Kodik
  * — и с длиной серии из первых 5 с, и сразу по перемотке на паузе (тогда он шлёт только её), а со своей разметкой
- * эндинга (js/player/kodik-marks.js) — с начала эндинга; вне своих минут, на последней серии и без позиции кнопок нет.
+ * эндинга (js/player/kodik-marks.js) — с начала эндинга, и у Kodik в нашем кадре без своего опенинга — тоже, после
+ * ответа чужой разметки; вне своих минут, на последней серии и без позиции кнопок нет.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -174,4 +175,21 @@ test('foreign opening: ours from a + 1 to b − 1, hidden while Kodik shows his,
     .map(m => m.value.seconds);
   assert.deepEqual([seen, jumps, asked.map(a => a.slice(0, 2))],
     [[0, 1, true, false, false, false, true, true, false], [133], [['a'.repeat(32), p._frameSrc()]]]);
+});
+
+// Kodik в нашем кадре (свой плеер): frame-ready несёт его разметку — эндинг 20:00–23:30 без опенинга. Чужую спрашивают
+// ради опенинга [42, 134]; «Следующая серия» — со своего эндинга, не с чужого 21:40
+test('own stream marks: an own ending without an opening stays first after the foreign answer', async () => {
+  const asked = [];
+  const found = { state: 'ok', opening: [42, 134], ending: [1300, 1400] };
+  const api = { kodikMarks: async (...args) => { asked.push(args); return found; } };
+  const { p, send, at, op, next } = opened({ api });
+  Object.assign(p.episodes[0], { key: 'a'.repeat(32), _src: 'yummy_anime' });
+  send({ type: 'asoplay:frame-ready', seek: true, marks: { own: true, opening: null, ending: [1200, 1410] } });
+  at(100);
+  await settle();
+  at(100);
+  const seen = [asked.length, op.hidden];
+  for (const t of [1199, 1200]) { at(t); seen.push(next.hidden); }
+  assert.deepEqual(seen, [1, false, true, false]);
 });

@@ -202,6 +202,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
   экран, M — звук, и в русской раскладке.
 - Поток HLS, который браузер сам не играет (Firefox), играет hls.js 1.7.5 (Apache-2.0) с нашего адреса
   `/player/hls.js`: файл с версией в адресе кешируется на год, до первого пуска грузится один кусок видео.
+- Свой плеер для Kodik — выключатель в панели, по умолчанию выключен: серия Kodik играет в нашем кадре, качества от
+  старшего, видео идёт с серверов Kodik, при сбое — через наш прокси с той же секунды; не вышло — кадр Kodik, как
+  раньше. Кнопки пропуска — по разметке Kodik. Ссылки на поток даёт та же часть кода вне репозитория.
 - Same-origin player proxy для iframe и media URL — только к хостам самих плееров
   (белый список) и только на публичные адреса; проксируемые документы идут с CSP sandbox.
 - AsoPlay Shield для фильтрации рекламных URL, блокировки popup/navigation
@@ -307,7 +310,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │                           (зеркала Kodik), kodik_marks.py (разметка кнопок в документе Kodik),
 │   │                           kodik_foreign.py (/player/kodik-marks: разметка другой озвучки Kodik той же серии;
 │   │                           выбор — kodik_choice.py, вызов части кода вне репозитория — kodik_closed.py),
-│   │                           kodik_quality.py (качество Kodik по умолчанию), fetch.py
+│   │                           kodik_quality.py (качество Kodik по умолчанию), kodik_own.py (свой плеер для
+│   │                           Kodik: наш кадр с его потоком), fetch.py
 │   │                           (запрос к источнику), cvh.py и hosts.py (CVH, VK), rewrite.py, rewrite_assets.py,
 │   │                           frame.py, client.py, headers.py, urls.py, content.py, ads.py, probes.py (пробы
 │   │                           самопроверки: Kodik, CVH, VK), breaks.py (обрыв источника посреди ответа — одна
@@ -1029,6 +1033,10 @@ Key capabilities:
 - An HLS stream the browser cannot play itself (Firefox) plays through hls.js 1.7.5 (Apache-2.0) from our own
   address `/player/hls.js`: the file has its version in the address and is cached for a year; before the first
   play only one piece of the video loads.
+- Our own player for Kodik — a panel switch, off by default: a Kodik episode plays in our frame, qualities from the
+  highest, the video comes from Kodik's servers and, on a failure, through our proxy from the same second; if that
+  fails too, Kodik's frame as before. The skip buttons follow Kodik's markup. The stream links come from the same
+  code kept outside the repository.
 - Same-origin player proxy for iframe and media URLs — only to the players' own hosts
   (a list) and only to public addresses; proxied documents carry a CSP sandbox.
 - AsoPlay Shield for filtering ad URLs, blocking popup/navigation flows and
@@ -1136,7 +1144,8 @@ Key capabilities:
 │   │                           kodik.py (Kodik mirrors), kodik_marks.py (the button markup in Kodik's document),
 │   │                           kodik_foreign.py (/player/kodik-marks: another Kodik dub's markup of the episode;
 │   │                           the choice in kodik_choice.py, the call to the code kept outside the repository
-│   │                           in kodik_closed.py), kodik_quality.py (Kodik's default quality),
+│   │                           in kodik_closed.py), kodik_quality.py (Kodik's default quality), kodik_own.py
+│   │                           (our own player for Kodik: our frame with its stream),
 │   │                           fetch.py (the upstream request), cvh.py and hosts.py (CVH, VK), rewrite.py,
 │   │                           rewrite_assets.py, frame.py, client.py, headers.py, urls.py, content.py, ads.py,
 │   │                           probes.py (the self-check's probes: Kodik, CVH, VK), breaks.py (a source break

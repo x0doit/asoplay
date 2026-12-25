@@ -60,9 +60,11 @@ class Settings:
     """Настройки из панели: плашка, включённые функции, источники видео и их порядок, хосты картинок через прокси."""
 
     notice: dict[str, Any] = field(default_factory=lambda: {"text": "", "until": None})
-    # selfcheck — автомат самопроверки (П18): False — наблюдает, True — выключает сам
+    # selfcheck — автомат самопроверки (П18): False — наблюдает, True — выключает сам; kodik_own — Kodik в нашем
+    # кадре (core/modules/player/kodik_own.py): False — кадр Kodik, как раньше
     features: dict[str, bool] = field(default_factory=lambda: {"comments": True, "password_login": True,
-                                                               "as_login": True, "selfcheck": False})
+                                                               "as_login": True, "selfcheck": False,
+                                                               "kodik_own": False})
     sources: tuple[dict[str, Any], ...] = ()
     proxy_hosts: tuple[dict[str, str], ...] = ()  # [{host, via}]; пусто, пока панель не сохранила список
     # Выключенные виды плееров (player_hosts.PLAYER_KINDS). Пока панель не сохранила — Alloha: его API не отвечает

@@ -11,9 +11,10 @@ origin, переписывает адреса ресурсов на /player/prox
 Здесь — маршруты /player/… в прежнем порядке. Части пакета снизу вверх: urls (адреса), content (типы содержимого),
 client (клиент httpx), headers (заголовки), frame (кадры из темы), ads (реклама в ответах), rewrite_assets (CSS, m3u8,
 JS), dash (манифесты DASH), rewrite (страницы), cvh, fetch (запрос к источнику), aksor (документ Aksor на /video/<id>),
-hosts (VK), kodik (зеркала Kodik), cdn_check (проба CDN Kodik), kodik_foreign (разметка другой озвучки Kodik; выбор —
-kodik_choice, длина серии — kodik_closed). core.py берёт отсюда router, kodik_router, startup и shutdown. Заявленный
-краулер — 403 на всём /player/… до обработчика (core/functions/crawlers.py).
+hosts (VK), kodik (зеркала Kodik; Kodik в нашем кадре — kodik_own), cdn_check (проба CDN Kodik), kodik_foreign
+(разметка другой озвучки Kodik; выбор — kodik_choice, длина серии — kodik_closed). core.py берёт отсюда router,
+kodik_router, startup и shutdown. Заявленный краулер — 403 на всём /player/… до обработчика
+(core/functions/crawlers.py).
 """
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from core.classes.adblock import engine as adblock
 from core.functions import crawlers, site_settings
 from core.functions.player_hosts import is_disabled_player_url, is_retired_player_url, proxy_url_refusal, vk_video_ref
-from core.modules.player import cdn_check, cvh as player_cvh, fetch as player_fetch, kodik_foreign
+from core.modules.player import cdn_check, cvh as player_cvh, fetch as player_fetch, kodik_foreign, kodik_own
 from core.modules.player.aksor import aksor_video_path
 from core.modules.player.client import _log_refusal
 from core.modules.player.cvh import _is_cvh_iframe_url
@@ -176,6 +177,7 @@ async def proxy(
     """Ресурс плеера через прокси; OPTIONS — ответ CORS."""
     if request.method == "OPTIONS":
         return Response(headers={"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"})
+    kodik_own.fallback_seen(request, url)  # кадр с потоком напрямую ушёл на запасной путь — строкой в журнал
     return await player_fetch._fetch(request, url, base, frame=False)
 
 

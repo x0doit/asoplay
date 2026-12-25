@@ -9,7 +9,7 @@
 import { $ } from "../app/base.js";
 import { playerVolume } from "./settings.js";
 import { nextPlayReady } from "./next-play.js";
-import { takeKodikMarks, takeKodikSkip } from "./kodik-marks.js";
+import { ownStreamMarks, takeKodikMarks, takeKodikSkip } from "./kodik-marks.js";
 import { syncSkips } from "./skip.js";
 
 export const frameMessageMethods = {
@@ -113,7 +113,9 @@ export const frameMessageMethods = {
    *  ↑ и ↓ (volumeKeys: кадр со старым кодом их не берёт, ими листают страницу), просить пересоздания (recover);
    *  пересозданный по просьбе — перемотка к позиции, а пуск — если зритель хотел показ (_frameReload.ready); кадр
    *  после перехода посреди серии — перемотка к той же секунде и пуск (_midwayReady); кадр следующей серии после
-   *  автоперехода — пуск с начала (nextPlayReady).
+   *  автоперехода — пуск с начала (nextPlayReady). Наш кадр и по адресу Kodik (свой плеер,
+   *  core/modules/player/kodik_own.py) — дальше наш, без API Kodik: перемотка, ждавшая старта Kodik, уходит ему, своя
+   *  разметка его озвучки (marks) — как чужая, точная (ownStreamMarks).
    *  asoplay:fullscreen — раскрыть на весь экран карточку плеера: видео, полоски и колонку чата
    *  (js/chat/fullscreen.js), а если что-то уже на весь экран — выйти. Кадру ответ «раскрыта» — сразу: с колонкой он
    *  уже экрана и, не дождавшись ответа 600 мс, раскрылся бы сам поверх неё; не вышло (браузер не передал странице
@@ -124,6 +126,10 @@ export const frameMessageMethods = {
   _handleChatFrameMessage(data) {
     if (takeKodikMarks(this, data) || takeKodikSkip(this, data)) { syncSkips(this); return true; }
     if (data?.type === "asoplay:frame-ready") {
+      const pending = this._frameIsKodik ? this._kodikPendingSeek : null;
+      this._frameIsKodik = false;
+      this._kodikPendingSeek = null;
+      ownStreamMarks(this, data.marks);
       this._setSeek(data.seek === true ? "frame" : null);
       this._frameKeys = data.keys === true;
       this._frameVolumeKeys = data.volumeKeys === true;  // кадр со старым кодом ↑ и ↓ не берёт — им листают страницу
@@ -131,6 +137,7 @@ export const frameMessageMethods = {
       this._frameReload.ready();  // пересоздан по просьбе: перемотка к позиции и пуск
       this._midwayReady();  // поставлен переходом посреди серии (js/player/midway.js): та же секунда и пуск
       nextPlayReady(this);  // следующая серия после автоперехода (js/player/next-play.js): пуск с начала
+      if (pending != null) this._resumePlay(pending);
       return true;
     }
     if (data?.type === "asoplay:controls") { this._chat?.frameControls(data.shown === true); return true; }

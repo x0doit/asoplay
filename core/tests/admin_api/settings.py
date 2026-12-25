@@ -19,6 +19,7 @@ from core.classes import as_sessions
 from core.classes.vpn import bridge as vpn_bridge
 from core.config import config
 from core.functions import public_suffix, site_settings
+from core.modules.player import kodik_closed
 
 from core.tests.admin_api.lib import PanelCase
 
@@ -62,13 +63,17 @@ class SettingsTests(PanelCase):
         self.cursor.execute = execute
 
     def test_all_sources_are_shown_in_order_with_what_can_be_switched_on(self):
-        with patch.object(as_sessions, "enabled", return_value=False), patch.object(vpn_bridge, "is_active", return_value=True):
+        with patch.object(as_sessions, "enabled", return_value=False), \
+                patch.object(vpn_bridge, "is_active", return_value=True), \
+                patch.object(kodik_closed, "ready", return_value=False):  # закрытой части Kodik нет
             data = self.panel.call("GET", "/api/admin/settings").json()["data"]
         self.assertEqual([s["id"] for s in data["sources"]][:3], ["yummy_anime", "oldyummy", "anilibria"])
         self.assertEqual(data["sources"][0], {"id": "yummy_anime", "name": "YummyAnime", "enabled": True, "order": 1})
         self.assertEqual(data["available"], {"as_login": False, "password_login": True, "comments": False, "vpn": True,
-                                             "selfcheck": True, "players": ["alloha", "kodik", "cvh", "vk"]})
+                                             "selfcheck": True, "players": ["alloha", "kodik", "cvh", "vk"],
+                                             "kodik_own": False})
         self.assertFalse(data["features"]["selfcheck"])  # автомат самопроверки сначала только наблюдает
+        self.assertFalse(data["features"]["kodik_own"])  # свой плеер для Kodik сначала выключен
         self.assertEqual(data["players_off"], ["alloha"])  # пока панель не сохранила: Alloha не пускает серверы
         self.assertEqual(data["notice"], {"text": "", "until": None})
         self.assertEqual(data["proxy_hosts"], [])

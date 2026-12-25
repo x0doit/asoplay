@@ -22,6 +22,7 @@ from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.classes.vpn import bridge as vpn_bridge
 from core.functions import image_hosts, player_hosts, site_settings, video_reports
+from core.modules.player import kodik_closed
 
 router = APIRouter()
 
@@ -40,6 +41,7 @@ class FeaturesIn(BaseModel):
     password_login: bool | None = None
     as_login: bool | None = None
     selfcheck: bool | None = None  # автомат самопроверки (П18): false — наблюдает, true — выключает сам
+    kodik_own: bool | None = None  # Kodik в нашем кадре (core/modules/player/kodik_own.py): false — кадр Kodik
 
 
 class SourceIn(BaseModel):
@@ -78,9 +80,11 @@ def _settings_view() -> dict[str, Any]:
         "players_off": list(current.players_off),
         # Что можно включить: вход через Anime Social — только при ключах клиента в .env AsoPlay,
         # комментариев на AsoPlay пока нет
-        # vpn — работает ли VPN-мост на сервере сейчас (via "vpn" без него идёт напрямую)
+        # vpn — работает ли VPN-мост на сервере сейчас (via "vpn" без него идёт напрямую); свой плеер для Kodik — только
+        # при части кода вне репозитория на сервере (core/modules/player/kodik_closed.py)
         "available": {"as_login": as_sessions.enabled(), "password_login": True, "comments": False, "selfcheck": True,
-                      "vpn": vpn_bridge.is_active(), "players": list(player_hosts.PLAYER_KINDS)},
+                      "vpn": vpn_bridge.is_active(), "players": list(player_hosts.PLAYER_KINDS),
+                      "kodik_own": kodik_closed.ready()},
     }
 
 
