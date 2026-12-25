@@ -38,22 +38,22 @@
   "sha256": "78edae0a3021afac4a5d6d4cadb95be0b8c52cb3407acba11d50e6d737731a72"
  },
  "clean_video_frame/cvh": {
-  "bytes": 51325,
+  "bytes": 59919,
   "headers": {
    "cache-control": "no-store",
-   "content-security-policy": "default-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
+   "content-security-policy": "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "08be8ed2f4a25d92c84e8b01287db2d61ea3954dddcc9175e43c0e0709909c8d"
+  "sha256": "366fc7570bfce42199653cecb5b32ea094275273d56ff42ad05d6315c179db9d"
  },
  "clean_video_frame/vk": {
-  "bytes": 51187,
+  "bytes": 59781,
   "headers": {
    "cache-control": "no-store",
-   "content-security-policy": "default-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
+   "content-security-policy": "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "c4a93bde77de424bd2328ab79ad3c13d6628ef0f2c29d0e01bd66cf771874fe4"
+  "sha256": "275c1c1b9e7645498044290d29f8366ab715dcac2f25124b47fc397ab494efac"
  },
  "cvh_error_frame/message": {
   "bytes": 531,

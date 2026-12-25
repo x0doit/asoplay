@@ -1,6 +1,6 @@
 /*
  * Кадр плеера, часть 2, окончание (начало — 02-controls.js, обёртка кадра у них общая): кнопки и полоса, полный
- * экран, указатель и контекстное меню для страницы, клавиши, сообщения страницы, события видео.
+ * экран, картинка в картинке, указатель и контекстное меню для страницы, клавиши, сообщения страницы, события видео.
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -43,6 +43,22 @@
   };
   fullscreen.addEventListener("click", toggleFullscreen);
   video.addEventListener("dblclick", toggleFullscreen);
+  // Картинка в картинке: обычный API (Chrome, Edge, Safari) или webkitSetPresentationMode (старый Safari); браузер её
+  // не умеет (Firefox: у него своя кнопка поверх видео) — кнопки нет
+  const pipApi = document.pictureInPictureEnabled === true && typeof video.requestPictureInPicture === "function";
+  const pipWebkit = !pipApi && typeof video.webkitSetPresentationMode === "function"
+    && typeof video.webkitSupportsPresentationMode === "function"
+    && video.webkitSupportsPresentationMode("picture-in-picture");
+  pip.hidden = !(pipApi || pipWebkit);
+  pip.addEventListener("click", () => {
+    if (pipApi && document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+    else if (pipApi) video.requestPictureInPicture().catch(() => {});
+    else if (pipWebkit) {
+      const on = video.webkitPresentationMode === "picture-in-picture";
+      video.webkitSetPresentationMode(on ? "inline" : "picture-in-picture");
+    }
+    showControls();
+  });
   document.addEventListener("mousemove", showControls, true);
   document.addEventListener("pointermove", showControls, true);
   document.addEventListener("focusin", showControls, true);
@@ -56,13 +72,16 @@
     try { parent.postMessage({ type: "asoplay:player-context-menu", x: event.clientX, y: event.clientY }, "*"); } catch (_) {}
   }, true);
   // Клавиши, как в привычных плеерах: ← и → — на 5 с назад и вперёд (панель видна миг), пробел — пауза и пуск,
-  // ↑ и ↓ — громкость (часть 3). Фокус в кадре — ловит он сам; фокус на странице — клавишу присылает она
-  // (asoplay:key, ниже)
+  // ↑ и ↓ — громкость (часть 3), F — во весь экран, M — звук; F и M — по месту клавиши (event.code), и в русской
+  // раскладке. Фокус в кадре — ловит он сам; фокус на странице — клавишу присылает она (asoplay:key, ниже)
   const KEYS = {
     ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", " ": "Space",
   };
+  const CODES = { KeyF: "KeyF", KeyM: "KeyM" };
   const pressKey = (key) => {
     if (key === "Space") { togglePlay(); return; }
+    if (key === "KeyF") { toggleFullscreen(); return; }
+    if (key === "KeyM") { toggleMute(); showLevel(); return; }
     if (key === "ArrowUp" || key === "ArrowDown") { stepVolume(key === "ArrowUp" ? 1 : -1); return; }
     const duration = shownDuration();
     const time = shownTime() + (key === "ArrowRight" ? 5 : -5);
@@ -72,10 +91,11 @@
     scheduleControlsHide(1500);
   };
   document.addEventListener("keydown", (event) => {
-    const key = KEYS[event.key];
-    if (!key || event.ctrlKey || event.metaKey || event.altKey || qualityWrap.classList.contains("open")) return;
+    const key = KEYS[event.key] || CODES[event.code];
+    if (!key || event.ctrlKey || event.metaKey || event.altKey || menuOpen()) return;
+    if (event.repeat && (key === "KeyF" || key === "KeyM")) return;  // зажатая F не мигает полным экраном
     // Ползунок громкости стрелками меняет громкость — его родное дело
-    if (key !== "Space" && event.target === volumeRange) return;
+    if (key.indexOf("Arrow") === 0 && event.target === volumeRange) return;
     event.preventDefault();
     pressKey(key);
   });
@@ -93,7 +113,8 @@
       pageFullscreen = data.on === true;
       clearTimeout(askTimer);
       if (data.failed === true) ownFullscreen();
-    } else if (data.type === "asoplay:key" && Object.values(KEYS).includes(data.key)) {
+    } else if (data.type === "asoplay:key"
+      && (Object.values(KEYS).includes(data.key) || Object.values(CODES).includes(data.key))) {
       pressKey(data.key);
     } else if (data.type === "asoplay:play") {
       // «Продолжить с»: страница перемотала и просит пустить

@@ -4,10 +4,12 @@
 Автор: Чепела Даниил Максимович.
 
 Тексты design/EDDAS/player читаются при запуске, шапка с автором срезается. Из них — чистый кадр с видео, кадр с
-сообщением об ошибке и мост, который встраивается в страницы кадра.
+сообщением об ошибке и мост, который встраивается в страницы кадра. Там же — hls.js (vendor/hls) для чистого кадра;
+его отдаёт /player/hls.js (routes.py).
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -21,6 +23,12 @@ from core.modules.player.headers import _FRAME_SANDBOX
 from core.modules.player.urls import _PROXY_VERSION, _is_alloha_base, _is_kodik_base, _proxy_url
 
 _KODIK_SKIN_CSS = config.PLAYER_DIR / "kodik-skin.css"
+# hls.js 1.7.5 (Apache-2.0; vendor — вне git, в выкладке есть) — кадру, где браузер сам не играет HLS. Адрес — с версией
+# по содержимому, ответ кешируется на год; файла нет — кадр, как прежде, говорит, что поток в этом браузере не сыграть
+_HLS_FILE = config.PLAYER_DIR / "vendor" / "hls" / "hls.min.js"
+_HLS_JS = _HLS_FILE.read_bytes() if _HLS_FILE.is_file() else b""
+_HLS_VERSION = hashlib.sha256(_HLS_JS).hexdigest()[:12] if _HLS_JS else ""
+_HLS_URL = f"/player/hls.js?v={_HLS_VERSION}" if _HLS_JS else ""
 _SLOT = re.compile(r"@@(\w+)@@")
 _AUTHOR = "Автор: Чепела Даниил Максимович."
 
@@ -57,9 +65,10 @@ def _fill(template: str, **values: str) -> str:
 
 
 _FRAME_PAGE = _template("frame.html", {"safe_id", "proxied_src", "poster_attr", "sources_json", "hls_only",
-                                      "page_origins"},
+                                      "hls_src", "page_origins"},
                         frame_js=("frame/01-player.js", "frame/02-controls.js", "frame/02-events.js",
-                                  "frame/03-tip.js", "frame/04-recover.js", "frame/05-page.js"))
+                                  "frame/03-tip.js", "frame/03-speed.js", "frame/04-recover.js", "frame/04-hls.js",
+                                  "frame/05-page.js"))
 _BRIDGE_PAGE = _template("bridge.html", {"kodik_skin", "base_js", "is_kodik_js", "is_alloha_js", "proxy_version",
                                         "skips_js"},
                          bridge_js=("bridge/01-shield.js", "bridge/02-urls.js", "bridge/03-network.js",
@@ -112,7 +121,8 @@ def _clean_video_frame(
     if not source_items and source_url:
         seen_urls.add(source_url)
         source_items.append({"label": "Auto", "url": _proxy_url(source_url, base_url)})
-    # Плеера MSE в кадре нет, HLS нужна поддержка браузера: кадр скажет об этом, а не будет молчать.
+    # Только HLS: где браузер сам его не играет, кадр берёт hls.js (_HLS_URL); нет и его — скажет об этом, а не будет
+    # молчать
     hls_only = bool(seen_urls) and all(urlsplit(url).path.lower().endswith(".m3u8") for url in seen_urls)
 
     proxied_src = html.escape(source_items[0]["url"] if source_items else "", quote=True)
@@ -124,12 +134,15 @@ def _clean_video_frame(
     # Адреса страниц сайта: только от них кадр принимает перемотку и полный экран (чат серии)
     origins_json = title_render.script_json(page_origins or [])
     body = _fill(_FRAME_PAGE, safe_id=safe_id, proxied_src=proxied_src, poster_attr=poster_attr,
-                 sources_json=sources_json, hls_only="true" if hls_only else "false", page_origins=origins_json)
+                 sources_json=sources_json, hls_only="true" if hls_only else "false",
+                 hls_src=title_render.script_json(_HLS_URL), page_origins=origins_json)
+    # Скрипты нашего адреса — hls.js, worker-src blob: — его разбор потока (Web Worker из blob:). Origin кадра в
+    # песочнице пустой: 'self' Chrome и Firefox сверяют по адресу ответа, а Safari hls.js не грузит — HLS у него свой
     headers = {
         "Cache-Control": "no-store",
         "Content-Security-Policy": (
             "default-src 'self' data: blob:; "
-            "script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+            "script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; "
             "img-src 'self' data: blob:; media-src 'self' data: blob:; "
             f"connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; {_FRAME_SANDBOX}"
         ),

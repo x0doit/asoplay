@@ -1,5 +1,6 @@
 /*
- * Кадр плеера, часть 1: элементы, источники, связь со страницей и снимок кадра.
+ * Кадр плеера, часть 1: элементы, источники, связь со страницей и снимок кадра. Поток HLS, который браузер сам не
+ * играет (Firefox, Chrome и Edge без своего HLS), играет hls.js с нашего адреса (часть 4, 04-hls.js).
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -17,17 +18,34 @@
   const qualityBtn = document.getElementById("av-quality-btn");
   const qualityMenu = document.getElementById("av-quality-menu");
   const fullscreen = document.getElementById("av-fullscreen");
+  const pip = document.getElementById("av-pip");
+  const speedWrap = document.getElementById("av-speed-wrap");
+  const speedBtn = document.getElementById("av-speed-btn");
+  const speedMenu = document.getElementById("av-speed-menu");
   const sources = @@sources_json@@;
   // Адреса страниц AsoPlay (их ставит сервер): перемотку и полный экран кадр принимает только от страницы с таким адресом
   const pageOrigins = @@page_origins@@;
+  // hls.js с нашего сервера (адрес с версией файла; файла нет — пусто) играет, где есть MSE с H.264 и AAC, — так же
+  // проверяет и Hls.isSupported()
+  const hlsSrc = @@hls_src@@;
+  const hlsCan = () => {
+    const mse = window.MediaSource || window.ManagedMediaSource;
+    return !!(hlsSrc && mse && mse.isTypeSupported && mse.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"'));
+  };
+  let viaHls = false;
   if (@@hls_only@@ && !video.canPlayType("application/vnd.apple.mpegurl")) {
+    viaHls = true;
+    // Свою попытку браузер уже начал: обрываем её без события error — его отказ не сбой показа (часть 4)
+    video.removeAttribute("src");
+    try { video.load(); } catch (_) {}
+  }
+  if (viaHls && !hlsCan()) {
     const note = document.getElementById("av-note");
     note.textContent = "Этот браузер не воспроизводит такой поток. Откройте серию в Chrome, Edge или Safari.";
     note.hidden = false;
     start.classList.add("hidden");
     controls.hidden = true;
     shot.hidden = true;
-    video.removeAttribute("src");
     return;
   }
   let controlsTimer = 0;

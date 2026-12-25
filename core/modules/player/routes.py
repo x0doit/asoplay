@@ -30,7 +30,8 @@ from core.modules.player import cdn_check, cvh as player_cvh, fetch as player_fe
 from core.modules.player.aksor import aksor_video_path
 from core.modules.player.client import _log_refusal
 from core.modules.player.cvh import _is_cvh_iframe_url
-from core.modules.player.frame import _KODIK_SKIN_CSS, _SHIELD_LOGGER_JS, _cvh_error_frame, _player_off_frame
+from core.modules.player.frame import (_HLS_JS, _HLS_VERSION, _KODIK_SKIN_CSS, _SHIELD_LOGGER_JS, _cvh_error_frame,
+                                       _player_off_frame)
 from core.modules.player.headers import _headers_for_upstream
 from core.modules.player.hosts import _vk_frame
 from core.modules.player.urls import _is_kodik_base, _path_proxy_url, _proxy_url, _valid_http_url
@@ -61,6 +62,16 @@ def kodik_skin_css():
         media_type="text/css",
         headers={"Cache-Control": "no-store"},
     )
+
+
+@router.get("/hls.js", include_in_schema=False)
+def hls_js(v: str = ""):
+    """hls.js чистому кадру (design/EDDAS/player/vendor/hls, frame.py): с версией файла в адресе — кеш на год, без неё
+    или с чужой — no-cache; файла нет — 404."""
+    if not _HLS_JS:
+        raise HTTPException(404)
+    cache = "public, max-age=31536000, immutable" if v == _HLS_VERSION else "no-cache"
+    return Response(_HLS_JS, media_type="application/javascript", headers={"Cache-Control": cache})
 
 
 @router.get("/frame")

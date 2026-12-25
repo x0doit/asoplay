@@ -1,7 +1,8 @@
 /*
  * Кадр плеера, часть 2: время и прогресс, пуск и пауза, панель, громкость, качество. Окончание части 2 —
- * 02-events.js: кнопки и полоса, полный экран, клавиши, сообщения страницы, события видео. Часть 3 — время над
- * полосой и громкость стрелками ↑ и ↓, часть 4 — показ после сбоя, часть 5 — просьба странице и конец обёртки кадра.
+ * 02-events.js: кнопки и полоса, полный экран и картинка в картинке, клавиши, сообщения страницы, события видео.
+ * Часть 3 — время над полосой, громкость стрелками ↑ и ↓ и скорость, часть 4 — показ после сбоя и hls.js, часть 5 —
+ * просьба странице и конец обёртки кадра.
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -52,11 +53,13 @@
       clearTimeout(controlsTimer);
     }
   };
+  // Открыто меню качества или скорости (часть 3): панель не прячется, клавиши кадра молчат
+  const menuOpen = () => qualityWrap.classList.contains("open") || speedWrap.classList.contains("open");
   const scheduleControlsHide = (delay = 4000) => {
     clearTimeout(controlsTimer);
     if (!video.paused && !video.ended) {
       controlsTimer = setTimeout(() => {
-        if (!video.paused && !video.ended && !qualityWrap.classList.contains("open")) {
+        if (!video.paused && !video.ended && !menuOpen()) {
           document.body.classList.add("controls-hidden");
         }
       }, delay);
@@ -106,12 +109,14 @@
     video.muted = handoff.muted === true;
   }
   syncVolume();
-  mute.addEventListener("click", () => {
+  // Звук: кнопка в панели и клавиша M (часть 2, окончание)
+  const toggleMute = () => {
     video.muted = !video.muted;
     if (!video.muted && video.volume <= 0) video.volume = 0.75;
     syncVolume();
     showControls();
-  });
+  };
+  mute.addEventListener("click", toggleMute);
   volumeRange.addEventListener("input", () => {
     const value = Math.min(100, Math.max(0, Number(volumeRange.value) || 0)) / 100;
     video.volume = value;

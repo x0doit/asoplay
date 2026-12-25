@@ -116,7 +116,7 @@
     ? sources.findIndex((item) => item && item.label === handoff.quality) : -1;
   if (handed > 0) {
     currentQuality = handed;
-    video.src = sources[handed].url;
+    if (!viaHls) video.src = sources[handed].url;  // hls.js возьмёт его сам (часть 4)
     renderQuality();
   }
   if (handoff && Number.isFinite(handoff.rate) && handoff.rate >= 0.25 && handoff.rate <= 4) {
@@ -127,7 +127,10 @@
   try {
     parent.postMessage({ type: "asoplay:frame-ready", seek: true, keys: true, volumeKeys: true, recover: true }, "*");
   } catch (_) {}
-  try { video.load(); } catch (_) {}
+  // Первая загрузка: у своего плеера браузера — load(), у hls.js — тем же путём, что восстановление (часть 4): время
+  // странице пойдёт с метаданными, ▶ до них пустит показ, когда они придут
+  if (viaHls) reloadSource();
+  else try { video.load(); } catch (_) {}
   // ▶ или видео нажали, пока этот скрипт шёл по сети (клик поймал frame.html): показ — сейчас, после load() — тот
   // оборвал бы обещанный показ; видео пойдёт, когда подключится поток
   if (document.avEarly) document.removeEventListener("click", document.avEarly, true);
