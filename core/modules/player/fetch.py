@@ -30,6 +30,7 @@ from core.modules.player.content import _HLS_TYPE, _is_playlist, _looks_textual
 from core.modules.player.dash import _DASH_TYPE, _dash_hint, _is_dash
 from core.modules.player.frame import _player_off_frame
 from core.modules.player.headers import _headers_for_upstream, _response_headers, _site_origin
+from core.modules.player.kodik_quality import _highest_kodik_default
 from core.modules.player.rewrite import _rewrite_body
 from core.modules.player.urls import _ascii_url, _guess_base, _path_proxy_url, _valid_http_url, _without_query
 
@@ -124,6 +125,7 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
         playlist = not frame and _is_playlist(content_type, final_url, content)
         dash = not frame and not playlist and _is_dash(content_type, final_url, content)
         content = _strip_cvh_ads(content, content_type, final_url)
+        content = _highest_kodik_default(content, content_type, final_url)
         content = _rewrite_body(content, content_type, rewrite_base, frame=frame,
                                 referer=base if base and _valid_http_url(base) else None)
         headers.pop("Content-Length", None)

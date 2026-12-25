@@ -3516,6 +3516,9 @@
  "_hidden_kinds": [
   "def(privacy: dict[str, bool], is_owner: bool) -> frozenset[str]"
  ],
+ "_highest_kodik_default": [
+  "def(content: bytes, content_type: str, url: str) -> bytes"
+ ],
  "_hits": [
   "async def(q: str, base: dict[str, Any], genre_sets: list[str | None], pages: int=PAGES) -> tuple[list[dict[str, Any]], bool] | None"
  ],
