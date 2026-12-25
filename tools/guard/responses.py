@@ -6,15 +6,17 @@
 Набор GET-запросов к запущенному AsoPlay (127.0.0.1:8787) — гостем, временным пользователем и администратором
 панели (подпись по контракту админ-API, секрет из .env), вместе с ответами-ошибками: 401, 404, 405, 422.
 Сравниваются код ответа, нужные заголовки и тело. Тело JSON сравнивается по значениям, HTML и текст — по хешу,
-а ответы с чужими или растущими данными (DATA: каталог MAL и Shikimori, карта сайта, журнал панели) — по строению.
+а ответы с чужими или растущими данными (DATA: MAL и Shikimori, карта сайта, журнал и сводка панели) — по строению.
 Изменчивое (время сервера, аптайм, задержки источников) находится само: --save прогоняет набор дважды подряд
 и помечает всё, что разошлось. Так шаги проверяет и движок Anime Social (сверка ответов «до/после»).
 
 Пользователь — временный аккаунт проверки с заранее заданными данными (core/tests/temp_account.py): создаётся прямо
 в базе и удаляется после прогона; первый вопрос о нём — не раньше ALIAS_TTL + 1 с (core/classes/accounts.py), иначе
-сервер отдал бы по alias аккаунт прошлого прогона. Админ — несуществующий id 999999999: панель проверяет только подпись,
-а запросы — одно чтение. От имени настоящих людей проверка не действует, запросов на запись нет.
-База снимается в начале шага и сравнивается в тот же день: календарь активности в профиле считается от сегодня.
+сервер отдал бы по alias аккаунт прошлого прогона. Связи с соцсетью у него нет, и живой сервер закрывает его сессию:
+кроме /auth/me, его спрашивает приложение в процессе сторожа с подменой «кто вошёл» (responses_user.py). Админ —
+несуществующий id 999999999: панель проверяет только подпись, а запросы — одно чтение. От имени настоящих людей
+проверка не действует, запросов на запись нет.
+База снимается в начале шага. Окна календарей активности идут от сегодня: их даты и дни помечены (PROCESS_STATE).
 Что спрашивается и чем засеян временный аккаунт — tools/guard/responses_cases.py.
 
     python -B tools/guard/responses.py --save   записать базу (baseline/responses.json); сервер должен работать
@@ -36,10 +38,10 @@ from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))  # только для инструмента: временный аккаунт и подключение к базе — из кода приложения
-from core.classes.accounts import ALIAS_TTL  # noqa: E402
-from core.tests.temp_account import TempAccount  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # только для инструмента: соседние части сторожа
-from responses_cases import ADMIN, DATA, GUEST, PROCESS_STATE, UNSIGNED, USER, _SEED  # noqa: E402
+from responses_user import temp_user  # noqa: E402 — первым: грузит .env до настроек приложения, как core.py
+from core.classes.accounts import ALIAS_TTL  # noqa: E402
+from responses_cases import ADMIN, DATA, GUEST, PROCESS_STATE, UNSIGNED, USER  # noqa: E402
 
 BASE = Path(__file__).with_name("baseline") / "responses.json"
 SITE = "http://127.0.0.1:8787"
@@ -97,14 +99,15 @@ def run() -> dict[str, dict]:
     logging.disable(logging.CRITICAL)  # подключение к базе из кода приложения не шумит в выводе сторожа
     secret = (dotenv_values(ROOT / ".env").get("AV_ADMIN_SECRET") or "").strip().encode("utf-8")
     out: dict[str, dict] = {}
-    with httpx.Client(base_url=SITE, follow_redirects=False, timeout=60) as client, TempAccount(_SEED) as token:
+    with httpx.Client(base_url=SITE, follow_redirects=False, timeout=60) as client, temp_user(client) as ask:
         time.sleep(ALIAS_TTL + 1)  # alias прошлого прогона в памяти сервера устарел: профиль спросится заново
         for path in GUEST:
             out[f"guest GET {path}"] = _record(client.get(path), f"guest GET {path}")
-        for path in USER:
-            out[f"user GET {path}"] = _record(client.get(path, cookies={"aviev_session": token}))
-        for path in ADMIN:
-            out[f"admin GET {path}"] = _record(client.get(path, headers=_admin_headers(secret, "GET", path)))
+        for path in USER:  # /auth/me — живому серверу, прочие — приложению сторожа (responses_user.py)
+            out[f"user GET {path}"] = _record(ask(path))
+        for path in ADMIN:  # ключ — для DATA: журнал и сводка панели сравниваются строением
+            key = f"admin GET {path}"
+            out[key] = _record(client.get(path, headers=_admin_headers(secret, "GET", path)), key)
         for method, path in UNSIGNED:
             out[f"unsigned {method} {path}"] = _record(client.request(method, path))
     return out

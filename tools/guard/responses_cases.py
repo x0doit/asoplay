@@ -3,10 +3,11 @@
 
 Автор: Чепела Даниил Максимович.
 
-Запросы гостем (GUEST), временным пользователем (USER) и администратором панели (ADMIN; UNSIGNED — без
-подписи); что в ответах — состояние процесса, а не кода (PROCESS_STATE), и что меняется само, без нашего кода
-(DATA); строки AsoPlay временного аккаунта (_SEED, core/tests/temp_account.py) — с одним и тем же временем.
-Его берёт responses.py: он сам кладёт в путь импорта корень проекта и папку tools/guard (встраиваемый Python
+Запросы гостем (GUEST), временным пользователем (USER; живому серверу — только LIVE_USER, прочие — приложению
+в процессе сторожа, responses_user.py) и администратором панели (ADMIN; UNSIGNED — без подписи); что в ответах —
+состояние процесса, а не кода (PROCESS_STATE), и что меняется само, без нашего кода (DATA); строки AsoPlay
+временного аккаунта (_SEED, core/tests/temp_account.py) — с одним и тем же временем. Его берут responses.py и
+responses_user.py: responses.py сам кладёт в путь импорта корень проекта и папку tools/guard (встраиваемый Python
 OSPanel папку скрипта туда не добавляет), как alias_attrs.py и dead_patches.py для своих частей.
 """
 from __future__ import annotations
@@ -16,23 +17,26 @@ from datetime import datetime
 from core.tests.temp_account import HANDLE
 
 # Состояние процесса, а не кода: после перезапуска сервера (а сверка «до/после» всегда идёт через него) оно другое —
-# время сборки списков adblock и запуска, счётчики и задержки источников, какие из них остывают, открытые вкладки,
-# последний запрос картинки к каждому хосту. Ключи остаются в сравнении, значения — нет. «[]» — каждый элемент
-# списка, путь без листа — всё под ним.
+# время сборки списков adblock, счётчики и задержки источников, какие из них остывают. Ключи остаются в сравнении,
+# значения — нет. «[]» — каждый элемент списка, путь без листа — всё под ним.
 PROCESS_STATE = {
     "guest GET /health": ["adblock.updated_at", "adblock.refreshing", "source_health", "cooling"],
     "guest GET /adblock/status": ["updated_at", "refreshing"],
     "guest GET /source-health": [""],
-    "admin GET /api/admin/summary": ["data.started_at", "data.online", "data.health.sources[].latency_ms",
-                                     "data.health.sources[].requests_24h", "data.health.sources[].fail_rate_24h",
-                                     "data.health.sources[].ok", "data.image_hosts[].route", "data.image_hosts[].ok",
-                                     "data.image_hosts[].status", "data.image_hosts[].at"],
+    # Не процесс, а «сегодня»: окно графика активности (from, to) и его дни сдвигаются каждый день, засеянный день
+    # _DAY — по списку дней. Год (?days=365) держит _DAY в окне до 2027-10-19; сравниваются длина окна, итоги (totals:
+    # в них засеянные события) и лента. Гость — окно по умолчанию (30 дней): событий в нём нет, нулевые итоги
+    # проверяются как есть, а в годовом окне могли бы оказаться давние события
+    "user GET /account/activity?days=365": ["from", "to", "days"],
+    f"guest GET /profile/{HANDLE}/activity": ["from", "to", "days"],
 }
 # Данные, которые меняются сами, без нашего кода: каталог MAL и Shikimori через прокси обновляется, когда истекает
-# кеш, карта сайта прирастает тайтлами, которые кто-то открыл, журнал панели — каждым действием администратора. У них
-# сравнивается строение ответа: ключи JSON на всех уровнях, а у карты сайта — виды адресов и теги.
+# кеш, карта сайта прирастает тайтлами, которые кто-то открыл, журнал панели — каждым действием администратора,
+# сводка панели — своими пробами, зрителями и счётчиками. У них сравнивается строение ответа: ключи JSON на всех
+# уровнях, а у карты сайта — виды адресов и теги.
 DATA = {"guest GET /proxy/jikan/anime/52991", "guest GET /proxy/jikan/anime/1535", "guest GET /shiki/anime/52991",
-        "guest GET /shiki/batch?ids=52991,1535", "guest GET /sitemap.xml", "admin GET /api/admin/audit"}
+        "guest GET /shiki/batch?ids=52991,1535", "guest GET /sitemap.xml", "admin GET /api/admin/audit",
+        "admin GET /api/admin/summary"}
 
 GUEST = [
     "/health", "/sources", "/source-health", "/adblock/status", "/adblock/check?url=https://doubleclick.net/ad.js",
@@ -48,9 +52,12 @@ GUEST = [
 USER = [
     "/auth/me", "/auth/as/whoami", "/account/favorites", "/account/history", "/account/ratings", "/account/dub-prefs",
     "/account/settings", "/account/privacy", "/account/lists", "/account/lists?status=watching", "/account/lists/counts",
-    "/account/activity", "/account/activity/recent", "/account/import-marks", "/account/progress/52991",
+    "/account/activity?days=365", "/account/activity/recent", "/account/import-marks", "/account/progress/52991",
     "/account/friends", "/account/friends/requests", "/account/friends/suggestions", "/account/friends/title/52991",
 ]
+# «Кто вошёл» у /auth/me решает session_state напрямую, а не зависимость (core/api/sections/auth.py): подменять
+# нечего, его спрашивает живой сервер. Остальным USER отвечает приложение сторожа с подменой (responses_user.py)
+LIVE_USER = {"/auth/me"}
 ADMIN = [
     "/api/admin/summary", "/api/admin/reports?status=open", "/api/admin/reports?status=fixed", "/api/admin/titles",
     "/api/admin/titles?q=1535", "/api/admin/settings", "/api/admin/audit", "/api/admin/no-such-method",
