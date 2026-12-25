@@ -1,5 +1,6 @@
 /*
- * Клавиши плеера, когда фокус на странице: ← и → — на 5 с назад и вперёд, пробел — пауза и пуск, ↑ и ↓ — громкость.
+ * Клавиши плеера, когда фокус на странице: ← и → — на 5 с назад и вперёд, пробел — пауза и пуск, ↑ и ↓ — громкость,
+ * F — во весь экран, M — звук (F и M — по месту клавиши, e.code: и в русской раскладке; зажатые — один раз).
  * Страница передаёт клавишу нашему кадру (asoplay:key), а с фокусом в кадре он ловит её сам; ↑ и ↓ для Kodik идут через
  * его API (громкость меняет Player). Набор текста (поле ввода, textarea, select, contenteditable — чат серии, поиск) и
  * открытое окно клавиш не отдают; пробел на кнопке или ссылке нажимает её, ↑ и ↓ в меню и списке ходят по пунктам, как
@@ -13,6 +14,7 @@
 const KEYS = {
   ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", " ": "Space",
 };
+const CODES = { KeyF: "KeyF", KeyM: "KeyM" };
 const VOLUME = new Set(["ArrowUp", "ArrowDown"]);
 const TYPING = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 const CONTROL = "a[href], button, summary, [role='button'], [role='link'], [role='menuitem'], [tabindex]";
@@ -47,8 +49,9 @@ export function bindPlayerKeys(player, state = {}) {
     if (el?.tagName === "IFRAME" && inBox(el)) lastTouch = "player";
   }, 0);
   const onKeydown = (e) => {
-    const key = KEYS[e.key];
+    const key = KEYS[e.key] || CODES[e.code];
     if (!key || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.repeat && (key === "KeyF" || key === "KeyM")) return;
     const target = player();
     if (!target) return;
     const el = document.activeElement;

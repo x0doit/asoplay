@@ -46,7 +46,7 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 - **AsoPlayer** с несколькими источниками, резервным поиском по доступным
   провайдерам, быстрыми скриншотами, фирменным контекстным меню и безопасной
   обработкой iframe `postMessage`. Kodik начинает с самого высокого качества,
-  потом — с выбранного зрителем.
+  потом — с выбранного зрителем. В нашем кадре — скорость 0,5–2× и картинка в картинке.
 - **AsoPlay Shield**: same-origin player proxy, request-level filtering,
   runtime AdGuard-backed правила, popup/navigation hardening и аккуратная
   работа с sandbox iframe.
@@ -198,12 +198,16 @@ AsoPlayer — это не отдельная библиотека, а прикл
   разметки опенинга нет, время берётся из разметки другой озвучки Kodik той же серии, если она подходит к этой
   серии; нет такой — кнопки нет. Где эндинг размечен, «Следующая серия» появляется с его начала. Часть кода для
   Kodik хранится вне этого репозитория в целях защиты от копирования и продолжения работы способа.
+- Наш кадр (VK, CVH): скорость 0,5–2× рядом с качеством, картинка в картинке там, где браузер умеет; F — во весь
+  экран, M — звук, и в русской раскладке.
+- Поток HLS, который браузер сам не играет (Firefox), играет hls.js 1.7.5 (Apache-2.0) с нашего адреса
+  `/player/hls.js`: файл с версией в адресе кешируется на год, до первого пуска грузится один кусок видео.
 - Same-origin player proxy для iframe и media URL — только к хостам самих плееров
   (белый список) и только на публичные адреса; проксируемые документы идут с CSP sandbox.
 - AsoPlay Shield для фильтрации рекламных URL, блокировки popup/navigation
   сценариев и защиты от шумных third-party scripts внутри sandbox.
 - Отдельные служебные player-ресурсы: `/player/asoplay-shield.js`,
-  `/player/kodik-skin.css`, `/player/frame`, `/player/proxy`,
+  `/player/kodik-skin.css`, `/player/hls.js`, `/player/frame`, `/player/proxy`,
   `/player/cvh-api/*`.
 
 ---
@@ -221,7 +225,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── app.js              вход: публичный router, каталог, тайтл, player
 │   │   ├── account.js          auth UI, личные разделы, store, профили
 │   │   ├── app/trailer.js      окно трейлера на странице тайтла
-│   │   ├── player/             keys.js — клавиши ← → и пробел для нашего кадра; resume.js — «Продолжить с m:ss»;
+│   │   ├── player/             keys.js — клавиши ← →, пробел, F и M для нашего кадра; resume.js — «Продолжить с m:ss»;
 │   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек;
 │   │   │                       next-play.js — пуск следующей серии после автоперехода;
 │   │   │                       skip.js — «Пропустить опенинг» и «Следующая серия» поверх видео;
@@ -251,7 +255,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── player/                 тексты кадров плеера: страница кадра, мост, ошибка, щит, скин Kodik; их читает
 │   │                           core/modules/player, наружу они не отдаются; bridge/05-kodik.js — полный экран
 │   │                           Kodik как наша карточка плеера с колонкой чата; bridge/06-marks.js — разметка
-│   │                           кнопок Kodik и видна ли его «Пропустить» — странице
+│   │                           кнопок Kodik и видна ли его «Пропустить» — странице; vendor/hls/ — hls.js 1.7.5 с
+│   │                           LICENSE (вне git, в выкладке; отдаёт /player/hls.js)
 │   └── tests/                  проверки фронтенда (Node): читают модули из design/EDDAS/js
 ├── core/                       бэкенд, пакет Python: запуск python -m core
 │   ├── __main__.py             родитель (classes/supervisor.py): держит адрес и порт и по SIGHUP меняет процесс
@@ -858,7 +863,7 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
 - **AsoPlayer** with multiple sources, fallback search across supported video
   providers, quick screenshots, branded context menu and safe iframe
   `postMessage` handling. Kodik starts at the highest quality, then at the one
-  the viewer picked.
+  the viewer picked. Our frame has speed 0.5–2× and picture-in-picture.
 - **AsoPlay Shield:** same-origin player proxy, request-level filtering,
   runtime AdGuard-backed rules, popup/navigation hardening and careful sandbox
   iframe handling.
@@ -1019,12 +1024,17 @@ Key capabilities:
   dub of the same episode if it fits this episode; with none, there is no button. Where the ending is marked,
   "Следующая серия" appears from its start. Part of the Kodik code is kept outside this repository to protect it
   from copying and to keep the method working.
+- Our frame (VK, CVH): speed 0.5–2× next to the quality, picture-in-picture where the browser supports it; F — full
+  screen, M — sound, in any keyboard layout.
+- An HLS stream the browser cannot play itself (Firefox) plays through hls.js 1.7.5 (Apache-2.0) from our own
+  address `/player/hls.js`: the file has its version in the address and is cached for a year; before the first
+  play only one piece of the video loads.
 - Same-origin player proxy for iframe and media URLs — only to the players' own hosts
   (a list) and only to public addresses; proxied documents carry a CSP sandbox.
 - AsoPlay Shield for filtering ad URLs, blocking popup/navigation flows and
   reducing noisy third-party behavior inside sandboxed players.
 - Dedicated internal player resources: `/player/asoplay-shield.js`,
-  `/player/kodik-skin.css`, `/player/frame`, `/player/proxy`,
+  `/player/kodik-skin.css`, `/player/hls.js`, `/player/frame`, `/player/proxy`,
   `/player/cvh-api/*`.
 
 ---
@@ -1042,7 +1052,7 @@ Key capabilities:
 │   │   ├── app.js              entry: public router, catalog, title page, player
 │   │   ├── account.js          auth UI, personal sections, store, profiles
 │   │   ├── app/trailer.js      the trailer dialog on the title page
-│   │   ├── player/             keys.js — ← → and Space for our frame; resume.js — "Продолжить с m:ss";
+│   │   ├── player/             keys.js — ← →, Space, F and M for our frame; resume.js — "Продолжить с m:ss";
 │   │   │                       kinds.js — a switched-off player kind leaves the dub picker;
 │   │   │                       next-play.js — starts the next episode after auto-next;
 │   │   │                       skip.js — "Пропустить опенинг" and "Следующая серия" over the video;
@@ -1072,7 +1082,9 @@ Key capabilities:
 │   ├── player/                 player frame texts: the frame page, the bridge, the error page, the shield, the
 │   │                           Kodik skin; core/modules/player reads them, they are not served directly;
 │   │                           bridge/05-kodik.js — Kodik's full screen as our player card with the chat column;
-│   │                           bridge/06-marks.js — Kodik's button markup and whether its skip shows, to the page
+│   │                           bridge/06-marks.js — Kodik's button markup and whether its skip shows, to the page;
+│   │                           vendor/hls/ — hls.js 1.7.5 with its LICENSE (outside git, in the deploy; served at
+│   │                           /player/hls.js)
 │   └── tests/                  frontend checks (Node): they read the modules from design/EDDAS/js
 ├── core/                       backend, a Python package: started with python -m core
 │   ├── __main__.py             the parent (classes/supervisor.py): holds the address and port and on SIGHUP replaces

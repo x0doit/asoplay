@@ -4,6 +4,8 @@
  * подменённым окном. Видео ведёт себя как в Chrome: load() — пауза без события, скорость по умолчанию, позиция 0 без
  * timeupdate (у Firefox — с timeupdate: frame({ firefox: true })), сброс ошибки и длительности; сбой — пауза, error и
  * сразу pause (если шло); перемотка до метаданных только запоминает точку, после — seeking и seeked.
+ * frame({ hls: true }) — поток только HLS, своего HLS у браузера нет (canPlayType пустой), MSE есть: кадр берёт hls.js
+ * (frame/04-hls.js), его скрипт — в head (scripts()), сам hls.js проверка подкладывает в ctx.Hls.
  * Часы, таймеры (с отменой), сторож и сеть — вручную.
  *
  * Автор: Чепела Даниил Максимович.
@@ -17,6 +19,7 @@ const DIR = join(__dirname, "..", "player", "frame");
 const FRAME_PY = join(__dirname, "..", "..", "..", "core", "modules", "player", "frame.py");
 const ORIGIN = "https://asoplay.test";
 const SOURCES = [{ label: "720p", url: "/player/proxy?url=v720" }, { label: "360p", url: "/player/proxy?url=v360" }];
+const HLS_SRC = "/player/hls.js?v=test";
 const HIDE_MS = 4000;  // скрытие панели после пуска (часть 2) — к восстановлению не относится
 const part = (name) => {
   const raw = readFileSync(join(DIR, name), "utf8");
@@ -34,9 +37,11 @@ function frameParts() {
 }
 /** Скрипт кадра до подстановок: части без шапок с автором, склеенные, как _text() в frame.py. */
 const glued = () => frameParts().map(part).join("");
-const SCRIPT = glued().replace("@@safe_id@@", "av-test-video")
+/** Скрипт кадра с подстановками; hls — поток только HLS (hls_only). */
+const script = (hls) => glued().replace("@@safe_id@@", "av-test-video")
   .replace("@@sources_json@@", JSON.stringify(SOURCES)).replace("@@page_origins@@", JSON.stringify([ORIGIN]))
-  .replace("@@hls_only@@", "false");
+  .replace("@@hls_only@@", String(hls)).replace("@@hls_src@@", JSON.stringify(HLS_SRC));
+const SCRIPT = script(false), HLS_SCRIPT = script(true);
 
 /** Подделка элемента: классы, атрибуты, обработчики (с отпиской). */
 function element(id, extra = {}) {
@@ -55,11 +60,11 @@ function element(id, extra = {}) {
   }, extra);
 }
 
-/** Видео кадра — как в Chrome (firefox: load() ещё и шлёт timeupdate с 0). */
-function videoElement(firefox) {
+/** Видео кадра — как в Chrome (firefox: load() ещё и шлёт timeupdate с 0; hls: своего HLS нет). */
+function videoElement(firefox, hls) {
   const video = element("av-test-video", { paused: true, ended: false, seeking: false, duration: NaN, volume: 0.4,
     muted: false, playbackRate: 1, defaultPlaybackRate: 1, error: null, src: "", loads: 0, _t: 0, meta: false,
-    canPlayType: () => "maybe",
+    canPlayType: () => (hls ? "" : "maybe"),
     load() {
       const moved = this._t !== 0;
       Object.assign(this, { loads: this.loads + 1, paused: true, playbackRate: this.defaultPlaybackRate, error: null,
@@ -87,14 +92,20 @@ function videoElement(firefox) {
 
 /** Запущенный кадр и ручки к нему: run(ms) — таймеры этой задержки, tick(ms) — часы вперёд и сторож, meta() —
  *  метаданные (24 минуты) пришли, playAt, fail(code), bar(доля) — ползунок зрителя, fromPage(data), pick(i) — качество
- *  из меню, toggle() — ▶/пауза в панели; pending, times и reloads — что кадр ждёт и что написал странице.
+ *  из меню, toggle() — ▶/пауза в панели, speed(i) — скорость из меню, key(свойства) — клавиша в кадре; pending, times
+ *  и reloads — что кадр ждёт и что написал странице.
  *  early — ▶ нажали раньше, чем пришёл скрипт кадра: слушатель и пометка, как их ставит frame.html. */
-function frame({ firefox = false, hash = "", early = false } = {}) {
-  const menu = element("av-quality-menu", { buttons: [], appendChild(button) { this.buttons.push(button); } });
-  Object.defineProperty(menu, "innerHTML", { get: () => "", set() { menu.buttons = []; } });
-  const els = { "av-test-video": videoElement(firefox), "av-quality-menu": menu };
+function frame({ firefox = false, hash = "", early = false, hls = false } = {}) {
+  const menuElement = (id) => {
+    const menu = element(id, { buttons: [], appendChild(button) { this.buttons.push(button); } });
+    Object.defineProperty(menu, "innerHTML", { get: () => "", set() { menu.buttons = []; } });
+    return menu;
+  };
+  const menu = menuElement("av-quality-menu"), speeds = menuElement("av-speed-menu");
+  const els = { "av-test-video": videoElement(firefox, hls), "av-quality-menu": menu, "av-speed-menu": speeds };
   for (const id of ["av-note", "av-tip", "av-level", "av-recover"]) els[id] = element(id, { hidden: true });
-  const doc = { handlers: {}, body: element("body"), documentElement: element("html"), fullscreenElement: null,
+  const head = element("head", { scripts: [], appendChild(node) { this.scripts.push(node); } });
+  const doc = { handlers: {}, body: element("body"), documentElement: element("html"), fullscreenElement: null, head,
     getElementById: (id) => (els[id] ||= element(id)), createElement: (tag) => element(tag),
     addEventListener(type, fn) { (this.handlers[type] ||= []).push(fn); },
     removeEventListener(type, fn) { this.handlers[type] = (this.handlers[type] || []).filter((h) => h !== fn); } };
@@ -117,8 +128,9 @@ function frame({ firefox = false, hash = "", early = false } = {}) {
       const once = (event) => { list.splice(list.indexOf(once), 1); fn(event); };
       list.push(options && options.once ? once : fn);
     } };
+  if (hls) ctx.MediaSource = { isTypeSupported: () => true };
   ctx.window = ctx;
-  vm.runInNewContext(SCRIPT, ctx);
+  vm.runInNewContext(hls ? HLS_SCRIPT : SCRIPT, ctx);
   timers.length = 0;  // первый показ (showStart через 500 мс) не нужен
   const run = (ms) => timers.filter((t) => t.ms === ms).forEach((t) => {
     timers.splice(timers.indexOf(t), 1);
@@ -146,10 +158,14 @@ function frame({ firefox = false, hash = "", early = false } = {}) {
     fromPage: (data, origin = ORIGIN, source = ctx.parent) => win.message.forEach((fn) => fn({ data, origin, source })),
     online: () => [...(win.online || [])].forEach((fn) => fn({})),
     pick: (index) => menu.buttons[index].fire("click"),
+    speed: (index) => speeds.buttons[index].fire("click"),
+    key: (props) => (doc.handlers.keydown || [])
+      .forEach((fn) => fn({ target: doc.body, preventDefault() {}, ...props })),
+    scripts: () => head.scripts,
     toggle: () => els["av-toggle"].fire("click"),
     pending: () => timers.filter((t) => t.ms !== HIDE_MS).map((t) => t.ms),
     times: () => posted.filter((m) => m.key === "kodik_player_time_update").map((m) => m.value),
     reloads: () => posted.filter((m) => m.type === "asoplay:frame-reload") };
 }
 
-module.exports = { ORIGIN, SOURCES, frame, glued };
+module.exports = { ORIGIN, SOURCES, HLS_SRC, frame, glued };

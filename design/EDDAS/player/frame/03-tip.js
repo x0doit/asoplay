@@ -1,6 +1,6 @@
 /*
  * Кадр плеера, часть 3: время над полосой перемотки, время словами для чтецов экрана, громкость стрелками ↑ и ↓ с
- * коротким показом уровня.
+ * коротким показом уровня (он же — после клавиши M). Скорость — 03-speed.js.
  *
  * Автор: Чепела Даниил Максимович.
  */
@@ -65,7 +65,12 @@
     video.volume = next;
     video.muted = next <= 0;
     syncVolume();
-    level.textContent = next > 0 ? "Громкость " + Math.round(next * 100) + " %" : "Звук выключен";
+    showLevel();
+  };
+  // Слышимая громкость на миг сверху — после ↑ и ↓ и клавиши M (часть 2, окончание)
+  const showLevel = () => {
+    const heard = video.muted ? 0 : video.volume;
+    level.textContent = heard > 0 ? "Громкость " + Math.round(heard * 100) + " %" : "Звук выключен";
     level.hidden = false;
     clearTimeout(levelTimer);
     levelTimer = setTimeout(() => { level.hidden = true; }, 1000);

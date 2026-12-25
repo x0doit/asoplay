@@ -2649,7 +2649,7 @@
   "= 5e2c4eef4eea"
  ],
  "_FRAME_PAGE": [
-  "= 832135a9ee95"
+  "= 6d2c00eebe71"
  ],
  "_FRAME_SANDBOX": [
   "= 708cdc188489"
@@ -2684,8 +2684,20 @@
  "_HEAD_MAX": [
   "= fad8f775d153"
  ],
+ "_HLS_FILE": [
+  "= 544d3cb6ed16"
+ ],
+ "_HLS_JS": [
+  "= 10063b8fa883"
+ ],
  "_HLS_TYPE": [
   "= 7c442550060e"
+ ],
+ "_HLS_URL": [
+  "= bad6575b5ecd"
+ ],
+ "_HLS_VERSION": [
+  "= 702441cce6b6"
  ],
  "_HOST": [
   "= 68ddc8015530"
@@ -5413,6 +5425,9 @@
  ],
  "history_upsert": [
   "@router.put('/history/{mal_id}') def(mal_id: int, payload: HistoryIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
+ ],
+ "hls_js": [
+  "@router.get('/hls.js', include_in_schema=False) def(v: str='')"
  ],
  "host": [
   "def() -> str"

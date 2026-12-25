@@ -63,6 +63,9 @@ tools/guard/baseline/styles/
 tools/guard/baseline/firstload-*.json
 # Сторонний код для сторожей — вне git (CODEX: vendor — вне git); что и куда класть — core/tests/README.md
 tools/guard/vendor/
+# Сторонний код кадра плеера (hls.js) — вне git (CODEX: vendor — вне git), в выкладку — из рабочей копии
+# (tools/release/deploy_mirror.py, LOCAL_COPIES); что это и откуда — SOURCE.txt рядом с файлом
+design/EDDAS/player/vendor/
 
 # System
 Thumbs.db
