@@ -6,8 +6,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Общие для маршрутов /src/… (core/api/sections/sources) и своих источников (core/functions/native_sources.py). VK —
 последний выбор: такие озвучки идут после всех остальных, а сырые страницы VK без id видео отбрасываются
-(core/functions/player_hosts.py). Плеер озвучки — лучший из тех, что сыграют серию (choose_players). Видео проходят
-через фильтр рекламы (core/classes/adblock).
+(core/functions/player_hosts.py); озвучки с плеером Alloha — после Kodik и CVH, перед VK. Плеер озвучки — лучший из
+тех, что сыграют серию (choose_players). Видео проходят через фильтр рекламы (core/classes/adblock).
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import re as _re
 from core.classes.adblock import engine as adblock
 from core.functions import site_settings
 from core.functions.player_hosts import (
-    VK_SCORE, iframe_preference_score, is_disabled_player_url, is_retired_player_url, vk_video_ref,
+    VK_SCORE, iframe_preference_score, is_disabled_player_url, is_retired_player_url, player_kind, vk_video_ref,
 )
 
 
@@ -57,10 +57,11 @@ def unplayable_player_url(url: str) -> bool:
             or site_settings.player_off(url))
 
 
-def vk_last(identities: list, scores: dict) -> list:
-    """Озвучки VK — после всех остальных; порядок внутри групп прежний."""
-    # VK is the last resort: its dubs follow every other player, order kept.
-    return sorted(identities, key=lambda identity: scores[identity] <= VK_SCORE)
+def dub_rank(score: int, url: str) -> int:
+    """Место озвучки по её плееру: обычные — 0, Alloha — 1 (после Kodik и CVH), VK — 2 (последний выбор)."""
+    if score <= VK_SCORE:
+        return 2
+    return 1 if player_kind(url) == "alloha" else 0
 
 
 async def choose_players(groups: dict, first_playable=None) -> list[tuple]:
@@ -68,7 +69,8 @@ async def choose_players(groups: dict, first_playable=None) -> list[tuple]:
     источника. Плееры озвучки — от лучшей оценки (iframe_preference_score), при равной — в порядке источника;
     first_playable(адреса) — номер первого, что сыграет, или None (core/modules/player/cvh_check.py: кадр CVH без
     видео серии пропускается); не задан — первый. Ответ — [(озвучка, оценка, (адрес, что угодно), следующие за ним
-    плееры), …] в порядке озвучек, VK — последними (vk_last); озвучка, у которой не сыграет ни один, выпадает."""
+    плееры), …] в порядке озвучек, Alloha — после остальных, VK — последними (dub_rank), порядок внутри групп
+    прежний; озвучка, у которой не сыграет ни один, выпадает."""
     ranked = {identity: sorted(players, key=lambda player: -iframe_preference_score(player[0]))
               for identity, players in groups.items()}
 
@@ -80,7 +82,8 @@ async def choose_players(groups: dict, first_playable=None) -> list[tuple]:
     chosen = {identity: (players[number], players[number + 1:])
               for (identity, players), number in zip(ranked.items(), picks) if number is not None}
     scores = {identity: iframe_preference_score(player[0]) for identity, (player, _later) in chosen.items()}
-    return [(identity, scores[identity], *chosen[identity]) for identity in vk_last(list(chosen), scores)]
+    order = sorted(chosen, key=lambda identity: dub_rank(scores[identity], chosen[identity][0][0]))
+    return [(identity, scores[identity], *chosen[identity]) for identity in order]
 
 
 async def filter_source_videos(videos: list[dict]) -> list[dict]:

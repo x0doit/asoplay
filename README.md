@@ -183,6 +183,12 @@ AsoPlayer — это не отдельная библиотека, а прикл
   лист под видео); полный экран Kodik открывает ту же карточку.
 - Выключенный вид плеера (в панели или самопроверкой) уходит из выбора озвучек; вместо его кадра сервер отдаёт
   кадр ошибки `player_off`, и плеер переходит к другой озвучке.
+- Источник серий: из ответивших с сериями — тот, у кого их число ближе к числу на MAL, при равенстве — раньше по
+  порядку источников; после первого такого ответа плеер ждёт остальных не дольше секунды. В списке серий нет
+  номеров, у которых ни одно видео не сыграть. Тайтл, который источник держит частями (несколько его тайтлов с
+  одним MAL), идёт одним списком, если сумма серий частей равна числу на MAL; одни и те же видео в частях делятся по
+  длине первой озвучки части. Пока плеер ищет озвучки у другого источника, подпись говорит об этом; не нашлось —
+  «Озвучки не найдены», без индикатора загрузки.
 - Автопереход серий: следующая серия идёт сама, с начала; если браузер не даёт пустить видео без нажатия, на кадре
   остаётся ▶.
 - Кнопки поверх видео: «Пропустить опенинг» — только по точному времени опенинга; «Следующая серия» — во весь
@@ -338,6 +344,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── sources.py          источники видео: реестр, ключи найденного, вызов напрямую или через VPN-мост
 │   │   ├── native_sources.py   свой источник (old.yummyani) в том же виде, что anicli-api
 │   │   ├── episode_lists.py    общий список видео тайтла для /src/episodes: один запрос на всех, 2 минуты
+│   │   ├── title_parts.py      части одного тайтла MAL у источника — одним списком серий (/src/search, /src/episodes)
+│   │   ├── part_videos.py      правило склейки частей: сумма серий, видео частей по длине первой озвучки
 │   │   ├── source_filters.py   фильтры найденного: год, имена озвучек, неиграбельные и VK-плееры, реклама
 │   │   ├── dub_names.py        реестр имён озвучек из /src/dubs для выбора любимой: вставка раз в минуту, до 5000
 │   │   └── player_hosts.py     политика плееров: белый список хостов прокси, VK, неиграющие плееры
@@ -979,6 +987,13 @@ Key capabilities:
   portrait phone gets a sheet under the video); Kodik's full screen opens the same card.
 - A player kind switched off (in the panel or by the self-check) leaves the dub picker; instead of its frame the
   server sends the `player_off` error frame, and the player moves on to another dub.
+- The episode source: of the sources that answered with episodes, the one whose count is closest to the MAL
+  count, on a tie the earlier one in the source order; after the first such answer the player waits for the rest no
+  longer than a second. The episode list has no numbers none of whose videos can play. A title a source keeps in
+  parts (several of its titles with one MAL id) goes as one list when the parts' episodes add up to the MAL count;
+  the same videos in the parts are divided by the length of each part's first dub. While the player looks for dubs
+  at another source, the caption says so; if none are found, it shows «Озвучки не найдены» with no loading
+  indicator.
 - Auto-next: the next episode starts by itself from the beginning; if the browser does not let a video start
   without a click, the frame keeps its ▶.
 - Buttons over the video: "Пропустить опенинг" shows only when the exact opening time is known;
@@ -1135,6 +1150,8 @@ Key capabilities:
 │   │   ├── sources.py          video sources: the registry, keys of found objects, calls direct or via the VPN bridge
 │   │   ├── native_sources.py   our own source (old.yummyani) shaped like anicli-api
 │   │   ├── episode_lists.py    the shared title video list for /src/episodes: one request for all, 2 minutes
+│   │   ├── title_parts.py      parts of one MAL title at a source as one episode list (/src/search, /src/episodes)
+│   │   ├── part_videos.py      the rule for joining parts: episode sum, part videos by the first dub's length
 │   │   ├── source_filters.py   filters for found objects: year, dub names, unplayable and VK players, ads
 │   │   ├── dub_names.py        dub names from /src/dubs to pick a favourite from: one insert a minute, up to 5000
 │   │   └── player_hosts.py     player policy: the proxy host list, VK, players that do not play

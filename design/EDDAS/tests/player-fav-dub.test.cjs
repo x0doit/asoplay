@@ -75,7 +75,7 @@ test('the favourite own player is searched first only while nothing was chosen',
 
 async function discovery(favorite, found) {
   const state = { backendSources: order };
-  const p = harness({}, with_(null, favorite, { site, state, setTimeout }));
+  const p = harness({}, with_(null, favorite, { site, state, setTimeout, clearTimeout }));
   const calls = [];
   p._renderFoundSource = () => true;
   p.discoverBackend = async src => {

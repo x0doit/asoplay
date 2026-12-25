@@ -38,6 +38,9 @@
  "ANNOUNCE": [
   "= df1f005bd0e9"
  ],
+ "ANSWER_BY": [
+  "= c23f7da70705"
+ ],
  "ANSWER_WAIT": [
   "= 57eb3a49d9ad"
  ],
@@ -947,6 +950,9 @@
  "JITTER": [
   "= de684af709f3"
  ],
+ "JOIN_TIMEOUT": [
+  "= a33beb1398d6"
+ ],
  "Job": [
   "class(NamedTuple)"
  ],
@@ -970,6 +976,15 @@
  ],
  "Job.tries": [
   "int = b6589fc6ab0d"
+ ],
+ "Joined": [
+  "class()"
+ ],
+ "Joined.episodes": [
+  "tuple[tuple[int, Any], ...] = da39a3ee5e6b"
+ ],
+ "Joined.source": [
+  "str = da39a3ee5e6b"
  ],
  "KEPT": [
   "= 50ee0d3665eb"
@@ -1020,6 +1035,9 @@
  ],
  "LIVE_SETTINGS": [
   "= 0908bc9bf03f"
+ ],
+ "LOADERS": [
+  "= 9a4d4165aa29"
  ],
  "LOCK": [
   "= 09c06c0f4fc7",
@@ -1150,6 +1168,9 @@
  "NATIVE_SOURCES": [
   "= bf21a9e8fbc5"
  ],
+ "NEAR": [
+  "= 180505679cfe"
+ ],
  "NETWORK_ERRORS": [
   "= bb2a3e218dcc"
  ],
@@ -1182,6 +1203,9 @@
  ],
  "NullOriginCors.__init__": [
   "def(self, app)"
+ ],
+ "Numbers": [
+  "= 380f66fa0648"
  ],
  "OBJECT": [
   "= 69c81bb224ef"
@@ -3103,6 +3127,12 @@
  "_activity_title": [
   "def(value: str | None) -> str"
  ],
+ "_address": [
+  "def(video: dict) -> str"
+ ],
+ "_addresses": [
+  "def(numbers: Numbers, with_length: bool) -> frozenset[str]"
+ ],
  "_aead": [
   "def() -> Any"
  ],
@@ -3539,6 +3569,9 @@
  "_is_vk_media_url": [
   "def(url: str) -> bool"
  ],
+ "_joined": [
+  "async def(source: str, same: list[dict], mal_id: int, year: int | None) -> dict | None"
+ ],
  "_json_string_field": [
   "def(text: str, key: str) -> str"
  ],
@@ -3573,6 +3606,9 @@
  ],
  "_last_points": [
   "= bf21a9e8fbc5"
+ ],
+ "_length": [
+  "def(video: dict) -> float"
  ],
  "_limit": [
   "= e5a9f5e0754b"
@@ -3714,6 +3750,9 @@
   "async def(path: str, params: dict) -> dict",
   "async def(source: str, title: Title, route: str) -> bool"
  ],
+ "_near": [
+  "def(length: float, reference: float) -> bool"
+ ],
  "_network": [
   "= c50c2fdd5566"
  ],
@@ -3732,6 +3771,9 @@
  ],
  "_number": [
   "def(value: Any) -> float"
+ ],
+ "_oldyummy": [
+  "async def(key: str)"
  ],
  "_on_gc": [
   "def(phase: str, info: dict) -> None"
@@ -3844,6 +3886,9 @@
  ],
  "_plan": [
   "def(number: int) -> list[tuple[str, str, float]]"
+ ],
+ "_playable": [
+  "def(video: dict) -> bool"
  ],
  "_player_off_frame": [
   "def() -> Response"
@@ -4236,6 +4281,9 @@
  "_sub_css_urls": [
   "def(text: str, repl) -> str"
  ],
+ "_subtitles": [
+  "def(video: dict) -> bool"
+ ],
  "_summary": [
   "def() -> dict[str, Any]"
  ],
@@ -4456,6 +4504,9 @@
  "_with_bridge": [
   "def(text: str, bridge: str) -> str"
  ],
+ "_with_parts": [
+  "async def(source: str, results: list[dict], mal_id: int | None, year: int | None, started: float)"
+ ],
  "_without_kinds": [
   "def(without: Collection[str]) -> tuple[str, tuple[str, ...]]"
  ],
@@ -4488,6 +4539,12 @@
  ],
  "_xray_proc": [
   "= 6eef6648406c"
+ ],
+ "_year": [
+  "def(result: dict) -> int"
+ ],
+ "_yummy_anime": [
+  "async def(key: str)"
  ],
  "absolute": [
   "def(path: str) -> str"
@@ -4931,6 +4988,9 @@
  "digest": [
   "def(data: bytes) -> str"
  ],
+ "divide": [
+  "def(parts: list[Numbers]) -> list[Numbers] | None"
+ ],
  "document": [
   "def(url: str, ok: bool | None) -> None"
  ],
@@ -4958,6 +5018,9 @@
  "dub_prefs_set": [
   "@router.put('/dub-prefs/{mal_id}') def(mal_id: int, payload: DubPrefIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
  ],
+ "dub_rank": [
+  "def(score: int, url: str) -> int"
+ ],
  "dubs_for_episode": [
   "@router.get('/src/dubs') async def(key: str, source: str='anilibria')"
  ],
@@ -4980,6 +5043,10 @@
  "entry_for": [
   "def(host: str, hosts: Iterable[str]) -> str | None"
  ],
+ "episode": [
+  "def(anime: Any, num: int, videos: list[dict]) -> Episode",
+  "def(source: str, dubs: list[dict]) -> dict"
+ ],
  "episode_done": [
   "def(conn: Any, user_id: int, mal_id: int, episode: int, at: datetime) -> bool"
  ],
@@ -4993,7 +5060,8 @@
   "async def(source: str, anime_id, route: str='direct') -> list[dict]"
  ],
  "episodes": [
-  "@router.get('/src/episodes') async def(key: str, source: str='anilibria')"
+  "@router.get('/src/episodes') async def(key: str, source: str='anilibria')",
+  "def(source: str, key: str) -> list[dict] | None"
  ],
  "episodes_from": [
   "def(source: str, raw: list[dict]) -> list[dict]"
@@ -5082,6 +5150,9 @@
  ],
  "fingerprint": [
   "def(address: str) -> str"
+ ],
+ "first_dub": [
+  "def(numbers: Numbers) -> float | None"
  ],
  "first_playable": [
   "async def(urls: list[str]) -> int | None"
@@ -5332,7 +5403,11 @@
  "jikan_php": [
   "def() -> str"
  ],
+ "join": [
+  "def(parts: list[Numbers], mal_episodes: int) -> list[tuple[int, int, list[dict]]] | None"
+ ],
  "joined": [
+  "async def(source: str, results: list[dict], mal_id: int | None, year: int | None, started: float) -> dict | None",
   "def(hub: Any, conn: Any) -> None"
  ],
  "key_of": [
@@ -5492,6 +5567,7 @@
   "= 32d06339fc74",
   "= 331c30afefaa",
   "= 3b50242b957a",
+  "= 3b50242b957a",
   "= 48bd8c61a38f",
   "= 48bd8c61a38f",
   "= 6cddf65a201a",
@@ -5581,6 +5657,9 @@
   "def() -> None",
   "def(argv: list[str] | None=None) -> int"
  ],
+ "mal_episodes": [
+  "async def(mal_id: int) -> int"
+ ],
  "mal_id_exists": [
   "async def(mal_id: int) -> bool"
  ],
@@ -5665,6 +5744,10 @@
  ],
  "now": [
   "= 8a5dd1921c57"
+ ],
+ "numbered": [
+  "def(anime_id: Any, raw: list[dict]) -> list[tuple[int, list[dict]]]",
+  "def(raw: list[dict]) -> list[tuple[int, list[dict]]]"
  ],
  "numbers": [
   "def(data: Any) -> dict[str, int] | None"
@@ -5941,6 +6024,9 @@
  "ratings_all": [
   "@router.get('/ratings') def(user: dict[str, Any]=Depends(current_user_required)) -> dict[str, int]"
  ],
+ "raw_videos": [
+  "async def(anime: Any) -> list[dict]"
+ ],
  "read": [
   "def() -> str | None",
   "def(request: Request, session: str | None, path: str, params: dict[str, Any] | None=None, *, cache: bool=True) -> Any"
@@ -6169,6 +6255,9 @@
  "run_round": [
   "async def(number: int, sleep: Sleep | None=None) -> list[Change]",
   "async def(sleep: Sleep | None=None) -> None"
+ ],
+ "same_videos": [
+  "def(parts: list[Numbers]) -> bool"
  ],
  "save": [
   "def(row: Row) -> None",
@@ -6570,9 +6659,6 @@
  ],
  "visitor_key": [
   "def(ip: str) -> str"
- ],
- "vk_last": [
-  "def(identities: list, scores: dict) -> list"
  ],
  "vk_master": [
   "async def(ref: dict[str, str]) -> str"

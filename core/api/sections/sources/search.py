@@ -10,13 +10,14 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 from __future__ import annotations
 
 import logging
+import time
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query
 
 from core.functions import (
     episode_lists, native_sources, site_settings, source_episodes, source_filters, source_health,
-    source_routing as routing, sources,
+    source_routing as routing, sources, title_parts,
 )
 
 log = logging.getLogger("asoplay")  # тот же журнал, что у core.py до деления
@@ -31,8 +32,8 @@ async def search(
     year: int | None = None,
     mal_id: int | None = None,
 ):
-    """Тайтл у источника: до 20 результатов с ключами, годом и mal_id, на год ±1. Тайтл скрыт панелью — 451,
-    источник выключен или упал — пустой список."""
+    """Тайтл у источника: до 20 результатов с ключами, годом и mal_id, на год ±1; склеенные части тайтла MAL
+    (title_parts) — первым результатом. Тайтл скрыт панелью — 451, источник выключен или упал — пустой список."""
     if mal_id and site_settings.hidden(mal_id):
         # Скрыт из панели Anime Social по жалобе правообладателя — видео не ищем
         raise HTTPException(451, "unavailable")
@@ -40,6 +41,7 @@ async def search(
         return []
     # Тайтл запроса: найденное запомнит его, и ошибки разбора источнику засчитаются по тайтлу
     sources.request_title.set(f"mal:{mal_id}" if mal_id else f"q:{q.strip().casefold()}")
+    started = time.monotonic()
     if source in sources.NATIVE_SOURCES:
         try:
             results = await routing.source_call(
@@ -51,7 +53,7 @@ async def search(
         except Exception as exc:
             log.info("search failed on %s: %s (returning empty)", source, exc)
             return []
-        return source_filters.filter_by_year(results, year)
+        return await _with_parts(source, results, mal_id, year, started)
 
     sources.get_extractor(source)
 
@@ -117,7 +119,13 @@ async def search(
             "source": source,
             "mal_id": mal_id_hit,
         })
-    return source_filters.filter_by_year(out, year)
+    return await _with_parts(source, out, mal_id, year, started)
+
+
+async def _with_parts(source: str, results: list[dict], mal_id: int | None, year: int | None, started: float):
+    """Результаты на год ±1 (filter_by_year), склеенные части тайтла MAL (title_parts) — первыми."""
+    joined = await title_parts.joined(source, results, mal_id, year, started)
+    return source_filters.filter_by_year([joined, *results] if joined else results, year)
 
 
 @router.get("/src/episodes")
@@ -125,8 +133,12 @@ async def episodes(key: str, source: str = "anilibria"):
     """Серии тайтла по ключу результата поиска: номер, название и ключ серии. Свой источник: остывает — 503, как у
     всех шагов; список видео тайтла — общий на всех, кто открыл тайтл за 2 минуты (episode_lists), ключи серий — свои
     у каждого запроса. Библиотека вернула None вместо тайтла — 502 source_gave_no_anime, свой источник ответил не
-    200 — 502 episodes_failed; оба раза одна строка WARNING."""
+    200 — 502 episodes_failed; оба раза одна строка WARNING. Ключ склеенных частей тайтла — их серии подряд
+    (title_parts), без запроса к источнику."""
     sources.request_title.set(sources.title_of(key))
+    joined = title_parts.episodes(source, key)
+    if joined is not None:
+        return joined
     if source in sources.NATIVE_SOURCES:
         if not source_health.is_available(source):  # общий список не обходит остывание источника
             raise sources._source_unavailable(source)
