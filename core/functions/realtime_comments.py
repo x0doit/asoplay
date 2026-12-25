@@ -54,7 +54,9 @@ class HubComments:
         conn.comment_objects = frozenset()
 
     async def comment_event(self, data: dict[str, Any]) -> None:
-        """Событие client_comment — кадр «comment» вкладкам, подписанным на этот объект; неверное событие — мимо."""
+        """Событие client_comment — кадр «comment» вкладкам, подписанным на этот объект; неверное событие — мимо.
+        При added соцсеть кладёт в событие сам комментарий в виде гостя (поле comment, clients.md 9.2): с тем же id и
+        объектом он идёт в кадре, гость берёт его оттуда без запроса (js/chat/store-live.js); иначе кадр без поля."""
         key, action = data.get("object"), data.get("action")
         comment_id, thread, moment = data.get("comment_id"), data.get("thread"), data.get("moment")
         if not (isinstance(key, str) and OBJECT.match(key) and action in ACTIONS
@@ -65,6 +67,10 @@ class HubComments:
                  "action": action}
         if _int_or_none(data.get("likes_count"), 2**31) and data.get("likes_count") is not None:
             frame["likes_count"] = data["likes_count"]
+        comment = data.get("comment")
+        if (action == "added" and isinstance(comment, dict) and type(comment.get("id")) is int
+                and comment["id"] == comment_id and comment.get("object") == key):
+            frame["comment"] = comment
         for conn_id in list(self.by_object.get(key, ())):
             conn = self.conns.get(conn_id)
             if conn:

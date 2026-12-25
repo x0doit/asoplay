@@ -97,12 +97,14 @@ export const liveMethods = {
     this.onChange({ type: "update", item: c });
   },
 
-  /** Кадр «comment» живого соединения; новый комментарий читается с сервера. */
-  async event(frame) {
+  /** Кадр «comment» живого соединения. Новый комментарий гостю — из поля comment кадра (вид гостя от соцсети,
+   *  тот же id), без запроса; вошедшему (его liked и can) и без поля — читается с сервера. */
+  async event(frame, guest = false) {
     if (!Number.isInteger(frame.comment_id) || frame.comment_id <= 0) return;
     if (frame.action === "liked") { this.setLikes(frame.comment_id, frame.likes_count); return; }
     if (frame.action === "deleted") { this.remove(frame.comment_id, Number.isInteger(frame.thread) ? frame.thread : null); return; }
     if (frame.action !== "added" || this.find(frame.comment_id)) return;
+    if (guest && frame.comment?.id === frame.comment_id) { this.add(frame.comment); return; }
     try {
       const c = await request(this.backend, `/comments/item/${frame.comment_id}`);
       if (this.alive) this.add(c);

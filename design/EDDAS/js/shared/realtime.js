@@ -21,7 +21,8 @@
  *                                                           (reason: account_deleted) человек сам удалил аккаунт
  *   av:me              {user}                             — имя, адрес страницы или аватар сменились в соцсети
  *   av:counters        {messages, notifications, friend_requests} — новое в соцсети: колокольчик в шапке
- *   av:comment         {object, comment_id, thread, moment, action, likes_count} — событие ветки, на которую подписан чат
+ *   av:comment         {object, comment_id, thread, moment, action, likes_count, comment} — событие ветки, на
+ *                                                           которую подписан чат; comment — новый в виде гостя
  *   av:episodes        {mal_id, episode}                  — у тайтла, на который подписана страница, вышла серия
  *   av:skips           {mal_id, episode, kind, dub}       — у серии, на которую подписан плеер, новые края пропуска
  *   av:link            {up, failures}                     — соединение есть / его нет столько попыток подряд
