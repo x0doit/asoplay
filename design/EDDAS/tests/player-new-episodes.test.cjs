@@ -20,7 +20,8 @@ function page({ visible = true, rendered = true, plate = null } = {}) {
   const on = {}, watched = [], timers = [], log = { refreshed: 0, inits: 0 };
   const doc = { visibilityState: visible ? 'visible' : 'hidden',
     addEventListener: (type, fn) => { (on[type] ||= []).push(fn); },
-    removeEventListener: (type, fn) => { on[type] = (on[type] || []).filter(f => f !== fn); } };
+    removeEventListener: (type, fn) => { on[type] = (on[type] || []).filter(f => f !== fn); },
+    createElement: () => ({ classList: { toggle() {} } }) };  // «Неточно?» (js/player/skip-fix.js)
   const overlay = { innerHTML: '', querySelector: sel => (plate && sel.includes(plate) ? {} : null) };
   const nodes = { '#avPlayerOverlay': overlay, '#avEpCount': { textContent: '2 эп.' }, '#avPrevEp': { disabled: false },
     '#avNextEp': { disabled: true } };
@@ -28,7 +29,7 @@ function page({ visible = true, rendered = true, plate = null } = {}) {
     // Ключи — копией: массив песочницы vm с массивом проверки по deepEqual не сравнить
     document: doc, realtime: { watchComments: objects => watched.push([...objects]) },
     setTimeout: (fn, ms) => timers.push({ fn, ms }), clearTimeout() {},
-    $: sel => nodes[sel] || { classList: { toggle() {} }, querySelector: () => null },
+    $: sel => nodes[sel] || { classList: { toggle() {} }, querySelector: () => null, appendChild() {} },
   });
   Object.assign(p, { malId: 52991, _activeSource: 'oldyummy', _rendered: rendered, currentEp: 1,
     episodes: rendered ? [{ num: 1 }, { num: 2 }] : [],
