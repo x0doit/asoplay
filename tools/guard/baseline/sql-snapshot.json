@@ -258,6 +258,7 @@
     "очередь событий": 0,
     "связи с соцсетью": 0,
     "сессии": 0,
+    "поправки пропуска": 0,
     "жалобы без автора": 0
    },
    "cursor": [
@@ -392,6 +393,13 @@
    ],
    [
     "sql",
+    "DELETE FROM `aviev_skip_fixes` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
     "UPDATE `aviev_reports` SET `user_id` = NULL WHERE `user_id` = %s",
     [
      999999941
@@ -510,6 +518,13 @@
    ],
    [
     "sql",
+    "DELETE FROM `aviev_skip_fixes` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
     "UPDATE `aviev_reports` SET `user_id` = NULL WHERE `user_id` = %s",
     [
      999999942
@@ -554,6 +569,7 @@
     "очередь событий": 0,
     "связи с соцсетью": 0,
     "сессии": 0,
+    "поправки пропуска": 0,
     "жалобы без автора": 0
    },
    "cursor": [
@@ -688,6 +704,13 @@
    ],
    [
     "sql",
+    "DELETE FROM `aviev_skip_fixes` WHERE `user_id` = %s",
+    [
+     999999941
+    ]
+   ],
+   [
+    "sql",
     "UPDATE `aviev_reports` SET `user_id` = NULL WHERE `user_id` = %s",
     [
      999999941
@@ -791,6 +814,13 @@
    [
     "sql",
     "DELETE FROM `aviev_sessions` WHERE `user_id` = %s",
+    [
+     999999942
+    ]
+   ],
+   [
+    "sql",
+    "DELETE FROM `aviev_skip_fixes` WHERE `user_id` = %s",
     [
      999999942
     ]

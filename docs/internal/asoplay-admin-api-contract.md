@@ -40,8 +40,14 @@ $sig = hash_hmac('sha256', $ts."\n".$method."\n".$pathWithQuery."\n".$adminId."\
 - `GET /summary` → version (сборка сайта, например `20261030-admin1`), started_at, health {ok, sources: [{id, name,
   enabled, ok, fail_rate_24h, latency_ms, + requests_24h, + поля самопроверки}], + players, + our_side, + mode},
   users {total, active_1d, active_7d, active_30d, new_7d}, watch {episodes_1d, minutes_1d}, top_titles_7d [{mal_id,
-  title, viewers, + hidden}], + online {users, tabs}, + reports_open. Люди и просмотры — вошедшие; «активен» — была
-  открыта вкладка AsoPlay.
+  title, viewers, + hidden}], + online {users, tabs}, + reports_open, + skip. Люди и просмотры — вошедшие; «активен» —
+  была открыта вкладка AsoPlay.
+- + Свой поиск опенинга по звуку (`core/functions/skip_queue.py`, panel) — summary.skip: switch {mode, titles} (как в
+  настройках), state — off, idle, running, paused (видео зрителей через прокси от 50 Мбит/с или load average больше 4),
+  limit (кончился трафик окна или месяца), no_ffmpeg или busy_lock (очередь у другого процесса); stopped {cvh?, kodik?}
+  — до какого времени источник ждёт после 403, 429 или трёх сбоев подряд (`ГГГГ-ММ-ДДTЧЧ:ММZ`, UTC) или "restart" —
+  до перезапуска; done, dropped, failed — серий с запуска процесса; window {part: day | night, bytes, limit}, month
+  {bytes, limit} — байты закачки и пределы; queued — серий в очереди. Нет таблиц или базы — bytes и queued — null.
 - + Самопроверка плееров и источников (П18, `core/admin/health.py`):
   - health.players — все виды плеера: [{kind, state, reason, trial, since, held, stale_title, probe: {at, ok,
     titles: [{mal_id, title, result, status, ms}]}, viewers_15m: {attempts, failures, addresses_failed, window_from},
@@ -82,13 +88,16 @@ $sig = hash_hmac('sha256', $ts."\n".$method."\n".$pathWithQuery."\n".$adminId."\
 - `GET /settings` → notice {text, until|null}, features {comments, password_login, as_login, selfcheck}, sources [{id,
   + name, enabled, order}] — все источники плеера, + available {as_login, password_login, comments, selfcheck}: что
   можно включить (комментариев на AsoPlay пока нет). features.selfcheck — автомат самопроверки плееров и источников
-  (П18): false (по умолчанию) — наблюдает, true — сам выключает и включает виды плеера и источники.
+  (П18): false (по умолчанию) — наблюдает, true — сам выключает и включает виды плеера и источники. + skip {mode,
+  titles} — свой поиск опенинга по звуку: off (по умолчанию) — выключен, titles — только тайтлы из titles (номера
+  MAL, до 200), all — все.
 - `PUT /settings` {notice?, features?, sources?} — весь объект (так шлёт панель) или часть; сохраняется, видно на
   сайте и пишется в журнал только изменившееся. Оба входа выключить нельзя (`no_sign_in_left`); notice.text — до 500
-  символов, until — Unix или null; sources — полный список, order с 1; источник не из списка → `unknown_source`.
+  символов, until — Unix или null; sources — полный список, order с 1; источник не из списка → `unknown_source`;
+  skip — весь объект {mode, titles}, номер тайтла меньше 1 → 422 `invalid_title`.
 - `GET /audit?cursor=` → items [{+ id, user_id (всегда администратор), action, target, + details, at}], next_cursor.
   action — как их показывает панель: report.fixed | report.rejected | report.open, title.update, title.purge,
-  settings.notice | settings.features | settings.sources, health.reset.
+  settings.notice | settings.features | settings.sources | settings.skip, health.reset.
 - Курсоры — строки из цифр (непрозрачные для панели); next_cursor: null — дальше нет.
 
 ## Что видит сайт

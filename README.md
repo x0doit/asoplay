@@ -205,6 +205,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 - Свой плеер для Kodik — выключатель в панели, по умолчанию выключен: серия Kodik играет в нашем кадре, качества от
   старшего, видео идёт с серверов Kodik, при сбое — через наш прокси с той же секунды; не вышло — кадр Kodik, как
   раньше. Кнопки пропуска — по разметке Kodik. Ссылки на поток даёт та же часть кода вне репозитория.
+- Свой поиск опенинга и эндинга по звуку соседних серий одной озвучки: сервер сам сравнивает звук начала и конца
+  серий и находит общие куски (подробно — в «Модели данных»). Включается в панели: выключен (по умолчанию), только
+  выбранные тайтлы или все. Страница найденное пока не показывает.
 - Same-origin player proxy для iframe и media URL — только к хостам самих плееров
   (белый список) и только на публичные адреса; проксируемые документы идут с CSP sandbox.
 - AsoPlay Shield для фильтрации рекламных URL, блокировки popup/navigation
@@ -277,7 +280,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       favorites, history, progress, ratings, settings, import_storage
 │   │   ├── lists/              /account/lists/…: entries (записи), progress_event (события плеера)
 │   │   ├── sources/            /src/…: search.py (поиск, серии), media.py (озвучки, видео),
-│   │   │                       names.py (имена озвучек для выбора любимой), probes.py (пробы самопроверки)
+│   │   │                       names.py (имена озвучек для выбора любимой), probes.py (пробы самопроверки),
+│   │   │                       skip.py (края опенинга и эндинга своего поиска по звуку)
 │   │   ├── activity.py         /account/activity: график и лента активности
 │   │   ├── auth.py             /auth/login, logout, me, register, config: вход паролем и настройки соцсети
 │   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori
@@ -306,6 +310,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       устаревшие и открытые в приложении без записи грузит в фоне; адрес страницы
 │   │   ├── seo.py              /sitemap.xml и /robots.txt
 │   │   ├── profile_pages.py    /@handle: страница профиля для поисковиков и превью ссылок (SSR)
+│   │   ├── skip/               свой поиск опенинга, фоновая задача: job.py (круг очереди), episode.py (серия),
+│   │   │                       titles.py (видео тайтла), net.py (закачка с пределами), cvh_audio.py и
+│   │   │                       kodik_audio.py (звук окон), audio.py (ffmpeg → отпечаток)
 │   │   └── player/             прокси плеера /player/…, Shield, мост в кадр: routes.py (маршруты), kodik.py
 │   │                           (зеркала Kodik), kodik_marks.py (разметка кнопок в документе Kodik),
 │   │                           kodik_foreign.py (/player/kodik-marks: разметка другой озвучки Kodik той же серии;
@@ -329,9 +336,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── realtime.py         хаб живых соединений: вкладки, кадры, фон; realtime_presence.py — присутствие
 │   │   │                       друзьям, realtime_social.py — события соцсети и состояние сервера,
 │   │   │                       realtime_comments.py — события веток комментариев и новые серии подписанным
-│   │   │                       вкладкам
+│   │   │                       вкладкам, новые края опенинга открытым сериям (кадр skips)
 │   │   ├── site_settings.py    что решила панель: пометки тайтлов, плашка, функции, источники, хосты картинок,
-│   │   │                       выключенные виды плееров
+│   │   │                       выключенные виды плееров, выключатель поиска опенинга
 │   │   ├── selfcheck/          самопроверка плееров и источников: круг проб раз в 5 минут, правила, окно зрителей
 │   │   │                       за 15 минут, строка selfcheck, команды панели
 │   │   ├── theme.py            тема EDDAS: версии файлов по содержимому, наборы CSS, importmap, оболочка
@@ -352,6 +359,10 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       Shikimori и список серий, new_episodes_send.py — уведомления соцсети
 │   │   ├── erasures.py         стирание тех, кого соцсеть удалила насовсем: проход по её списку; erasure_rules.py —
 │   │   │                       что стирать, erasure_schedule.py — когда (поводы соцсети и раз в сутки)
+│   │   ├── skip/               поиск опенинга без сети и базы: отпечатки, соседние серии, края (README.md)
+│   │   ├── skip_store.py       отпечатки и края в базе; skip_queue.py — очередь серий, уборка, строка панели;
+│   │   │                       skip_traffic.py — окна, трафик, замок; skip_edges.py — края около серии;
+│   │   │                       skip_switch.py — выключатель из панели
 │   │   ├── progress.py         позиции в сериях, «досмотрено», пороги «Смотрю»
 │   │   ├── watch_history.py    история «Смотрю» и авто-статус после «не смотрел»
 │   │   ├── privacy.py          флаги приватности и их чтение
@@ -375,6 +386,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── access_log.py       журнал входящих запросов без людей: строка запроса убрана, человек в пути — «…»
 │   │   ├── supervisor.py       родитель сервера: адрес, процесс приложения, замена по SIGHUP без простоя
 │   │   ├── drain.py            уход процесса при замене: «Connection: close» и обрыв потоков видео
+│   │   ├── proxy_flow.py       сколько видео зрителей идёт через прокси плеера: Мбит/с за последние секунды
 │   │   ├── gc_watch.py         сторож сборки мусора: полная сборка дольше предела — строка WARNING
 │   │   ├── accounts.py         люди соцсети через её API: открытый профиль по @handle без почты и логина
 │   │   ├── as_api.py           клиент API v2 AnimeSocial
@@ -414,7 +426,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── public_suffix_list.dat Public Suffix List от Mozilla (MPL-2.0, шапку не трогать); обновить — скачать
 │   │   │                       https://publicsuffix.org/list/public_suffix_list.dat на его место, перезапустить
 │   │   ├── server/             шаблон xray-конфига и unit systemd
-│   │   └── cache/              рабочие файлы: HTTP-кеш, картинки, adblock, xray (вне git)
+│   │   └── cache/              рабочие файлы: HTTP-кеш, картинки, adblock, xray, звук поиска опенинга (вне git)
 │   ├── tests/                  проверки ядра: раздел — test_{раздел}.py, большой — вход и папка частей;
 │   │                           запуск run.py, как запускать и что нужно — README.md
 │   └── migrations/
@@ -444,8 +456,8 @@ Async-обработчики и шаги запуска отдают работ�
 Соединения с базой работающий сервер держит в пуле (`core/classes/db_pool.py`): его включает запуск, выключает
 остановка. В работе — не больше 16 соединений на процесс; следующий ждёт места до 2 секунд и, если не дождался,
 получает тот же 503, что при недоступной базе, а в журнал не чаще раза в минуту идёт строка WARNING. Фоновые
-задачи с `GET_LOCK` (стирание, уборка картинок, правило 30 дней, самопроверка) держат свои соединения вне пула.
-Проверки и `tools/` без запуска сервера открывают соединение на каждый вызов.
+задачи с `GET_LOCK` (стирание, уборка картинок, правило 30 дней, самопроверка, поиск опенинга) держат свои
+соединения вне пула. Проверки и `tools/` без запуска сервера открывают соединение на каждый вызов.
 
 ---
 
@@ -461,6 +473,7 @@ Async-обработчики и шаги запуска отдают работ�
 - **Player layer:** same-origin iframe/media proxy, sandbox bridge,
   request-level ad filtering.
 - **Network bridge:** optional xray (VLESS + Reality или Shadowsocks) через `.env`.
+- **Audio:** ffmpeg с chromaprint — отпечатки звука для поиска опенинга; без него задача стоит.
 
 ---
 
@@ -518,6 +531,7 @@ mysql -u root AnimeSocial < core/migrations/2026-11-10_dub_names.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-16_image_store.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-24_erasures.sql
 mysql -u root AnimeSocial < core/migrations/2026-12-24_episode_notices.sql
+mysql -u root AnimeSocial < core/migrations/2026-12-25_skip.sql
 ```
 
 Запустить приложение:
@@ -712,9 +726,9 @@ nginx перед AsoPlay; заголовкам прокси сервер вер�
 
 Стирание (`core/functions/erasures.py`). Через двенадцать месяцев после того, как человек удалил аккаунт, AnimeSocial
 стирает его насовсем и отдаёт в списке `GET /clients/erasures`. Тогда AsoPlay стирает, что хранит о нём: списки,
-оценки, историю, прогресс, избранное, озвучки, настройки, приватность, активность, отметки импорта, очередь событий
-и сессии. Жалобы остаются без автора (`user_id` NULL; панель показывает «—» и получает `admin_changed` о жалобах).
-Журнал модераторов и их подписи не трогаются. Решения — в `core/functions/erasure_rules.py`.
+оценки, историю, прогресс, избранное, озвучки, настройки, приватность, активность, отметки импорта, очередь событий,
+сессии и поправки пропуска опенинга. Жалобы остаются без автора (`user_id` NULL; панель показывает «—» и получает
+`admin_changed` о жалобах). Журнал модераторов и их подписи не трогаются. Решения — в `core/functions/erasure_rules.py`.
 - Человек стирается, только когда соцсеть отдаёт его заглушкой стёртого (`deactivated: "deleted"`, `deleted` не
   `true`; §18). Сверка — одна на страницу списка, `GET /users?ids=`. Соцсеть его ещё отдаёт, не назвала, не отвечает
   или запись испорчена — проход встаёт, курсор не двигается.
@@ -757,6 +771,20 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 страницы тайтла — нет или ждёт другое число серий: запись перечитывается из каталога, не чаще раза в 6 часов на тайтл
 и не больше 4 за круг, — по ней засчитывается досмотр. Работает, когда включён вход через AnimeSocial.
 
+Свой поиск опенинга (`core/modules/skip/`; сравнение без сети и базы — `core/functions/skip/`). Фоновая задача под
+замком базы берёт серию озвучки CVH или Kodik и качает её начало (12 минут) и конец (5 минут) в самом малом
+качестве, где можно — только байты звука, не больше 128 МБ на серию; серии Kodik — только при части кода вне этого
+репозитория. ffmpeg с chromaprint делает отпечатки, края опенинга и эндинга считаются по соседним сериям той же
+озвучки, без сети. Отпечатки хранит `aviev_skip_prints` (90 дней без спроса — уходят), края — `aviev_skip_times`
+вместе с длиной файла, по которой они посчитаны. `GET /src/skip?key=&episode=&d=` отдаёт края, только если длина
+файла у зрителя совпала с ней до секунды; иначе ответ пустой, а серия встаёт в очередь (`aviev_skip_queue`): днём —
+эта и следующая, остальное — ночью (00:30–05:00 UTC); ночью туда же встают новые серии тайтлов, у которых
+отпечатки уже есть. Закачка — не больше 1 ГБ за день, 4 ГБ за ночь и 100 ГБ за месяц (`aviev_skip_traffic`); пока
+видео зрителей через прокси идёт от 50 Мбит/с или load average больше 4, задача стоит. Источник ответил 403 или
+429 или трижды подряд не ответил — он ждёт следующего окна. При замене процесса закачка обрывается сразу. Новые
+края уходят открытым вкладкам серии кадром `skips`. Выключатель — в панели (`skip` в `PUT /api/admin/settings`:
+выключен по умолчанию, только выбранные тайтлы или все), состояние задачи, трафик и очередь — в её «Обзоре».
+
 Основные таблицы проекта:
 
 - `aviev_sessions` — HTTP-only login sessions.
@@ -775,7 +803,13 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 - `aviev_task_runs` — the last run of each background task (the 30-day rule).
 - `aviev_as_events` — watch events for AnimeSocial, kept until it confirms them.
 - `aviev_episode_notices` — what new episode notices have announced for each title and when to ask the source.
-- `aviev_site_settings` — the panel's decisions (notice, features, sources, player kinds) and the self-check's `selfcheck` row.
+- `aviev_skip_prints` — sound prints of episode beginnings and ends for the opening search (90 days unused).
+- `aviev_skip_times` — opening and ending edges of episodes and the file length they were found for.
+- `aviev_skip_fixes` — viewers' fixes of the edges (erased with the viewer).
+- `aviev_skip_queue` — the opening search's episode queue: reason, day or night, tries.
+- `aviev_skip_traffic` — the opening search's download bytes per day and night window.
+- `aviev_site_settings` — the panel's decisions (notice, features, sources, player kinds, the opening search
+  switch) and the self-check's `selfcheck` row.
 
 `aviev_activity` использует unique deduplication index:
 
@@ -1037,6 +1071,9 @@ Key capabilities:
   highest, the video comes from Kodik's servers and, on a failure, through our proxy from the same second; if that
   fails too, Kodik's frame as before. The skip buttons follow Kodik's markup. The stream links come from the same
   code kept outside the repository.
+- Our own opening and ending search by the sound of neighbouring episodes of one dub: the server compares the
+  sound of the episodes' beginnings and ends and finds the shared parts (details under «Data Model»). The panel
+  switches it: off (the default), chosen titles only, or all. The page does not show the results yet.
 - Same-origin player proxy for iframe and media URLs — only to the players' own hosts
   (a list) and only to public addresses; proxied documents carry a CSP sandbox.
 - AsoPlay Shield for filtering ad URLs, blocking popup/navigation flows and
@@ -1110,7 +1147,8 @@ Key capabilities:
 │   │   │                       favorites, history, progress, ratings, settings, import_storage
 │   │   ├── lists/              /account/lists/…: entries, progress_event (player events)
 │   │   ├── sources/            /src/…: search.py (search, episodes), media.py (dubs, videos),
-│   │   │                       names.py (dub names for picking a favourite), probes.py (the self-check's probes)
+│   │   │                       names.py (dub names for picking a favourite), probes.py (the self-check's probes),
+│   │   │                       skip.py (opening and ending edges from our sound search)
 │   │   ├── activity.py         /account/activity: the activity graph and feed
 │   │   ├── auth.py             /auth/login, logout, me, register, config: password sign-in, social settings
 │   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori
@@ -1140,6 +1178,9 @@ Key capabilities:
 │   │   │                       in the background; the page address
 │   │   ├── seo.py              /sitemap.xml and /robots.txt
 │   │   ├── profile_pages.py    /@handle: the profile page for crawlers and link previews (SSR)
+│   │   ├── skip/               our opening search, the background task: job.py (the queue round), episode.py (one
+│   │   │                       episode), titles.py (the title's videos), net.py (downloads with limits),
+│   │   │                       cvh_audio.py and kodik_audio.py (the windows' sound), audio.py (ffmpeg → print)
 │   │   └── player/             the player proxy /player/…, Shield, the frame bridge: routes.py (the routes),
 │   │                           kodik.py (Kodik mirrors), kodik_marks.py (the button markup in Kodik's document),
 │   │                           kodik_foreign.py (/player/kodik-marks: another Kodik dub's markup of the episode;
@@ -1162,9 +1203,10 @@ Key capabilities:
 │   │   ├── friends.py          friends from AnimeSocial: cached ids, people, statuses, calls on a person's behalf
 │   │   ├── realtime.py         the live connection hub: tabs, frames, background; realtime_presence.py —
 │   │   │                       presence to friends, realtime_social.py — social events and server status,
-│   │   │                       realtime_comments.py — comment thread events and new episodes to subscribed tabs
+│   │   │                       realtime_comments.py — comment thread events and new episodes to subscribed tabs,
+│   │   │                       new opening edges to open episodes (the skips frame)
 │   │   ├── site_settings.py    what the panel decided: title flags, notice, features, sources, image hosts,
-│   │   │                       player kinds switched off
+│   │   │                       player kinds switched off, the opening search switch
 │   │   ├── selfcheck/          the self-check of players and sources: a probe round every 5 minutes, the rules, the
 │   │   │                       viewers' 15-minute window, the selfcheck row, the panel's commands
 │   │   ├── theme.py            the EDDAS theme: content versions of files, CSS bundles, importmap, the shell
@@ -1186,6 +1228,10 @@ Key capabilities:
 │   │   │                       the social network's notices
 │   │   ├── erasures.py         erasing people AS erased for good: the pass over its list; erasure_rules.py — what
 │   │   │                       to erase, erasure_schedule.py — when (the social network's occasions and daily)
+│   │   ├── skip/               the opening search without network or database: prints, neighbours, edges (README.md)
+│   │   ├── skip_store.py       prints and edges in the database; skip_queue.py — the episode queue, cleanup, the
+│   │   │                       panel row; skip_traffic.py — windows, traffic, the lock; skip_edges.py — edges
+│   │   │                       around an episode; skip_switch.py — the panel's switch
 │   │   ├── progress.py         episode positions, «watched», «Watching» thresholds
 │   │   ├── watch_history.py    the «Watching» history and auto status after «not watched»
 │   │   ├── privacy.py          privacy flags and reading them
@@ -1209,6 +1255,7 @@ Key capabilities:
 │   │   ├── access_log.py       the incoming requests log without people: no query string, a person in a path is «…»
 │   │   ├── supervisor.py       the server's parent: the address, the app process, a swap on SIGHUP without downtime
 │   │   ├── drain.py            a process leaving on a swap: «Connection: close» and cut video streams
+│   │   ├── proxy_flow.py       how much viewers' video goes through the player proxy: Mbit/s over the last seconds
 │   │   ├── gc_watch.py         garbage collection watch: a full collection over the limit is one WARNING line
 │   │   ├── accounts.py         social network people through its API: the public profile by @handle, no e-mail or login
 │   │   ├── as_api.py           AnimeSocial API v2 client
@@ -1248,7 +1295,7 @@ Key capabilities:
 │   │   ├── public_suffix_list.dat Mozilla's Public Suffix List (MPL-2.0, keep its header); to update, download
 │   │   │                       https://publicsuffix.org/list/public_suffix_list.dat over it and restart
 │   │   ├── server/             xray config template and the systemd unit
-│   │   └── cache/              work files: HTTP cache, images, adblock, xray (not in git)
+│   │   └── cache/              work files: HTTP cache, images, adblock, xray, the opening search's sound (not in git)
 │   ├── tests/                  core checks: a section is test_{section}.py, a big one is an entry and a parts
 │   │                           folder; run.py runs them, README.md says how and what each needs
 │   └── migrations/
@@ -1280,8 +1327,8 @@ A running server keeps its database connections in a pool (`core/classes/db_pool
 shutdown turns it off. At most 16 connections are in use per process; the next caller waits up to 2 seconds for
 a place and, if none frees up, gets the same 503 as with an unreachable database, and the log gets a WARNING line
 at most once a minute. Background tasks with `GET_LOCK` (erasures, the image cleanup, the 30-day rule, the
-self-check) keep connections of their own outside the pool. Checks and `tools/` that do not start the server
-open a connection per call.
+self-check, the opening search) keep connections of their own outside the pool. Checks and `tools/` that do not
+start the server open a connection per call.
 
 ---
 
@@ -1298,6 +1345,7 @@ open a connection per call.
 - **Player layer:** same-origin iframe/media proxy, sandbox bridge,
   request-level ad filtering.
 - **Network bridge:** optional xray (VLESS + Reality or Shadowsocks) through `.env`.
+- **Audio:** ffmpeg with chromaprint — sound prints for the opening search; without it the task waits.
 
 ---
 
@@ -1355,6 +1403,7 @@ mysql -u root AnimeSocial < core/migrations/2026-11-10_dub_names.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-16_image_store.sql
 mysql -u root AnimeSocial < core/migrations/2026-11-24_erasures.sql
 mysql -u root AnimeSocial < core/migrations/2026-12-24_episode_notices.sql
+mysql -u root AnimeSocial < core/migrations/2026-12-25_skip.sql
 ```
 
 Start the application:
@@ -1557,9 +1606,9 @@ friends what they watch; hidden lists stay out of the block.
 
 Erasure (`core/functions/erasures.py`). Twelve months after someone deletes their account, AnimeSocial erases it for
 good and lists it at `GET /clients/erasures`. AsoPlay then erases what it keeps about the person: lists, ratings,
-history, progress, favourites, dubs, settings, privacy, activity, import marks, queued events and sessions. Reports
-stay, without an author (`user_id` NULL; the panel shows «—» and gets `admin_changed` for reports). The moderators'
-log and signatures are untouched. The decisions are in `core/functions/erasure_rules.py`.
+history, progress, favourites, dubs, settings, privacy, activity, import marks, queued events, sessions and opening
+skip fixes. Reports stay, without an author (`user_id` NULL; the panel shows «—» and gets `admin_changed` for
+reports). The moderators' log and signatures are untouched. The decisions are in `core/functions/erasure_rules.py`.
 - A person is erased only when the social network returns them as the erased stub (`deactivated: "deleted"`, and
   `deleted` not `true`; §18). There is one check per page of the list, `GET /users?ids=`. If it still returns the
   person, leaves them out, does not answer, or a record is broken, the pass stops and the cursor stays.
@@ -1605,6 +1654,22 @@ When the card says the title has finished airing and the title page cache does n
 episode count, the page record is reread from the catalog, at most every 6 hours per title and at most 4 per
 round: finished titles are counted by it. It works when sign-in with AnimeSocial is on.
 
+Our own opening search (`core/modules/skip/`; the comparison without network or database is in
+`core/functions/skip/`). Under a database lock, the background task takes an episode of a CVH or Kodik dub and
+downloads its beginning (12 minutes) and end (5 minutes) in the lowest quality, only the sound bytes where it can,
+at most 128 MB per episode; Kodik episodes only with the code kept outside this repository. ffmpeg with
+chromaprint makes the prints, and the opening and ending edges come from the neighbouring episodes of the same dub,
+without the network. `aviev_skip_prints` keeps the prints (they go after 90 days unused), `aviev_skip_times` the
+edges together with the file length they were found for. `GET /src/skip?key=&episode=&d=` gives the edges only
+when the viewer's file length matches it within a second; otherwise the answer is empty and the episode joins the
+queue (`aviev_skip_queue`): by day this one and the next, the rest at night (00:30–05:00 UTC); at night new
+episodes of titles that already have prints join it too. Downloads stay within 1 GB a day, 4 GB a night and
+100 GB a month (`aviev_skip_traffic`); while viewers' video goes through the proxy at 50 Mbit/s or more, or the
+load average is over 4, the task waits. A source that answers 403 or 429, or fails three times in a row, waits for
+the next window. When the process is replaced, the download stops at once. New edges go to the episode's open
+tabs as a `skips` frame. The switch is in the panel (`skip` in `PUT /api/admin/settings`: off by default, chosen
+titles only, or all); the task's state, traffic and queue are in its «Обзор».
+
 Core project tables:
 
 - `aviev_sessions` — HTTP-only login sessions.
@@ -1623,7 +1688,13 @@ Core project tables:
 - `aviev_task_runs` — the last run of each background task (the 30-day rule).
 - `aviev_as_events` — watch events for AnimeSocial, kept until it confirms them.
 - `aviev_episode_notices` — what new episode notices have announced for each title and when to ask the source.
-- `aviev_site_settings` — the panel's decisions (notice, features, sources, player kinds) and the self-check's `selfcheck` row.
+- `aviev_skip_prints` — sound prints of episode beginnings and ends for the opening search (90 days unused).
+- `aviev_skip_times` — opening and ending edges of episodes and the file length they were found for.
+- `aviev_skip_fixes` — viewers' fixes of the edges (erased with the viewer).
+- `aviev_skip_queue` — the opening search's episode queue: reason, day or night, tries.
+- `aviev_skip_traffic` — the opening search's download bytes per day and night window.
+- `aviev_site_settings` — the panel's decisions (notice, features, sources, player kinds, the opening search
+  switch) and the self-check's `selfcheck` row.
 
 `aviev_activity` uses a unique deduplication index:
 

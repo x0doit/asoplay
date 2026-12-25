@@ -42,6 +42,7 @@
   "GET /src/dubs",
   "GET /src/videos",
   "GET /src/dub-names",
+  "GET /src/skip",
   "GET /random/watchable",
   "GET /shiki/anime/{mal_id}",
   "GET /shiki/batch",
@@ -3123,7 +3124,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/SettingsIn@3f8066a1"
+        "$ref": "#/components/schemas/SettingsIn@7dfc34ee"
        }
       }
      },
@@ -6298,6 +6299,62 @@
     "summary": "Search"
    }
   },
+  "/src/skip": {
+   "get": {
+    "parameters": [
+     {
+      "in": "query",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "episode",
+      "required": true,
+      "schema": {
+       "title": "Episode",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "d",
+      "required": true,
+      "schema": {
+       "title": "D",
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Skip Src Skip Get",
+         "type": "object"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Skip"
+   }
+  },
   "/src/videos": {
    "get": {
     "parameters": [
@@ -6626,7 +6683,8 @@
   "{\"ReportPatch@b8d71a2b\": {\"properties\": {\"note\": {\"default\": \"\", \"maxLength\": 1000, \"title\": \"Note\", \"type\": \"string\"}, \"status\": {\"title\": \"Status\", \"type\": \"string\"}}, \"required\": [\"status\"], \"title\": \"ReportPatch\", \"type\": \"object\"}}",
   "{\"SendIn@5e316b3c\": {\"properties\": {\"ep\": {\"title\": \"Ep\"}, \"mal_id\": {\"title\": \"Mal Id\"}, \"text\": {\"default\": \"\", \"maxLength\": 8000, \"title\": \"Text\", \"type\": \"string\"}, \"to\": {\"items\": {}, \"maxItems\": 100, \"title\": \"To\", \"type\": \"array\"}}, \"title\": \"SendIn\", \"type\": \"object\"}}",
   "{\"SettingsIn@27a09f4c\": {\"properties\": {\"auto_add_lists\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Auto Add Lists\"}, \"autonext\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Autonext\"}, \"extra\": {\"anyOf\": [{\"additionalProperties\": true, \"type\": \"object\"}, {\"type\": \"null\"}], \"title\": \"Extra\"}, \"favorite_dub\": {\"anyOf\": [{\"maxLength\": 1000, \"type\": \"string\"}, {\"type\": \"null\"}], \"title\": \"Favorite Dub\"}}, \"title\": \"SettingsIn\", \"type\": \"object\"}}",
-  "{\"SettingsIn@3f8066a1\": {\"properties\": {\"features\": {\"anyOf\": [{\"$ref\": \"#/components/schemas/FeaturesIn@8afca863\"}, {\"type\": \"null\"}]}, \"notice\": {\"anyOf\": [{\"$ref\": \"#/components/schemas/NoticeIn@e0fa44fe\"}, {\"type\": \"null\"}]}, \"players_off\": {\"anyOf\": [{\"items\": {\"type\": \"string\"}, \"maxItems\": 4, \"type\": \"array\"}, {\"type\": \"null\"}], \"title\": \"Players Off\"}, \"proxy_hosts\": {\"anyOf\": [{\"items\": {\"$ref\": \"#/components/schemas/ProxyHostIn@b57302aa\"}, \"maxItems\": 100, \"type\": \"array\"}, {\"type\": \"null\"}], \"title\": \"Proxy Hosts\"}, \"sources\": {\"anyOf\": [{\"items\": {\"$ref\": \"#/components/schemas/SourceIn@f0d06b14\"}, \"maxItems\": 50, \"type\": \"array\"}, {\"type\": \"null\"}], \"title\": \"Sources\"}}, \"title\": \"SettingsIn\", \"type\": \"object\"}}",
+  "{\"SettingsIn@7dfc34ee\": {\"properties\": {\"features\": {\"anyOf\": [{\"$ref\": \"#/components/schemas/FeaturesIn@8afca863\"}, {\"type\": \"null\"}]}, \"notice\": {\"anyOf\": [{\"$ref\": \"#/components/schemas/NoticeIn@e0fa44fe\"}, {\"type\": \"null\"}]}, \"players_off\": {\"anyOf\": [{\"items\": {\"type\": \"string\"}, \"maxItems\": 4, \"type\": \"array\"}, {\"type\": \"null\"}], \"title\": \"Players Off\"}, \"proxy_hosts\": {\"anyOf\": [{\"items\": {\"$ref\": \"#/components/schemas/ProxyHostIn@b57302aa\"}, \"maxItems\": 100, \"type\": \"array\"}, {\"type\": \"null\"}], \"title\": \"Proxy Hosts\"}, \"skip\": {\"anyOf\": [{\"$ref\": \"#/components/schemas/SkipIn@aed50e31\"}, {\"type\": \"null\"}]}, \"sources\": {\"anyOf\": [{\"items\": {\"$ref\": \"#/components/schemas/SourceIn@f0d06b14\"}, \"maxItems\": 50, \"type\": \"array\"}, {\"type\": \"null\"}], \"title\": \"Sources\"}}, \"title\": \"SettingsIn\", \"type\": \"object\"}}",
+  "{\"SkipIn@aed50e31\": {\"properties\": {\"mode\": {\"enum\": [\"off\", \"titles\", \"all\"], \"title\": \"Mode\", \"type\": \"string\"}, \"titles\": {\"items\": {\"type\": \"integer\"}, \"maxItems\": 200, \"title\": \"Titles\", \"type\": \"array\"}}, \"required\": [\"mode\"], \"title\": \"SkipIn\", \"type\": \"object\"}}",
   "{\"SourceIn@f0d06b14\": {\"properties\": {\"enabled\": {\"default\": true, \"title\": \"Enabled\", \"type\": \"boolean\"}, \"id\": {\"maxLength\": 32, \"minLength\": 1, \"title\": \"Id\", \"type\": \"string\"}, \"order\": {\"default\": 0, \"maximum\": 1000.0, \"minimum\": 0.0, \"title\": \"Order\", \"type\": \"integer\"}}, \"required\": [\"id\"], \"title\": \"SourceIn\", \"type\": \"object\"}}",
   "{\"TitleIn@a8c13772\": {\"properties\": {\"adult\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Adult\"}, \"hidden\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Hidden\"}, \"note\": {\"anyOf\": [{\"maxLength\": 1000, \"type\": \"string\"}, {\"type\": \"null\"}], \"title\": \"Note\"}, \"pinned\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Pinned\"}}, \"title\": \"TitleIn\", \"type\": \"object\"}}",
   "{\"ValidationError@0bf248aa\": {\"properties\": {\"ctx\": {\"title\": \"Context\", \"type\": \"object\"}, \"input\": {\"title\": \"Input\"}, \"loc\": {\"items\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"integer\"}]}, \"title\": \"Location\", \"type\": \"array\"}, \"msg\": {\"title\": \"Message\", \"type\": \"string\"}, \"type\": {\"title\": \"Error Type\", \"type\": \"string\"}}, \"required\": [\"loc\", \"msg\", \"type\"], \"title\": \"ValidationError\", \"type\": \"object\"}}",

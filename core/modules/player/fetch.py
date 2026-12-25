@@ -18,7 +18,7 @@ import httpx
 from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse, Response, StreamingResponse
 
-from core.classes import http_public
+from core.classes import http_public, proxy_flow
 from core.classes.adblock import engine as adblock
 from core.functions import site_settings
 from core.functions.player_hosts import is_disabled_player_url
@@ -154,11 +154,13 @@ async def _fetch(request: Request, url: str, base: str | None, *, frame: bool = 
         async def stream_body():
             """Тело источника кусками; соединение закрывается в конце или при обрыве. Исключение апстрима посреди тела —
             строкой в журнал (хост, сколько байт отдано, тип), без адреса, и UpstreamBodyBroke: начатый ответ иначе
-            не кончить, а его запись uvicorn снимает фильтр (breaks.py). Уход зрителя — отмена, её не пишем."""
+            не кончить, а его запись uvicorn снимает фильтр (breaks.py). Уход зрителя — отмена, её не пишем. Байты —
+            в скорость видео зрителей (core/classes/proxy_flow.py): по ней встаёт свой поиск опенинга."""
             sent = 0
             try:
                 async for chunk in upstream.aiter_bytes():
                     sent += len(chunk)
+                    proxy_flow.add(len(chunk))
                     yield chunk
             except httpx.HTTPError as exc:
                 reason = f"{type(exc).__name__} after {sent} bytes"

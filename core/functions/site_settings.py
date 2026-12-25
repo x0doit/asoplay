@@ -12,7 +12,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
     sources — какие источники видео включены и в каком порядке, proxy_hosts — хосты, чьи картинки браузер
     сразу берёт через /proxy/img (core/functions/image_hosts.py), players_off — выключенные виды плееров:
     их озвучек нет в выборе, их кадры — кадр ошибки player_off, их медиа в прокси — 403. Выключенное автоматом
-    самопроверки (selfcheck/offs.py) действует так же, но только в act и без среза медиа: играющее он не рвёт.
+    самопроверки (selfcheck/offs.py) действует так же, но только в act и без среза медиа: играющее он не рвёт;
+    skip — свой поиск опенинга по звуку: выключен, только эти тайтлы или все (core/functions/skip_switch.py).
 
 Сайт спрашивает это на каждой странице, поэтому всё держится в памяти процесса: читается из базы при старте и
 меняется вместе с базой в момент правки из панели (бэкенд работает одним процессом). Вкладкам состояние уходит
@@ -29,7 +30,7 @@ from typing import Any, Callable
 
 from core.classes import as_sessions
 from core.classes.db import connect
-from core.functions import image_hosts, player_hosts
+from core.functions import image_hosts, player_hosts, skip_switch
 from core.functions.selfcheck import offs as selfcheck_offs
 
 log = logging.getLogger("asoplay.site_settings")
@@ -70,6 +71,7 @@ class Settings:
     # Выключенные виды плееров (player_hosts.PLAYER_KINDS). Пока панель не сохранила — Alloha: его API не отвечает
     # адресам серверов (02.11), а AsoPlay всегда на сервере
     players_off: tuple[str, ...] = ("alloha",)
+    skip: skip_switch.Switch = skip_switch.OFF  # свой поиск опенинга; пока панель не сохранила — выключен
 
 
 class _State:
@@ -114,6 +116,7 @@ class _State:
                 sources=tuple(s for s in sources if isinstance(s, dict) and s.get("id") in SOURCE_NAMES),
                 proxy_hosts=tuple(image_hosts.parse_proxy_hosts(proxy_hosts, strict=False)),
                 players_off=players_off,
+                skip=skip_switch.parse(stored.get("skip")),
             )
 
 
@@ -227,6 +230,11 @@ def player_off(url: str) -> bool:
 def player_cut(url: str) -> bool:
     """Медиа и запросы плеера в прокси: режет только выключение в панели — играющее автомат не рвёт (П18 §5)."""
     return player_hosts.player_kind(url) in state.settings.players_off
+
+
+def skip_on(mal_id: int) -> bool:
+    """Свой поиск опенинга по звуку для тайтла: панель включила его всем или этому тайтлу."""
+    return skip_switch.allows(state.settings.skip, mal_id)
 
 
 def players_view() -> dict[str, str]:

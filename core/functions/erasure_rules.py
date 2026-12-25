@@ -25,7 +25,7 @@ ERASE = {
     ("aviev_account_settings", "user_id"): "настройки", ("aviev_privacy", "user_id"): "приватность",
     ("aviev_activity", "user_id"): "активность", ("aviev_import_marks", "user_id"): "импорт",
     ("aviev_as_events", "user_id"): "очередь событий", ("aviev_as_sessions", "user_id"): "связи с соцсетью",
-    ("aviev_sessions", "user_id"): "сессии",
+    ("aviev_sessions", "user_id"): "сессии", ("aviev_skip_fixes", "user_id"): "поправки пропуска",
 }
 WITHOUT_AUTHOR = {("aviev_reports", "user_id"): "жалобы без автора"}
 UNTOUCHED = {
@@ -39,6 +39,10 @@ UNTOUCHED = {
     ("aviev_watch_time", None): "людей нет: секунды просмотра по часам",
     ("aviev_cursors", None): "людей нет: курсоры списков соцсети",
     ("aviev_episode_notices", None): "людей нет: о каких сериях уже сказали",
+    ("aviev_skip_prints", None): "людей нет: отпечатки звука серий",
+    ("aviev_skip_times", None): "людей нет: края опенинга и эндинга серий",
+    ("aviev_skip_queue", None): "людей нет: очередь серий на поиск краёв",
+    ("aviev_skip_traffic", None): "людей нет: трафик закачки звука",
 }
 
 
