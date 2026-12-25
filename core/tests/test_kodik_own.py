@@ -57,7 +57,7 @@ class KodikOwn(unittest.TestCase):
         self.assertIn("connect-src 'self' https://*.solodcdn.com;", csp)
         direct = json.loads(re.search(r"const direct = (.*?);\n", body).group(1))
         self.assertTrue(7100 <= direct["expiresIn"] <= 7200)
-        self.assertEqual(direct["marks"], {"own": True, "opening": [42, 134], "ending": [1342, 1450]})
+        self.assertEqual(direct["marks"], {"own": True, "opening": [42, 134], "ending": [1342, 1450], "skips": []})
         # Выключено в панели или ссылок нет — кадр Kodik, как раньше
         for on, links in ((False, found), (True, None)):
             response, old = self.mirror(on=on, found=links)
