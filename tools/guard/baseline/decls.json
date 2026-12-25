@@ -4238,6 +4238,9 @@
  "_log_connect_retry_failed": [
   "= 56f150c72f87"
  ],
+ "_log_direct_fallback": [
+  "= 99e1e8100308"
+ ],
  "_log_pass": [
   "def(at: dict[str, Any], full: bool) -> None"
  ],
@@ -6328,7 +6331,6 @@
   "= d4a1c99740de",
   "= d4a1c99740de",
   "= d4a1c99740de",
-  "= ea77bb90f150",
   "= ea77bb90f150",
   "= ea77bb90f150",
   "= ea77bb90f150",

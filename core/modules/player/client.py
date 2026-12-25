@@ -54,8 +54,7 @@ async def startup() -> None:
             trust_env=False,
             headers={
                 "User-Agent": (
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
                     "Chrome/124.0 Safari/537.36"
                 ),
                 "Accept-Language": "ru,en;q=0.9",
@@ -122,6 +121,7 @@ class _RefusalLog:
 
 
 _log_refusal = _RefusalLog()
+_log_direct_fallback = _RefusalLog("direct fallback")  # кадр с CDN ушёл на прокси (kodik_own.py): хост, без адреса
 _log_upstream_failure = _RefusalLog("upstream failed for")  # текст ошибки источника — сюда, не в ответ
 _log_connect_retry = _RefusalLog("connect retry for")  # повтор соединения: хост и попытка, без адреса с запросом
 _log_connect_retry_failed = _RefusalLog("connect retry failed for")  # повтор тоже не соединился
