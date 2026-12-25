@@ -2,8 +2,8 @@
 Досмотр тайтла после записи страницы и правила статусов: кеш узнал, что тайтл вышел целиком, — всем, кто в окне
 соцсети досмотрел и смотрел его последнюю серию, правило списков со временем досмотра, а у кого живая сессия
 соцсети — ещё и completed, один раз; после commit — отправитель и кадр «lists». «в планах» уступает «Смотрю»,
-последняя серия по каталогу — «Просмотрено» (авто); ручная очистка, ручные «Просмотрено», «Брошено», «Отложено»
-запирают.
+последняя серия по каталогу — «Просмотрено» (авто); ручная очистка и ручное «Просмотрено» запирают («Брошено» и
+«Отложено» уступают «Смотрю» — раздел lists_resume).
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -177,8 +177,8 @@ class ListRules(unittest.TestCase):
         self.assertEqual(statuses, ["watching", "completed"])
         self.assertEqual(kinds[:2], ["list_move", "complete"])  # из планов — перенос, а не добавление
 
-    def test_manual_clear_completed_dropped_and_postponed_stay(self):
-        for status in (None, "completed", "dropped", "postponed"):
+    def test_manual_clear_and_completed_stay(self):
+        for status in (None, "completed"):
             entry = {"status": status, "status_source": "manual"}
             self.assertEqual(self.run_event([entry, entry, entry])[0], [], status)
 
