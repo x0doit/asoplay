@@ -34,6 +34,7 @@ from core.functions import (
 )
 from core.functions.selfcheck import loop as selfcheck_loop
 from core.modules import title_cache
+from core.modules.skip import job as skip_job
 from core.modules.player import routes as player_proxy
 
 log = logging.getLogger("asoplay")
@@ -86,7 +87,7 @@ async def startup() -> None:
 async def _start_link_and_tasks() -> None:
     """Пакет присутствия, стирания (их флаг — до связи: первое подключение, snapshot_ok, уже повод), связь с
     соцсетью и отправка событий просмотра по ней, уведомления о новых сериях, правило 30 дней, хранилище картинок,
-    самопроверка."""
+    свой поиск опенинга, самопроверка."""
     await presence_batch.startup()
     await erasure_schedule.startup()
     realtime.hub.social.start()
@@ -96,6 +97,7 @@ async def _start_link_and_tasks() -> None:
     await image_upkeep.startup()
     await image_cleanup.startup()
     await image_schedule.startup()
+    await skip_job.startup()
     await selfcheck_loop.startup()
 
 
@@ -118,6 +120,7 @@ async def leave() -> None:
     """Прежний процесс уходит: фоновые задачи и пакет присутствия — стоп с ожиданием отмены, затем связь с соцсетью
     без переподключения. Дальше ни кадров соцсети, ни «ушёл»: снимок нового процесса заменит всё."""
     await selfcheck_loop.shutdown()
+    await skip_job.shutdown()  # идущая серия бросается сразу: её закачка — новому процессу
     await image_schedule.shutdown()
     await image_cleanup.shutdown()
     await image_upkeep.shutdown()
@@ -142,6 +145,7 @@ async def close_tabs() -> None:
 async def shutdown() -> None:
     """Остановка в обратном порядке; клиенты источников через мост VPN закрывает source_routing.shutdown()."""
     await selfcheck_loop.shutdown()
+    await skip_job.shutdown()
     await image_schedule.shutdown()
     await image_cleanup.shutdown()
     await image_upkeep.shutdown()

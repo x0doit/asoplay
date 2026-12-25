@@ -21,7 +21,7 @@ NOW = datetime(2026, 11, 24, 5, 0)
 PEOPLE = {r: 999999900 + r for r in (39, 41, 42, 43)}  # запись стирания → человек (таких id нет)
 TABLES = ["aviev_user_lists", "aviev_title_ratings", "aviev_watch_history", "aviev_episode_progress", "aviev_favorites",
           "aviev_dub_prefs", "aviev_account_settings", "aviev_privacy", "aviev_activity", "aviev_import_marks",
-          "aviev_as_events", "aviev_as_sessions", "aviev_sessions"]
+          "aviev_as_events", "aviev_as_sessions", "aviev_sessions", "aviev_skip_fixes"]
 LOCK = ("asoplay:erasures",)
 RELEASE = [("SELECT RELEASE_LOCK(%s)", LOCK)]
 

@@ -27,7 +27,7 @@ function opened({ kodik = false, api = {} } = {}) {
   const $ = selector => {
     if (!nodes.has(selector)) {
       const classes = new Set();
-      nodes.set(selector, { hidden: false, onclick: null, classes, querySelector: () => null,
+      nodes.set(selector, { hidden: false, onclick: null, classes, querySelector: () => null, appendChild() {},
         classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) } });
     }
     return nodes.get(selector);

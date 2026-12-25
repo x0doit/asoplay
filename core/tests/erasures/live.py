@@ -37,7 +37,7 @@ class LiveTabs(Base):
         self.conn.sql.clear()
         _, text = self.logged(lambda: erasures._repeat(uid))
         self.assertEqual(self.conn.sql, person(41, cursor=False))  # повтор не сверяет и курсор не трогает
-        self.assertIn("Erasure repeat: 27 rows more", text)
+        self.assertIn("Erasure repeat: 29 rows more", text)
         self.fail_on = uid
         _, text = self.logged(lambda: erasures._repeat(uid))  # сбой повтора — в журнал, строки доберут сутки
         self.assertIn("Erasure repeat failed: RuntimeError", text)

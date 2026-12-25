@@ -1,14 +1,16 @@
 /*
- * Кнопки поверх видео (жалобы №6 и #25). «Пропустить опенинг» — только по точному времени опенинга (решение 25.12):
- * у Kodik со своей разметкой опенинг показывает его кнопка, а кадру без своего опенинга — нашему (CVH, VK) и Kodik —
- * время даёт разметка другой озвучки Kodik той же серии (#25 (ii), js/player/kodik-marks.js); её нет — нашей кнопки
- * нет. «Следующая серия» — во весь экран: серия отмечается досмотренной, следующая начинается сама, как после
- * автоперехода (js/player/next-play.js), и полный экран остаётся; видна с начала эндинга своей разметки Kodik, иначе
- * чужой, иначе — последние 2,5 минуты. Кнопки — только кадрам, которые страница перематывает и чьё время знает:
- * нашему (CVH, VK) и Kodik, над его кнопками (решение 24.12). Разметка — в каркасе (js/app/anime-shell-html.js),
- * место и вид — css/title/08-player-skip.css; сверка — на каждой точке просмотра (js/player/progress.js), перемотке
- * Kodik (js/player/autonext.js: на паузе он шлёт только её), смене серии (js/player/episodes.js), новом кадре
- * (js/player/frame.js), сообщениях моста (js/player/frame-messages.js) и ответе на запрос чужой разметки.
+ * Кнопки поверх видео (жалобы №6 и #25, шаг 3 поиска опенинга). «Пропустить опенинг» — только по точным временам
+ * опенинга (решение 25.12), «Следующая серия» — во весь экран: серия отмечается досмотренной, следующая начинается
+ * сама, как после автоперехода (js/player/next-play.js), и полный экран остаётся. Края — по цепочке
+ * js/player/skip-chain.js: своя разметка Kodik озвучки, поправки зрителей, разметка другой озвучки Kodik той же серии
+ * (js/player/kodik-marks.js), свой поиск по звуку (js/player/skip-times.js); нет никаких — нашей кнопки опенинга
+ * нет, а «Следующая серия» видна последние 2,5 минуты. У Kodik со своей разметкой опенинг показывает его кнопка, пока
+ * она видна — нашей нет. Над видимой кнопкой — «Неточно?» (js/player/skip-fix.js). Кнопки — только кадрам, которые
+ * страница перематывает и чьё время знает: нашему (CVH, VK) и Kodik, над его кнопками (решение 24.12). Разметка — в
+ * каркасе (js/app/anime-shell-html.js), место и вид — css/title/08-player-skip.css; сверка — на каждой точке просмотра
+ * (js/player/progress.js), перемотке Kodik (js/player/autonext.js: на паузе он шлёт только её), смене серии
+ * (js/player/episodes.js), новом кадре (js/player/frame.js), сообщениях моста (js/player/frame-messages.js) и ответах
+ * на запросы краёв.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -16,22 +18,23 @@
 
 import { $ } from "../app/base.js";
 import { armNextPlay } from "./next-play.js";
-import { askForeignMarks, foreignSpan, kodikEnding } from "./kodik-marks.js";
+import { askForeignMarks, foreignSpan, ownSpan } from "./kodik-marks.js";
+import { askSkipTimes, skipAnswer } from "./skip-times.js";
+import { NEXT_TAIL_S, chainEdges } from "./skip-chain.js";
+import { syncSkipFix } from "./skip-fix.js";
 
-const NEXT_TAIL_S = 150;   // «Следующая серия» — последние 2,5 минуты: эндинг обычно начинается минуты за две до конца
-
-/** С какой секунды серии длиной d видна «Следующая серия» у кадра вида kind: со своего эндинга Kodik, иначе с чужого
- *  эндинга, иначе за 2,5 минуты до конца */
-function nextFrom(player, kind, d) {
-  const ending = (kind === "kodik" ? kodikEnding(player, d) : null) || foreignSpan(player, "ending", d);
-  return ending ? ending[0] : d - NEXT_TAIL_S;
+/** Края кнопок текущего кадра при длине серии d (js/player/skip-chain.js) */
+function playerEdges(player, d) {
+  const spans = get => ({ opening: get(player, "opening", d), ending: get(player, "ending", d) });
+  return chainEdges({ d, kodikFrame: player._seekKind === "kodik", own: spans(ownSpan), foreign: spans(foreignSpan),
+    answer: skipAnswer(player, d) });
 }
 
-/** Сверить кнопки с плеером — нашему кадру и Kodik (кадр — по виду перемотки). «Пропустить опенинг» — по чужому
- *  опенингу [a, b]: с a + 1 до b − 1 (длина серии сверена с точностью ±1 с), на странице и во весь экран; пока видна
- *  кнопка Kodik — скрыта. «Следующая серия» — когда позиция и длина серии известны (длина больше 30 с), с nextFrom до
+/** Сверить кнопки с плеером — нашему кадру и Kodik (кадр — по виду перемотки). «Пропустить опенинг» — с начала до
+ *  конца опенинга цепочки (длина серии сверена с точностью ±1 с), на странице и во весь экран; пока видна кнопка
+ *  Kodik — скрыта. «Следующая серия» — когда позиция и длина серии известны (длина больше 30 с), с начала эндинга до
  *  конца, не на последней серии (видна только во весь экран — правило CSS). У Kodik — своё место (is-kodik). Заодно —
- *  запрос чужой разметки (один на кадр, askForeignMarks). Нажатия ставятся один раз на плеер */
+ *  запросы краёв (по одному на кадр) и «Неточно?». Нажатия ставятся один раз на плеер */
 export function syncSkips(player) {
   const layer = $("#avSkips"), op = $("#avSkipOp"), next = $("#avSkipNext");
   if (!layer || !op || !next) return;
@@ -40,23 +43,26 @@ export function syncSkips(player) {
     next.onclick = () => skipToNext(player);
     op.onclick = () => skipOpening(player);
   }
-  askForeignMarks(player, () => syncSkips(player));
+  const again = () => syncSkips(player);
+  askForeignMarks(player, again);
+  askSkipTimes(player, again);
   const kind = player._seekKind, ours = kind === "frame" || kind === "kodik";
   const t = Number(player._lastTime) || 0, d = Number(player._duration) || 0;
-  const opening = ours && !player._kodikSkipShown ? foreignSpan(player, "opening", d) : null;
-  op.hidden = !(opening && t >= opening[0] + 1 && t < opening[1] - 1);
-  next.hidden = !(ours && d > 30 && t > 0 && t >= nextFrom(player, kind, d)
-    && player.currentEp < player.episodes.length - 1);
+  const edges = ours && d > 30 ? playerEdges(player, d) : null;
+  const opening = edges && !player._kodikSkipShown ? edges.op : null;
+  op.hidden = !(opening && t >= opening.at && t < opening.to);
+  next.hidden = !(edges && t > 0 && t >= edges.ed.at && player.currentEp < player.episodes.length - 1);
   layer.classList.toggle("is-kodik", kind === "kodik");
+  syncSkipFix(player, edges, again);
 }
 
-/** «Пропустить опенинг»: сначала сверка — позиция могла уйти; затем перемотка на последнюю секунду опенинга */
+/** «Пропустить опенинг»: сначала сверка — позиция могла уйти; затем перемотка на конец опенинга цепочки */
 function skipOpening(player) {
   syncSkips(player);
-  const op = $("#avSkipOp"), opening = foreignSpan(player, "opening", Number(player._duration) || 0);
+  const op = $("#avSkipOp"), opening = playerEdges(player, Number(player._duration) || 0).op;
   if (!op || op.hidden || !opening) return;
   op.hidden = true;
-  player._seekPlayer(opening[1] - 1);
+  player._seekPlayer(opening.to);
 }
 
 /** «Следующая серия»: сначала сверка — серия могла смениться или окно пройти; затем серия отмечается досмотренной
@@ -68,7 +74,7 @@ function skipToNext(player) {
   if (!next || next.hidden) return;
   next.hidden = true;
   const d = Number(player._duration) || 0;
-  const tail = Math.max(NEXT_TAIL_S, Math.ceil(d - nextFrom(player, player._seekKind, d)));
+  const tail = Math.max(NEXT_TAIL_S, Math.ceil(d - playerEdges(player, d).ed.at));
   player._recordCurrentEpisodeComplete({ tail });
   armNextPlay(player, player.playEpisode(player.currentEp + 1));
 }

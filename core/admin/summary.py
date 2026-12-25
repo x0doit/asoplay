@@ -1,6 +1,7 @@
 """
 Админ-API: обзор — версия, источники и виды плеера (с самопроверкой — health.py), люди, просмотры, популярное за
-неделю, кто сейчас на сайте, как идут картинки через /proxy/img.
+неделю, кто сейчас на сайте, как идут картинки через /proxy/img, свой поиск опенинга (skip: выключатель, состояние,
+трафик окна и месяца, очередь — core/functions/skip_queue.py, panel).
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -21,7 +22,7 @@ from core.admin.auth import admin_user, ok
 from core.classes import image_proxy
 from core.classes.clock import utc_now
 from core.classes.db import connect
-from core.functions import site_settings, source_health, theme
+from core.functions import site_settings, skip_queue, source_health, theme
 
 router = APIRouter()
 
@@ -97,6 +98,7 @@ def _summary() -> dict[str, Any]:
         "online": {"users": len(realtime.hub.by_user), "tabs": len(realtime.hub.conns)},
         "reports_open": reports_open,
         "image_hosts": _image_hosts(),
+        "skip": skip_queue.panel(),
     }
 
 

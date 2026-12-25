@@ -1,5 +1,5 @@
 """
-Админ-API: настройки сайта — плашка, функции, источники видео, хосты картинок через прокси.
+Админ-API: настройки сайта — плашка, функции, источники видео, хосты картинок через прокси, свой поиск опенинга.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -21,7 +21,7 @@ from core.classes import as_sessions
 from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.classes.vpn import bridge as vpn_bridge
-from core.functions import image_hosts, player_hosts, site_settings, video_reports
+from core.functions import image_hosts, player_hosts, site_settings, skip_switch, video_reports
 from core.modules.player import kodik_closed
 
 router = APIRouter()
@@ -59,6 +59,13 @@ class ProxyHostIn(BaseModel):
     via: Literal["site", "vpn"] = "site"
 
 
+class SkipIn(BaseModel):
+    """Свой поиск опенинга по звуку: выключен (off), только тайтлы из titles — номера MAL (titles) или все (all)."""
+
+    mode: Literal["off", "titles", "all"]
+    titles: list[int] = Field(default_factory=list, max_length=skip_switch.TITLES_MAX)
+
+
 class SettingsIn(BaseModel):
     """Настройки сайта целиком; часть, которой нет, не меняется."""
 
@@ -67,6 +74,7 @@ class SettingsIn(BaseModel):
     sources: list[SourceIn] | None = Field(default=None, max_length=50)
     proxy_hosts: list[ProxyHostIn] | None = Field(default=None, max_length=image_hosts.PROXY_HOSTS_MAX)
     players_off: list[str] | None = Field(default=None, max_length=len(player_hosts.PLAYER_KINDS))
+    skip: SkipIn | None = None
 
 
 def _settings_view() -> dict[str, Any]:
@@ -78,6 +86,7 @@ def _settings_view() -> dict[str, Any]:
         "sources": site_settings.sources_view(),
         "proxy_hosts": [dict(item) for item in current.proxy_hosts],
         "players_off": list(current.players_off),
+        "skip": skip_switch.view(current.skip),
         # Что можно включить: вход через Anime Social — только при ключах клиента в .env AsoPlay,
         # комментариев на AsoPlay пока нет
         # vpn — работает ли VPN-мост на сервере сейчас (via "vpn" без него идёт напрямую); свой плеер для Kodik — только
@@ -156,6 +165,12 @@ def settings_put(body: SettingsIn, admin: int = Depends(admin_user)) -> dict[str
         players_off = list(dict.fromkeys(body.players_off))
         if players_off != list(current.players_off):
             changes["players_off"] = players_off
+    if body.skip is not None:
+        if any(title < 1 for title in body.skip.titles):
+            raise AdminError(422, "invalid_title", "Номер тайтла MAL — целое больше нуля")
+        skip = skip_switch.view(skip_switch.parse(body.skip.model_dump()))
+        if skip != skip_switch.view(current.skip):
+            changes["skip"] = skip
     if not changes:
         return ok(_settings_view())
     now = utc_now()
@@ -168,7 +183,7 @@ def settings_put(body: SettingsIn, admin: int = Depends(admin_user)) -> dict[str
                 (name, json.dumps(value, ensure_ascii=False), admin, now),
             )
         # Как показывает панель: settings.notice | settings.features | settings.sources | settings.proxy_hosts |
-        # settings.players (выключенные виды плееров: added — выключены, removed — включены)
+        # settings.players (выключенные виды плееров: added — выключены, removed — включены) | settings.skip
         for name, value in changes.items():
             if name == "players_off":
                 details = {"added": [k for k in value if k not in current.players_off],

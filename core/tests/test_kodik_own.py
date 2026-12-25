@@ -75,15 +75,18 @@ class KodikOwn(unittest.TestCase):
         old.assert_awaited_once()
 
     def test_fallback_line_only_for_kodik_hosts(self):
-        """Строка перехода на прокси — только с пометкой from=direct и только у хоста вида kodik, без ссылки."""
+        """Строка перехода на прокси — только с пометкой from=direct и только у хоста вида kodik, без ссылки; второй
+        запрос того же хоста в ту же минуту строки не пишет (client._log_direct_fallback)."""
         def ask(query: bytes) -> Request:
             return Request({"type": "http", "method": "GET", "path": "/player/proxy", "query_string": query,
                             "headers": []})
         with self.assertLogs("asoplay.player_proxy", "INFO") as logs:
             kodik_own.fallback_seen(ask(b"from=direct"), CDN.format(720))
+            kodik_own.fallback_seen(ask(b"from=direct"), CDN.format(720))  # свой плеер браузера просит источник дважды
             kodik_own.fallback_seen(ask(b"from=direct"), "https://example.com/a.m3u8")
             kodik_own.fallback_seen(ask(b""), CDN.format(480))
-        self.assertEqual(logs.output, ["INFO:asoplay.player_proxy:player proxy direct fallback p12.solodcdn.com"])
+        self.assertEqual(logs.output, ["INFO:asoplay.player_proxy:player proxy direct fallback p12.solodcdn.com "
+                                       "(from=direct)"])
 
 
 if __name__ == "__main__":

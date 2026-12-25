@@ -7,7 +7,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть Hub (core/functions/realtime.py). Соцсеть шлёт события всех веток AsoPlay без подписки; здесь они расходятся
 только по вкладкам, подписанным на объект (индекс by_object), — без перебора всех соединений. По ключу тайтла страница
-узнаёт и о новой серии: кадр «episodes» шлёт круг уведомлений (core/functions/new_episodes.py). Подписка есть и у
+узнаёт и о новой серии: кадр «episodes» шлёт круг уведомлений (core/functions/new_episodes.py); по ключу серии — о
+новых краях опенинга и эндинга: кадр «skips» шлёт свой поиск по звуку (core/modules/skip/job.py). Подписка есть и у
 гостей: комментарии открыты всем. События без гарантии доставки: после переподключения вкладка подписывается снова и
 перечитывает первую страницу.
 """
@@ -74,6 +75,15 @@ class HubComments:
         перечитать ли список серий (js/player/status-watch.js)."""
         frame = {"type": "episodes", "mal_id": mal_id, "episode": episode}
         for conn_id in list(self.by_object.get(f"asoplay:anime:{mal_id}", ())):
+            conn = self.conns.get(conn_id)
+            if conn:
+                await self.send(conn, frame)
+
+    async def skips_event(self, mal_id: int, episode: int, kind: str, dub: str) -> None:
+        """У серии episode тайтла mal_id новые края в группе (вид плеера kind, озвучка dub) — кадр «skips» вкладкам,
+        подписанным на серию: страница с этой озвучкой сама спросит /src/skip."""
+        frame = {"type": "skips", "mal_id": mal_id, "episode": episode, "kind": kind, "dub": dub}
+        for conn_id in list(self.by_object.get(f"asoplay:episode:{mal_id}.{episode}", ())):
             conn = self.conns.get(conn_id)
             if conn:
                 await self.send(conn, frame)

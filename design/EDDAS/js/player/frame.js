@@ -8,6 +8,7 @@
 import { BACKEND, $ } from "../app/base.js";
 import { playerVolume } from "./settings.js";
 import { syncSkips } from "./skip.js";
+import { closeSkipFix } from "./skip-fix.js";
 
 export const frameMethods = {
   /** Кадр плеера для адреса url; нет места плеера — ничего. Правый клик по месту плеера — наше меню (слушатель
@@ -92,8 +93,8 @@ export const frameMethods = {
     this._kodikPendingSeek = null;
     this._kodikMarks = null;
     this._kodikSkipShown = false;
-    this._foreignMarks = null;  // чужая разметка (#25 (ii)) — заново для нового кадра
-    this._foreignAsked = "";
+    this._ownMarks = this._foreignMarks = this._skipAnswer = null;  // разметка Kodik и края поиска — заново для кадра
+    this._foreignAsked = this._skipAsked = "";
     this._playing = false;
     this._dropWatchPause();
     this._silence = null;
@@ -133,5 +134,6 @@ export const frameMethods = {
     this._onPlayerContextMenu = null;
     if (c) c.innerHTML = "";
     this._iframeEl = null;
+    closeSkipFix(this, false);  // окно «Неточно?» листом внизу страницы — тоже
   },
 };

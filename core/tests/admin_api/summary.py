@@ -47,7 +47,7 @@ class SummaryTests(PanelCase):
         self.assertTrue(data["health"]["ok"])
         self.assertEqual(data["reports_open"], 4)
         self.assertEqual(set(data), {"version", "started_at", "health", "users", "watch", "top_titles_7d", "online",
-                                     "reports_open", "image_hosts"})
+                                     "reports_open", "image_hosts", "skip"})
 
     def test_image_hosts_show_the_route_and_result_of_the_last_request(self):
         state = patch.object(site_settings, "state", site_settings._State())

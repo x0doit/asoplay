@@ -15,7 +15,7 @@ from core.tests.erasures.lib import LOCK, PEOPLE, RELEASE, TABLES, Base, ask, ch
 
 class Rules(unittest.TestCase):
     def test_the_decisions_are_the_agreed_ones(self):
-        # Договор (§18) и слово владельца: эти 13 — стереть, жалобы — без автора, журнал и подписи модераторов — не
+        # Договор (§18) и слово владельца: эти 14 — стереть, жалобы — без автора, журнал и подписи модераторов — не
         # трогать. Поменять решение — поменять и эту проверку, осознанно
         self.assertEqual(list(erasure_rules.ERASE), [(table, "user_id") for table in TABLES])
         self.assertEqual(list(erasure_rules.WITHOUT_AUTHOR), [("aviev_reports", "user_id")])
