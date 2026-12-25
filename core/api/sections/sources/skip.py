@@ -19,7 +19,8 @@ null. fixes — можно ли поправить края («Неточно?»
 POST /src/skip/fix — поправка вошедшего: те же ключ, серия и длина и края, что он поправил
 (core/functions/skip_fixes.py). Тело — JSON: чужой сайт без разрешения CORS его не пошлёт; не больше FIX_RATE поправок
 в час на человека. Выключено — 403 off, другой файл — 409 other_file, край за концом файла, начало эндинга в первой
-половине или начало опенинга не раньше конца — 422 bad_edges. Край для всех сменился — кадр «skips» вкладкам серии.
+половине или начало опенинга не раньше конца — 422 bad_edges. Край для всех сменился — кадр «skips» вкладкам серии и
+панели кадр admin_changed {tab: "skip", id}: в её списке серий край людей.
 """
 from __future__ import annotations
 
@@ -111,6 +112,7 @@ async def skip_fix(body: FixIn, user: dict[str, Any] = Depends(current_user_requ
         raise HTTPException(409, "other_file") from None
     if shared:
         await realtime.hub.skips_event(group.mal_id, body.episode, group.kind, group.dub)
+        realtime.hub.social.send({"type": "admin_changed", "tab": "skip", "id": group.mal_id})
     return {"ok": True, "shared": shared}
 
 

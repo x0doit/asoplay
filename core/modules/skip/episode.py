@@ -6,10 +6,10 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Звук — cvh_audio или kodik_audio по виду плеера группы, не больше EPISODE_MAX байт на серию; отпечатки — в базу; края
 N−2…N+2 группы — заново (core/functions/skip_edges.py); у каких серий край зрителю поменялся — кадр «skips» вкладкам
-этих серий. Исход — в очередь и в паузы источников: отказ (403, 429) или STREAK неудач подряд — источник стоит до
-следующего окна, нет закрытой части Kodik — до перезапуска; серии нет у источника, файл испорчен или больше предела —
-серия брошена до уборки; нагрузка или видео зрителей — серия вернётся без попытки. Скачанное идёт в трафик окна при
-любом исходе.
+этих серий, снят край админа (другая длина файла) — панели кадр admin_changed {tab: "skip", id}. Исход — в очередь и в
+паузы источников: отказ (403, 429) или STREAK неудач подряд — источник стоит до следующего окна, нет закрытой части
+Kodik — до перезапуска; серии нет у источника, файл испорчен или больше предела — серия брошена до уборки; нагрузка или
+видео зрителей — серия вернётся без попытки. Скачанное идёт в трафик окна при любом исходе.
 """
 from __future__ import annotations
 
@@ -87,15 +87,18 @@ async def run(item: Item, videos: list, firsts: dict[tuple[str, str], int]) -> b
 
 
 async def _one(item: Item, url: str, firsts: dict[tuple[str, str], int], budget: net.Budget) -> None:
-    """Звук окон серии → отпечатки в базу → края группы около серии → кадр «skips» сериям с новым краем."""
+    """Звук окон серии → отпечатки в базу → края группы около серии → кадр «skips» сериям с новым краем, панели —
+    кадр admin_changed {tab: "skip", id}, если пересчёт снял край админа: изменение без неё."""
     get = cvh_audio.prints if item.group.kind == "cvh" else kodik_audio.prints
     with audio.episode_dir() as folder:
         prints = await get(url, budget, folder)
     now = utc_now()
     await asyncio.to_thread(skip_store.save_prints, item.group, item.episode, prints, now)
-    changed = await asyncio.to_thread(skip_edges.recompute, item.group, item.episode, firsts, now)
-    for n in changed:
+    saved = await asyncio.to_thread(skip_edges.recompute, item.group, item.episode, firsts, now)
+    for n in saved.changed:
         await realtime.hub.skips_event(item.group.mal_id, n, item.group.kind, item.group.dub)
+    if saved.dropped:
+        realtime.hub.social.send({"type": "admin_changed", "tab": "skip", "id": item.group.mal_id})
 
 
 async def _failed(item: Item, now: datetime, why: str) -> None:

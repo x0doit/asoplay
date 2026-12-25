@@ -152,6 +152,9 @@
   "GET /api/admin/summary",
   "POST /api/admin/health/players/{kind}/reset",
   "POST /api/admin/health/sources/{source}/reset",
+  "GET /api/admin/skip/titles/{mal_id}",
+  "GET /api/admin/skip/titles/{mal_id}/episodes",
+  "PUT /api/admin/skip/titles/{mal_id}/episodes/{episode}",
   "GET /api/social/lists/{user_id}",
   "GET /",
   "GET /top",
@@ -3154,6 +3157,169 @@
      }
     },
     "summary": "Settings Put"
+   }
+  },
+  "/api/admin/skip/titles/{mal_id}": {
+   "get": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mal_id",
+      "required": true,
+      "schema": {
+       "title": "Mal Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Skip Title Api Admin Skip Titles  Mal Id  Get",
+         "type": "object"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Skip Title"
+   }
+  },
+  "/api/admin/skip/titles/{mal_id}/episodes": {
+   "get": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mal_id",
+      "required": true,
+      "schema": {
+       "title": "Mal Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "dub",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Dub",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Cursor",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Skip Episodes Api Admin Skip Titles  Mal Id  Episodes Get",
+         "type": "object"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Skip Episodes"
+   }
+  },
+  "/api/admin/skip/titles/{mal_id}/episodes/{episode}": {
+   "put": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mal_id",
+      "required": true,
+      "schema": {
+       "title": "Mal Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "episode",
+      "required": true,
+      "schema": {
+       "title": "Episode",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EdgesIn@fa0bf3b1"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Skip Put Api Admin Skip Titles  Mal Id  Episodes  Episode  Put",
+         "type": "object"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Skip Put"
    }
   },
   "/api/admin/summary": {
@@ -6735,6 +6901,7 @@
  "schemas": [
   "{\"CommentIn@08a5d833\": {\"properties\": {\"moment\": {\"anyOf\": [{\"maximum\": 86400.0, \"minimum\": 0.0, \"type\": \"integer\"}, {\"type\": \"null\"}], \"title\": \"Moment\"}, \"object\": {\"maxLength\": 150, \"title\": \"Object\", \"type\": \"string\"}, \"reply_to\": {\"anyOf\": [{\"minimum\": 1.0, \"type\": \"integer\"}, {\"type\": \"null\"}], \"title\": \"Reply To\"}, \"text\": {\"maxLength\": 5000, \"title\": \"Text\", \"type\": \"string\"}, \"thread\": {\"anyOf\": [{\"minimum\": 1.0, \"type\": \"integer\"}, {\"type\": \"null\"}], \"title\": \"Thread\"}}, \"required\": [\"object\", \"text\"], \"title\": \"CommentIn\", \"type\": \"object\"}}",
   "{\"DubPrefIn@773e9b6b\": {\"properties\": {\"dub_norm\": {\"maxLength\": 128, \"minLength\": 1, \"title\": \"Dub Norm\", \"type\": \"string\"}}, \"required\": [\"dub_norm\"], \"title\": \"DubPrefIn\", \"type\": \"object\"}}",
+  "{\"EdgesIn@fa0bf3b1\": {\"properties\": {\"dub\": {\"title\": \"Dub\", \"type\": \"string\"}, \"duration\": {\"maximum\": 14400.0, \"minimum\": 60.0, \"title\": \"Duration\", \"type\": \"number\"}, \"ed_start\": {\"anyOf\": [{\"maximum\": 14400.0, \"minimum\": 0.0, \"type\": \"number\"}, {\"type\": \"null\"}], \"title\": \"Ed Start\"}, \"kind\": {\"title\": \"Kind\", \"type\": \"string\"}, \"op_end\": {\"anyOf\": [{\"maximum\": 14400.0, \"minimum\": 0.0, \"type\": \"number\"}, {\"type\": \"null\"}], \"title\": \"Op End\"}, \"op_start\": {\"anyOf\": [{\"maximum\": 14400.0, \"minimum\": 0.0, \"type\": \"number\"}, {\"type\": \"null\"}], \"title\": \"Op Start\"}}, \"required\": [\"kind\", \"dub\", \"duration\", \"op_start\", \"op_end\", \"ed_start\"], \"title\": \"EdgesIn\", \"type\": \"object\"}}",
   "{\"FavoriteIn@4e87e294\": {\"properties\": {\"is_favorite\": {\"title\": \"Is Favorite\", \"type\": \"boolean\"}, \"poster_url\": {\"default\": \"\", \"maxLength\": 500, \"title\": \"Poster Url\", \"type\": \"string\"}, \"title\": {\"default\": \"\", \"maxLength\": 500, \"title\": \"Title\", \"type\": \"string\"}}, \"required\": [\"is_favorite\"], \"title\": \"FavoriteIn\", \"type\": \"object\"}}",
   "{\"FavoriteIn@e06f352c\": {\"properties\": {\"mal_id\": {\"maximum\": 10000000.0, \"minimum\": 1.0, \"title\": \"Mal Id\", \"type\": \"integer\"}, \"poster_url\": {\"default\": \"\", \"maxLength\": 500, \"title\": \"Poster Url\", \"type\": \"string\"}, \"title\": {\"default\": \"\", \"maxLength\": 500, \"title\": \"Title\", \"type\": \"string\"}}, \"required\": [\"mal_id\"], \"title\": \"FavoriteIn\", \"type\": \"object\"}}",
   "{\"FeaturesIn@8afca863\": {\"properties\": {\"as_login\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"As Login\"}, \"comments\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Comments\"}, \"kodik_own\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Kodik Own\"}, \"password_login\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Password Login\"}, \"selfcheck\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Selfcheck\"}}, \"title\": \"FeaturesIn\", \"type\": \"object\"}}",

@@ -17,21 +17,21 @@ from typing import Any
 from core.functions import skip_store
 from core.functions.skip import edges
 from core.functions.skip.neighbours import Found
-from core.functions.skip_store import Group
+from core.functions.skip_store import Group, Saved
 
 REACH = 2  # края пересчитываются у N−REACH…N+REACH
 NEAR = 4   # по отпечаткам N−NEAR…N+NEAR: у каждой из них — все её соседи
 
 
-def recompute(group: Group, episode: int, firsts: dict[tuple[str, str], int], now: datetime) -> list[int]:
+def recompute(group: Group, episode: int, firsts: dict[tuple[str, str], int], now: datetime) -> Saved:
     """Края серий episode−REACH…episode+REACH группы group заново. firsts — номер первой серии каждой группы тайтла
     по списку источника ((вид, озвучка) → номер; нет — правило первой серии не действует). Ответ — номера серий, у
-    которых край зрителю поменялся."""
+    которых край зрителю поменялся, и из них — со снятым краем админа (skip_store.Saved)."""
     near = skip_store.prints_near(group.mal_id, max(1, episode - NEAR), episode + NEAR, now)
     mine = (group.kind, group.dub)
     own = near.get(mine, {})
     if not own:
-        return []
+        return Saved([], [])
     found = edges.title_found({key: (episodes, firsts.get(key, 0)) for key, episodes in near.items()})
     out: dict[int, tuple[edges.Edges, int, dict[str, Any]]] = {}
     for n in range(episode - REACH, episode + REACH + 1):

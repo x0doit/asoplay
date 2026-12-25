@@ -29,7 +29,8 @@ $sig = hash_hmac('sha256', $ts."\n".$method."\n".$pathWithQuery."\n".$adminId."\
 
 `{ok: true, data}` или `{ok: false, error: {code, message}}`. Коды: `not_found` 404, `not_configured` 503,
 `bad_signature` / `expired` / `replayed` 401, `bad_admin_user` 400, `validation_failed` 422 (message — поле),
-`no_sign_in_left` 422, `unknown_source` 422, `title_not_found` 404, `not_flapping` 409; неизвестный метод —
+`no_sign_in_left` 422, `unknown_source` 422, `title_not_found` 404, `not_flapping` 409, + `episode_not_found` 404, +
+`other_file` 409; неизвестный метод —
 `not_found` 404 «Нет такого метода» или `method_not_allowed` 405, сбой AsoPlay — `internal_error` 500. message —
 короткий, по-русски, без секретов (панель показывает его под своим текстом). Время во всех полях — Unix-секунды.
 `fail_rate_24h` — доля от 0 до 1, null — за сутки запросов не было. AsoPlay отвечает быстрее 8 секунд (столько ждёт
@@ -98,9 +99,39 @@ $sig = hash_hmac('sha256', $ts."\n".$method."\n".$pathWithQuery."\n".$adminId."\
   сайте и пишется в журнал только изменившееся. Оба входа выключить нельзя (`no_sign_in_left`); notice.text — до 500
   символов, until — Unix или null; sources — полный список, order с 1; источник не из списка → `unknown_source`;
   skip — весь объект {mode, titles}, номер тайтла меньше 1 → 422 `invalid_title`.
-- `GET /audit?cursor=` → items [{+ id, user_id (всегда администратор), action, target, + details, at}], next_cursor.
+- `GET /audit?cursor=` → items [{+ id, user_id (администратор; 0 — сам AsoPlay), action, target, + details, at}],
+  next_cursor. user_id 0 — только у skip.edges_dropped: пересчёт своего поиска увидел другую длину файла серии и
+  снял края администратора; target `skip:{mal_id}.{episode}`, details {kind, dub, duration: {was, now}, op: [начало,
+  конец] | null, ed: начало | null} — прежние края, чтобы ввести их заново по новому файлу.
   action — как их показывает панель: report.fixed | report.rejected | report.open, title.update, title.purge,
-  settings.notice | settings.features | settings.sources | settings.skip, health.reset.
+  settings.notice | settings.features | settings.sources | settings.skip, health.reset, + skip.edges, +
+  skip.edges_dropped.
+- + `GET /skip/titles/{mal_id}` → {mal_id, title, on, groups: [{kind, dub, episodes, admin}]} — края своего поиска
+  опенинга: группы серий тайтла (вид плеера cvh | kodik, озвучка), сколько в группе серий со строкой краёв и из них с
+  краем администратора; on — пускает ли тайтл выключатель skip (выключен — сайт краёв не отдаёт, записывать можно).
+  title — из кеша страниц AsoPlay, нет его там — пустая строка. Номер MAL не 1…9 999 999 → 422.
+- + `GET /skip/titles/{mal_id}/episodes?kind=&dub=&cursor=` → items [{episode, duration, op, op_from, ed, ed_from,
+  searched, fixes, updated_at}], next_cursor — по 50 серий по возрастанию номера, курсор — номер последней серии
+  страницы. Времена — секунды с одной цифрой: duration — длина файла, к которой привязаны края; op — [начало, конец] или
+  null (у audio и people край пары бывает null, у admin — всегда оба); ed — начало эндинга или null; op_from / ed_from —
+  audio | people | admin | null. Края audio — уже с запасом, как их видит зритель: начало опенинга +5 с (+1 с, если
+  опенинг начинается в первые 10 с), конец −1 с, начало эндинга +5 с. Края people и admin — как их отметили: страница
+  сама сужает опенинг на 1 с с обеих сторон, начало эндинга берёт как есть. searched — свой поиск серию смотрел (false —
+  строку завела поправка зрителя); fixes — сколько поправок зрителей у серии. kind не cvh/kodik → 422 «Неверное поле:
+  kind», dub пустой или длиннее 128 — «Неверное поле: dub».
+- + `PUT /skip/titles/{mal_id}/episodes/{episode}` {kind, dub, duration, op_start, op_end, ed_start} — края
+  администратора серии; все поля обязательны, null — края администратора нет (был — снимается и возвращается к краю
+  своего поиска, поверх — к согласию зрителей). Опенинг — оба края или ни одного («Опенинг — оба края»), начало раньше
+  конца и не дальше серии; начало эндинга — во второй половине серии («Начало эндинга — во второй половине серии»); края
+  0…14 400 с, duration 60…14 400 с — иначе 422. duration — длина из списка: у строки другая (дальше секунды) → 409
+  `other_file` «Файл серии сменился — откройте список заново»; строки нет → 404 `episode_not_found` «Свой поиск эту
+  серию ещё не видел». Ответ — серия, как в списке, после записи. Края сменились — журнал skip.edges {kind, dub,
+  duration, op?: {was, now}, ed?: {was, now}} (только изменившееся) и открытым плеерам серии кадр skips; ничего не
+  поменялось — без журнала и кадров. Край администратора в нашем кадре главнее всего, и разметки Kodik тоже; над ним нет
+  «Неточно?».
+- + Кадр admin_changed {tab: "skip", id: mal_id} — края тайтла сменились без панели: двое зрителей сошлись на крае, или
+  пересчёт своего поиска снял края администратора (другая длина файла серии). Свои записи панель сообщает своим вкладкам
+  сама.
 - Курсоры — строки из цифр (непрозрачные для панели); next_cursor: null — дальше нет.
 
 ## Что видит сайт
