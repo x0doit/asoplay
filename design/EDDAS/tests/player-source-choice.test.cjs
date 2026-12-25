@@ -1,6 +1,7 @@
 /*
  * Выбор источника (js/player/discovery.js): меньше |число серий − число на MAL|, при равенстве — порядок источников;
- * ответы в любом порядке дают один источник. Спиннер гаснет, когда озвучек нет и грузить больше нечего
+ * ответы в любом порядке дают один источник, опрос готового источника (sources.js) решение волны не обходит.
+ * Спиннер гаснет, когда озвучек нет и грузить больше нечего
  * (js/player/playback.js, player.js).
  *
  * Автор: Чепела Даниил Максимович.
@@ -42,6 +43,8 @@ test('both answer orders give the source with the episode count closest to MAL',
     const counts = { yummy_anime: 2, oldyummy: 37 };
     const second = first === 'yummy_anime' ? 'oldyummy' : 'yummy_anime';
     await s.answer(first, counts[first]);
+    // Опрос готового источника (init, status-watch) ждёт решения волны; ясный исход она берёт сама и сразу
+    assert.equal(s.p._adoptAnyReadySource(), first === 'yummy_anime', `poll after the first answer: ${first}`);
     await s.answer(second, counts[second]);
     await s.done;
     assert.equal(s.p._activeSource, 'yummy_anime', `first answer: ${first}`);

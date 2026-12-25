@@ -135,7 +135,8 @@ export const discoveryMethods = {
    *  остальные. Волна ждёт первого ответа с сериями до 6 с, после него остальных — не дольше 1 с; без ожидания,
    *  когда исход ясен: число серий лучшего — как на MAL (или его нет), и выше него по порядку ждать некого. Из
    *  ответивших — лучший (_bestReadySource): он становится активным и рисуется (активный с сериями — остаётся).
-   *  Новый поиск отменяет прежний, уход со страницы — тоже; источников нет — ничего */
+   *  Пока волна ждёт (_waveOpen), другие пути готовый источник не берут (_adoptAnyReadySource: опрос init,
+   *  status-watch). Новый поиск отменяет прежний, уход со страницы — тоже; источников нет — ничего */
   async discoverWithFallback() {
     const priority = this._backendSourcePriority();
     const available = new Set(state.backendSources || []);
@@ -166,6 +167,7 @@ export const discoveryMethods = {
       });
       const start = Date.now();
       let firstFound = 0;
+      this._waveOpen = seq;
       while (!gone()) {
         const best = this._bestReadySource(pool);
         if (best && !firstFound) firstFound = Date.now();
@@ -180,6 +182,7 @@ export const discoveryMethods = {
         wake = () => {};
         if (timedOut) break;
       }
+      if (this._waveOpen === seq) this._waveOpen = 0;
       return adoptFoundSource();
     };
 

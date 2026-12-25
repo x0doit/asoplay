@@ -148,13 +148,15 @@ export const sourceMethods = {
   },
 
   /** Взять готовый источник: активный с сериями — рисуется он (поздний поиск не должен подсунуть другой источник к
-   *  уже нарисованным ключам); иначе лучший с сериями по правилу поиска (_bestReadySource по порядку
-   *  _backendSourcePriority) становится активным и рисуется. Возврат — _renderFoundSource, ничего — false */
+   *  уже нарисованным ключам); волна текущего поиска ещё ждёт ответов (_waveOpen) — false, выбор за ней; иначе
+   *  лучший с сериями по правилу поиска (_bestReadySource по порядку _backendSourcePriority) становится активным и
+   *  рисуется. Возврат — _renderFoundSource, ничего — false */
   _adoptAnyReadySource() {
     // A late discovery must not pair another source with already-rendered keys.
     if (this._activeSource && this.sources[`backend:${this._activeSource}`]?.episodes?.length) {
       return this._renderFoundSource();
     }
+    if (this._waveOpen && this._waveOpen === this._discoverySeq) return false;
     const best = this._bestReadySource(this._backendSourcePriority());
     if (!best) return false;
     this._activeSource = best;
