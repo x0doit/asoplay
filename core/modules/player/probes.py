@@ -27,7 +27,7 @@ from core.classes import http_public
 from core.functions import player_hosts, source_routing as routing
 from core.functions.selfcheck.model import Probe, TitleProbe
 from core.functions.selfcheck.titles import Title
-from core.modules.player import client as player_client, cvh, hosts
+from core.modules.player import client as player_client, cvh, hosts, kodik_closed
 from core.modules.player.content import _decode_text
 from core.modules.player.headers import upstream_headers
 
@@ -53,7 +53,10 @@ class Unknown(Exception):
 
 async def probe(kind: str, titles: tuple[Title, ...]) -> Probe:
     """Проба вида по тайтлам, все разом; кадры у плееров есть всегда — frames не задаётся."""
-    return Probe(tuple(await asyncio.gather(*(_title(kind, title) for title in titles))))
+    found = Probe(tuple(await asyncio.gather(*(_title(kind, title) for title in titles))))
+    if kind == "kodik" and (said := await kodik_closed.round_line()):  # строка о закрытой части при смене, без адресов
+        log.info("selfcheck: kodik_stream %s", said)
+    return found
 
 
 async def _title(kind: str, title: Title) -> TitleProbe:
@@ -148,7 +151,7 @@ async def _kodik(url: str) -> str:
     document = await player_client._send("GET", url, headers=upstream_headers((), url, url, document=True))
     if document.status_code != 200:
         raise Fail(str(document.status_code))
-    params = ftor_params(_decode_text(document))
+    params = ftor_params(kodik_closed.seen(str(document.url), _decode_text(document)))
     if params is None:
         raise Unknown("no /ftor params in the document")
     parts = urlsplit(str(document.url))

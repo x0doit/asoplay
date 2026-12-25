@@ -25,6 +25,9 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # только для инструмента: соседний closed.py
+from closed import closed  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 BASE = Path(__file__).with_name("baseline") / "decls.json"
 SKIP = {"__pycache__", "vendor", "tests"}
@@ -85,7 +88,7 @@ def snapshot(root: Path) -> dict[str, list[str]]:
     package = root / ("core" if (root / "core").is_dir() else "server")
     found: dict[str, list[str]] = defaultdict(list)
     for path in sorted(package.rglob("*.py")):
-        if SKIP & set(path.relative_to(root).parts):
+        if SKIP & set(path.relative_to(root).parts) or closed(path.relative_to(root)):
             continue
         for name, desc in _declarations(path):
             found[name].append(desc)

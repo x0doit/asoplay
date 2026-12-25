@@ -121,6 +121,7 @@
   "GET /player/modules/{scheme}/{host}/{path:path}",
   "GET /player/documents/{scheme}/{host}/{path:path}",
   "GET /player/cdn-check",
+  "GET /player/kodik-marks",
   "GET,HEAD,OPTIONS,POST /player/proxy",
   "GET,HEAD,OPTIONS,POST /player/cvh-api/{path:path}",
   "GET /player/debug/check",
@@ -4633,6 +4634,61 @@
      }
     },
     "summary": "Frame"
+   }
+  },
+  "/player/kodik-marks": {
+   "get": {
+    "parameters": [
+     {
+      "in": "query",
+      "name": "key",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "url",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Url",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "d",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "D",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Kodik Foreign Marks"
    }
   },
   "/player/modules/{scheme}/{host}/{path}": {

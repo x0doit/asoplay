@@ -9,7 +9,7 @@
 import { $ } from "../app/base.js";
 import { playerVolume } from "./settings.js";
 import { nextPlayReady } from "./next-play.js";
-import { takeKodikMarks } from "./kodik-marks.js";
+import { takeKodikMarks, takeKodikSkip } from "./kodik-marks.js";
 import { syncSkips } from "./skip.js";
 
 export const frameMessageMethods = {
@@ -119,9 +119,10 @@ export const frameMessageMethods = {
    *  уже экрана и, не дождавшись ответа 600 мс, раскрылся бы сам поверх неё; не вышло (браузер не передал странице
    *  нажатие) — ответ failed, и кадр раскрывается сам, без полосок. asoplay:controls — видна ли панель кадра: значок
    *  чата во весь экран гаснет вместе с ней. asoplay:skips — своя разметка кадра Kodik (js/player/kodik-marks.js):
-   *  приходит раньше отсечки первых 5 с, кнопки сверяются сразу. true — если сообщение из этих, иначе false */
+   *  приходит раньше отсечки первых 5 с, кнопки сверяются сразу; asoplay:kodik-skip — видна ли кнопка Kodik
+   *  «Пропустить», кнопки сверяются тоже сразу. true — если сообщение из этих, иначе false */
   _handleChatFrameMessage(data) {
-    if (takeKodikMarks(this, data)) { syncSkips(this); return true; }
+    if (takeKodikMarks(this, data) || takeKodikSkip(this, data)) { syncSkips(this); return true; }
     if (data?.type === "asoplay:frame-ready") {
       this._setSeek(data.seek === true ? "frame" : null);
       this._frameKeys = data.keys === true;

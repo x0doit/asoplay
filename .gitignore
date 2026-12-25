@@ -15,6 +15,9 @@ core/config/cache/
 .xray*.log
 deploy/
 
+# Часть кода для Kodik — вне репозитория (README); на сервер её кладут отдельно, выкладка её не трогает
+core/closed/
+
 # Python
 __pycache__/
 *.pyc

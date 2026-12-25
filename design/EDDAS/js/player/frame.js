@@ -91,6 +91,9 @@ export const frameMethods = {
     this._kodikStarted = false;
     this._kodikPendingSeek = null;
     this._kodikMarks = null;
+    this._kodikSkipShown = false;
+    this._foreignMarks = null;  // чужая разметка (#25 (ii)) — заново для нового кадра
+    this._foreignAsked = "";
     this._playing = false;
     this._dropWatchPause();
     this._silence = null;

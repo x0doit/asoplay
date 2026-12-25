@@ -396,6 +396,9 @@
  "DB_PHP": [
   "= 054a31130356"
  ],
+ "DEADLINE": [
+  "= b8fc90fd7ade"
+ ],
  "DEATH_NOTE": [
   "= 645696070419"
  ],
@@ -428,6 +431,9 @@
  ],
  "DETAILS_MAX": [
   "= a4ac914c09d7"
+ ],
+ "DOCS": [
+  "= 1574bddb75c7"
  ],
  "DOH_SERVERS": [
   "= 591e7197cbdf"
@@ -1018,6 +1024,7 @@
  ],
  "LIMIT": [
   "= 5b137062d2b0",
+  "= a4ac914c09d7",
   "= b1d5781111d8",
   "= c66c65175fec",
   "= dd7c1a3d9d56",
@@ -1132,6 +1139,9 @@
  "MESSAGE_TEXT": [
   "= e0b2d81c80b9"
  ],
+ "MODULE": [
+  "= 7ac60e669245"
+ ],
  "Mark": [
   "class()"
  ],
@@ -1172,7 +1182,8 @@
   "= bf21a9e8fbc5"
  ],
  "NEAR": [
-  "= 180505679cfe"
+  "= 180505679cfe",
+  "= e8dc057d3346"
  ],
  "NETWORK_ERRORS": [
   "= bb2a3e218dcc"
@@ -1285,6 +1296,7 @@
   "= 4e553283720c"
  ],
  "PARALLEL": [
+  "= 1b6453892473",
   "= 1b6453892473"
  ],
  "PAUSE": [
@@ -1542,6 +1554,9 @@
  "QUERIES": [
   "= 02c17e5664c7"
  ],
+ "RATE": [
+  "= ab0c02fb1290"
+ ],
  "RATE_LIMIT_WAIT": [
   "= 57eb3a49d9ad"
  ],
@@ -1781,6 +1796,9 @@
  ],
  "SPAN": [
   "= f142b51ba867"
+ ],
+ "SPREAD": [
+  "= 70142f66475a"
  ],
  "STALE_MAX_AGE": [
   "= e26973e6ee8a"
@@ -2208,7 +2226,8 @@
   "= 5656e9ef8c78",
   "= 9351b61c4edb",
   "= afea213dc1b7",
-  "= df1f005bd0e9"
+  "= df1f005bd0e9",
+  "= e8885e7fb777"
  ],
  "TTL_FRESH": [
   "= 1a50418c7d7f"
@@ -2408,6 +2427,7 @@
   "= be85bb6a9252"
  ],
  "WAIT": [
+  "= 60fa983c8c55",
   "= 70142f66475a",
   "= c23f7da70705"
  ],
@@ -2426,6 +2446,7 @@
  "WINDOW": [
   "= 055976815ebc",
   "= 70142f66475a",
+  "= ab0c02fb1290",
   "= b463555d4f85",
   "= d4ae30ec8577",
   "= df1f005bd0e9"
@@ -2690,6 +2711,9 @@
  "_JS_SPACE": [
   "= f51e45758875"
  ],
+ "_KEY": [
+  "= 2ee53ff05332"
+ ],
  "_KEYS": [
   "= 0b2928c2579a"
  ],
@@ -2794,6 +2818,12 @@
  ],
  "_PROXY_VERSION": [
   "= 6d9afe2344ba"
+ ],
+ "_Part": [
+  "class()"
+ ],
+ "_Part.__init__": [
+  "def(self) -> None"
  ],
  "_Probe": [
   "class()"
@@ -2984,9 +3014,11 @@
   "def(self, signature: str, now: float) -> bool"
  ],
  "_State": [
+  "class()",
   "class()"
  ],
  "_State.__init__": [
+  "def(self) -> None",
   "def(self) -> None"
  ],
  "_State.load": [
@@ -3165,7 +3197,8 @@
   "def(job: Job, wait: Wait) -> None"
  ],
  "_allowed": [
-  "= 65dd83d71744"
+  "= 65dd83d71744",
+  "def() -> bool"
  ],
  "_anicli_http": [
   "def(source: str, route: str) -> tuple[Any, Any]"
@@ -3175,6 +3208,9 @@
  ],
  "_answer": [
   "def(after: float | None) -> bool | None"
+ ],
+ "_apart": [
+  "def(one: list, other: list) -> bool"
  ],
  "_app_manifest": [
   "def() -> Response"
@@ -3308,6 +3344,9 @@
  "_context": [
   "def(session: str, field: str) -> str"
  ],
+ "_copied": [
+  "def(marked: list[dict]) -> bool"
+ ],
  "_count": [
   "def(target: Target, outcome: str) -> None",
   "def(value: Any) -> int",
@@ -3354,6 +3393,9 @@
  ],
  "_description": [
   "def(shiki: dict[str, Any] | None) -> str"
+ ],
+ "_documents": [
+  "def(videos: list, page: str) -> list[tuple[str, str]]"
  ],
  "_doh": [
   "= 6eef6648406c"
@@ -3439,6 +3481,7 @@
   "def(raw: bytes) -> str"
  ],
  "_fill": [
+  "async def(doc: str, address: str) -> Any",
   "def(template: str, **values: str) -> str"
  ],
  "_find_xray": [
@@ -3452,6 +3495,9 @@
  ],
  "_first_route_timeout": [
   "def(timeout)"
+ ],
+ "_fits": [
+  "def(span: list | None, d: float) -> list | None"
  ],
  "_flagged": [
   "def(offset: int) -> list[dict[str, Any]]"
@@ -3558,6 +3604,9 @@
  "_in_years": [
   "def(item: dict[str, Any], from_year: int | None, to_year: int | None) -> bool"
  ],
+ "_inner": [
+  "def(url: str) -> str"
+ ],
  "_int_or_none": [
   "def(value: Any) -> int | None",
   "def(value: Any, top: int) -> bool"
@@ -3635,6 +3684,7 @@
   "= bf21a9e8fbc5"
  ],
  "_length": [
+  "def(text: str) -> float | None",
   "def(video: dict) -> float"
  ],
  "_limit": [
@@ -3663,7 +3713,8 @@
  ],
  "_load": [
   "async def() -> bool",
-  "async def(anime_id: str) -> list[dict] | None"
+  "async def(anime_id: str) -> list[dict] | None",
+  "def() -> Any"
  ],
  "_load_lock": [
   "= c6d6acc28078"
@@ -3858,8 +3909,14 @@
  "_parse": [
   "def(key: str) -> tuple[int, int | None]"
  ],
+ "_part": [
+  "= 4a3a029ae50d"
+ ],
  "_path_proxy_url": [
   "def(url: str, base: str, *, document: bool=False) -> str"
+ ],
+ "_path_query": [
+  "def(url: str) -> str"
  ],
  "_path_resource": [
   "async def(request: Request, scheme: str, host: str, *, document: bool)"
@@ -4001,6 +4058,7 @@
   "async def(response: httpx.Response)"
  ],
  "_read": [
+  "async def(address: str) -> Any",
   "async def(response: httpx.Response) -> tuple[bytes, str]",
   "def(path: Path) -> tuple[float, dict[str, Any]] | None"
  ],
@@ -4018,6 +4076,7 @@
   "def(raw: list[Any]) -> list[str]"
  ],
  "_record": [
+  "async def(doc: str, address: str) -> tuple[Any, str]",
   "def(key: str, url: str, content_type: str, size: int, mal_id: int | None, kind: str) -> int | None"
  ],
  "_records": [
@@ -4288,6 +4347,7 @@
   "@app.on_event('startup') async def() -> None"
  ],
  "_state": [
+  "= 09c0d3d8663d",
   "= 449c145c4768",
   "= 613c1349664b",
   "def(source: str) -> SourceState"
@@ -4453,7 +4513,8 @@
   "def(vk_id: str) -> str"
  ],
  "_videos": [
-  "async def(title: Title) -> list[dict]"
+  "async def(title: Title) -> list[dict]",
+  "def(key: str) -> list | None"
  ],
  "_visible": [
   "= 08fd15ac4243"
@@ -4664,6 +4725,7 @@
  ],
  "answer": [
   "async def(key: str, build: Callable[[], Awaitable[dict]], timeout: float) -> dict",
+  "async def(key: str, url: str, d: str) -> dict[str, Any]",
   "async def(url: str, headers: dict[str, str]) -> dict[str, Any]"
  ],
  "answered": [
@@ -4884,6 +4946,9 @@
  ],
  "characters": [
   "async def(mal_id: int) -> list[str]"
+ ],
+ "choose": [
+  "def(d: float, records: list[Any]) -> dict[str, Any]"
  ],
  "choose_players": [
   "async def(groups: dict, first_playable=None) -> list[tuple]"
@@ -5456,6 +5521,9 @@
  "kodik_episode": [
   "@kodik_router.api_route('/episode/{rest:path}', methods=['GET', 'POST', 'HEAD', 'OPTIONS']) async def(request: Request, rest: str)"
  ],
+ "kodik_foreign_marks": [
+  "@router.get('/kodik-marks') async def(key: str='', url: str='', d: str='')"
+ ],
  "kodik_router": [
   "= 95a3df0ba2a9"
  ],
@@ -5503,6 +5571,9 @@
  ],
  "left": [
   "def(hub: Any, user_id: int) -> None"
+ ],
+ "length": [
+  "async def(address: str, html: str | None=None) -> float | None"
  ],
  "link": [
   "def(session: str, uid: int, tokens: dict[str, Any], user_ip: str='', user_agent: str='') -> None"
@@ -5648,6 +5719,8 @@
   "= ea77bb90f150",
   "= ea77bb90f150",
   "= ea77bb90f150",
+  "= ea77bb90f150",
+  "= ea77bb90f150",
   "= eae50792383d",
   "= eae50792383d",
   "= eae50792383d",
@@ -5774,6 +5847,7 @@
   "def() -> dict[str, Any] | None"
  ],
  "now": [
+  "= 8a5dd1921c57",
   "= 8a5dd1921c57"
  ],
  "numbered": [
@@ -6078,6 +6152,7 @@
   "def() -> bool"
  ],
  "ready": [
+  "def() -> bool",
   "def(source: str) -> None"
  ],
  "realtime_social.status_provider": [
@@ -6214,6 +6289,12 @@
  "robots": [
   "@router.get('/robots.txt', response_class=PlainTextResponse) def() -> PlainTextResponse"
  ],
+ "round_line": [
+  "async def() -> str | None"
+ ],
+ "round_state": [
+  "async def() -> str"
+ ],
  "route_order": [
   "def(host: str) -> list[str]"
  ],
@@ -6314,6 +6395,9 @@
   "def(now: datetime) -> float",
   "def(now: datetime) -> float",
   "def(now: datetime, at: tuple[int, int]) -> float"
+ ],
+ "seen": [
+  "def(address: str, html: str) -> str"
  ],
  "selfcheck_acts": [
   "def() -> bool"

@@ -193,9 +193,11 @@ AsoPlayer — это не отдельная библиотека, а прикл
 - Автопереход серий: следующая серия идёт сама, с начала; если браузер не даёт пустить видео без нажатия, на кадре
   остаётся ▶.
 - Кнопки поверх видео: «Пропустить опенинг» — только по точному времени опенинга; «Следующая серия» — во весь
-  экран в последние 2,5 минуты, серия отмечается досмотренной. Обе — у нашего кадра; у Kodik — только «Следующая
-  серия», свою «Пропустить опенинг» он показывает сам, где знает время опенинга. Где Kodik сам размечает эндинг,
-  «Следующая серия» появляется с начала эндинга.
+  экран в последние 2,5 минуты, серия отмечается досмотренной. Обе — у нашего кадра и у Kodik; свою «Пропустить
+  опенинг» Kodik показывает сам, где знает время опенинга, и пока его кнопка видна, нашей нет. Где у озвучки своей
+  разметки опенинга нет, время берётся из разметки другой озвучки Kodik той же серии, если она подходит к этой
+  серии; нет такой — кнопки нет. Где эндинг размечен, «Следующая серия» появляется с его начала. Часть кода для
+  Kodik хранится вне этого репозитория в целях защиты от копирования и продолжения работы способа.
 - Same-origin player proxy для iframe и media URL — только к хостам самих плееров
   (белый список) и только на публичные адреса; проксируемые документы идут с CSP sandbox.
 - AsoPlay Shield для фильтрации рекламных URL, блокировки popup/navigation
@@ -223,7 +225,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек;
 │   │   │                       next-play.js — пуск следующей серии после автоперехода;
 │   │   │                       skip.js — «Пропустить опенинг» и «Следующая серия» поверх видео;
-│   │   │                       kodik-marks.js — эндинг из разметки самого Kodik для «Следующей серии»
+│   │   │                       kodik-marks.js — разметка Kodik для кнопок: своя и другой озвучки той же серии
 │   │   ├── account/            fav-dub-settings.js — выбор любимой озвучки; profile-activity.js — группировка
 │   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке;
 │   │   │                       repost.js — окно «Поделиться» (разметка и тексты — repost-html.js)
@@ -249,7 +251,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── player/                 тексты кадров плеера: страница кадра, мост, ошибка, щит, скин Kodik; их читает
 │   │                           core/modules/player, наружу они не отдаются; bridge/05-kodik.js — полный экран
 │   │                           Kodik как наша карточка плеера с колонкой чата; bridge/06-marks.js — разметка
-│   │                           кнопок Kodik странице
+│   │                           кнопок Kodik и видна ли его «Пропустить» — странице
 │   └── tests/                  проверки фронтенда (Node): читают модули из design/EDDAS/js
 ├── core/                       бэкенд, пакет Python: запуск python -m core
 │   ├── __main__.py             родитель (classes/supervisor.py): держит адрес и порт и по SIGHUP меняет процесс
@@ -298,6 +300,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── profile_pages.py    /@handle: страница профиля для поисковиков и превью ссылок (SSR)
 │   │   └── player/             прокси плеера /player/…, Shield, мост в кадр: routes.py (маршруты), kodik.py
 │   │                           (зеркала Kodik), kodik_marks.py (разметка кнопок в документе Kodik),
+│   │                           kodik_foreign.py (/player/kodik-marks: разметка другой озвучки Kodik той же серии;
+│   │                           выбор — kodik_choice.py, вызов части кода вне репозитория — kodik_closed.py),
 │   │                           kodik_quality.py (качество Kodik по умолчанию), fetch.py
 │   │                           (запрос к источнику), cvh.py и hosts.py (CVH, VK), rewrite.py, rewrite_assets.py,
 │   │                           frame.py, client.py, headers.py, urls.py, content.py, ads.py, probes.py (пробы
@@ -417,7 +421,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── guard/                  сторожа рефакторинга: длины, импорты, docblock, контракт, ответы, стили, записи
 │   │                           в импорты и циклы модулей темы (all.py); header_urls.py — адрес в заголовках
 │   │                           запросов берётся из настроек и общих функций, не строкой в коде; vendor/ — acorn,
-│   │                           вне git
+│   │                           вне git; closed.py — папку core/closed (вне git) сторожа не читают
 │   └── qa/                     браузерный QA экранов: eddas-qa.cjs и сценарии в scenarios/
 ├── .env.example                шаблон environment variables
 ├── COPYRIGHT                   proprietary copyright notice
@@ -1009,9 +1013,12 @@ Key capabilities:
 - Auto-next: the next episode starts by itself from the beginning; if the browser does not let a video start
   without a click, the frame keeps its ▶.
 - Buttons over the video: "Пропустить опенинг" shows only when the exact opening time is known;
-  "Следующая серия" shows in full screen in the last 2.5 minutes and marks the episode as watched. Our frame has
-  both; Kodik gets only "Следующая серия", as it shows its own opening skip where it knows the opening time.
-  Where Kodik marks the ending itself, "Следующая серия" appears from the start of that ending.
+  "Следующая серия" shows in full screen in the last 2.5 minutes and marks the episode as watched. Both are on our
+  frame and on Kodik; Kodik shows its own opening skip where it knows the opening time, and ours hides while its
+  button is visible. Where a dub has no opening markup of its own, the time comes from the markup of another Kodik
+  dub of the same episode if it fits this episode; with none, there is no button. Where the ending is marked,
+  "Следующая серия" appears from its start. Part of the Kodik code is kept outside this repository to protect it
+  from copying and to keep the method working.
 - Same-origin player proxy for iframe and media URLs — only to the players' own hosts
   (a list) and only to public addresses; proxied documents carry a CSP sandbox.
 - AsoPlay Shield for filtering ad URLs, blocking popup/navigation flows and
@@ -1039,7 +1046,7 @@ Key capabilities:
 │   │   │                       kinds.js — a switched-off player kind leaves the dub picker;
 │   │   │                       next-play.js — starts the next episode after auto-next;
 │   │   │                       skip.js — "Пропустить опенинг" and "Следующая серия" over the video;
-│   │   │                       kodik-marks.js — the ending from Kodik's own markup for "Следующая серия"
+│   │   │                       kodik-marks.js — Kodik's markup for the buttons, its own or another dub's
 │   │   ├── account/            fav-dub-settings.js — the favourite dub picker; profile-activity.js — diary
 │   │   │                       grouping and activity calendar; social-bell.js — the Anime Social bell in the header;
 │   │   │                       repost.js — the «Поделиться» window (markup and texts in repost-html.js)
@@ -1065,7 +1072,7 @@ Key capabilities:
 │   ├── player/                 player frame texts: the frame page, the bridge, the error page, the shield, the
 │   │                           Kodik skin; core/modules/player reads them, they are not served directly;
 │   │                           bridge/05-kodik.js — Kodik's full screen as our player card with the chat column;
-│   │                           bridge/06-marks.js — Kodik's button markup to the page
+│   │                           bridge/06-marks.js — Kodik's button markup and whether its skip shows, to the page
 │   └── tests/                  frontend checks (Node): they read the modules from design/EDDAS/js
 ├── core/                       backend, a Python package: started with python -m core
 │   ├── __main__.py             the parent (classes/supervisor.py): holds the address and port and on SIGHUP replaces
@@ -1115,7 +1122,9 @@ Key capabilities:
 │   │   ├── profile_pages.py    /@handle: the profile page for crawlers and link previews (SSR)
 │   │   └── player/             the player proxy /player/…, Shield, the frame bridge: routes.py (the routes),
 │   │                           kodik.py (Kodik mirrors), kodik_marks.py (the button markup in Kodik's document),
-│   │                           kodik_quality.py (Kodik's default quality),
+│   │                           kodik_foreign.py (/player/kodik-marks: another Kodik dub's markup of the episode;
+│   │                           the choice in kodik_choice.py, the call to the code kept outside the repository
+│   │                           in kodik_closed.py), kodik_quality.py (Kodik's default quality),
 │   │                           fetch.py (the upstream request), cvh.py and hosts.py (CVH, VK), rewrite.py,
 │   │                           rewrite_assets.py, frame.py, client.py, headers.py, urls.py, content.py, ads.py,
 │   │                           probes.py (the self-check's probes: Kodik, CVH, VK), breaks.py (a source break
@@ -1234,7 +1243,8 @@ Key capabilities:
 │   ├── guard/                  refactoring guards: lengths, imports, docblocks, contract, responses, styles, theme
 │   │                           module writes to imports and import cycles (all.py); header_urls.py — an address in
 │   │                           request headers comes from the settings and shared functions, never as a string in
-│   │                           the code; vendor/ — acorn, outside git
+│   │                           the code; vendor/ — acorn, outside git; closed.py — the guards skip core/closed
+│   │                           (outside git)
 │   └── qa/                     browser QA of the screens: eddas-qa.cjs and the scenarios in scenarios/
 ├── .env.example                environment template
 ├── COPYRIGHT                   proprietary copyright notice

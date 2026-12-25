@@ -21,6 +21,9 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # только для инструмента: соседний closed.py
+from closed import closed  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 LAYERS = {"config": 0, "classes": 1, "functions": 2, "auth": 3, "api": 4, "admin": 4, "modules": 4, "static": 4,
           "core": 5, "lifecycle": 5, "__main__": 6, "worker": 6}
@@ -31,7 +34,7 @@ def _modules(package: str) -> dict[str, Path]:
     base = ROOT / package
     out = {}
     for path in base.rglob("*.py"):
-        if "__pycache__" in path.parts or "tests" in path.parts:
+        if "__pycache__" in path.parts or "tests" in path.parts or closed(path.relative_to(ROOT)):
             continue
         parts = list(path.relative_to(ROOT).with_suffix("").parts)
         if parts[-1] == "__init__":

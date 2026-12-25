@@ -15,7 +15,7 @@ import httpx
 from core.api.sections.sources import probes as source_probes
 from core.functions import source_routing, sources
 from core.functions.selfcheck import titles
-from core.modules.player import client as player_client, hosts, probes as player_probes
+from core.modules.player import client as player_client, hosts, kodik_closed, probes as player_probes
 
 DOC = ("<script>var s = document.createElement('script'); s.type = 'text/javascript';</script>"
        "<script>var urlParams = '{\"d\":\"play.test\",\"d_sign\":\"s1\",\"pd\":\"kodik.info\",\"pd_sign\":\"s2\","
@@ -42,7 +42,9 @@ class SelfcheckProbes(unittest.TestCase):
     def test_players(self):
         """Kodik: документ → /ftor со ссылками — ok, /ftor 4xx — unknown (адрес и поля собрала проба), документ без
         параметров /ftor — их нет; документ — без Referer, /ftor — от документа. CVH: плейлист и видео — ok, 204 —
-        fail. VK: поток и мастер с качествами — ok, кадра VK нет в списке источника — unknown; из списка — серия 1."""
+        fail. VK: поток и мастер с качествами — ok, кадра VK нет в списке источника — unknown; из списка — серия 1.
+        После пробы Kodik — строка о закрытой части (здесь её нет: absent, без запросов, даже если файл рядом); то же
+        состояние в следующем круге — без строки, другое — снова строка."""
         sent = []
 
         async def send(method, url, **kwargs):
@@ -62,8 +64,11 @@ class SelfcheckProbes(unittest.TestCase):
             {"id": title.mal_id, "mal_id": title.mal_id} for pair in titles.PLAYERS.values() for title in pair
             if title.name == name][:1]), videos=AsyncMock(side_effect=lambda mal_id: LISTS[mal_id]))
         vk_master = AsyncMock(return_value=MASTER)
+        absent = kodik_closed._Part()
+        absent.state = "absent"
         with patch.object(player_client, "_send", send), patch.object(source_routing, "native", lambda *_: frames), \
-                patch.object(hosts, "vk_master", vk_master), patch.dict(player_probes._LISTS, clear=True):
+                patch.object(hosts, "vk_master", vk_master), patch.dict(player_probes._LISTS, clear=True), \
+                patch.object(kodik_closed, "_part", absent), self.assertLogs("asoplay.selfcheck", "INFO") as logs:
             found = {kind: asyncio.run(player_probes.probe(kind, pair)) for kind, pair in titles.PLAYERS.items()}
         got = {kind: [(t.mal_id, t.result, t.status) for t in probe.titles] for kind, probe in found.items()}
         self.assertEqual(got,
@@ -71,6 +76,11 @@ class SelfcheckProbes(unittest.TestCase):
                           "cvh": [(52991, "ok", "200"), (21, "fail", "playlist empty")],
                           "vk": [(37589, "ok", "200"), (21, "unknown", "no vk frame in the source list")]})
         self.assertEqual([probe.outcome for probe in found.values()], ["ok", "ok", "ok"])
+        self.assertIn("INFO:asoplay.selfcheck:selfcheck: kodik_stream absent", logs.output)
+        with patch.object(kodik_closed, "_part", absent):  # то же состояние — строки нет, другое — снова строка
+            self.assertIsNone(asyncio.run(kodik_closed.round_line()))
+            absent.state = "broken"
+            self.assertEqual(asyncio.run(kodik_closed.round_line()), "broken")
         self.assertIsNone(player_probes.ftor_params("<html>Kodik</html>"))
         kodik = [item for item in sent if "kodikplayer.com/seria/1/" in item[1] or (item[3] or {}).get("id") == "7"]
         self.assertEqual([item[:3] for item in kodik],

@@ -17,6 +17,9 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # только для инструмента: соседний closed.py
+from closed import closed  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 LIMIT = 300
 TARGET = 200
@@ -42,7 +45,7 @@ def _files() -> list[Path]:
             rel = item.relative_to(ROOT)
             if not item.is_file() or item.suffix not in TEXT or item.name in SKIP_NAMES:
                 continue
-            if SKIP_PARTS & set(rel.parts):
+            if SKIP_PARTS & set(rel.parts) or closed(rel):
                 continue
             if item.suffix == ".css" and item.name in EDDAS_COPIES and {"eddas", "EDDAS"} & set(rel.parts):
                 continue
