@@ -64,9 +64,9 @@ async def episode_videos(source: str, anime_id, route: str = "direct") -> list[d
     return await oy.videos(anime_id)
 
 
-def episodes_from(source: str, raw: list[dict]) -> list[dict]:
-    """Серии по номерам из списка видео тайтла (общего, core/functions/episode_lists.py): у каждой — свой ключ на
-    этот вызов с её видео."""
+def numbered(raw: list[dict]) -> list[tuple[int, list[dict]]]:
+    """Номера серий по возрастанию с их видео из списка видео тайтла. Номер, у которого ни одно видео не сыграть
+    (source_filters.unplayable_player_url), — не в списке; панель действует сразу: общий список хранится сырым."""
     by_num: dict[int, list[dict]] = {}
     for v in raw:
         try:
@@ -76,12 +76,20 @@ def episodes_from(source: str, raw: list[dict]) -> list[dict]:
         if not num:
             continue
         by_num.setdefault(num, []).append(v)
-    out = []
-    for num in sorted(by_num.keys()):
-        dubs = by_num[num]
-        ek = sources.put({"type": "episode", "source": source, "dubs": dubs})
-        out.append({"num": num, "title": None, "key": ek, "preview": None})
-    return out
+    return [(num, by_num[num]) for num in sorted(by_num)
+            if not all(source_filters.unplayable_player_url(v.get("iframe_url") or "") for v in by_num[num])]
+
+
+def episode(source: str, dubs: list[dict]) -> dict:
+    """Серия своего источника с её видео — то, что лежит под ключом серии."""
+    return {"type": "episode", "source": source, "dubs": dubs}
+
+
+def episodes_from(source: str, raw: list[dict]) -> list[dict]:
+    """Серии по номерам (numbered) из списка видео тайтла (общего, core/functions/episode_lists.py): у каждой —
+    свой ключ на этот вызов с её видео."""
+    return [{"num": num, "title": None, "key": sources.put(episode(source, dubs)), "preview": None}
+            for num, dubs in numbered(raw)]
 
 
 async def native_dubs(source: str, key: str, first_playable=None):

@@ -135,15 +135,15 @@ export class Player {
   }
 
   /** Строка статуса плеера m, слой статуса показывается; прежняя кнопка «Повторить» убирается при каждом вызове. С
-   *  retry — новая «Повторить», спиннер скрыт; без — спиннер виден. Нет слоя — только строка */
-  status(m, { retry } = {}) {
+   *  retry — новая «Повторить», спиннер скрыт; done — ждать нечего, спиннер скрыт; иначе виден. Нет слоя — строка */
+  status(m, { retry, done } = {}) {
     const s = $("#avPlayerStatus");
     if (s) s.textContent = m;
     const o = $("#avPlayerOverlay");
     if (!o) return;
     o.querySelector(".player-retry")?.remove();
     const spinner = o.querySelector(".spinner");
-    if (spinner) spinner.hidden = !!retry;
+    if (spinner) spinner.hidden = !!(retry || done);
     if (retry) {
       const button = document.createElement("button");
       button.type = "button";

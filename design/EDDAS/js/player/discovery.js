@@ -36,6 +36,10 @@ const searchShared = (q, src, yr, mal) => sharedInFlight(searchesInFlight,
 const episodesShared = (key, src) => sharedInFlight(episodesInFlight, JSON.stringify([src, key]),
   () => api.backendEpisodes(key, src));
 
+/** Волна ждёт первого ответа с сериями до WAVE_WAIT_MS, после него остальных — не дольше ANSWER_WAIT_MS (разрыв
+ *  ответов по замеру — до 0,3 с) */
+const WAVE_WAIT_MS = 6_000, ANSWER_WAIT_MS = 1_000;
+
 export const discoveryMethods = {
   /** Поиск тайтла у источника src: серии уже есть и не refresh (по умолчанию нет) — true. Запросы (_expandQueries)
    *  — по два разом; тот же запрос, что ещё ждёт ответа, второй раз не шлётся (searchShared); сбой запроса — пусто.
@@ -109,11 +113,29 @@ export const discoveryMethods = {
     return true;
   },
 
+  /** Насколько число серий источника src расходится с числом серий на MAL: числа на MAL нет — 0, серий нет —
+   *  Infinity */
+  _episodeGap(src) {
+    const count = this.sources[`backend:${src}`]?.episodes?.length;
+    if (!count) return Infinity;
+    const mal = Number(this.anime?.episodes) || 0;
+    return mal > 0 ? Math.abs(count - mal) : 0;
+  },
+
+  /** Лучший источник с сериями из order (по порядку источников): меньше _episodeGap, при равенстве — раньше по
+   *  порядку. Нет ни одного — null */
+  _bestReadySource(order) {
+    let best = null;
+    for (const src of order) if (this._episodeGap(src) < (best ? this._episodeGap(best) : Infinity)) best = src;
+    return best;
+  },
+
   /** Поиск источников волнами — по порядку _backendSourcePriority среди тех, что отдаёт сервер: свой плеер любимой
    *  озвучки — один и первым (иначе более быстрая коллекция выиграла бы первую волну), затем по 2, по 3 и
-   *  остальные. Каждая волна ждёт до 6 с; как только у источника есть серии, он становится активным и рисуется
-   *  (активный с сериями — остаётся). Новый поиск отменяет прежний, уход со страницы — тоже; источников нет —
-   *  ничего */
+   *  остальные. Волна ждёт первого ответа с сериями до 6 с, после него остальных — не дольше 1 с; без ожидания,
+   *  когда исход ясен: число серий лучшего — как на MAL (или его нет), и выше него по порядку ждать некого. Из
+   *  ответивших — лучший (_bestReadySource): он становится активным и рисуется (активный с сериями — остаётся).
+   *  Новый поиск отменяет прежний, уход со страницы — тоже; источников нет — ничего */
   async discoverWithFallback() {
     const priority = this._backendSourcePriority();
     const available = new Set(state.backendSources || []);
@@ -124,34 +146,39 @@ export const discoveryMethods = {
 
     const seq = (this._discoverySeq || 0) + 1;
     this._discoverySeq = seq;
+    const gone = () => this.destroyed || this._discoverySeq !== seq;
     const adoptFoundSource = () => {
-      if (this.destroyed || this._discoverySeq !== seq) return true;
+      if (gone()) return true;
       if (this._activeSource && this.sources[`backend:${this._activeSource}`]?.episodes?.length) return true;
-      for (const s of pool) {
-        if (this.sources[`backend:${s}`]?.episodes?.length) {
-          this._activeSource = s;
-          this._renderFoundSource();
-          return true;
-        }
-      }
-      return false;
+      const best = this._bestReadySource(pool);
+      if (!best) return false;
+      this._activeSource = best;
+      this._renderFoundSource();
+      return true;
     };
 
-    const runWave = async (wave, waitMs) => {
-      let pending = wave.length;
-      if (!pending) return false;
+    let wake = () => {};  // ответ любого источника этого поиска, и прежней волны тоже, будит ожидание
+    const runWave = async wave => {
+      if (!wave.length) return false;
+      const pending = new Set(wave);
       wave.forEach(src => {
-        this.discoverBackend(src)
-          .catch(() => null)
-          .finally(() => {
-            pending -= 1;
-            adoptFoundSource();
-          });
+        this.discoverBackend(src).catch(() => null).finally(() => { pending.delete(src); wake(); });
       });
-      const deadline = Date.now() + waitMs;
-      while (pending > 0 && Date.now() < deadline) {
-        if (adoptFoundSource()) return true;
-        await new Promise(r => setTimeout(r, 200));
+      const start = Date.now();
+      let firstFound = 0;
+      while (!gone()) {
+        const best = this._bestReadySource(pool);
+        if (best && !firstFound) firstFound = Date.now();
+        const settled = best && this._episodeGap(best) === 0
+          && [...pending].every(src => src === best || pool.indexOf(src) > pool.indexOf(best));
+        const until = firstFound ? firstFound + ANSWER_WAIT_MS : start + WAVE_WAIT_MS;
+        if (!pending.size || settled || Date.now() >= until) break;
+        const timedOut = await new Promise(resolve => {
+          const timer = setTimeout(() => resolve(true), until - Date.now());
+          wake = () => { clearTimeout(timer); resolve(false); };
+        });
+        wake = () => {};
+        if (timedOut) break;
       }
       return adoptFoundSource();
     };
@@ -159,8 +186,8 @@ export const discoveryMethods = {
     const waves = [pool.slice(0, lead), pool.slice(lead, lead + 2), pool.slice(lead + 2, lead + 5), pool.slice(lead + 5)];
     for (const wave of waves) {
       if (adoptFoundSource()) return;
-      if (await runWave(wave, 6_000)) return;
-      if (this.destroyed || this._discoverySeq !== seq) return;
+      if (await runWave(wave)) return;
+      if (gone()) return;
     }
     adoptFoundSource();
   },
