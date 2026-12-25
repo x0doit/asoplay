@@ -90,9 +90,9 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   серии 6–8 «Фрирен»»; кто уже начал новую серию, из нескольких — последнюю, его не получает). Открытая страница
   тайтла сама добавляет серию в список.
 - **Автоматические статусы списков**: auto-watching, auto-completed и
-  stale auto-dropped на основе реального прогресса просмотра. Тайтл, который сам ушёл в «Брошено» после 30 дней
-  без просмотра, снова становится «Смотрю», как только позиция в серии доходит до 10 минут или серию
-  досматривают. «Брошено», выбранное вручную, остаётся.
+  stale auto-dropped на основе реального прогресса просмотра. Тайтл в «Брошено» (ушёл сам после 30 дней без
+  просмотра или выбран вручную) и в «Отложено» снова становится «Смотрю», как только позиция в серии доходит до
+  10 минут или серию досматривают.
 - **Реальная логика просмотра**: прогресс фиксируется по событиям плеера, а не
   по времени нахождения на странице. Серия, досмотренная впервые, отмечает досмотренными и все серии до неё —
   в этот момент, а не при каждой записи прогресса.
@@ -980,9 +980,9 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   «Фрирен»»; whoever has already started the new episode, the last of several, gets none). An open title page adds
   the episode to its list by itself.
 - **Automatic list statuses** driven by real watch progress: auto-watching,
-  auto-completed and stale auto-dropped states. A title that went to «Брошено» by itself after 30 days without
-  watching becomes «Смотрю» again as soon as the position in an episode reaches 10 minutes or the episode
-  is finished. «Брошено» chosen by hand stays.
+  auto-completed and stale auto-dropped states. A title in «Брошено» (gone there by itself after 30 days without
+  watching or chosen by hand) or in «Отложено» becomes «Смотрю» again as soon as the position in an episode
+  reaches 10 minutes or the episode is finished.
 - **Real watch-progress logic** driven by player events instead of wall-clock
   time spent on the page. An episode finished for the first time marks every episode before it as finished
   at that moment, not on every progress write.
