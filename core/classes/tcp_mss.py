@@ -9,8 +9,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 socket_options после соединения (AnyIOBackend.connect_tcp), а MSS в SYN задаёт только опция до connect. Поэтому сокет
 для таких хостов создаётся здесь: TCP_NODELAY (как у anyio) и TCP_MAXSEG до connect, неблокирующий sock_connect, потом
 anyio SocketStream.from_socket и поток httpcore. Адрес приходит уже проверенным (core/classes/http_public.py, _first):
-имя здесь заново не разрешается. Первое такое подключение процесса пишет в журнал хост и advmss из TCP_INFO — по этой
-строке на проде видно, что MSS применён; TCP_MAXSEG не встал (Windows) — строка об этом, подключение идёт без него.
+имя здесь заново не разрешается. Первое такое подключение процесса к каждому домену (две последние метки имени:
+kodikplayer.com, okcdn.ru) пишет в журнал хост и advmss из TCP_INFO — по этой строке на проде видно, что MSS применён;
+TCP_MAXSEG не встал (Windows) — строка об этом, подключение идёт без него.
 """
 from __future__ import annotations
 
@@ -30,7 +31,7 @@ from core.classes import tcp_info
 
 log = logging.getLogger("asoplay.player_proxy")
 
-_reported = False  # строка MSS — одна на процесс
+_reported: set[str] = set()  # домены, у которых строка MSS уже была: одна на процесс на домен
 
 
 async def connect(address: str, port: int, mss: int, host: str, local_address: str | None = None,
@@ -75,11 +76,12 @@ def _set_mss(sock: socket.socket, mss: int) -> str | None:
 
 
 def _report(sock: socket.socket, host: str, mss: int, failed: str | None) -> None:
-    """Строка журнала, одна на процесс: хост, запрошенный MSS и advmss из TCP_INFO или почему TCP_MAXSEG не встал."""
-    global _reported
-    if _reported:
+    """Строка журнала, одна на процесс на домен (две последние метки имени): хост, запрошенный MSS и advmss из
+    TCP_INFO или почему TCP_MAXSEG не встал."""
+    domain = ".".join(host.lower().rstrip(".").split(".")[-2:])
+    if domain in _reported:
         return
-    _reported = True
+    _reported.add(domain)
     if failed:
         log.info("player proxy tcp mss for %s: TCP_MAXSEG %d not set (%s), connected without it", host, mss, failed)
     else:

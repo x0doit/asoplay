@@ -45,7 +45,7 @@ async def startup() -> None:
             # Переходы — через _send: он сверяет каждый шаг со списком хостов.
             follow_redirects=False,
             # Соединяется только с публичными адресами имени, проверка — после разрешения (core/classes/http_public);
-            # TLS — в том же сроке соединения, что имя и TCP; к хостам Kodik — MSS 1400 в SYN (syn_mss).
+            # TLS — в том же сроке соединения, что имя и TCP; к хостам Kodik и iv.okcdn.ru — MSS 1400 в SYN (syn_mss).
             transport=http_public.transport(
                 limits=httpx.Limits(max_connections=80, max_keepalive_connections=30), trust_env=False,
                 tls_in_connect=True, mss_for=syn_mss),

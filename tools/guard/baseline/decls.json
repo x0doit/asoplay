@@ -989,9 +989,6 @@
  "KIND_GROUPS": [
   "= e0887ec6901e"
  ],
- "KODIK_SYN_MSS": [
-  "= 6f34a3e0e1af"
- ],
  "LAST_PAGE": [
   "= e1822db470e6"
  ],
@@ -1792,6 +1789,9 @@
  ],
  "SWEEP_DAYS": [
   "= 22d200f8670d"
+ ],
+ "SYN_MSS": [
+  "= 6f34a3e0e1af"
  ],
  "Seen": [
   "class()"
@@ -2926,6 +2926,9 @@
  "_SWEEP_UPDATE": [
   "= 49042793d37c"
  ],
+ "_SYN_MSS_HOSTS": [
+  "= 99eb28b2914f"
+ ],
  "_Seen": [
   "class()"
  ],
@@ -4007,7 +4010,7 @@
   "async def() -> None"
  ],
  "_reported": [
-  "= 97cdbdc7feff"
+  "= 9aadf8ef192d"
  ],
  "_reread": [
   "def(mal_id: int) -> bool"
