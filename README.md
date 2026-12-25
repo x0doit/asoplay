@@ -67,7 +67,7 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   кадр тайтла с Shikimori (нет его — постер), название, метка серии, вид, год, число серий, оценка, кнопка «Смотреть» и
   описание; окно показывает её до отправки, текст — только комментарий. В переписки уходит по сообщению, до 10 за
   раз; кому писать нельзя, в списке неактивны, а кому не ушло, видно в итоге. Ссылка карточки серии открывает её
-  без чата серии; ссылка из уведомления об ответе, как и раньше, открывает чат.
+  без чата серии; ссылка из уведомления об ответе, как и раньше, открывает чат. Обе прокручивают страницу к плееру.
 - **Раздел «AsoPlay» в панели AnimeSocial**: администраторы соцсети управляют сайтом из её `/cpanel`.
   Кнопка «Не работает» в плеере отправляет жалобу — как на сайте соцсети, вместе с серией, озвучкой
   и источником — в очередь модераторов; открытая вкладка «Жалобы» обновляется сама. Тайтл можно
@@ -957,6 +957,7 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   previews it before sending, and the text is only your comment. Dialogs and group chats get one message each, up to 10
   at once; people who cannot be messaged are inactive in the list, and the result says whom it did not reach. An
   episode card opens the episode without its chat; a link from a reply notification opens the chat, as before.
+  Both scroll the page to the player.
 - **The «AsoPlay» section in the AnimeSocial panel**: social network admins run the site from its
   `/cpanel`. The player's «Не работает» button files a report — like reports on the social network,
   with the episode, dub and source — into the moderators' queue; an open «Жалобы» tab refreshes by

@@ -36,6 +36,10 @@ export const sourceMethods = {
       const idx = this._resumeIndex();
       this._offerResume(idx);
       this.playEpisode(idx);
+      // По ссылке на серию плеер ниже первого экрана: к нему, один раз и если человек сам ещё не листал страницу
+      const toPlayer = this._scrollToPlayerOnce && !window.scrollY;
+      this._scrollToPlayerOnce = false;
+      if (toPlayer) $("#avPlayerCard")?.scrollIntoView({ behavior: "instant", block: "start" });
     });
     return true;
   },
