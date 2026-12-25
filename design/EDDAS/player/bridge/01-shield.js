@@ -182,6 +182,10 @@
   // A sandboxed frame keeps nothing between episodes. The page passes the
   // volume keys this player saved last time in the URL fragment and stores
   // the ones it writes now: keys named after the volume or Plyr-style JSON.
+  // A Kodik document also keeps the viewer's quality (its key "quality",
+  // 3-4 digits) after the volume keys: the page keeps the first 6 keys. A
+  // pick of the highest item of Kodik's quality menu drops the key here and
+  // at the page: the next episode then starts at its own highest quality.
   const handoff = (() => {
     const match = /(?:^#|&)asoplay=([^&]*)/.exec(location.hash);
     if (!match) return null;
@@ -190,11 +194,23 @@
   })();
   const keepsVolume = (key, value) => key.length <= 100 && value.length <= 2048
     && (/volume|mute/i.test(key) || /"(?:volume|muted)"\s*:/.test(value));
+  const keepsQuality = (key, value) => IS_KODIK && key === "quality" && /^\d{3,4}$/.test(value);
+  // The highest item of Kodik's quality menu ("720p" and the like); no menu: 0
+  const kodikTop = () => Math.max(0, ...Array.from(document.querySelectorAll(".items > *"),
+    (item) => Number((/^\s*(\d{3,4})\s*p/i.exec(item.textContent || "") || [])[1] || 0)));
   const volumeRelay = (initial) => {
     let last = JSON.stringify(initial || {});
+    let keptQuality = initial ? initial.quality : undefined;
     return (data) => {
+      const quality = data.get("quality");
+      if (IS_KODIK && quality !== undefined && quality !== keptQuality) {
+        const top = kodikTop();
+        if (top && Number(quality) >= top) data.delete("quality");
+        keptQuality = data.get("quality");
+      }
       const entries = {};
       for (const [key, value] of data) if (keepsVolume(key, value)) entries[key] = value;
+      for (const [key, value] of data) if (keepsQuality(key, value)) entries[key] = value;
       const next = JSON.stringify(entries);
       if (next === last) return;
       last = next;

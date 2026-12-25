@@ -45,7 +45,8 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   fallback для просмотра без JavaScript.
 - **AsoPlayer** с несколькими источниками, резервным поиском по доступным
   провайдерам, быстрыми скриншотами, фирменным контекстным меню и безопасной
-  обработкой iframe `postMessage`.
+  обработкой iframe `postMessage`. Kodik начинает с самого высокого качества,
+  потом — с выбранного зрителем.
 - **AsoPlay Shield**: same-origin player proxy, request-level filtering,
   runtime AdGuard-backed правила, popup/navigation hardening и аккуратная
   работа с sandbox iframe.
@@ -296,7 +297,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── seo.py              /sitemap.xml и /robots.txt
 │   │   ├── profile_pages.py    /@handle: страница профиля для поисковиков и превью ссылок (SSR)
 │   │   └── player/             прокси плеера /player/…, Shield, мост в кадр: routes.py (маршруты), kodik.py
-│   │                           (зеркала Kodik), kodik_marks.py (разметка кнопок в документе Kodik), fetch.py
+│   │                           (зеркала Kodik), kodik_marks.py (разметка кнопок в документе Kodik),
+│   │                           kodik_quality.py (качество Kodik по умолчанию), fetch.py
 │   │                           (запрос к источнику), cvh.py и hosts.py (CVH, VK), rewrite.py, rewrite_assets.py,
 │   │                           frame.py, client.py, headers.py, urls.py, content.py, ads.py, probes.py (пробы
 │   │                           самопроверки: Kodik, CVH, VK), breaks.py (обрыв источника посреди ответа — одна
@@ -851,7 +853,8 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   `<noscript>` fallbacks.
 - **AsoPlayer** with multiple sources, fallback search across supported video
   providers, quick screenshots, branded context menu and safe iframe
-  `postMessage` handling.
+  `postMessage` handling. Kodik starts at the highest quality, then at the one
+  the viewer picked.
 - **AsoPlay Shield:** same-origin player proxy, request-level filtering,
   runtime AdGuard-backed rules, popup/navigation hardening and careful sandbox
   iframe handling.
@@ -1112,6 +1115,7 @@ Key capabilities:
 │   │   ├── profile_pages.py    /@handle: the profile page for crawlers and link previews (SSR)
 │   │   └── player/             the player proxy /player/…, Shield, the frame bridge: routes.py (the routes),
 │   │                           kodik.py (Kodik mirrors), kodik_marks.py (the button markup in Kodik's document),
+│   │                           kodik_quality.py (Kodik's default quality),
 │   │                           fetch.py (the upstream request), cvh.py and hosts.py (CVH, VK), rewrite.py,
 │   │                           rewrite_assets.py, frame.py, client.py, headers.py, urls.py, content.py, ads.py,
 │   │                           probes.py (the self-check's probes: Kodik, CVH, VK), breaks.py (a source break
