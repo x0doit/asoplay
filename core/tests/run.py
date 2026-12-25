@@ -136,10 +136,13 @@ def run(name: str) -> tuple[bool, int]:
     out = (stdout + stderr).rstrip()
     ran = re.search(r"^Ran (\d+) tests?", out, re.M)
     count = int(ran.group(1)) if ran else 0
-    status = out.splitlines()[-1] if out else ""
+    # Слово итога — по коду выхода; строка unittest с ним («OK (skipped=1)») — последняя такая, а не последняя
+    # вообще: после итога бывают строки при выходе (gc_watch: «GC generation 2 took … ms»)
+    word = "FAILED" if proc.returncode else "OK"
+    said = re.findall(rf"^{word}\b.*", out, re.M)
     if proc.returncode:
         print(out)
-    print(f"{name}: {status if status.startswith(('OK', 'FAILED')) else 'FAILED'}, проверок: {count}")
+    print(f"{name}: {said[-1] if said else word}, проверок: {count}")
     return proc.returncode == 0, count
 
 
