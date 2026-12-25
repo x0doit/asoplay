@@ -4,10 +4,10 @@
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
-/src/skip отдаёт края только при той же длине файла, ставит серии в очередь и назначает пересчёт; очередь стоит на
-пределе трафика, источник встаёт после отказа и после трёх неудач подряд; панели — кадр admin_changed {tab: "skip"}
-при смене состояния, пока поиск идёт — не чаще раза в минуту, выключен — кадров нет. База, ключи источников, закачка
-и связь с соцсетью подменены.
+/src/skip отдаёт края только при той же длине файла и назначает пересчёт; пока края серии не все, ставит в очередь
+N−1…N+2 днём и N−2 ночью, кроме серий с отпечатками. Очередь стоит на пределе трафика, источник встаёт после отказа
+и после трёх неудач подряд; панели — кадр admin_changed {tab: "skip"} при смене состояния, пока поиск идёт — не
+чаще раза в минуту, выключен — кадров нет. База, ключи источников, закачка и связь с соцсетью подменены.
 """
 import asyncio
 import unittest
@@ -41,6 +41,7 @@ class Answer(unittest.TestCase):
                 mock.patch.object(route.sources, "get", return_value=DUB), \
                 mock.patch.object(route.site_settings.state, "settings") as settings, \
                 mock.patch.object(skip_store, "times") as times, \
+                mock.patch.object(skip_store, "printed", return_value=set()) as printed, \
                 mock.patch.object(skip_store, "mark_rechecked", return_value=True) as recheck, \
                 mock.patch.object(skip_queue, "add", return_value=1) as add, \
                 mock.patch.object(skip_queue, "wake"):
@@ -60,8 +61,11 @@ class Answer(unittest.TestCase):
             self.assertEqual(ask(5, 1442.0)["op"], None)  # 2 с — ещё не пересчёт
             add.assert_not_called()
             times.return_value = None
-            ask(1, 1440.0)
-            self.assertEqual(add.call_args.args[1], [(1, False, "page"), (2, False, "next"), (3, True, "near")])
+            ask(1, 1440.0)  # краёв нет — днём 1, 2, 3: у первой серии N−1 и N−2 нет
+            self.assertEqual(add.call_args.args[1], [(1, False, "page"), (2, False, "next"), (3, False, "near")])
+            times.return_value, printed.return_value = row._replace(ed_start=None), {4, 5}
+            ask(5, 1440.0)  # эндинга нет — соседи без отпечатков: днём 6 и 7, ночью 3
+            self.assertEqual(add.call_args.args[1], [(6, False, "next"), (7, False, "near"), (3, True, "near")])
             with self.assertRaises(Exception) as bad:
                 asyncio.run(route.skip(_request(), KEY.upper(), 5, 1440.0, None))
             self.assertEqual(bad.exception.status_code, 400)

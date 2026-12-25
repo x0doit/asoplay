@@ -9,11 +9,12 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 (поиск по номеру MAL), вид плеера (CVH или Kodik) и имя озвучки, как их сравнивает страница
 (core/functions/skip_store.py, group_of). Края отдаются, только если длина файла у зрителя совпала с той, по которой их
 искали (±SAME): иначе это другой файл, и краёв нет; расхождение больше RECHECK — серия один раз встаёт ночью на
-пересчёт. Свой поиск серию ещё не смотрел — серия и следующая встают в очередь днём, соседи N−2, N−1, N+2 — ночью; один
-посетитель ставит не чаще QUEUE_RATE раз в час. Выключатель панели выключен, тайтл не из его списка, ключ не той
-озвучки — края пустые без обращения к базе. Времена — секунды с одной цифрой после запятой; from — чей край (audio —
-свой поиск, people — сошлись двое зрителей), край пары опенинга бывает null. fixes — можно ли поправить края
-(«Неточно?»), mine — свои поправки вошедшего: ему они видны сразу.
+пересчёт. Свой поиск серию не смотрел или края у неё не все (опенинг парой и эндинг) — в очередь встают N−1, N, N+1,
+N+2 днём и N−2 ночью, кроме серий с отпечатками: «точно» — от двух соседей (core/functions/skip/neighbours.py), и
+днём их хватает и этой серии, и следующей. Один посетитель ставит не чаще QUEUE_RATE раз в час. Выключатель панели
+выключен, тайтл не из его списка, ключ не той озвучки — края пустые без обращения к базе. Времена — секунды с одной
+цифрой после запятой; from — чей край (audio — свой поиск, people — сошлись двое зрителей), край пары опенинга бывает
+null. fixes — можно ли поправить края («Неточно?»), mine — свои поправки вошедшего: ему они видны сразу.
 
 POST /src/skip/fix — поправка вошедшего: те же ключ, серия и длина и края, что он поправил
 (core/functions/skip_fixes.py). Тело — JSON: чужой сайт без разрешения CORS его не пошлёт; не больше FIX_RATE поправок
@@ -74,7 +75,7 @@ async def skip(request: Request, key: str, episode: int, d: float,
     if group is None or not site_settings.skip_on(group.mal_id):
         return _empty()
     found = await asyncio.to_thread(skip_store.times, group, episode)
-    if found is None or not found.searched:
+    if not _whole(found):
         await _queue(request, group, episode)
     if found is None:
         return _empty(fixes=True)
@@ -129,15 +130,26 @@ def _group(key: str) -> Group | None:
     return skip_store.group_of(int(title[4:]), "https:" + url if url.startswith("//") else url, name)
 
 
+def _whole(found: Times | None) -> bool:
+    """Свой поиск серию смотрел, и края у неё все: опенинг парой и эндинг."""
+    return found is not None and found.searched and None not in (found.op_start, found.op_end, found.ed_start)
+
+
 async def _queue(request: Request, group: Group, episode: int) -> None:
-    """Краёв нет: серия и следующая — днём, соседи — ночью; посетителю — не чаще QUEUE_RATE раз в час."""
+    """Края не все: N−1…N+2 — днём (у N и N+1 по два соседа), N−2 — ночью, кроме серий с отпечатками; посетителю —
+    не чаще QUEUE_RATE раз в час (открытие, которому ставить некого, не в счёт)."""
     visitor = rate_limit.visitor_key(rate_limit.client_ip(request))
     if _queued.retry_after(visitor):
         return
+    wanted = [(episode, False, "page"), (episode + 1, False, "next"), (episode - 1, False, "near"),
+              (episode + 2, False, "near"), (episode - 2, True, "near")]
+    wanted = [w for w in wanted if 1 <= w[0] <= 65535]
+    printed = await asyncio.to_thread(skip_store.printed, group, [n for n, _, _ in wanted])
+    wanted = [w for w in wanted if w[0] not in printed]
+    if not wanted:
+        return
     _queued.hit(visitor)
-    wanted = [(episode, False, "page"), (episode + 1, False, "next")]
-    wanted += [(n, True, "near") for n in (episode - 2, episode - 1, episode + 2) if n >= 1]
-    if await asyncio.to_thread(skip_queue.add, group, [w for w in wanted if w[0] <= 65535], utc_now()):
+    if await asyncio.to_thread(skip_queue.add, group, wanted, utc_now()):
         skip_queue.wake()
 
 

@@ -782,8 +782,10 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 репозитория. ffmpeg с chromaprint делает отпечатки, края опенинга и эндинга считаются по соседним сериям той же
 озвучки, без сети. Отпечатки хранит `aviev_skip_prints` (90 дней без спроса — уходят), края — `aviev_skip_times`
 вместе с длиной файла, по которой они посчитаны. `GET /src/skip?key=&episode=&d=` отдаёт края, только если длина
-файла у зрителя совпала с ней до секунды; иначе ответ пустой, а серия встаёт в очередь (`aviev_skip_queue`): днём —
-эта и следующая, остальное — ночью (00:30–05:00 UTC); ночью туда же встают новые серии тайтлов, у которых
+файла у зрителя совпала с ней до секунды; иначе ответ пустой. Пока края серии N не все, в очередь
+(`aviev_skip_queue`) встают днём N−1, N, N+1 и N+2, ночью (00:30–05:00 UTC) — N−2, кроме серий с отпечатками:
+край «точный», когда сошлись два соседа, и днём их хватает и этой серии, и следующей. Ночью туда же встают новые
+серии тайтлов, у которых
 отпечатки уже есть. Закачка — не больше 1 ГБ за день, 4 ГБ за ночь и 100 ГБ за месяц (`aviev_skip_traffic`); пока
 видео зрителей через прокси идёт от 50 Мбит/с или load average больше 4, задача стоит. Источник ответил 403 или
 429 или трижды подряд не ответил — он ждёт следующего окна. При замене процесса закачка обрывается сразу. Новые
@@ -1681,8 +1683,10 @@ at most 128 MB per episode; Kodik episodes only with the code kept outside this 
 chromaprint makes the prints, and the opening and ending edges come from the neighbouring episodes of the same dub,
 without the network. `aviev_skip_prints` keeps the prints (they go after 90 days unused), `aviev_skip_times` the
 edges together with the file length they were found for. `GET /src/skip?key=&episode=&d=` gives the edges only
-when the viewer's file length matches it within a second; otherwise the answer is empty and the episode joins the
-queue (`aviev_skip_queue`): by day this one and the next, the rest at night (00:30–05:00 UTC); at night new
+when the viewer's file length matches it within a second; otherwise the answer is empty. While episode N lacks
+some of its edges, the queue (`aviev_skip_queue`) takes N−1, N, N+1 and N+2 by day and N−2 at night
+(00:30–05:00 UTC), except episodes that already have prints: an edge is sure when two neighbours agree, and by
+day both this episode and the next get two. At night new
 episodes of titles that already have prints join it too. Downloads stay within 1 GB a day, 4 GB a night and
 100 GB a month (`aviev_skip_traffic`); while viewers' video goes through the proxy at 50 Mbit/s or more, or the
 load average is over 4, the task waits. A source that answers 403 or 429, or fails three times in a row, waits for

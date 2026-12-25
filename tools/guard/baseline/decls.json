@@ -5184,6 +5184,7 @@
   "def(request: Request) -> tuple[str, str]"
  ],
  "_whole": [
+  "def(found: Times | None) -> bool",
   "def(value: Any, top: int) -> int | None"
  ],
  "_why_off": [
@@ -6030,9 +6031,6 @@
  "guard_source": [
   "async def(source: str, op: str, awaitable, timeout: float)"
  ],
- "has_prints": [
-  "def(group: Group, episode: int) -> bool"
- ],
  "has_suffix_below": [
   "def(host: str) -> bool"
  ],
@@ -6707,6 +6705,9 @@
  ],
  "presence_batch.batch_needed": [
   "= 172567c8c836"
+ ],
+ "printed": [
+  "def(group: Group, episodes: list[int]) -> set[int]"
  ],
  "prints": [
   "async def(iframe_url: str, budget: net.Budget, folder: Path) -> Prints",
