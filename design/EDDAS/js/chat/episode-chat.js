@@ -65,7 +65,7 @@ export class EpisodeChat {
     });
     this.strips = new ChatStrips(this.video);
     this._fsBind();
-    this._onComment = e => { if (e.detail?.object === this.object) this.store?.event(e.detail); };
+    this._onComment = e => { if (e.detail?.object === this.object) this.store?.event(e.detail, !deps.user()); };
     this._onLink = e => this._link(e.detail);
     document.addEventListener("av:comment", this._onComment);
     document.addEventListener("av:link", this._onLink);
