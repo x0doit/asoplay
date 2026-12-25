@@ -82,12 +82,15 @@ def save_prints(group: Group, episode: int, prints: Prints, now: datetime) -> No
         conn.commit()
 
 
-def has_prints(group: Group, episode: int) -> bool:
-    """Есть ли у серии отпечатки."""
+def printed(group: Group, episodes: list[int]) -> set[int]:
+    """Какие из серий episodes группы уже с отпечатками."""
+    if not episodes:
+        return set()
+    marks = ", ".join(["%s"] * len(episodes))
     with connect() as conn:
         cur = conn.cursor()
-        cur.execute(f"SELECT 1 FROM aviev_skip_prints WHERE {_KEY} AND episode = %s", (*group, episode))
-        return cur.fetchone() is not None
+        cur.execute(f"SELECT episode FROM aviev_skip_prints WHERE {_KEY} AND episode IN ({marks})", (*group, *episodes))
+        return {int(row[0]) for row in cur.fetchall()}
 
 
 def prints_near(mal_id: int, low: int, high: int, now: datetime) -> dict[tuple[str, str], dict[int, Episode]]:

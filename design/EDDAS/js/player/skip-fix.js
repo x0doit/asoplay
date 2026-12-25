@@ -19,6 +19,7 @@ import { state } from "../app/state.js";
 import { fetchJson } from "../app/api.js";
 import * as account from "../account.js";
 import { SheetDrag } from "../shared/sheet-drag.js";
+import { clock } from "./resume.js";
 
 const ROWS = [["op", "op_start", "Начало"], ["op", "op_end", "Конец"], ["ed", "ed_start", "Начало"]];
 const GROUPS = { op: "Опенинг", ed: "Эндинг" };
@@ -30,14 +31,6 @@ const CLOSE = '<button class="sp-fix__icon" type="button" data-fix="close" aria-
 const BACK = '<button class="sp-fix__icon" type="button" data-fix="back" aria-label="Вернуть" title="Вернуть">'
   + '<i class="fas fa-rotate-left" aria-hidden="true"></i></button>';
 let moving = null;  // плеер, чьё окно переезжает при входе в полный экран и выходе из него
-
-/** Время строки: м:сс или ч:мм:сс; края нет — «—» */
-function clock(value) {
-  if (value == null) return "—";
-  const s = Math.floor(value), two = n => String(n).padStart(2, "0");
-  return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`
-    : `${Math.floor(s / 60)}:${two(s % 60)}`;
-}
 
 /** Телефон не во весь экран — окно листом снизу */
 function sheetMode() {
@@ -142,8 +135,9 @@ function formHtml(fix, sheet) {
 function rowHtml(fix, edge, label, sheet) {
   const value = fix.values[edge], fresh = value !== fix.initial[edge];
   const now = sheet ? "ed-btn ed-btn--secondary ed-btn--sm" : "sp-fix__now";
+  const time = value == null ? "—" : clock(value);  // края нет — «—»
   return `<div class="sp-fix__row" data-edge="${edge}"><span class="sp-fix__label">${label}</span>`
-    + `<span class="sp-fix__val${fresh ? " is-new" : ""}">${clock(value)}</span>${fresh ? BACK : "<span></span>"}`
+    + `<span class="sp-fix__val${fresh ? " is-new" : ""}">${time}</span>${fresh ? BACK : "<span></span>"}`
     + `<button class="${now}" type="button" data-fix="now">Сейчас</button></div>`;
 }
 
