@@ -44,13 +44,13 @@ $sig = hash_hmac('sha256', $ts."\n".$method."\n".$pathWithQuery."\n".$adminId."\
   была открыта вкладка AsoPlay.
 - + Свой поиск опенинга по звуку (`core/functions/skip_queue.py`, panel) — summary.skip: switch {mode, titles} (как в
   настройках), state — off, idle, running, paused (видео зрителей через прокси от 50 Мбит/с или load average больше 4),
-  limit (кончился трафик окна или месяца), no_ffmpeg или busy_lock (очередь у другого процесса); stopped {cvh?, kodik?}
+  no_ffmpeg или busy_lock (очередь у другого процесса); stopped {cvh?, kodik?}
   — до какого времени источник ждёт после 403, 429 или трёх сбоев подряд (`ГГГГ-ММ-ДДTЧЧ:ММZ`, UTC) или "restart" —
   до перезапуска; done, dropped, failed — серий с запуска процесса; cut — поправок зрителей с запуска больше чем
   на 1 с туда, где край своего поиска срезал бы серию (начало позже, конец опенинга раньше); window {part: day |
-  night, bytes, limit}, month {bytes, limit} — байты закачки и пределы; queued — серий в очереди. Нет таблиц или
-  базы — bytes и queued — null. Смену state AsoPlay шлёт кадром admin_changed {tab: "skip"} сразу, а пока state —
-  running, — не чаще раза в минуту (числа); при off кадров нет.
+  night, bytes, limit}, month {bytes, limit} — байты закачки, limit всегда null (пределов нет); queued — серий в
+  очереди. Нет таблиц или базы — bytes и queued — null. Смену state AsoPlay шлёт кадром admin_changed {tab: "skip"}
+  сразу, а пока state — running, — не чаще раза в минуту (числа); при off кадров нет.
 - + Самопроверка плееров и источников (П18, `core/admin/health.py`):
   - health.players — все виды плеера: [{kind, state, reason, trial, since, held, stale_title, probe: {at, ok,
     titles: [{mal_id, title, result, status, ms}]}, viewers_15m: {attempts, failures, addresses_failed, window_from},

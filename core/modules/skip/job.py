@@ -7,9 +7,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Круг — раз в POLL с или сразу, когда страница поставила серию (skip_queue.wake). Его нет, пока выключатель панели
 выключен (site_settings, skip), ffmpeg не установлен, сервер загружен или видео зрителей идёт быстро (net.busy) и пока
 очередь у другого процесса (замок skip_traffic.take_lock — при замене без простоя второй процесс не качает). Под
-замком: ночью — новые серии тайтлов из «Смотрю» (раз за ночь), после ночи — уборка (раз в сутки); места в окне и месяце
-меньше предела серии — круг стоит до следующего окна (строка журнала — раз на окно). Дальше — серии одного тайтла
-(episode.py) мимо источников на паузе. Остановка (замена процесса) бросает идущую серию сразу: её строка остаётся в
+замком: ночью — новые серии тайтлов из «Смотрю» (раз за ночь), после ночи — уборка (раз в сутки). Дальше — серии
+одного тайтла (episode.py) мимо источников на паузе; пределов трафика нет, скачанное только считается для панели.
+Остановка (замена процесса) бросает идущую серию сразу: её строка остаётся в
 очереди, ffmpeg снимается, папка серии удаляется. Панели — кадр admin_changed {tab: "skip"} (_tell): смена состояния —
 сразу, а пока поиск идёт — числа не чаще раза в TICK. Своего таймера у кадра нет, его зовёт круг; выключен — кадров нет.
 """
@@ -32,7 +32,7 @@ CLEAN_AFTER = 5  # час UTC, после которого — уборка (н�
 TICK = 60.0  # с: пока поиск идёт, числа панели — не чаще раза в TICK
 
 status = skip_traffic.status
-_said: dict[str, object] = {}  # о чём уже сказали в журнал или что уже сделали: ffmpeg, limit, new, clean
+_said: dict[str, object] = {}  # о чём уже сказали в журнал или что уже сделали: ffmpeg, new, clean
 _told: dict[str, Any] = {"state": "off", "at": 0.0}  # что и когда (monotonic) панель уже получила кадром
 _tasks: list[asyncio.Task] = []
 
@@ -105,14 +105,8 @@ async def _round(now: datetime) -> bool:
 
 
 async def _locked(now: datetime, titles_only: frozenset[int] | None) -> bool:
-    """Круг под замком: ночные шаги, место в окне, серии одного тайтла."""
+    """Круг под замком: ночные шаги, серии одного тайтла."""
     await _daily(now, titles_only)
-    if await asyncio.to_thread(skip_traffic.room, now) < episode.EPISODE_MAX:
-        window = skip_traffic.window(now)
-        if _said.get("limit") != window:
-            _said["limit"] = window
-            log.info("skip: traffic limit reached for the %s window", window[1])
-        return _state("limit")
     kinds = tuple(kind for kind in skip_store.KINDS if episode.is_open(kind, now))
     items = await asyncio.to_thread(skip_queue.take, now, kinds, titles_only)
     if not items:
@@ -158,8 +152,6 @@ async def _title(items: list[skip_queue.Item]) -> None:
         _tell(time.monotonic())  # пока ищет — числа панели, не чаще раза в TICK
         now = utc_now()
         if not site_settings.skip_on(mal_id) or net.busy():
-            return
-        if await asyncio.to_thread(skip_traffic.room, now) < episode.EPISODE_MAX:
             return
         if episode.is_open(item.group.kind, now) and not await episode.run(item, videos, firsts):
             return

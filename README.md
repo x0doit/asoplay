@@ -786,7 +786,7 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 (`aviev_skip_queue`) встают днём N−1, N, N+1 и N+2, ночью (00:30–05:00 UTC) — N−2, кроме серий с отпечатками:
 край «точный», когда сошлись два соседа, и днём их хватает и этой серии, и следующей. Ночью туда же встают новые
 серии тайтлов, у которых
-отпечатки уже есть. Закачка — не больше 1 ГБ за день, 4 ГБ за ночь и 100 ГБ за месяц (`aviev_skip_traffic`); пока
+отпечатки уже есть. Скачанное считается по окнам и за месяц (`aviev_skip_traffic`, для панели), пределов нет; пока
 видео зрителей через прокси идёт от 50 Мбит/с или load average больше 4, задача стоит. Источник ответил 403 или
 429 или трижды подряд не ответил — он ждёт следующего окна. При замене процесса закачка обрывается сразу. Новые
 края уходят открытым вкладкам серии кадром `skips`. Выключатель — в панели (`skip` в `PUT /api/admin/settings`:
@@ -1687,8 +1687,9 @@ when the viewer's file length matches it within a second; otherwise the answer i
 some of its edges, the queue (`aviev_skip_queue`) takes N−1, N, N+1 and N+2 by day and N−2 at night
 (00:30–05:00 UTC), except episodes that already have prints: an edge is sure when two neighbours agree, and by
 day both this episode and the next get two. At night new
-episodes of titles that already have prints join it too. Downloads stay within 1 GB a day, 4 GB a night and
-100 GB a month (`aviev_skip_traffic`); while viewers' video goes through the proxy at 50 Mbit/s or more, or the
+episodes of titles that already have prints join it too. Downloads are counted per window and per month
+(`aviev_skip_traffic`, for the panel), with no limit; while viewers' video goes through the proxy at
+50 Mbit/s or more, or the
 load average is over 4, the task waits. A source that answers 403 or 429, or fails three times in a row, waits for
 the next window. When the process is replaced, the download stops at once. New edges go to the episode's open
 tabs as a `skips` frame. The switch is in the panel (`skip` in `PUT /api/admin/settings`: off by default, chosen
