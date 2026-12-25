@@ -24,8 +24,9 @@ LIMITS = {"day": 1 * GB, "night": 4 * GB}
 MONTH = 100 * GB
 
 # Состояние фоновой задачи (core/modules/skip/job.py) для панели: state — off, idle, running, paused, limit, no_ffmpeg
-# или busy_lock (очередь у другого процесса); stopped — вид плеера → до какого времени (UTC) он стоит после отказов
-status: dict[str, Any] = {"state": "off", "stopped": {}, "done": 0, "dropped": 0, "failed": 0}
+# или busy_lock (очередь у другого процесса); stopped — вид плеера → до какого времени (UTC) он стоит после отказов;
+# cut — поправки зрителей своего края на сторону среза (core/functions/skip_fixes.py)
+status: dict[str, Any] = {"state": "off", "stopped": {}, "done": 0, "dropped": 0, "failed": 0, "cut": 0}
 
 
 def is_night(now: datetime) -> bool:

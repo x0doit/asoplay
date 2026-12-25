@@ -1,0 +1,199 @@
+/*
+ * «Неточно?» (js/player/skip-fix.js, вариант А макета 25.12): ссылка над кнопкой поверх видео — правый край общий,
+ * зазор 8 px, низ — над верхом кнопки (кнопка 40 px, её место — css/title/08-player-skip.css; у «Следующей серии» —
+ * только во весь экран, как у самой кнопки); окно поправки — на месте ссылки и кнопки, над панелью кадра: перемотка
+ * остаётся под рукой, а не влезет по высоте — прокрутка внутри. Поверх видео — палитра кнопок (--slate-900, в обеих
+ * темах); лист телефона не во весь экран — css/title/10-player-skip-sheet.css. Анимаций появления нет.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+.sp-skip-fix,
+.sp-skips .sp-fix {
+  position: absolute;
+  right: max(var(--space-3), env(safe-area-inset-right));
+  pointer-events: auto;
+}
+
+.sp-skip-fix {
+  bottom: 128px;
+  display: none;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--slate-900);
+  box-shadow: var(--shadow-float);
+  color: var(--slate-200);
+  font: 500 13px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sp-skip-fix:not([hidden]):not(.is-next) {
+  display: inline-flex;
+}
+
+/* Отдельным правилом, как у кнопки: браузер без :fullscreen выбросил бы весь список селекторов */
+.sp-player:fullscreen .sp-skip-fix.is-next:not([hidden]) {
+  display: inline-flex;
+}
+
+.sp-skips .sp-fix {
+  bottom: 80px;
+  box-sizing: border-box;
+  width: 288px;
+  max-width: calc(100% - 2 * var(--space-2));
+  max-height: calc(100% - 80px - var(--space-3));
+  overflow-y: auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--slate-900);
+  box-shadow: var(--shadow-float);
+  color: var(--on-brand-fill);
+  font-family: var(--font-sans);
+}
+
+@container (max-width: 700px) {
+  .sp-skips:not(.is-kodik) .sp-skip-fix,
+  .sp-skips:not(.is-kodik) .sp-fix {
+    right: max(var(--space-2), env(safe-area-inset-right));
+  }
+
+  .sp-skips:not(.is-kodik) .sp-skip-fix {
+    bottom: 118px;
+  }
+
+  .sp-skips:not(.is-kodik) .sp-fix {
+    bottom: 70px;
+    max-height: calc(100% - 70px - var(--space-2));
+  }
+}
+
+.sp-skips.is-kodik .sp-skip-fix,
+.sp-skips.is-kodik .sp-fix {
+  right: max(9px, env(safe-area-inset-right));
+}
+
+.sp-skips.is-kodik .sp-skip-fix {
+  bottom: 179px;
+}
+
+.sp-skips.is-kodik .sp-fix {
+  bottom: 131px;
+  max-height: calc(100% - 131px - var(--space-2));
+}
+
+.sp-fix__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -6px var(--space-1) 0;
+}
+
+.sp-fix__group {
+  font: 600 12px/1 var(--font-sans);
+  color: var(--slate-300);
+}
+
+.sp-fix__group + .sp-fix__row {
+  margin-top: var(--space-1);
+}
+
+.sp-fix__row + .sp-fix__group {
+  margin-top: var(--space-3);
+}
+
+/* Время — в одной колонке: место «вернуть» есть в каждой строке, пустое — где времени не брали */
+.sp-fix__row {
+  display: grid;
+  grid-template-columns: 1fr auto 28px auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+}
+
+.sp-fix__label {
+  font: 400 14px/1.2 var(--font-sans);
+  color: var(--slate-200);
+}
+
+.sp-fix__val {
+  font: 400 15px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--slate-300);
+}
+
+.sp-fix__val.is-new {
+  font-weight: 600;
+  color: var(--on-brand-fill);
+}
+
+.sp-fix__now {
+  height: 30px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--slate-800);
+  color: var(--on-brand-fill);
+  font: 600 13px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.sp-fix__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--slate-300);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sp-fix__guest {
+  margin: 0;
+  font: 400 14px/1.4 var(--font-sans);
+  color: var(--slate-200);
+}
+
+.sp-fix__note {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-fill);
+  color: var(--on-brand-fill);
+  font: 500 13px/1.35 var(--font-sans);
+}
+
+.sp-fix__note:empty {
+  display: none;
+}
+
+.sp-fix__save {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.sp-skip-fix:focus-visible,
+.sp-fix__now:focus-visible,
+.sp-fix__icon:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sp-skip-fix:hover,
+  .sp-skips .sp-fix__now:hover {
+    background: var(--slate-700);
+    color: var(--on-brand-fill);
+  }
+
+  .sp-skips .sp-fix__icon:hover {
+    color: var(--on-brand-fill);
+  }
+}

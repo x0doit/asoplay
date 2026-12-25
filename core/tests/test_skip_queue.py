@@ -42,16 +42,16 @@ class Answer(unittest.TestCase):
                 mock.patch.object(skip_store, "mark_rechecked", return_value=True) as recheck, \
                 mock.patch.object(skip_queue, "add", return_value=1) as add, \
                 mock.patch.object(skip_queue, "wake"):
-            ask = lambda episode, d: asyncio.run(route.skip(_request(), KEY, episode, d))  # noqa: E731
+            ask = lambda episode, d: asyncio.run(route.skip(_request(), KEY, episode, d, None))  # noqa: E731
             settings.skip = skip_switch.OFF
             self.assertEqual(ask(5, 1440.0)["op"], None)
             times.assert_not_called()  # выключено — базы нет
             settings.skip = skip_switch.parse({"mode": "titles", "titles": [52991]})
             times.return_value = row
             self.assertEqual(ask(5, 1440.6), {"op": [90.5, 179.5], "ed": 1336.0, "duration": 1440.0,
-                                              "from": {"op": "audio", "ed": "audio"}})
+                                              "from": {"op": "audio", "ed": "audio"}, "fixes": True, "mine": None})
             self.assertEqual(ask(5, 1443.5), {"op": None, "ed": None, "duration": 1440.0,
-                                              "from": {"op": None, "ed": None}})
+                                              "from": {"op": None, "ed": None}, "fixes": False, "mine": None})
             self.assertEqual(add.call_args.args[:2], (GROUP, [(5, True, "length")]))  # другой файл — пересчёт ночью
             recheck.assert_called_once_with(GROUP, 5)
             add.reset_mock()
@@ -61,7 +61,7 @@ class Answer(unittest.TestCase):
             ask(1, 1440.0)
             self.assertEqual(add.call_args.args[1], [(1, False, "page"), (2, False, "next"), (3, True, "near")])
             with self.assertRaises(Exception) as bad:
-                asyncio.run(route.skip(_request(), KEY.upper(), 5, 1440.0))
+                asyncio.run(route.skip(_request(), KEY.upper(), 5, 1440.0, None))
             self.assertEqual(bad.exception.status_code, 400)
 
 

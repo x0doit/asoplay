@@ -9,7 +9,8 @@
  * Чужая (#25 (ii)): нашему кадру (CVH, VK) и Kodik без своего опенинга — один запрос на кадр (/player/kodik-marks,
  * core/modules/player/kodik_foreign.py), когда длина серии известна, а у Kodik своя разметка уже пришла; только у серий
  * oldyummy и yummy_anime (YUMMY). Ответ — так же строго. Kodik в нашем кадре шлёт свою разметку с frame-ready
- * (ownStreamMarks). Новый кадр всё сбрасывает (js/player/frame.js), кнопки ставит js/player/skip.js.
+ * (ownStreamMarks). Своя — первой в цепочке краёв (js/player/skip-chain.js), чужая — после поправок зрителей. Новый
+ * кадр всё сбрасывает (js/player/frame.js), кнопки ставит js/player/skip.js.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -46,13 +47,12 @@ export function takeKodikSkip(player, data) {
 }
 
 /** Своя разметка озвучки у Kodik в нашем кадре (asoplay:frame-ready, marks — kodik_marks.find сервера,
- *  core/modules/player/kodik_own.py): как чужая у нашего кадра, только точная. Опенинг в ней есть — чужую не
- *  спрашивают; нет — спросят, как у CVH и VK, а свой эндинг останется (askForeignMarks). Нет ни опенинга, ни
- *  эндинга — ничего */
+ *  core/modules/player/kodik_own.py) — на player._ownMarks: та же своя разметка, что у кадра Kodik. Опенинг в ней
+ *  есть — чужую не спрашивают; нет — спросят, как у CVH и VK. Нет ни опенинга, ни эндинга — ничего */
 export function ownStreamMarks(player, marks) {
   const doc = player._frameSrc(), opening = markSpan(marks?.opening), ending = markSpan(marks?.ending);
   if (!doc || !(opening || ending)) return;
-  player._foreignMarks = { doc, opening, ending };
+  player._ownMarks = { doc, opening, ending };
   if (opening) player._foreignAsked = doc;
 }
 
@@ -65,19 +65,32 @@ export function kodikEnding(player, d) {
   return end <= d && start >= d / 2 ? marks.ending : null;
 }
 
-/** Чужой отрезок which (opening или ending) текущего кадра при длине серии d: конец не дальше d, у эндинга начало во
- *  второй половине серии; ответ был для другого кадра или отрезка нет — null */
-export function foreignSpan(player, which, d) {
-  const marks = player._foreignMarks;
+/** Отрезок which (opening или ending) разметки marks текущего кадра при длине серии d: конец не дальше d, у эндинга
+ *  начало во второй половине серии; разметка была для другого кадра или отрезка нет — null */
+function spanOf(player, marks, which, d) {
   const span = marks && marks.doc === player._frameSrc() ? marks[which] : null;
   if (!span || !(d > 60) || span[1] > d) return null;
   return which === "ending" && span[0] < d / 2 ? null : span;
 }
 
+/** Чужой отрезок which текущего кадра при длине серии d (spanOf) */
+export function foreignSpan(player, which, d) {
+  return spanOf(player, player._foreignMarks, which, d);
+}
+
+/** Свой отрезок which озвучки текущего кадра при длине серии d: у кадра Kodik — из его документа (эндинг — по
+ *  kodikEnding), у Kodik в нашем кадре — с frame-ready (spanOf); нет — null */
+export function ownSpan(player, which, d) {
+  if (!player._frameIsKodik) return spanOf(player, player._ownMarks, which, d);
+  if (which === "ending") return kodikEnding(player, d);
+  const marks = player._kodikMarks;
+  return marks && marks.doc === player._frameSrc() ? marks.opening : null;
+}
+
 /** Спросить чужую разметку — один раз на кадр: кадр наш или Kodik, длина серии больше 60 с, у Kodik своя разметка уже
  *  пришла и опенинга в ней нет, серия у источника из YUMMY. Годный ответ (отрезки как markSpan, конец не дальше d) —
- *  на player._foreignMarks {doc, opening, ending}, затем done(); эндинг — свой у Kodik в нашем кадре (ownStreamMarks),
- *  если он годен, иначе чужой. «unknown», «none» и сбой — в этом кадре больше не спрашиваем */
+ *  на player._foreignMarks {doc, opening, ending}, затем done(). «unknown», «none» и сбой — в этом кадре больше не
+ *  спрашиваем */
 export function askForeignMarks(player, done) {
   const doc = player._frameSrc(), kind = player._seekKind, d = Number(player._duration) || 0;
   if (!doc || player._foreignAsked === doc || !(kind === "frame" || kind === "kodik") || !(d > 60)) return;
@@ -93,8 +106,7 @@ export function askForeignMarks(player, done) {
   };
   api.kodikMarks(key, doc, d).then(found => {
     if (found?.state !== "ok" || player._frameSrc() !== doc) return;
-    const ending = foreignSpan(player, "ending", d) || fit(found.ending);  // свой (ownStreamMarks) — первым
-    player._foreignMarks = { doc, opening: fit(found.opening), ending };
+    player._foreignMarks = { doc, opening: fit(found.opening), ending: fit(found.ending) };
     done();
   }).catch(() => {});
 }

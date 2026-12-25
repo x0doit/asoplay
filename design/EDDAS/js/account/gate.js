@@ -17,10 +17,9 @@ let _gateEl = null;
 export function openGate(kind) {
   const copy = _gateCopy(kind);
   closeGate();
-  const here = location.pathname + location.search;
   const social = _socialLogin();
   const loginAction = social
-    ? `<a class="ed-btn ed-btn--primary" href="${esc(_asLoginUrl(here))}" autofocus>Войти через ${esc(socialSiteName())}</a>`
+    ? `<a class="ed-btn ed-btn--primary" href="${esc(loginHref())}" autofocus>Войти через ${esc(socialSiteName())}</a>`
     : `<a class="ed-btn ed-btn--primary" href="/login" data-dialog-close autofocus>Войти</a>`;
   const dialog = _openDialog("gate-overlay", `
     <button type="button" class="ed-iconbtn av-dialog__close gate-close" aria-label="Закрыть" title="Закрыть" data-dialog-close><i class="fas fa-xmark" aria-hidden="true"></i></button>
@@ -34,6 +33,12 @@ export function openGate(kind) {
       ${loginAction}
     </div>`, { label: "avGateTitle", onClose: () => { _gateEl = null; } });
   _gateEl = dialog;
+}
+
+/** Адрес «Войти» для гостя: через соцсеть с возвратом сюда (/auth/as/start), а при выключенном входе через соцсеть —
+ *  /login. Им же входит окно «Неточно?» (js/player/skip-fix.js) */
+export function loginHref() {
+  return _socialLogin() ? _asLoginUrl(location.pathname + location.search) : "/login";
 }
 
 /** Закрыть окно входа (_gateEl), если оно открыто; роутер (app/router.js) зовёт это на каждом переходе. */

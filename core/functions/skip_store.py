@@ -6,8 +6,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Группа — тайтл MAL, вид плеера и озвучка (Group): края ищутся по соседним сериям одной группы
 (core/functions/skip/). Отпечатки — сырые байты Chromaprint, как их пишет ffmpeg, времена окон — миллисекунды; края
-— десятые доли секунды, уже с запасом. Края своего поиска (audio) не переписывают края людей и админа (people, admin —
-поправки второго выпуска). Всё синхронно: вызывают в потоке (asyncio.to_thread).
+— десятые доли секунды, уже с запасом. Края своего поиска (audio) не переписывают края людей (people — сошлись двое
+зрителей, core/functions/skip_fixes.py) и админа (admin). Но длина файла у строки другая (дальше SAME) — края людей
+и поправки серии снимаются: они к прежнему файлу. Всё синхронно: вызывают в потоке (asyncio.to_thread).
 """
 from __future__ import annotations
 
@@ -24,6 +25,7 @@ from core.functions.skip.neighbours import Episode
 
 DUB_MAX = 128  # знаков в имени озвучки группы
 KINDS = ("cvh", "kodik")  # виды плеера, у которых свой поиск есть
+SAME = 10  # десятых: длина файла зрителя и строки краёв — тот же файл
 
 
 class Group(NamedTuple):
@@ -46,7 +48,7 @@ class Prints:
 
 class Times(NamedTuple):
     """Края серии зрителю, десятые: опенинг (op_start, op_end), начало эндинга; откуда они; длина файла; назначен ли
-    уже пересчёт по другой длине."""
+    уже пересчёт по другой длине; смотрел ли серию свой поиск (строку без него заводит поправка зрителя)."""
     op_start: int | None
     op_end: int | None
     ed_start: int | None
@@ -54,6 +56,7 @@ class Times(NamedTuple):
     ed_from: str | None
     duration: int
     rechecked: bool
+    searched: bool = True
 
 
 _KEY = "mal_id = %s AND kind = %s AND dub = %s"
@@ -110,10 +113,10 @@ def times(group: Group, episode: int) -> Times | None:
     """Края серии; нет строки — None."""
     with connect() as conn:
         cur = conn.cursor()
-        cur.execute("SELECT op_start, op_end, ed_start, op_from, ed_from, duration, rechecked FROM aviev_skip_times"
-                    f" WHERE {_KEY} AND episode = %s", (*group, episode))
+        cur.execute("SELECT op_start, op_end, ed_start, op_from, ed_from, duration, rechecked, details IS NOT NULL"
+                    f" FROM aviev_skip_times WHERE {_KEY} AND episode = %s", (*group, episode))
         row = cur.fetchone()
-    return Times(*row[:6], bool(row[6])) if row else None
+    return Times(*row[:6], bool(row[6]), bool(row[7])) if row else None
 
 
 def mark_rechecked(group: Group, episode: int) -> bool:
@@ -127,18 +130,23 @@ def mark_rechecked(group: Group, episode: int) -> bool:
 
 
 def save_times(group: Group, found: dict[int, tuple[Edges, int, dict[str, Any]]], now: datetime) -> list[int]:
-    """Края своего поиска: {номер: (края, длина файла в десятых, детали)}. Край людей или админа остаётся. Ответ —
-    номера серий, у которых край зрителю поменялся."""
+    """Края своего поиска: {номер: (края, длина файла в десятых, детали)}. Край людей или админа остаётся; у строки
+    другая длина файла (дальше SAME) — края людей и поправки серии (aviev_skip_fixes) снимаются в той же транзакции.
+    Ответ — номера серий, у которых край зрителю поменялся или сняты поправки."""
     if not found:
         return []
     with connect() as conn:
         cur = conn.cursor()
-        cur.execute("SELECT episode, op_start, op_end, ed_start, op_from, ed_from FROM aviev_skip_times"
+        cur.execute("SELECT episode, duration, op_start, op_end, ed_start, op_from, ed_from FROM aviev_skip_times"
                     f" WHERE {_KEY} AND episode BETWEEN %s AND %s", (*group, min(found), max(found)))
-        old = {int(row[0]): row[1:] for row in cur.fetchall()}
+        old = {int(row[0]): (int(row[1]), row[2:]) for row in cur.fetchall()}
         changed = []
         for n, (edges, duration, details) in sorted(found.items()):
-            row = _merged(old.get(n), edges)
+            length, before = old.get(n, (duration, None))
+            moved = abs(length - duration) > SAME
+            if moved:
+                cur.execute(f"DELETE FROM aviev_skip_fixes WHERE {_KEY} AND episode = %s", (*group, n))
+            row = _merged(before, edges, moved)
             cur.execute(
                 "INSERT INTO aviev_skip_times (mal_id, kind, dub, episode, duration, op_start, op_end, ed_start,"
                 " op_from, ed_from, details, updated_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
@@ -146,19 +154,21 @@ def save_times(group: Group, found: dict[int, tuple[Edges, int, dict[str, Any]]]
                 " op_end = VALUES(op_end), ed_start = VALUES(ed_start), op_from = VALUES(op_from),"
                 " ed_from = VALUES(ed_from), details = VALUES(details), updated_at = VALUES(updated_at)",
                 (*group, n, duration, *row, json.dumps(details, separators=(",", ":"))[:500], now))
-            if old.get(n, (None,) * 5) != row:
+            if moved or (before or (None,) * 5) != row:
                 changed.append(n)
         conn.commit()
     return changed
 
 
-def _merged(old: tuple | None, edges: Edges) -> tuple:
-    """Строка краёв (op_start, op_end, ed_start, op_from, ed_from): свои — где прежний край тоже свой или его нет."""
+def _merged(old: tuple | None, edges: Edges, moved: bool) -> tuple:
+    """Строка краёв (op_start, op_end, ed_start, op_from, ed_from): свои — где прежний край тоже свой или его нет, а
+    при другой длине файла (moved) — и на месте края людей: он к прежнему файлу. Край админа остаётся."""
+    ours = (None, "audio", "people") if moved else (None, "audio")
     op_start, op_end, ed_start, op_from, ed_from = old or (None, None, None, None, None)
-    if op_from in (None, "audio"):
+    if op_from in ours:
         op_start, op_end = edges.op_start, edges.op_end
         op_from = "audio" if op_start is not None else None
-    if ed_from in (None, "audio"):
+    if ed_from in ours:
         ed_start = edges.ed_start
         ed_from = "audio" if ed_start is not None else None
     return op_start, op_end, ed_start, op_from, ed_from

@@ -18,7 +18,7 @@ export { getSocialConfig, registerUrl, socialSiteUrl, socialSiteName } from "./a
 export { refresh, login, personalReady, personalPending } from "./account/auth.js";
 export { logout, renderHeader } from "./account/header.js";
 export { store } from "./account/store.js";
-export { openGate, closeGate } from "./account/gate.js";
+export { openGate, closeGate, loginHref } from "./account/gate.js";
 export { LIST_LABELS } from "./account/lists-common.js";
 export { confirmWithCountdown } from "./account/ui.js";
 export { renderTitleFriends } from "./account/title-friends.js";

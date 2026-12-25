@@ -195,9 +195,12 @@ AsoPlayer — это не отдельная библиотека, а прикл
 - Кнопки поверх видео: «Пропустить опенинг» — только по точному времени опенинга; «Следующая серия» — во весь
   экран в последние 2,5 минуты, серия отмечается досмотренной. Обе — у нашего кадра и у Kodik; свою «Пропустить
   опенинг» Kodik показывает сам, где знает время опенинга, и пока его кнопка видна, нашей нет. Где у озвучки своей
-  разметки опенинга нет, время берётся из разметки другой озвучки Kodik той же серии, если она подходит к этой
-  серии; нет такой — кнопки нет. Где эндинг размечен, «Следующая серия» появляется с его начала. Часть кода для
-  Kodik хранится вне этого репозитория в целях защиты от копирования и продолжения работы способа.
+  разметки опенинга нет, время берётся из поправок зрителей, потом из разметки другой озвучки Kodik той же серии,
+  если она подходит к этой серии, потом из своего поиска по звуку; нет ничего — кнопки нет. Где эндинг известен,
+  «Следующая серия» появляется с его начала. Над кнопкой — «Неточно?»: вошедший зритель отмечает начало и конец
+  опенинга и начало эндинга кнопкой «Сейчас» по ходу серии; своя поправка видна ему сразу, всем — когда двое
+  зрителей сошлись в пределах 3 секунд. На телефоне окно поправки — лист снизу. Часть кода для Kodik хранится вне
+  этого репозитория в целях защиты от копирования и продолжения работы способа.
 - Наш кадр (VK, CVH): скорость 0,5–2× рядом с качеством, картинка в картинке там, где браузер умеет; F — во весь
   экран, M — звук, и в русской раскладке.
 - Поток HLS, который браузер сам не играет (Firefox), играет hls.js 1.7.5 (Apache-2.0) с нашего адреса
@@ -207,7 +210,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
   раньше. Кнопки пропуска — по разметке Kodik. Ссылки на поток даёт та же часть кода вне репозитория.
 - Свой поиск опенинга и эндинга по звуку соседних серий одной озвучки: сервер сам сравнивает звук начала и конца
   серий и находит общие куски (подробно — в «Модели данных»). Включается в панели: выключен (по умолчанию), только
-  выбранные тайтлы или все. Страница найденное пока не показывает.
+  выбранные тайтлы или все. Найденное ведёт кнопки поверх видео, когда точнее времени нет.
 - Same-origin player proxy для iframe и media URL — только к хостам самих плееров
   (белый список) и только на публичные адреса; проксируемые документы идут с CSP sandbox.
 - AsoPlay Shield для фильтрации рекламных URL, блокировки popup/navigation
@@ -234,7 +237,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── player/             keys.js — клавиши ← →, пробел, F и M для нашего кадра; resume.js — «Продолжить с m:ss»;
 │   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек;
 │   │   │                       next-play.js — пуск следующей серии после автоперехода;
-│   │   │                       skip.js — «Пропустить опенинг» и «Следующая серия» поверх видео;
+│   │   │                       skip.js — «Пропустить опенинг» и «Следующая серия» поверх видео; skip-chain.js —
+│   │   │                       их края по цепочке; skip-times.js — края своего поиска и поправок зрителей;
+│   │   │                       skip-fix.js — «Неточно?», поправка краёв зрителем;
 │   │   │                       kodik-marks.js — разметка Kodik для кнопок: своя и другой озвучки той же серии
 │   │   ├── account/            fav-dub-settings.js — выбор любимой озвучки; profile-activity.js — группировка
 │   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке;
@@ -281,7 +286,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── lists/              /account/lists/…: entries (записи), progress_event (события плеера)
 │   │   ├── sources/            /src/…: search.py (поиск, серии), media.py (озвучки, видео),
 │   │   │                       names.py (имена озвучек для выбора любимой), probes.py (пробы самопроверки),
-│   │   │                       skip.py (края опенинга и эндинга своего поиска по звуку)
+│   │   │                       skip.py (края своего поиска по звуку и поправки зрителей «Неточно?»)
 │   │   ├── activity.py         /account/activity: график и лента активности
 │   │   ├── auth.py             /auth/login, logout, me, register, config: вход паролем и настройки соцсети
 │   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori
@@ -362,7 +367,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── skip/               поиск опенинга без сети и базы: отпечатки, соседние серии, края (README.md)
 │   │   ├── skip_store.py       отпечатки и края в базе; skip_queue.py — очередь серий, уборка, строка панели;
 │   │   │                       skip_traffic.py — окна, трафик, замок; skip_edges.py — края около серии;
-│   │   │                       skip_switch.py — выключатель из панели
+│   │   │                       skip_switch.py — выключатель из панели; skip_fixes.py — поправки зрителей
 │   │   ├── progress.py         позиции в сериях, «досмотрено», пороги «Смотрю»
 │   │   ├── watch_history.py    история «Смотрю» и авто-статус после «не смотрел»
 │   │   ├── privacy.py          флаги приватности и их чтение
@@ -785,6 +790,14 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 края уходят открытым вкладкам серии кадром `skips`. Выключатель — в панели (`skip` в `PUT /api/admin/settings`:
 выключен по умолчанию, только выбранные тайтлы или все), состояние задачи, трафик и очередь — в её «Обзоре».
 
+Поправки зрителей («Неточно?», `POST /src/skip/fix`) — только от вошедших, не больше 30 в час; файл другой длины,
+чем у краёв серии, и тайтл, для которого поиск выключен, — отказ. Своя поправка возвращается зрителю в `mine`
+ответа `/src/skip` и важнее всего, кроме разметки Kodik этой озвучки; когда двое разных зрителей сошлись в пределах
+3 секунд, их среднее становится краем серии для всех (`aviev_skip_fixes` → `aviev_skip_times`), а открытые вкладки
+получают кадр `skips`. Опенинг общим становится только парой не длиннее 150 секунд в первой половине серии. Когда
+длина файла серии меняется, поправки зрителей к прежнему файлу снимаются. Поправка края своего поиска больше чем на
+секунду туда, где кнопка срезала бы саму серию, — строка в журнал и счётчик `cut` в строке панели.
+
 Основные таблицы проекта:
 
 - `aviev_sessions` — HTTP-only login sessions.
@@ -1058,9 +1071,12 @@ Key capabilities:
 - Buttons over the video: "Пропустить опенинг" shows only when the exact opening time is known;
   "Следующая серия" shows in full screen in the last 2.5 minutes and marks the episode as watched. Both are on our
   frame and on Kodik; Kodik shows its own opening skip where it knows the opening time, and ours hides while its
-  button is visible. Where a dub has no opening markup of its own, the time comes from the markup of another Kodik
-  dub of the same episode if it fits this episode; with none, there is no button. Where the ending is marked,
-  "Следующая серия" appears from its start. Part of the Kodik code is kept outside this repository to protect it
+  button is visible. Where a dub has no opening markup of its own, the time comes from viewers' fixes, then from the
+  markup of another Kodik dub of the same episode if it fits this episode, then from our own sound search; with
+  none, there is no button. Where the ending is known, "Следующая серия" appears from its start. Above the button,
+  "Неточно?": a signed-in viewer marks the opening's start and end and the ending's start with "Сейчас" as the
+  episode plays; their own fix shows to them at once, and to everyone once two viewers agree within 3 seconds. On a
+  phone the fix window is a bottom sheet. Part of the Kodik code is kept outside this repository to protect it
   from copying and to keep the method working.
 - Our frame (VK, CVH): speed 0.5–2× next to the quality, picture-in-picture where the browser supports it; F — full
   screen, M — sound, in any keyboard layout.
@@ -1073,7 +1089,8 @@ Key capabilities:
   code kept outside the repository.
 - Our own opening and ending search by the sound of neighbouring episodes of one dub: the server compares the
   sound of the episodes' beginnings and ends and finds the shared parts (details under «Data Model»). The panel
-  switches it: off (the default), chosen titles only, or all. The page does not show the results yet.
+  switches it: off (the default), chosen titles only, or all. What it finds drives the buttons over the video
+  when no more exact time is known.
 - Same-origin player proxy for iframe and media URLs — only to the players' own hosts
   (a list) and only to public addresses; proxied documents carry a CSP sandbox.
 - AsoPlay Shield for filtering ad URLs, blocking popup/navigation flows and
@@ -1100,7 +1117,9 @@ Key capabilities:
 │   │   ├── player/             keys.js — ← →, Space, F and M for our frame; resume.js — "Продолжить с m:ss";
 │   │   │                       kinds.js — a switched-off player kind leaves the dub picker;
 │   │   │                       next-play.js — starts the next episode after auto-next;
-│   │   │                       skip.js — "Пропустить опенинг" and "Следующая серия" over the video;
+│   │   │                       skip.js — "Пропустить опенинг" and "Следующая серия" over the video; skip-chain.js —
+│   │   │                       their edges by the chain; skip-times.js — edges of our search and viewers' fixes;
+│   │   │                       skip-fix.js — "Неточно?", a viewer's fix of the edges;
 │   │   │                       kodik-marks.js — Kodik's markup for the buttons, its own or another dub's
 │   │   ├── account/            fav-dub-settings.js — the favourite dub picker; profile-activity.js — diary
 │   │   │                       grouping and activity calendar; social-bell.js — the Anime Social bell in the header;
@@ -1148,7 +1167,7 @@ Key capabilities:
 │   │   ├── lists/              /account/lists/…: entries, progress_event (player events)
 │   │   ├── sources/            /src/…: search.py (search, episodes), media.py (dubs, videos),
 │   │   │                       names.py (dub names for picking a favourite), probes.py (the self-check's probes),
-│   │   │                       skip.py (opening and ending edges from our sound search)
+│   │   │                       skip.py (edges from our sound search and viewers' "Неточно?" fixes)
 │   │   ├── activity.py         /account/activity: the activity graph and feed
 │   │   ├── auth.py             /auth/login, logout, me, register, config: password sign-in, social settings
 │   │   ├── catalog.py          /proxy/…, /shiki/…: Jikan, AniList, Shikimori
@@ -1231,7 +1250,7 @@ Key capabilities:
 │   │   ├── skip/               the opening search without network or database: prints, neighbours, edges (README.md)
 │   │   ├── skip_store.py       prints and edges in the database; skip_queue.py — the episode queue, cleanup, the
 │   │   │                       panel row; skip_traffic.py — windows, traffic, the lock; skip_edges.py — edges
-│   │   │                       around an episode; skip_switch.py — the panel's switch
+│   │   │                       around an episode; skip_switch.py — the panel's switch; skip_fixes.py — viewers' fixes
 │   │   ├── progress.py         episode positions, «watched», «Watching» thresholds
 │   │   ├── watch_history.py    the «Watching» history and auto status after «not watched»
 │   │   ├── privacy.py          privacy flags and reading them
@@ -1669,6 +1688,15 @@ load average is over 4, the task waits. A source that answers 403 or 429, or fai
 the next window. When the process is replaced, the download stops at once. New edges go to the episode's open
 tabs as a `skips` frame. The switch is in the panel (`skip` in `PUT /api/admin/settings`: off by default, chosen
 titles only, or all); the task's state, traffic and queue are in its «Обзор».
+
+Viewers' fixes ("Неточно?", `POST /src/skip/fix`) come only from signed-in viewers, at most 30 an hour; a file of
+another length than the episode's edges is refused, and so is a title the search is off for. A viewer's own fix
+comes back to them in `mine` of the `/src/skip` answer and beats everything but this dub's Kodik markup; once two
+different viewers agree within 3 seconds, their average becomes the episode's edge for everyone (`aviev_skip_fixes`
+→ `aviev_skip_times`), and open tabs get a `skips` frame. An opening becomes shared only as a pair no longer than
+150 seconds within the first half of the episode. When the episode's file length changes, viewers' fixes to the
+previous file are dropped. A fix that moves an edge of our search by more than a second to where the button would
+cut the episode itself writes a log line and counts in `cut` of the panel row.
 
 Core project tables:
 

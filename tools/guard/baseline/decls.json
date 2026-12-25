@@ -12,6 +12,7 @@
   "= ff8f2bf1b1a4"
  ],
  "AGREE": [
+  "= 22d200f8670d",
   "= 70142f66475a"
  ],
  "ALIAS": [
@@ -264,6 +265,9 @@
  "COUNTS": [
   "= 0fc69f046c42",
   "= 91dde5b8230f"
+ ],
+ "CUT": [
+  "= b1d5781111d8"
  ],
  "Card": [
   "class()"
@@ -538,6 +542,9 @@
  "EDGE": [
   "= 555a5c5c92b2"
  ],
+ "EDGES": [
+  "= 8f8adfddb162"
+ ],
  "ENDING_BY_START": [
   "= 28cc2209b234"
  ],
@@ -649,6 +656,9 @@
  ],
  "FIT": [
   "= b1d5781111d8"
+ ],
+ "FIX_RATE": [
+  "= 22d200f8670d"
  ],
  "FLAP_OFFS": [
   "= 8ae3e1e5b93c"
@@ -765,6 +775,27 @@
  ],
  "FilterLists._refresh_forever": [
   "async def(self) -> None"
+ ],
+ "FixIn": [
+  "class(BaseModel)"
+ ],
+ "FixIn.d": [
+  "float = 0f388b1428cf"
+ ],
+ "FixIn.ed_start": [
+  "float | None = cfc10164d856"
+ ],
+ "FixIn.episode": [
+  "int = 49dede90214c"
+ ],
+ "FixIn.key": [
+  "str = b78ffbce8fa6"
+ ],
+ "FixIn.op_end": [
+  "float | None = cfc10164d856"
+ ],
+ "FixIn.op_start": [
+  "float | None = cfc10164d856"
  ],
  "Flags": [
   "class()"
@@ -1252,6 +1283,9 @@
  "LOGIN_WINDOW": [
   "= f142b51ba867"
  ],
+ "LONGEST": [
+  "= 46d03a4df496"
+ ],
  "LOW": [
   "= 93b8f468097c"
  ],
@@ -1528,6 +1562,9 @@
  ],
  "OldYummy.videos": [
   "async def(self, anime_id: int | str) -> list[dict]"
+ ],
+ "OtherFile": [
+  "class(Exception)"
  ],
  "PACE": [
   "= 1b390cd54a0c"
@@ -2044,7 +2081,8 @@
   "class(ValueError)"
  ],
  "SAME": [
-  "= b1d5781111d8"
+  "= b1d5781111d8",
+  "= bc5028d9af8c"
  ],
  "SAME_DAY_CONTINUE_HIDDEN_SQL": [
   "= 4f35642241a8"
@@ -2710,6 +2748,9 @@
  "Times.rechecked": [
   "bool = da39a3ee5e6b"
  ],
+ "Times.searched": [
+  "bool = 88b33e4e12f7"
+ ],
  "Title": [
   "class()"
  ],
@@ -3149,6 +3190,7 @@
  ],
  "_KEY": [
   "= 2ee53ff05332",
+  "= 400b6dc73092",
   "= c6321317fa7b"
  ],
  "_KEYS": [
@@ -3645,7 +3687,7 @@
  ],
  "_answer": [
   "def(after: float | None) -> bool | None",
-  "def(found: Times) -> dict[str, Any]"
+  "def(found: Times, mine: dict[str, int]) -> dict[str, Any]"
  ],
  "_apart": [
   "def(one: list, other: list) -> bool"
@@ -3886,7 +3928,7 @@
   "def(eps: dict[Key, Episode], part: int, e: Key, shift: int, lo: int, hi: int, old: Found) -> Found"
  ],
  "_empty": [
-  "def(duration: int | None=None) -> dict[str, Any]"
+  "def(duration: int | None=None, fixes: bool=False) -> dict[str, Any]"
  ],
  "_entries": [
   "def(videos: list, mal_id: int) -> Iterator[tuple[Group, int, str]]"
@@ -3972,6 +4014,9 @@
  ],
  "_fits": [
   "def(span: list | None, d: float) -> list | None"
+ ],
+ "_fixed": [
+  "= cf8440a3ebdd"
  ],
  "_flagged": [
   "def(offset: int) -> list[dict[str, Any]]"
@@ -4299,7 +4344,7 @@
   "= a902315319ba"
  ],
  "_merged": [
-  "def(old: tuple | None, edges: Edges) -> tuple"
+  "def(old: tuple | None, edges: Edges, moved: bool) -> tuple"
  ],
  "_method": [
   "def(obj: Any, name: str) -> Callable"
@@ -4456,7 +4501,8 @@
   "= bf21a9e8fbc5"
  ],
  "_people": [
-  "= a902315319ba"
+  "= a902315319ba",
+  "def(old: tuple, shared: dict[str, int | None], duration: int) -> tuple"
  ],
  "_php": [
   "= 6eef6648406c"
@@ -4784,6 +4830,9 @@
  "_sealed": [
   "def(session: str, tokens: dict[str, Any]) -> tuple[bytes, int, bytes, int]"
  ],
+ "_sec": [
+  "def(value: int | None) -> float | None"
+ ],
  "_seconds": [
   "= a605eff5f277",
   "def(text: str) -> float"
@@ -4830,6 +4879,9 @@
  ],
  "_shutdown": [
   "@app.on_event('shutdown') async def() -> None"
+ ],
+ "_signal": [
+  "def(group: Group, episode: int, old: tuple, values: dict[str, int]) -> None"
  ],
  "_signature": [
   "def() -> tuple | None"
@@ -5256,6 +5308,9 @@
  ],
  "advmss": [
   "def(sock: typing.Any) -> str"
+ ],
+ "agreed": [
+  "def(values: list[int]) -> int | None"
  ],
  "aksor_document": [
   "async def(request: Request, rest: str) -> Response"
@@ -6319,6 +6374,7 @@
   "= ae251133e2e5",
   "= ae251133e2e5",
   "= ae251133e2e5",
+  "= ae251133e2e5",
   "= b3b24f687743",
   "= b3b24f687743",
   "= b424f540bc0b",
@@ -6521,6 +6577,9 @@
  ],
  "override_head": [
   "def(shell: str, *, title: str | None=None, description: str | None=None, robots: str | None=None) -> str"
+ ],
+ "own": [
+  "def(user_id: int, group: Group, episode: int) -> dict[str, int]"
  ],
  "pace": [
   "async def(source: str, gap: float) -> None"
@@ -7035,7 +7094,8 @@
  ],
  "save": [
   "def(row: Row) -> None",
-  "def(text: str, extra: Callable[[Any], None] | None=None) -> None"
+  "def(text: str, extra: Callable[[Any], None] | None=None) -> None",
+  "def(user_id: int, group: Group, episode: int, duration: int, values: dict[str, int], now: datetime) -> bool"
  ],
  "save_prints": [
   "def(group: Group, episode: int, prints: Prints, now: datetime) -> None"
@@ -7193,7 +7253,10 @@
   "async def(url: str, headers: dict[str, str]) -> int"
  ],
  "skip": [
-  "@router.get('/src/skip') async def(request: Request, key: str, episode: int, d: float) -> dict[str, Any]"
+  "@router.get('/src/skip') async def(request: Request, key: str, episode: int, d: float, user: dict[str, Any] | None=Depends(current_user_optional)) -> dict[str, Any]"
+ ],
+ "skip_fix": [
+  "@router.post('/src/skip/fix') async def(body: FixIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
  ],
  "skip_on": [
   "def(mal_id: int) -> bool"
@@ -7300,7 +7363,7 @@
   "def(session: str) -> str"
  ],
  "status": [
-  "= 35e56ff04118",
+  "= 41d3d7c5a848",
   "= 58146d855485",
   "= 58146d855485",
   "def() -> dict",

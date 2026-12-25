@@ -43,6 +43,7 @@
   "GET /src/videos",
   "GET /src/dub-names",
   "GET /src/skip",
+  "POST /src/skip/fix",
   "GET /random/watchable",
   "GET /shiki/anime/{mal_id}",
   "GET /shiki/batch",
@@ -6328,6 +6329,22 @@
        "title": "D",
        "type": "number"
       }
+     },
+     {
+      "in": "cookie",
+      "name": "aviev_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Aviev Session"
+      }
      }
     ],
     "responses": {
@@ -6353,6 +6370,61 @@
      }
     },
     "summary": "Skip"
+   }
+  },
+  "/src/skip/fix": {
+   "post": {
+    "parameters": [
+     {
+      "in": "cookie",
+      "name": "aviev_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Aviev Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FixIn@42699eb2"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Skip Fix Src Skip Fix Post",
+         "type": "object"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Skip Fix"
    }
   },
   "/src/videos": {
@@ -6666,6 +6738,7 @@
   "{\"FavoriteIn@4e87e294\": {\"properties\": {\"is_favorite\": {\"title\": \"Is Favorite\", \"type\": \"boolean\"}, \"poster_url\": {\"default\": \"\", \"maxLength\": 500, \"title\": \"Poster Url\", \"type\": \"string\"}, \"title\": {\"default\": \"\", \"maxLength\": 500, \"title\": \"Title\", \"type\": \"string\"}}, \"required\": [\"is_favorite\"], \"title\": \"FavoriteIn\", \"type\": \"object\"}}",
   "{\"FavoriteIn@e06f352c\": {\"properties\": {\"mal_id\": {\"maximum\": 10000000.0, \"minimum\": 1.0, \"title\": \"Mal Id\", \"type\": \"integer\"}, \"poster_url\": {\"default\": \"\", \"maxLength\": 500, \"title\": \"Poster Url\", \"type\": \"string\"}, \"title\": {\"default\": \"\", \"maxLength\": 500, \"title\": \"Title\", \"type\": \"string\"}}, \"required\": [\"mal_id\"], \"title\": \"FavoriteIn\", \"type\": \"object\"}}",
   "{\"FeaturesIn@8afca863\": {\"properties\": {\"as_login\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"As Login\"}, \"comments\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Comments\"}, \"kodik_own\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Kodik Own\"}, \"password_login\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Password Login\"}, \"selfcheck\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Selfcheck\"}}, \"title\": \"FeaturesIn\", \"type\": \"object\"}}",
+  "{\"FixIn@42699eb2\": {\"properties\": {\"d\": {\"maximum\": 14400.0, \"minimum\": 60.0, \"title\": \"D\", \"type\": \"number\"}, \"ed_start\": {\"anyOf\": [{\"maximum\": 14400.0, \"minimum\": 0.0, \"type\": \"number\"}, {\"type\": \"null\"}], \"title\": \"Ed Start\"}, \"episode\": {\"maximum\": 65535.0, \"minimum\": 1.0, \"title\": \"Episode\", \"type\": \"integer\"}, \"key\": {\"pattern\": \"^[0-9a-f]{32}$\", \"title\": \"Key\", \"type\": \"string\"}, \"op_end\": {\"anyOf\": [{\"maximum\": 14400.0, \"minimum\": 0.0, \"type\": \"number\"}, {\"type\": \"null\"}], \"title\": \"Op End\"}, \"op_start\": {\"anyOf\": [{\"maximum\": 14400.0, \"minimum\": 0.0, \"type\": \"number\"}, {\"type\": \"null\"}], \"title\": \"Op Start\"}}, \"required\": [\"key\", \"episode\", \"d\"], \"title\": \"FixIn\", \"type\": \"object\"}}",
   "{\"HTTPValidationError@c3fc8f07\": {\"properties\": {\"detail\": {\"items\": {\"$ref\": \"#/components/schemas/ValidationError@0bf248aa\"}, \"title\": \"Detail\", \"type\": \"array\"}}, \"title\": \"HTTPValidationError\", \"type\": \"object\"}}",
   "{\"HistoryIn@0c95291a\": {\"properties\": {\"episode_duration\": {\"default\": 0, \"maximum\": 200000.0, \"minimum\": 0.0, \"title\": \"Episode Duration\", \"type\": \"integer\"}, \"episode_seconds\": {\"default\": 0, \"maximum\": 200000.0, \"minimum\": 0.0, \"title\": \"Episode Seconds\", \"type\": \"integer\"}, \"episodes_total\": {\"default\": 0, \"maximum\": 10000.0, \"minimum\": 0.0, \"title\": \"Episodes Total\", \"type\": \"integer\"}, \"last_episode\": {\"default\": 1, \"maximum\": 10000.0, \"minimum\": 1.0, \"title\": \"Last Episode\", \"type\": \"integer\"}, \"mal_id\": {\"maximum\": 10000000.0, \"minimum\": 1.0, \"title\": \"Mal Id\", \"type\": \"integer\"}, \"poster_url\": {\"default\": \"\", \"maxLength\": 500, \"title\": \"Poster Url\", \"type\": \"string\"}, \"title\": {\"default\": \"\", \"maxLength\": 500, \"title\": \"Title\", \"type\": \"string\"}}, \"required\": [\"mal_id\"], \"title\": \"HistoryIn\", \"type\": \"object\"}}",
   "{\"ImportBlob@a3471af9\": {\"properties\": {\"autonext\": {\"anyOf\": [{\"type\": \"boolean\"}, {\"type\": \"null\"}], \"title\": \"Autonext\"}, \"dub_prefs\": {\"additionalProperties\": {\"type\": \"string\"}, \"title\": \"Dub Prefs\", \"type\": \"object\"}, \"favorites\": {\"items\": {\"additionalProperties\": true, \"type\": \"object\"}, \"title\": \"Favorites\", \"type\": \"array\"}, \"ratings\": {\"additionalProperties\": {\"type\": \"integer\"}, \"title\": \"Ratings\", \"type\": \"object\"}, \"watch\": {\"additionalProperties\": {\"additionalProperties\": true, \"type\": \"object\"}, \"title\": \"Watch\", \"type\": \"object\"}}, \"title\": \"ImportBlob\", \"type\": \"object\"}}",

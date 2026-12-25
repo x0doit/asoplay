@@ -134,16 +134,16 @@ def fail(item: Item, now: datetime, dead: bool = False) -> None:
 
 
 def panel() -> dict[str, Any]:
-    """Строка панели (core/admin/summary.py): выключатель, состояние задачи, байты окна и месяца с пределами, серий в
-    очереди, источники на паузе (до какого времени UTC или restart — до перезапуска). Таблиц нет или базы — без чисел:
-    обзор панели от этого не падает."""
+    """Строка панели (core/admin/summary.py): выключатель, состояние задачи, серии и поправки зрителей в сторону
+    среза (cut) с запуска, байты окна и месяца с пределами, серий в очереди, источники на паузе (до какого времени
+    UTC или restart — до перезапуска). Таблиц нет или базы — без чисел: обзор панели от этого не падает."""
     now = utc_now()
     state = skip_traffic.status
     out: dict[str, Any] = {
         "switch": skip_switch.view(site_settings.state.settings.skip), "state": state["state"],
         "stopped": {kind: "restart" if until == datetime.max else until.isoformat(timespec="minutes") + "Z"
                     for kind, until in state["stopped"].items() if until > now},
-        "done": state["done"], "dropped": state["dropped"], "failed": state["failed"],
+        "done": state["done"], "dropped": state["dropped"], "failed": state["failed"], "cut": state["cut"],
         "window": {"part": skip_traffic.window(now)[1], "bytes": None,
                    "limit": skip_traffic.LIMITS[skip_traffic.window(now)[1]]},
         "month": {"bytes": None, "limit": skip_traffic.MONTH}, "queued": None,

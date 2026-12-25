@@ -23,6 +23,7 @@
  *   av:counters        {messages, notifications, friend_requests} — новое в соцсети: колокольчик в шапке
  *   av:comment         {object, comment_id, thread, moment, action, likes_count} — событие ветки, на которую подписан чат
  *   av:episodes        {mal_id, episode}                  — у тайтла, на который подписана страница, вышла серия
+ *   av:skips           {mal_id, episode, kind, dub}       — у серии, на которую подписан плеер, новые края пропуска
  *   av:link            {up, failures}                     — соединение есть / его нет столько попыток подряд
  * Обрыв соединение переживает само: переподключается с растущей паузой, сразу — при возврате сети и когда вкладка
  * снова на экране (живое пингует, если её не было на экране от 10 с: повисшее видно за 10 с). Как на сайте соцсети,
@@ -35,7 +36,7 @@ const WATCH_CHECK_EVERY = 15_000;
 const IDLE_AFTER = 5 * 60_000;
 // Кадры сервера, что страница слушает событиями document (список — в шапке): тип кадра → av:тип, «_» → «-»
 const FRAME_EVENTS = new Map(["presence", "social_presence", "friendship", "friend_deleted", "friend_lists", "lists",
-  "me", "counters", "comment", "episodes", "settings", "personal",
+  "me", "counters", "comment", "episodes", "settings", "personal", "skips",
 ].map((type) => [type, `av:${type.replaceAll("_", "-")}`]));
 
 let backend = "";

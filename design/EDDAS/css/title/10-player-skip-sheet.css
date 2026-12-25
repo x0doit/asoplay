@@ -1,0 +1,68 @@
+/*
+ * Лист «Неточно?» на телефоне не во весь экран (js/player/skip-fix.js, вариант А макета 25.12): у нижнего края, под
+ * видео — видео и панель кадра открыты, поэтому без затемнения; смахивается вниз (js/shared/sheet-drag.js). Палитра
+ * окон темы, кнопки — EDDAS: «Сейчас» — вторичная, «Сохранить» — главная полного размера. Окно поверх видео и общие
+ * части строк — css/title/09-player-skip-fix.css. Анимаций появления нет.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+.sp-fix--sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1060;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--overlay);
+  box-shadow: var(--shadow-modal);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.sp-fix--sheet .sp-fix__group {
+  color: var(--text-muted);
+}
+
+.sp-fix--sheet .sp-fix__row {
+  min-height: 44px;
+}
+
+.sp-fix--sheet .sp-fix__label {
+  font-size: 15px;
+  color: var(--text);
+}
+
+.sp-fix--sheet .sp-fix__val {
+  font-size: 16px;
+  color: var(--text-muted);
+}
+
+.sp-fix--sheet .sp-fix__val.is-new {
+  color: var(--text-strong);
+}
+
+.sp-fix--sheet .sp-fix__icon {
+  color: var(--text-muted);
+}
+
+.sp-fix--sheet .sp-fix__guest {
+  margin: 0 0 var(--space-3);
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.sp-fix--sheet .sp-fix__note {
+  padding: 0;
+  background: none;
+  color: var(--danger);
+  font-size: 14px;
+}
+
+.sp-fix--sheet .sp-fix__save {
+  margin-top: var(--space-4);
+}
