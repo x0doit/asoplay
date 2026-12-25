@@ -4,7 +4,7 @@
 
 Автор: Чепела Даниил Максимович.
 
-Где: core/ без core/tests и tools/ без tools/guard/baseline — файлы git (ls-files -co --exclude-standard), без git —
+Где: core/ (без tests и closed) и tools/ (без guard/baseline) — файлы git (ls-files -co --exclude-standard), без git —
 все *.py. Псевдоним модуля — имя из from core.x import y [as z], если есть core/x/y.py или core/x/y/__init__.py, и из
 import core.x.y as z; на верхнем уровне файла и внутри функции (тогда — в её области). Имена модуля: def, class,
 цели присваиваний (и внутри if, try, with, for верхнего уровня), import, global внутри функций; у пакета — ещё его
@@ -27,8 +27,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # только для инструмента: соседние части сторожа
 from alias_attrs_check import Check  # noqa: E402
 from alias_attrs_names import ROOT  # noqa: E402
+from closed import PARTS as CLOSED  # noqa: E402
 
-SKIP = (("core", "tests"), ("tools", "guard", "baseline"))
+SKIP = (("core", "tests"), ("tools", "guard", "baseline"), CLOSED)  # CLOSED — core/closed, вне git
 
 
 def files() -> list[Path]:

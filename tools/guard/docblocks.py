@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))  # только для инструмента: соседний сторож с pending.txt
 from lines import _pending  # noqa: E402
+from closed import closed  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 AUTHOR = "Чепела Даниил Максимович"
@@ -34,7 +35,7 @@ def _python() -> list[str]:
     out = []
     pending = _pending()
     for path in sorted((ROOT / "core").rglob("*.py")) if (ROOT / "core").is_dir() else []:
-        if {"__pycache__", "vendor", "tests"} & set(path.parts):
+        if {"__pycache__", "vendor", "tests"} & set(path.parts) or closed(path.relative_to(ROOT)):
             continue
         rel = path.relative_to(ROOT).as_posix()
         if rel in pending:

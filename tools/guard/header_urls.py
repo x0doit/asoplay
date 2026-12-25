@@ -18,6 +18,9 @@ import ast
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # только для инструмента: соседний closed.py
+from closed import closed  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 KEYS = {"origin", "referer"}
 SKIP = {"tests", "__pycache__", "vendor"}
@@ -101,7 +104,8 @@ def _header_values(tree: ast.Module):
 
 def main(argv: list[str]) -> int:
     root = Path(argv[argv.index("--root") + 1]).resolve() if "--root" in argv else ROOT
-    files = sorted(p for p in (root / "core").rglob("*.py") if not SKIP & set(p.relative_to(root).parts))
+    files = sorted(p for p in (root / "core").rglob("*.py")
+                   if not SKIP & set(p.relative_to(root).parts) and not closed(p.relative_to(root)))
     if not files:  # не тихий ноль: нет файлов — не «чисто»
         print(f"header_urls: no core/*.py under {root}")
         return 1

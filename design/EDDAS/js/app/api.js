@@ -178,6 +178,9 @@ export const api = {
   backendEpisodes: (k, s) => fetchJson(`${BACKEND}/src/episodes?key=${encodeURIComponent(k)}&source=${s}`, { timeout: 12000 }),
   backendSources: (k, s) => fetchJson(`${BACKEND}/src/dubs?key=${encodeURIComponent(k)}&source=${s}`, { timeout: 15000 }),
   backendVideos: (k, s) => fetchJson(`${BACKEND}/src/videos?key=${encodeURIComponent(k)}&source=${s}`, { timeout: 20000 }),
+  // Разметка другой озвучки Kodik той же серии (#25 (ii)): ключ серии, адрес кадра и длина серии; срок сервера — 20 с
+  kodikMarks: (k, url, d) => fetchJson(
+    `${BACKEND}/player/kodik-marks?${new URLSearchParams({ key: k, url, d: String(d) })}`, { timeout: 25000 }),
 };
 
 /** Слайд карусели из тайтла AniList: mal_id, название, обложка, баннер, оценка по 10-балльной шкале, серии, формат,

@@ -11,8 +11,9 @@ origin, переписывает адреса ресурсов на /player/prox
 Здесь — маршруты /player/… в прежнем порядке. Части пакета снизу вверх: urls (адреса), content (типы содержимого),
 client (клиент httpx), headers (заголовки), frame (кадры из темы), ads (реклама в ответах), rewrite_assets (CSS, m3u8,
 JS), dash (манифесты DASH), rewrite (страницы), cvh, fetch (запрос к источнику), aksor (документ Aksor на /video/<id>),
-hosts (VK), kodik (зеркала Kodik), cdn_check (проба CDN Kodik). core.py берёт отсюда router, kodik_router, startup и
-shutdown. Заявленный краулер — 403 на всём /player/… до обработчика (core/functions/crawlers.py).
+hosts (VK), kodik (зеркала Kodik), cdn_check (проба CDN Kodik), kodik_foreign (разметка другой озвучки Kodik; выбор —
+kodik_choice, длина серии — kodik_closed). core.py берёт отсюда router, kodik_router, startup и shutdown. Заявленный
+краулер — 403 на всём /player/… до обработчика (core/functions/crawlers.py).
 """
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from core.classes.adblock import engine as adblock
 from core.functions import crawlers, site_settings
 from core.functions.player_hosts import is_disabled_player_url, is_retired_player_url, proxy_url_refusal, vk_video_ref
-from core.modules.player import cdn_check, cvh as player_cvh, fetch as player_fetch
+from core.modules.player import cdn_check, cvh as player_cvh, fetch as player_fetch, kodik_foreign
 from core.modules.player.aksor import aksor_video_path
 from core.modules.player.client import _log_refusal
 from core.modules.player.cvh import _is_cvh_iframe_url
@@ -145,6 +146,14 @@ async def kodik_cdn_check(request: Request, url: str = Query(...), base: str = Q
         await cdn_check.answer(url, _headers_for_upstream(request, url, base)),
         headers={"Cache-Control": "no-store", "Access-Control-Allow-Origin": "*"},
     )
+
+
+@router.get("/kodik-marks")
+async def kodik_foreign_marks(key: str = "", url: str = "", d: str = ""):
+    """Опенинг и эндинг другой озвучки Kodik той же серии — кадру без своего опенинга (kodik_foreign): key — ключ
+    серии oldyummy или yummy_anime, url — адрес кадра (исключает его озвучку), d — длина серии; плохие — 400 до
+    запросов к Kodik."""
+    return JSONResponse(await kodik_foreign.answer(key, url, d), headers={"Cache-Control": "no-store"})
 
 
 @router.api_route("/proxy", methods=["GET", "POST", "HEAD", "OPTIONS"])

@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # только для 
 from alias_attrs_names import ROOT, names_of  # noqa: E402
 from dead_patches_readers import build, copy_chain, home_readers, reaches  # noqa: E402
 from dead_patches_targets import collect  # noqa: E402
+from closed import closed  # noqa: E402
 
 
 def files() -> tuple[list[Path], list[Path]]:
@@ -34,7 +35,7 @@ def files() -> tuple[list[Path], list[Path]]:
         paths = [ROOT / f for f in listed if f.endswith(".py")]
     except (OSError, subprocess.CalledProcessError):
         paths = list((ROOT / "core").rglob("*.py"))
-    paths = sorted(p for p in paths if p.is_file())
+    paths = sorted(p for p in paths if p.is_file() and not closed(p.relative_to(ROOT)))  # без core/closed
     tests = [p for p in paths if p.relative_to(ROOT).parts[:2] == ("core", "tests")]
     return [p for p in paths if p not in tests], tests
 
