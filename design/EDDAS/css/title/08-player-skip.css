@@ -50,6 +50,12 @@
   display: inline-flex;
 }
 
+/* «Пропустить» отрезка Kodik (js/player/kodik-skips.js, в конце слоя): пока во весь экран видна «Следующая серия»,
+ * кнопка отрезка прячется — кнопка одна за раз (решение 25.12) */
+.sp-player:fullscreen .sp-skip--next:not([hidden]) ~ .sp-skip--seg {
+  display: none;
+}
+
 .sp-skip i {
   font-size: 14px;
 }

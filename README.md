@@ -197,10 +197,12 @@ AsoPlayer — это не отдельная библиотека, а прикл
   опенинг» Kodik показывает сам, где знает время опенинга, и пока его кнопка видна, нашей нет. Где у озвучки своей
   разметки опенинга нет, время берётся из поправок зрителей, потом из разметки другой озвучки Kodik той же серии,
   если она подходит к этой серии, потом из своего поиска по звуку; нет ничего — кнопки нет. Где эндинг известен,
-  «Следующая серия» появляется с его начала. Над кнопкой — «Неточно?»: вошедший зритель отмечает начало и конец
-  опенинга и начало эндинга кнопкой «Сейчас» по ходу серии; своя поправка видна ему сразу, всем — когда двое
-  зрителей сошлись в пределах 3 секунд. На телефоне окно поправки — лист снизу. Часть кода для Kodik хранится вне
-  этого репозитория в целях защиты от копирования и продолжения работы способа.
+  «Следующая серия» появляется с его начала. На отрезках разметки Kodik без названия (не опенинг и не эндинг) у Kodik
+  в нашем кадре — «Пропустить», как у самого Kodik: кнопка видна весь отрезок и ведёт к его концу, нашей «Пропустить
+  опенинг» на нём нет, а во весь экран у конца серии остаётся «Следующая серия». Над кнопкой — «Неточно?»: вошедший
+  зритель отмечает начало и конец опенинга и начало эндинга кнопкой «Сейчас» по ходу серии; своя поправка видна ему
+  сразу, всем — когда двое зрителей сошлись в пределах 3 секунд. На телефоне окно поправки — лист снизу. Часть кода
+  для Kodik хранится вне этого репозитория в целях защиты от копирования и продолжения работы способа.
 - Наш кадр (VK, CVH): скорость 0,5–2× рядом с качеством, картинка в картинке там, где браузер умеет; F — во весь
   экран, M — звук, и в русской раскладке.
 - Поток HLS, который браузер сам не играет (Firefox), играет hls.js 1.7.5 (Apache-2.0) с нашего адреса
@@ -240,7 +242,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       skip.js — «Пропустить опенинг» и «Следующая серия» поверх видео; skip-chain.js —
 │   │   │                       их края по цепочке; skip-times.js — края своего поиска и поправок зрителей;
 │   │   │                       skip-fix.js — «Неточно?», поправка краёв зрителем;
-│   │   │                       kodik-marks.js — разметка Kodik для кнопок: своя и другой озвучки той же серии
+│   │   │                       kodik-marks.js — разметка Kodik для кнопок: своя и другой озвучки той же серии;
+│   │   │                       kodik-skips.js — «Пропустить» на отрезках Kodik без названия
 │   │   ├── account/            fav-dub-settings.js — выбор любимой озвучки; profile-activity.js — группировка
 │   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке;
 │   │   │                       repost.js — окно «Поделиться» (разметка и тексты — repost-html.js)
@@ -1076,11 +1079,13 @@ Key capabilities:
   frame and on Kodik; Kodik shows its own opening skip where it knows the opening time, and ours hides while its
   button is visible. Where a dub has no opening markup of its own, the time comes from viewers' fixes, then from the
   markup of another Kodik dub of the same episode if it fits this episode, then from our own sound search; with
-  none, there is no button. Where the ending is known, "Следующая серия" appears from its start. Above the button,
-  "Неточно?": a signed-in viewer marks the opening's start and end and the ending's start with "Сейчас" as the
-  episode plays; their own fix shows to them at once, and to everyone once two viewers agree within 3 seconds. On a
-  phone the fix window is a bottom sheet. Part of the Kodik code is kept outside this repository to protect it
-  from copying and to keep the method working.
+  none, there is no button. Where the ending is known, "Следующая серия" appears from its start. On Kodik's markup
+  segments without a name (neither the opening nor the ending), Kodik in our frame shows "Пропустить" as Kodik itself
+  does: the button stays for the whole segment and leads to its end, our "Пропустить опенинг" hides on it, and in full
+  screen near the episode's end "Следующая серия" stays. Above the button, "Неточно?": a signed-in viewer marks the
+  opening's start and end and the ending's start with "Сейчас" as the episode plays; their own fix shows to them at
+  once, and to everyone once two viewers agree within 3 seconds. On a phone the fix window is a bottom sheet. Part of
+  the Kodik code is kept outside this repository to protect it from copying and to keep the method working.
 - Our frame (VK, CVH): speed 0.5–2× next to the quality, picture-in-picture where the browser supports it; F — full
   screen, M — sound, in any keyboard layout.
 - An HLS stream the browser cannot play itself (Firefox) plays through hls.js 1.7.5 (Apache-2.0) from our own
@@ -1123,7 +1128,8 @@ Key capabilities:
 │   │   │                       skip.js — "Пропустить опенинг" and "Следующая серия" over the video; skip-chain.js —
 │   │   │                       their edges by the chain; skip-times.js — edges of our search and viewers' fixes;
 │   │   │                       skip-fix.js — "Неточно?", a viewer's fix of the edges;
-│   │   │                       kodik-marks.js — Kodik's markup for the buttons, its own or another dub's
+│   │   │                       kodik-marks.js — Kodik's markup for the buttons, its own or another dub's;
+│   │   │                       kodik-skips.js — "Пропустить" on Kodik's unnamed segments
 │   │   ├── account/            fav-dub-settings.js — the favourite dub picker; profile-activity.js — diary
 │   │   │                       grouping and activity calendar; social-bell.js — the Anime Social bell in the header;
 │   │   │                       repost.js — the «Поделиться» window (markup and texts in repost-html.js)
