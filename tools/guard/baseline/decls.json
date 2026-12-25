@@ -471,6 +471,9 @@
  "DubPrefIn.dub_norm": [
   "str = 866da439fa11"
  ],
+ "ENDING_BY_START": [
+  "= 28cc2209b234"
+ ],
  "ENV_FILE": [
   "= de597316493b"
  ],
@@ -1230,6 +1233,9 @@
  ],
  "OPENED_PER_MINUTE": [
   "= b1d5781111d8"
+ ],
+ "OPENING_BY_START": [
+  "= ec7f1f650671"
  ],
  "OPEN_TIMEOUT": [
   "= b1d5781111d8"
@@ -2524,13 +2530,16 @@
   "= 5890bf19f0fb"
  ],
  "_BRIDGE_PAGE": [
-  "= 63556cecb0eb"
+  "= ac3c3132b5a9"
  ],
  "_BRIDGE_PROXY_VALUES": [
   "= bba23692572e"
  ],
  "_CACHE": [
   "= bf21a9e8fbc5"
+ ],
+ "_CALL": [
+  "= e2814ae62131"
  ],
  "_CATALOG": [
   "= 447a6b447985"
@@ -2675,8 +2684,17 @@
  "_INTEGRITY_ATTR_RE": [
   "= db8172c02bec"
  ],
+ "_JS_LINE_END": [
+  "= 88b6c982ee8e"
+ ],
+ "_JS_SPACE": [
+  "= f51e45758875"
+ ],
  "_KEYS": [
   "= 0b2928c2579a"
+ ],
+ "_KINDS": [
+  "= 048af74f232d"
  ],
  "_KIND_HOSTS": [
   "= a38e343daa7e"
@@ -2925,6 +2943,9 @@
  ],
  "_SPACES_PAREN": [
   "= f0493138c205"
+ ],
+ "_SPAN": [
+  "= 22a377df1e61"
  ],
  "_SQL_CHUNK": [
   "= e3cbba8883fe"
@@ -3206,7 +3227,7 @@
   "def() -> str"
  ],
  "_bridge_script": [
-  "def(base: str) -> str"
+  "def(base: str, marks: dict | None=None) -> str"
  ],
  "_bridge_up": [
   "def() -> None"
@@ -3568,6 +3589,9 @@
  ],
  "_is_vk_media_url": [
   "def(url: str) -> bool"
+ ],
+ "_item": [
+  "def(raw: str) -> tuple[str | None, re.Match] | None"
  ],
  "_joined": [
   "async def(source: str, same: list[dict], mal_id: int, year: int | None) -> dict | None"
@@ -4170,6 +4194,9 @@
  ],
  "_sealed": [
   "def(session: str, tokens: dict[str, Any]) -> tuple[bytes, int, bytes, int]"
+ ],
+ "_seconds": [
+  "def(text: str) -> float"
  ],
  "_seen": [
   "= 5af8cc004a97",
@@ -5146,7 +5173,8 @@
  ],
  "find": [
   "async def(q: str) -> tuple[list[dict[str, Any]], bool]",
-  "def(key: str) -> Stored | None"
+  "def(key: str) -> Stored | None",
+  "def(text: str) -> dict[str, Any] | None"
  ],
  "fingerprint": [
   "def(address: str) -> str"
@@ -5800,6 +5828,9 @@
  ],
  "pages": [
   "def() -> dict[int, Page]"
+ ],
+ "parse": [
+  "def(markup: str) -> list[dict[str, Any]] | None"
  ],
  "parse_json": [
   "def(value: Any) -> Any"

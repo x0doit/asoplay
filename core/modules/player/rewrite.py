@@ -13,11 +13,12 @@ import re
 from html.parser import HTMLParser
 
 from core.config import config
+from core.modules.player import kodik_marks
 from core.modules.player.content import _charset_from_content_type, _is_javascript, _is_playlist, _looks_textual
 from core.modules.player.dash import _is_dash, _rewrite_mpd
 from core.modules.player.frame import _bridge_script
 from core.modules.player.rewrite_assets import _rewrite_css_urls, _rewrite_javascript, _rewrite_m3u8
-from core.modules.player.urls import _module_proxy_url, _path_proxy_url, _proxy_url
+from core.modules.player.urls import _is_kodik_base, _module_proxy_url, _path_proxy_url, _proxy_url
 
 
 class _ResourceTagParser(HTMLParser):
@@ -114,7 +115,7 @@ def _rewrite_attrs(text: str, base: str, *, module: bool = False, document: bool
 
 def _rewrite_html(text: str, base: str) -> str:
     """Страница: адреса в script, link, iframe и атрибутах — через прокси, мост — сразу после <head> (нет его — в
-    начало)."""
+    начало). У документа Kodik мост несёт и его свою разметку кнопок (kodik_marks.find по исходному тексту)."""
     chunks = _html_chunks(text)
     rewritten: list[str] = []
     for chunk in chunks:
@@ -128,7 +129,8 @@ def _rewrite_html(text: str, base: str) -> str:
             rewritten.append(_rewrite_resource_tag(chunk, base))
         else:
             rewritten.append(_rewrite_attrs(chunk, base))
-    return _with_bridge("".join(rewritten), _bridge_script(base))
+    marks = kodik_marks.find(text) if _is_kodik_base(base) else None
+    return _with_bridge("".join(rewritten), _bridge_script(base, marks))
 
 
 def _with_bridge(text: str, bridge: str) -> str:

@@ -18,24 +18,24 @@
   "status": 200
  },
  "bridge_script/alloha": {
-  "bytes": 46529,
+  "bytes": 47707,
   "headers": {},
-  "sha256": "08d50c81cf9264a27390ba8c12c109e348609afce7598c1050d8a548324022bf"
+  "sha256": "9058ef8d60d7004e2b44cbae76a59dcd42dbeb3a371e265c38feac675790afdb"
  },
  "bridge_script/cvh": {
-  "bytes": 46543,
+  "bytes": 47721,
   "headers": {},
-  "sha256": "5d9329265b3a922c045c2b26af93265a800482974ef41db0e58c3ab1ffbf57e6"
+  "sha256": "55c89152555d3de360d43cbfe7d0edbb72b7ca963a65a13afcd8afde7ddb75ec"
  },
  "bridge_script/generic": {
-  "bytes": 46526,
+  "bytes": 47704,
   "headers": {},
-  "sha256": "e2567ea9adc672feafb5d7cc02cb2c8b81ea179db0af78cd56e52d273fa8675c"
+  "sha256": "393b4cd21027e79cb23ff9af088fa76138f04ea012c773159e933534450b6b06"
  },
  "bridge_script/kodik": {
-  "bytes": 46604,
+  "bytes": 47781,
   "headers": {},
-  "sha256": "26a2560cbd5835e9f1005923e3cdeae10c77be9f9f420dae30adb326f5cac9db"
+  "sha256": "ee4742b8fe83696c69ece370ad110e1eec41db249fcb22b9cb7862c57c9b2cd8"
  },
  "clean_video_frame/cvh": {
   "bytes": 51325,
@@ -69,14 +69,14 @@
   "sha256": "70936550bdff7d5dd33f19b3188f491cea6ed230d7ac726954501fb23b61b9c3"
  },
  "rewrite_body/frame": {
-  "bytes": 47479,
+  "bytes": 48656,
   "headers": {},
-  "sha256": "36252066c2b56dc7feeafb2b56f68e8f74d8f53718bb7e9ecbf1cc7dee318302"
+  "sha256": "425ac049caf254ad347fd1105d6f1807669c6b8cdf0bb95ca7b028e4dfa3858f"
  },
  "rewrite_body/html": {
-  "bytes": 47363,
+  "bytes": 48541,
   "headers": {},
-  "sha256": "3e7f358ee038e2f96b2518deedb5f9889f04f874f5bcd07745da5de585ec15e4"
+  "sha256": "d91088f70b2306931df478e3e17a9fa6dce5cfdb21c3c962a3369c22749e75e1"
  },
  "rewrite_body/js": {
   "bytes": 97,

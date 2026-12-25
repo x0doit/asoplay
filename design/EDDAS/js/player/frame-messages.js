@@ -1,6 +1,6 @@
 /*
  * Сообщения кадра плеера: плашка поверх плеера, снимок кадра, громкость и хранилище кадра, сообщения нашего кадра
- * (что он умеет, весь экран).
+ * (что он умеет, весь экран), своя разметка кадра Kodik.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -9,6 +9,8 @@
 import { $ } from "../app/base.js";
 import { playerVolume } from "./settings.js";
 import { nextPlayReady } from "./next-play.js";
+import { takeKodikMarks } from "./kodik-marks.js";
+import { syncSkips } from "./skip.js";
 
 export const frameMessageMethods = {
   /** Короткая плашка text поверх плеера (#artplayer) на ms (по умолчанию 1,8 с) — одна: новая заменяет прежнюю;
@@ -116,8 +118,10 @@ export const frameMessageMethods = {
    *  (js/chat/fullscreen.js), а если что-то уже на весь экран — выйти. Кадру ответ «раскрыта» — сразу: с колонкой он
    *  уже экрана и, не дождавшись ответа 600 мс, раскрылся бы сам поверх неё; не вышло (браузер не передал странице
    *  нажатие) — ответ failed, и кадр раскрывается сам, без полосок. asoplay:controls — видна ли панель кадра: значок
-   *  чата во весь экран гаснет вместе с ней. true — если сообщение из этих, иначе false */
+   *  чата во весь экран гаснет вместе с ней. asoplay:skips — своя разметка кадра Kodik (js/player/kodik-marks.js):
+   *  приходит раньше отсечки первых 5 с, кнопки сверяются сразу. true — если сообщение из этих, иначе false */
   _handleChatFrameMessage(data) {
+    if (takeKodikMarks(this, data)) { syncSkips(this); return true; }
     if (data?.type === "asoplay:frame-ready") {
       this._setSeek(data.seek === true ? "frame" : null);
       this._frameKeys = data.keys === true;

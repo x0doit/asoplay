@@ -193,7 +193,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
   остаётся ▶.
 - Кнопки поверх видео: «Пропустить опенинг» — только по точному времени опенинга; «Следующая серия» — во весь
   экран в последние 2,5 минуты, серия отмечается досмотренной. Обе — у нашего кадра; у Kodik — только «Следующая
-  серия», свою «Пропустить опенинг» он показывает сам, где знает время опенинга.
+  серия», свою «Пропустить опенинг» он показывает сам, где знает время опенинга. Где Kodik сам размечает эндинг,
+  «Следующая серия» появляется с начала эндинга.
 - Same-origin player proxy для iframe и media URL — только к хостам самих плееров
   (белый список) и только на публичные адреса; проксируемые документы идут с CSP sandbox.
 - AsoPlay Shield для фильтрации рекламных URL, блокировки popup/navigation
@@ -220,7 +221,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── player/             keys.js — клавиши ← → и пробел для нашего кадра; resume.js — «Продолжить с m:ss»;
 │   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек;
 │   │   │                       next-play.js — пуск следующей серии после автоперехода;
-│   │   │                       skip.js — «Пропустить опенинг» и «Следующая серия» поверх видео
+│   │   │                       skip.js — «Пропустить опенинг» и «Следующая серия» поверх видео;
+│   │   │                       kodik-marks.js — эндинг из разметки самого Kodik для «Следующей серии»
 │   │   ├── account/            fav-dub-settings.js — выбор любимой озвучки; profile-activity.js — группировка
 │   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке;
 │   │   │                       repost.js — окно «Поделиться» (разметка и тексты — repost-html.js)
@@ -245,7 +247,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── img/                    logo.png; icons/ — значки сайта (копии вне git)
 │   ├── player/                 тексты кадров плеера: страница кадра, мост, ошибка, щит, скин Kodik; их читает
 │   │                           core/modules/player, наружу они не отдаются; bridge/05-kodik.js — полный экран
-│   │                           Kodik как наша карточка плеера с колонкой чата
+│   │                           Kodik как наша карточка плеера с колонкой чата; bridge/06-marks.js — разметка
+│   │                           кнопок Kodik странице
 │   └── tests/                  проверки фронтенда (Node): читают модули из design/EDDAS/js
 ├── core/                       бэкенд, пакет Python: запуск python -m core
 │   ├── __main__.py             родитель (classes/supervisor.py): держит адрес и порт и по SIGHUP меняет процесс
@@ -293,10 +296,11 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── seo.py              /sitemap.xml и /robots.txt
 │   │   ├── profile_pages.py    /@handle: страница профиля для поисковиков и превью ссылок (SSR)
 │   │   └── player/             прокси плеера /player/…, Shield, мост в кадр: routes.py (маршруты), kodik.py
-│   │                           (зеркала Kodik), fetch.py (запрос к источнику), cvh.py и hosts.py (CVH, VK),
-│   │                           rewrite.py, rewrite_assets.py, frame.py, client.py, headers.py, urls.py, content.py,
-│   │                           ads.py, probes.py (пробы самопроверки: Kodik, CVH, VK), breaks.py (обрыв источника
-│   │                           посреди ответа — одна строка в журнале, без трассы)
+│   │                           (зеркала Kodik), kodik_marks.py (разметка кнопок в документе Kodik), fetch.py
+│   │                           (запрос к источнику), cvh.py и hosts.py (CVH, VK), rewrite.py, rewrite_assets.py,
+│   │                           frame.py, client.py, headers.py, urls.py, content.py, ads.py, probes.py (пробы
+│   │                           самопроверки: Kodik, CVH, VK), breaks.py (обрыв источника посреди ответа — одна
+│   │                           строка в журнале, без трассы)
 │   ├── functions/
 │   │   ├── social_login.py     вход через AnimeSocial: PKCE, сессия AsoPlay со связью с соцсетью, вход паролем
 │   │   ├── sessions.py         сессии AsoPlay: создать, проверить, закрыть; cookie и текущий пользователь
@@ -352,21 +356,26 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── classes/
 │   │   ├── db.py               подключение к базе AnimeSocial: настройки, соединение из пула, проверка для /health
 │   │   ├── db_pool.py          пул соединений работающего сервера; без сервера (проверки, tools/) — соединение на вызов
+│   │   ├── clock.py            время для базы: UTC без пояса, как во всех таблицах
 │   │   ├── access_log.py       журнал входящих запросов без людей: строка запроса убрана, человек в пути — «…»
 │   │   ├── supervisor.py       родитель сервера: адрес, процесс приложения, замена по SIGHUP без простоя
 │   │   ├── drain.py            уход процесса при замене: «Connection: close» и обрыв потоков видео
+│   │   ├── gc_watch.py         сторож сборки мусора: полная сборка дольше предела — строка WARNING
 │   │   ├── accounts.py         люди соцсети через её API: открытый профиль по @handle без почты и логина
 │   │   ├── as_api.py           клиент API v2 AnimeSocial
 │   │   ├── as_sessions.py      сессии соцсети у сессий AsoPlay (токены, обновление, выход); включён ли вход
 │   │   ├── as_tokens.py        токены сессий соцсети в aviev_as_sessions: шифрование, запись, чтение, удаление
 │   │   ├── as_health.py        соцсеть на пути запроса страницы: окно «лежит» на общий сбой, проверка ключей
 │   │   ├── as_realtime.py      соединение сервер–сервер с realtime AnimeSocial
+│   │   ├── as_realtime_connection.py адрес realtime, вход, отправка из очереди, повторы, журнал простоя
 │   │   ├── token_box.py        шифрование токенов соцсети в базе (AES-GCM)
 │   │   ├── http.py             клиенты (напрямую и через VPN-мост), маршрут для хоста, темп запросов к MAL
 │   │   ├── http_cache.py       запросы через кеш: повторы, один запрос на одинаковые, устаревший кеш
 │   │   ├── disk_cache.py       записи кеша апстримов на диске: ключ, чтение, запись, удаление
 │   │   ├── upstream_pause.py   паузы апстримов каталога после сбоев соединения и 429 (Retry-After)
 │   │   ├── http_public.py      выход только на публичные адреса: сетевой слой клиентов прокси плеера и картинок
+│   │   ├── tcp_info.py         строка TCP_INFO, когда TLS прокси плеера не уложился в срок попытки
+│   │   ├── tcp_mss.py          подключение прокси плеера с MSS в SYN: TCP_MAXSEG до connect
 │   │   ├── http_bridge.py      выход через VPN-мост: имя — DoH по мосту, CONNECT ровно на проверенный адрес
 │   │   ├── image_proxy.py      картинки /proxy/img: хранилище, одна закачка на адрес, пределы выборок
 │   │   ├── image_fetch.py      картинка одним путём: перенаправления с проверкой, только картинки без сжатия
@@ -999,6 +1008,7 @@ Key capabilities:
 - Buttons over the video: "Пропустить опенинг" shows only when the exact opening time is known;
   "Следующая серия" shows in full screen in the last 2.5 minutes and marks the episode as watched. Our frame has
   both; Kodik gets only "Следующая серия", as it shows its own opening skip where it knows the opening time.
+  Where Kodik marks the ending itself, "Следующая серия" appears from the start of that ending.
 - Same-origin player proxy for iframe and media URLs — only to the players' own hosts
   (a list) and only to public addresses; proxied documents carry a CSP sandbox.
 - AsoPlay Shield for filtering ad URLs, blocking popup/navigation flows and
@@ -1025,7 +1035,8 @@ Key capabilities:
 │   │   ├── player/             keys.js — ← → and Space for our frame; resume.js — "Продолжить с m:ss";
 │   │   │                       kinds.js — a switched-off player kind leaves the dub picker;
 │   │   │                       next-play.js — starts the next episode after auto-next;
-│   │   │                       skip.js — "Пропустить опенинг" and "Следующая серия" over the video
+│   │   │                       skip.js — "Пропустить опенинг" and "Следующая серия" over the video;
+│   │   │                       kodik-marks.js — the ending from Kodik's own markup for "Следующая серия"
 │   │   ├── account/            fav-dub-settings.js — the favourite dub picker; profile-activity.js — diary
 │   │   │                       grouping and activity calendar; social-bell.js — the Anime Social bell in the header;
 │   │   │                       repost.js — the «Поделиться» window (markup and texts in repost-html.js)
@@ -1050,7 +1061,8 @@ Key capabilities:
 │   ├── img/                    logo.png; icons/ — site icons (copies outside git)
 │   ├── player/                 player frame texts: the frame page, the bridge, the error page, the shield, the
 │   │                           Kodik skin; core/modules/player reads them, they are not served directly;
-│   │                           bridge/05-kodik.js — Kodik's full screen as our player card with the chat column
+│   │                           bridge/05-kodik.js — Kodik's full screen as our player card with the chat column;
+│   │                           bridge/06-marks.js — Kodik's button markup to the page
 │   └── tests/                  frontend checks (Node): they read the modules from design/EDDAS/js
 ├── core/                       backend, a Python package: started with python -m core
 │   ├── __main__.py             the parent (classes/supervisor.py): holds the address and port and on SIGHUP replaces
@@ -1099,10 +1111,11 @@ Key capabilities:
 │   │   ├── seo.py              /sitemap.xml and /robots.txt
 │   │   ├── profile_pages.py    /@handle: the profile page for crawlers and link previews (SSR)
 │   │   └── player/             the player proxy /player/…, Shield, the frame bridge: routes.py (the routes),
-│   │                           kodik.py (Kodik mirrors), fetch.py (the upstream request), cvh.py and hosts.py (CVH,
-│   │                           VK), rewrite.py, rewrite_assets.py, frame.py, client.py, headers.py, urls.py,
-│   │                           content.py, ads.py, probes.py (the self-check's probes: Kodik, CVH, VK), breaks.py
-│   │                           (a source break mid-answer is one log line, not an error trace)
+│   │                           kodik.py (Kodik mirrors), kodik_marks.py (the button markup in Kodik's document),
+│   │                           fetch.py (the upstream request), cvh.py and hosts.py (CVH, VK), rewrite.py,
+│   │                           rewrite_assets.py, frame.py, client.py, headers.py, urls.py, content.py, ads.py,
+│   │                           probes.py (the self-check's probes: Kodik, CVH, VK), breaks.py (a source break
+│   │                           mid-answer is one log line, not an error trace)
 │   ├── functions/
 │   │   ├── social_login.py     sign-in with AnimeSocial: PKCE, the AsoPlay session linked to it, password sign-in
 │   │   ├── sessions.py         AsoPlay sessions: create, check, revoke; the cookie and the current user
@@ -1158,21 +1171,26 @@ Key capabilities:
 │   ├── classes/
 │   │   ├── db.py               AnimeSocial DB connection: settings, a connection from the pool, the /health probe
 │   │   ├── db_pool.py          the running server's connection pool; without a server (checks, tools/), one per call
+│   │   ├── clock.py            time for the database: UTC without a zone, as in every table
 │   │   ├── access_log.py       the incoming requests log without people: no query string, a person in a path is «…»
 │   │   ├── supervisor.py       the server's parent: the address, the app process, a swap on SIGHUP without downtime
 │   │   ├── drain.py            a process leaving on a swap: «Connection: close» and cut video streams
+│   │   ├── gc_watch.py         garbage collection watch: a full collection over the limit is one WARNING line
 │   │   ├── accounts.py         social network people through its API: the public profile by @handle, no e-mail or login
 │   │   ├── as_api.py           AnimeSocial API v2 client
 │   │   ├── as_sessions.py      social network sessions of AsoPlay sessions (tokens, refresh, logout); login on/off
 │   │   ├── as_tokens.py        social session tokens in aviev_as_sessions: encryption, write, read, delete
 │   │   ├── as_health.py        AS on a page request's path: the «down» window on a shared failure, the keys check
 │   │   ├── as_realtime.py      server-to-server link with AnimeSocial realtime
+│   │   ├── as_realtime_connection.py the realtime address, login, sending from the queue, retries, the downtime log
 │   │   ├── token_box.py        encryption of social network tokens at rest (AES-GCM)
 │   │   ├── http.py             clients (direct and through the VPN bridge), route per host, MAL pacing
 │   │   ├── http_cache.py       requests through the cache: retries, one request for equal ones, the stale cache
 │   │   ├── disk_cache.py       upstream cache records on disk: key, read, write, delete
 │   │   ├── upstream_pause.py   catalog upstream pauses after connection failures and 429 (Retry-After)
 │   │   ├── http_public.py      connections to public addresses only: the player and image proxy clients' layer
+│   │   ├── tcp_info.py         the TCP_INFO line when the player proxy's TLS handshake misses its attempt's time
+│   │   ├── tcp_mss.py          player proxy connections with MSS in the SYN: TCP_MAXSEG before connect
 │   │   ├── http_bridge.py      out through the VPN bridge: names via DoH over the bridge, CONNECT to the checked address
 │   │   ├── image_proxy.py      /proxy/img images: the store, one download per address, fetch limits
 │   │   ├── image_fetch.py      one image over one path: checked redirects, images only, no compression
