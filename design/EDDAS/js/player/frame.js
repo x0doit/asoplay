@@ -21,7 +21,8 @@ export const frameMethods = {
    *  в js/player/frame-reload.js (тот же адрес до # браузер открыл бы без загрузки, как якорь). «Повторить» при
    *  любом адресе — новая попытка: ошибки кадра снова в счёт (_fallbackSrc пуст), счёт пересозданий по просьбе
    *  кадра — с нуля (_frameReload.forget). Новый адрес или окно — снимаются отметки Kodik: громкость отправлена (при
-   *  первом play новый кадр снова получит сохранённую), старт, отложенная перемотка, — «играет», пауза для «смотрит»
+   *  первом play новый кадр снова получит сохранённую), старт, отложенная перемотка, своя разметка
+   *  (js/player/kodik-marks.js), — «играет», пауза для «смотрит»
    *  (js/player/autonext.js: между сериями оно не гаснет) и сторож тишины (js/player/silence.js); перемотка — по виду
    *  кадра */
   createIframe(url, opts) {
@@ -89,6 +90,7 @@ export const frameMethods = {
     this._kodikVolumeSent = false;
     this._kodikStarted = false;
     this._kodikPendingSeek = null;
+    this._kodikMarks = null;
     this._playing = false;
     this._dropWatchPause();
     this._silence = null;

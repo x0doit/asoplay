@@ -60,9 +60,10 @@ _FRAME_PAGE = _template("frame.html", {"safe_id", "proxied_src", "poster_attr", 
                                       "page_origins"},
                         frame_js=("frame/01-player.js", "frame/02-controls.js", "frame/02-events.js",
                                   "frame/03-tip.js", "frame/04-recover.js", "frame/05-page.js"))
-_BRIDGE_PAGE = _template("bridge.html", {"kodik_skin", "base_js", "is_kodik_js", "is_alloha_js", "proxy_version"},
+_BRIDGE_PAGE = _template("bridge.html", {"kodik_skin", "base_js", "is_kodik_js", "is_alloha_js", "proxy_version",
+                                        "skips_js"},
                          bridge_js=("bridge/01-shield.js", "bridge/02-urls.js", "bridge/03-network.js",
-                                    "bridge/04-dom.js", "bridge/05-kodik.js"))
+                                    "bridge/04-dom.js", "bridge/05-kodik.js", "bridge/06-marks.js"))
 _ERROR_PAGE = _template("error.html", {"message", "reason"})
 # Почему кадр не играет — кадр ошибки говорит странице (asoplay:frame-error): видео нет, не загрузилось, плеер не
 # поддерживается, вид плеера выключен (в панели или автоматом самопроверки). Страница по ней идёт к следующей озвучке
@@ -136,9 +137,9 @@ def _clean_video_frame(
     return Response(body, media_type="text/html", headers=headers)
 
 
-def _bridge_script(base: str) -> str:
+def _bridge_script(base: str, marks: dict | None = None) -> str:
     """Мост в кадр — защита и переписывание адресов в браузере: адрес страницы, признаки Kodik и Alloha, у Kodik — ещё
-    его оформление."""
+    его оформление и своя разметка кнопок документа (marks — kodik_marks.find; нет — null, у прочих — всегда null)."""
     base_js = title_render.script_json(base)  # адрес — внутри <script>: «</script>» в нём остаётся текстом
     is_kodik_js = json.dumps(_is_kodik_base(base))
     is_alloha_js = json.dumps(_is_alloha_base(base))
@@ -146,5 +147,6 @@ def _bridge_script(base: str) -> str:
         f'<link rel="stylesheet" href="/player/kodik-skin.css?v={_PROXY_VERSION}">\n'
         if _is_kodik_base(base) else ""
     )
+    skips_js = title_render.script_json(marks if _is_kodik_base(base) else None, compact=True)
     return _fill(_BRIDGE_PAGE, kodik_skin=kodik_skin, base_js=base_js, is_kodik_js=is_kodik_js,
-                 is_alloha_js=is_alloha_js, proxy_version=_PROXY_VERSION)
+                 is_alloha_js=is_alloha_js, proxy_version=_PROXY_VERSION, skips_js=skips_js)

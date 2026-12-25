@@ -1,9 +1,9 @@
 /*
  * Кнопки поверх видео (js/player/skip.js, жалобы №6 и #25): «Пропустить опенинг» — только по точному времени
- * опенинга, а его пока нет ни у одного кадра: кнопка скрыта у всех на любой позиции; «Следующая серия» — серия
- * отмечается досмотренной уже за 2,5 минуты до конца и следующая начинается сама, у Kodik — и с длиной серии из
- * первых 5 с, и сразу по перемотке на паузе (тогда он шлёт только её); вне своих минут, на последней серии и без
- * позиции кнопок нет.
+ * опенинга, а его нет ни у одного кадра (свой опенинг Kodik показывает сам): наша скрыта у всех на любой позиции;
+ * «Следующая серия» — серия отмечается досмотренной уже за 2,5 минуты до конца и следующая начинается сама, у Kodik
+ * — и с длиной серии из первых 5 с, и сразу по перемотке на паузе (тогда он шлёт только её), а со своей разметкой
+ * эндинга (js/player/kodik-marks.js) — с начала эндинга; вне своих минут, на последней серии и без позиции кнопок нет.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -128,4 +128,22 @@ test('no buttons without a position, outside their minutes, on the last episode 
   other.at(DURATION - 60);
   seen.push([other.op.hidden, other.next.hidden]);
   assert.deepEqual(seen, Array(5).fill([true, true]));
+});
+
+// Своя разметка кадра Kodik (мост, player/bridge/06-marks.js): эндинг 20:00–23:30 при длине 23:40 — раньше окна (А)
+const MARKS = { type: 'asoplay:skips', own: true, opening: [42, 134], ending: [1200, 1410] };
+const marks = p => ({ ...MARKS, doc: p._frameSrc() });
+
+test('own Kodik ending: «Следующая серия» from its start on, not before, and no «Пропустить опенинг»', () => {
+  const { p, send, saved, at, op, next } = opened({ kodik: true });
+  at(1210);
+  const seen = [next.hidden];  // разметки ещё нет: до окна (А)
+  p._playStartedAt = Date.now();  // разметка приходит и в первые 5 с, кнопки сверяются сразу
+  send(marks(p));
+  seen.push(next.hidden);
+  p._playStartedAt = Date.now() - 30_000;
+  for (const t of [60, 1199, 1200]) { at(t); seen.push([op.hidden, next.hidden]); }
+  assert.deepEqual(seen, [true, false, [true, true], [true, true], [true, false]]);
+  next.onclick();  // за 220 с до конца — серия всё равно досмотрена
+  assert.deepEqual([p.currentEp, saved.at(-1)], [1, [38000, 1, DURATION, DURATION]]);
 });
