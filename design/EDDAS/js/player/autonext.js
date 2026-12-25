@@ -8,6 +8,7 @@
 
 import { bindPlayerKeys } from "./keys.js";
 import { armNextPlay } from "./next-play.js";
+import { syncSkips } from "./skip.js";
 import * as realtime from "../shared/realtime.js";
 import { $ } from "../app/base.js";
 import { state } from "../app/state.js";
@@ -20,12 +21,13 @@ export const autoNextMethods = {
    *  кадра — от его окна или его источника, а без кадра никакие: иначе чужая страница могла бы включить
    *  автопереход и подделать прогресс. По порядку: пересоздание кадра, меню, снимок, громкость, сообщения нашего
    *  кадра; остальное — сигналы «Продолжить», «играет» и сторожа тишины Kodik (js/player/silence.js), отметка, что
-   *  плеер озвучки подаёт сигналы. Первые 5 с после пуска серии дальше не считаются. Время — позиция, чат и точка
-   *  прогресса; длительность — если больше 30 с; play — был сигнал плеера; конец серии (по ключу или по состоянию) —
-   *  отметка досмотра и, если она удалась, автопереход; позиция за 3 с до конца — отметка досмотра. Клавиши со страницы
-   *  (js/player/keys.js): ← → и пробел — нашему кадру, если он их берёт; ↑ и ↓ — ему же или громкостью Kodik через его
-   *  API, по правилу как у YouTube: играет, во весь экран или последним нажимали по блоку плеера (сам плеер, его
-   *  кнопки, выбор серии); другие плееры клавиш не получают */
+   *  плеер озвучки подаёт сигналы. Первые 5 с после пуска серии дальше не считаются, кроме длины серии от Kodik: она
+   *  одна и часто раньше. Время — позиция, чат и точка прогресса; перемотка Kodik — позиция и кнопки поверх видео (на
+   *  паузе он шлёт только её); длительность — если больше 30 с; play — был сигнал плеера; конец серии (по ключу или по
+   *  состоянию) — отметка досмотра и, если она удалась, автопереход; позиция за 3 с до конца — отметка досмотра.
+   *  Клавиши со страницы (js/player/keys.js): ← → и пробел — нашему кадру, если он их берёт; ↑ и ↓ — ему же или
+   *  громкостью Kodik через его API, по правилу как у YouTube: играет, во весь экран или последним нажимали по блоку
+   *  плеера (сам плеер, его кнопки, выбор серии); другие плееры клавиш не получают */
   _setupAutoNext() {
     if (this._msgBound) return;
     this._msgBound = true;
@@ -55,7 +57,7 @@ export const autoNextMethods = {
       if (d && typeof d === "object") { this._resumeSignal(d); this._trackPlaying(d); this._silenceSignal(d); }
       this._dubSawEvent = true;
       const since = Date.now() - (this._playStartedAt || 0);
-      if (since < 5000) return;
+      if (since < 5000 && !(this._frameIsKodik && d?.key === "kodik_player_duration_update")) return;
       let key = "", val = null;
       if (typeof d === "string") {
         try { const p = JSON.parse(d); key = p.key || p.event || p.type || ""; val = p.value ?? p.time ?? p.data; }
@@ -84,6 +86,9 @@ export const autoNextMethods = {
           const dur = Math.floor(this._duration || 0);
           this._recordProgressPoint(epNum, secs, dur);
         }
+      }
+      else if (k === "kodik_player_seek") {  // на паузе Kodik шлёт после перемотки только её, time_update — с пуском
+        if (n != null && n >= 0) { this._lastTime = n; syncSkips(this); }  // точки прогресса нет: она — по показу
       }
       else if (k.includes("duration")) { if (n != null && n > 30) this._duration = n; }
       else if (k === "play" || k === "playing" || k.includes("player_play")) {

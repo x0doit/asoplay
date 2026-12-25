@@ -13,8 +13,8 @@ import { SHIKI_ORIGIN, imgUrl, esc, loadingBlock } from "./base.js";
 /** Разметка каркаса тайтла a: шапка (постер, метки с 18+, названия, оценка, серии, длительность, жанры, начало
  *  описания, «Смотреть», трейлер, выбор списка, «В избранное», «Поделиться» (у скрытого тайтла его нет), ссылки на
  *  MyAnimeList, Shikimori и AniList), место блока друзей, строка о поддержке Anime Social, каркас плеера и списка
- *  серий («Поделиться» в подвале плеера скрыта, пока её не покажет плеер), панели «Описание» со сведениями,
- *  «Персонажи» с заглушками и «Похожее» */
+ *  серий («Поделиться» в подвале плеера и кнопки поверх видео (js/player/skip.js) скрыты, пока их не покажет
+ *  плеер), панели «Описание» со сведениями, «Персонажи» с заглушками и «Похожее» */
 export function animeShellHtml({
   a, poster, titleMain, titleOrig, synopsis, shortDesc, genres, trailerId, trailerButton, duration, externalLink,
   typeRu, statusChip, social,
@@ -110,6 +110,12 @@ export function animeShellHtml({
 
           <div class="sp-video">
             <div id="artplayer"></div>
+            <div class="sp-skips" id="avSkips">
+              <button class="sp-skip sp-skip--op" id="avSkipOp" type="button" hidden>
+                <i class="fas fa-forward" aria-hidden="true"></i><span>Пропустить опенинг</span></button>
+              <button class="sp-skip sp-skip--next" id="avSkipNext" type="button" hidden>
+                <span>Следующая серия</span><i class="fas fa-forward-step" aria-hidden="true"></i></button>
+            </div>
             <div class="player-overlay" id="avPlayerOverlay">
               <span class="ed-spinner spinner" aria-hidden="true"></span>
               <div id="avPlayerStatus">Ищем источники…</div>

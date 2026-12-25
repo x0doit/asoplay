@@ -7,6 +7,7 @@
 
 import { BACKEND, $ } from "../app/base.js";
 import { playerVolume } from "./settings.js";
+import { syncSkips } from "./skip.js";
 
 export const frameMethods = {
   /** Кадр плеера для адреса url; нет места плеера — ничего. Правый клик по месту плеера — наше меню (слушатель
@@ -93,6 +94,7 @@ export const frameMethods = {
     this._silence = null;
     this._chat?.setPlaying(false);  // новый кадр стоит до пуска — полосок чата нет
     this._setSeek(this._frameIsKodik ? "kodik" : null);
+    syncSkips(this);  // кнопки поверх видео — по новому кадру (js/player/skip.js)
     if (same) {
       // «Повторить» с тем же адресом: присвоение src было бы переходом по якорю — новое окно, документ загрузится
       const fresh = iframe.cloneNode(false);  // те же sandbox, allow, referrerpolicy и класс

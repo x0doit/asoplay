@@ -12,6 +12,7 @@ import { BACKEND } from "../app/base.js";
 import { parseEpDurationMin } from "../app/text.js";
 import { state, saveProgress, ensureWatchEntry, getWatch, getProgress } from "../app/state.js";
 import { fetchJson } from "../app/api.js";
+import { syncSkips } from "./skip.js";
 
 export const progressMethods = {
   /** Прогресс серий тайтла с сервера (GET /account/progress/{id}, 4 с) — в _epProgress: номер → дальняя точка,
@@ -119,13 +120,14 @@ export const progressMethods = {
     return latestTouched;
   },
 
-  /** Точка просмотра серии epNum — сюда сходятся сигналы всех плееров. Без номера или без позиции — ничего. Первый
-   *  сигнал и первый после полутора минут тишины — «смотрит» для друзей сразу (realtime.refreshWatching); вошедшему
-   *  без записи в истории — запись тайтла (название, обложка, всего серий); позиция — в хранилище аккаунта и в
-   *  прогресс списка (_applyEpisodeProgress, renderOnAnyChange — туда же). Вошедшему — событие прогресса на сервер не
-   *  чаще раза в 30 с, с forceEvent — сразу */
+  /** Точка просмотра серии epNum — сюда сходятся сигналы всех плееров. Без номера или без позиции — ничего. Кнопки
+   *  поверх видео сверяются с позицией (js/player/skip.js). Первый сигнал и первый после полутора минут тишины —
+   *  «смотрит» для друзей сразу (realtime.refreshWatching); вошедшему без записи в истории — запись тайтла (название,
+   *  обложка, всего серий); позиция — в хранилище аккаунта и в прогресс списка (_applyEpisodeProgress,
+   *  renderOnAnyChange — туда же). Вошедшему — событие прогресса на сервер не чаще раза в 30 с, с forceEvent — сразу */
   _recordProgressPoint(epNum, seconds, duration, { renderOnAnyChange = false, forceEvent = false } = {}) {
     if (!epNum || seconds <= 0) return;
+    syncSkips(this);
     // Сюда сходятся сигналы всех плееров: по ним «смотрит» в присутствии на AsoPlay. После полутора минут тишины
     // (presenceWatching в js/app.js) оно погашено — первый сигнал возвращает его сразу, а не на сверке раз в 15 с
     const quiet = !this._lastPlaybackAt || Date.now() - this._lastPlaybackAt > 90_000;
@@ -157,11 +159,11 @@ export const progressMethods = {
   },
 
   /** Отметить текущую серию досмотренной. Длительность больше 30 с и позиция известны — только у конца (92% или
-   *  последние 90 с), точка — до конца серии; иначе с allowEndedSignal (по умолчанию нет) и после сигнала плеера —
-   *  по длительности плеера, а без неё — по длительности серии из сведений, если позиция была. Иначе и без номера
-   *  серии — false. Повтор для той же серии — true без записи; запись — с перерисовкой списка и событием сразу;
-   *  true */
-  _recordCurrentEpisodeComplete({ allowEndedSignal = false } = {}) {
+   *  последние tail секунд: по умолчанию 90, у кнопки «Следующая серия» — 150, js/player/skip.js), точка — до конца
+   *  серии; иначе с allowEndedSignal (по умолчанию нет) и после сигнала плеера — по длительности плеера, а без неё —
+   *  по длительности серии из сведений, если позиция была. Иначе и без номера серии — false. Повтор для той же
+   *  серии — true без записи; запись — с перерисовкой списка и событием сразу; true */
+  _recordCurrentEpisodeComplete({ allowEndedSignal = false, tail = 90 } = {}) {
     const epNum = this.episodes[this.currentEp]?.num;
     if (!epNum) return false;
     const knownDur = Math.floor(Number(this._duration || 0));
@@ -170,7 +172,7 @@ export const progressMethods = {
     let secs = knownTime;
 
     if (knownDur > 30 && knownTime > 0) {
-      const nearEnd = knownTime >= knownDur * 0.92 || knownTime >= Math.max(0, knownDur - 90);
+      const nearEnd = knownTime >= knownDur * 0.92 || knownTime >= Math.max(0, knownDur - tail);
       if (!nearEnd) return false;
       secs = Math.max(knownTime, knownDur);
     } else if (allowEndedSignal && this._sawPlaybackSignal) {

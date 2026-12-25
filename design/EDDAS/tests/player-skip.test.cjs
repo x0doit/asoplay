@@ -1,0 +1,131 @@
+/*
+ * Кнопки поверх видео (js/player/skip.js, жалобы №6 и #25): «Пропустить опенинг» — только по точному времени
+ * опенинга, а его пока нет ни у одного кадра: кнопка скрыта у всех на любой позиции; «Следующая серия» — серия
+ * отмечается досмотренной уже за 2,5 минуты до конца и следующая начинается сама, у Kodik — и с длиной серии из
+ * первых 5 с, и сразу по перемотке на паузе (тогда он шлёт только её); вне своих минут, на последней серии и без
+ * позиции кнопок нет.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ *
+ *   node --test design/EDDAS/tests/*.test.cjs
+ */
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { harness, last } = require('./player-harness.cjs');
+
+const DURATION = 1420;
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+// Плеер на 1-й серии из трёх, открытой полминуты назад, кадр — подставка (как в player-next-play.test.cjs). Разметка
+// кнопок — узлы с hidden, onclick и классами; сначала они видны, чтобы пропущенная сверка не сошла за скрытие.
+// saved — записи точки просмотра, at(t) — длина серии и позиция от кадра
+function opened({ kodik = false } = {}) {
+  const listeners = [], posted = [], saved = [], nodes = new Map();
+  const $ = selector => {
+    if (!nodes.has(selector)) {
+      const classes = new Set();
+      nodes.set(selector, { hidden: false, onclick: null, classes, querySelector: () => null,
+        classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) } });
+    }
+    return nodes.get(selector);
+  };
+  const frame = { postMessage: data => posted.push(data) };
+  const iframe = { contentWindow: frame, src: 'http://127.0.0.1:8787/player/frame?url=ep1', addEventListener() {} };
+  const p = harness({}, {
+    $, state: { autoNext: true, user: null, backendSources: [] },
+    window: { addEventListener: (type, fn) => { if (type === 'message') listeners.push(fn); } },
+    realtime: { refreshWatching() {} },
+    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},  // часы тишины Kodik
+    saveProgress: (...args) => saved.push(args), getProgress: () => null, getWatch: () => null, ensureWatchEntry() {},
+    parseEpDurationMin: () => 24,
+  });
+  last().Player.prototype._setupAutoNext.call(p);
+  Object.assign(p, {
+    episodes: [{ num: 1 }, { num: 2 }, { num: 3 }], currentEp: 0, anime: { episodes: 3, images: {} },
+    _iframeEl: iframe, _playStartedAt: Date.now() - 30_000, _frameIsKodik: kodik, _seekKind: kodik ? 'kodik' : null,
+    playEpisode(i) {
+      this._reqId += 1;
+      this.currentEp = i;
+      this._lastTime = 0;
+      iframe.src = `http://127.0.0.1:8787/player/frame?url=ep${i + 1}`;
+      this._seekKind = kodik ? 'kodik' : null;
+      return Promise.resolve();
+    },
+  });
+  const send = data => listeners.forEach(fn => fn({ source: frame, origin: 'null', data }));
+  const at = t => {
+    send({ key: 'kodik_player_duration_update', value: DURATION });
+    send({ key: 'kodik_player_time_update', value: t });
+  };
+  return { p, send, posted, saved, at, layer: $('#avSkips'), op: $('#avSkipOp'), next: $('#avSkipNext') };
+}
+
+const ready = send => send({ type: 'asoplay:frame-ready', seek: true });
+const seeks = posted => posted.filter(m => m?.type === 'asoplay:seek').map(m => m.time);
+const plays = posted => posted.filter(m => m?.type === 'asoplay:play');
+
+test('«Пропустить опенинг» stays hidden on our frame and on Kodik at any position, and nothing seeks', () => {
+  const our = opened(), kodik = opened({ kodik: true });
+  ready(our.send);
+  const seen = [];
+  for (const t of [1, 30, 100, 300, 400, DURATION - 200, DURATION - 60]) {
+    our.at(t);
+    kodik.at(t);
+    seen.push([our.op.hidden, kodik.op.hidden]);
+  }
+  assert.deepEqual([seen, seeks(our.posted), seeks(kodik.posted)], [Array(7).fill([true, true]), [], []]);
+});
+
+test('«Следующая серия»: the episode is watched 2.5 minutes before its end, and the next one starts', async () => {
+  const { p, send, posted, saved, at, next } = opened();
+  ready(send);
+  at(DURATION - 140);  // раньше 92 % и последних 90 с: без кнопки серия ещё не досмотрена
+  assert.equal(next.hidden, false);
+  next.onclick();
+  assert.deepEqual([p.currentEp, saved.at(-1)], [1, [38000, 1, DURATION, DURATION]]);
+  await settle();
+  ready(send);
+  assert.equal(plays(posted).length, 1, 'the next episode plays from its frame-ready');
+  // Kodik шлёт длину один раз, часто в первые 5 с после пуска серии, когда сигналы ещё не считаются
+  const kodik = opened({ kodik: true });
+  kodik.p._playStartedAt = Date.now();
+  kodik.send({ key: 'kodik_player_duration_update', value: DURATION });
+  kodik.p._playStartedAt = Date.now() - 30_000;
+  kodik.send({ key: 'kodik_player_time_update', value: DURATION - 100 });
+  assert.deepEqual([kodik.next.hidden, kodik.layer.classes.has('is-kodik')], [false, true]);
+});
+
+test('Kodik on pause: a manual seek alone shows and hides «Следующая серия» at once, and its click works', () => {
+  const { p, send, next } = opened({ kodik: true });
+  send({ key: 'kodik_player_duration_update', value: DURATION });
+  send({ key: 'kodik_player_time_update', value: 300 });
+  const seen = [next.hidden];
+  send({ key: 'kodik_player_seek', value: { time: DURATION - 100.4 } });  // на паузе Kodik шлёт только её
+  seen.push(next.hidden);
+  send({ key: 'kodik_player_seek', value: { time: 600 } });
+  seen.push(next.hidden);
+  send({ key: 'kodik_player_seek', value: { time: DURATION - 90 } });
+  next.onclick();
+  assert.deepEqual([seen, p.currentEp], [[true, false, true], 1]);
+});
+
+test('no buttons without a position, outside their minutes, on the last episode or in other frames', () => {
+  const { p, send, at, op, next } = opened();
+  ready(send);
+  const seen = [];
+  const look = () => seen.push([op.hidden, next.hidden]);
+  p._syncEpisodeNav();  // позиции ещё нет
+  look();
+  at(400);  // после 6 минут
+  look();
+  at(DURATION - 160);  // за 10 с до последних 2,5 минут
+  look();
+  p.currentEp = 2;
+  at(DURATION - 60);  // последняя серия
+  look();
+  const other = opened();
+  other.at(DURATION - 60);
+  seen.push([other.op.hidden, other.next.hidden]);
+  assert.deepEqual(seen, Array(5).fill([true, true]));
+});
