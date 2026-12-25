@@ -5,7 +5,9 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 /src/skip отдаёт края только при той же длине файла, ставит серии в очередь и назначает пересчёт; очередь стоит на
-пределе трафика, источник встаёт после отказа и после трёх неудач подряд. База, ключи источников и закачка подменены.
+пределе трафика, источник встаёт после отказа и после трёх неудач подряд; панели — кадр admin_changed {tab: "skip"}
+при смене состояния, пока поиск идёт — не чаще раза в минуту, выключен — кадров нет. База, ключи источников, закачка
+и связь с соцсетью подменены.
 """
 import asyncio
 import unittest
@@ -15,7 +17,7 @@ from unittest import mock
 from starlette.requests import Request
 
 from core.api.sections.sources import skip as route
-from core.functions import skip_queue, skip_store, skip_switch, skip_traffic
+from core.functions import realtime, skip_queue, skip_store, skip_switch, skip_traffic
 from core.functions.skip_queue import Item
 from core.functions.skip_store import Group, Times
 from core.modules.skip import episode, job, net
@@ -96,6 +98,18 @@ class Rules(unittest.TestCase):
             self.assertEqual(fail.call_count, episode.STREAK)
             done.assert_not_called()
             self.assertEqual(spend.call_count, 1 + episode.STREAK)  # скачанное — в трафик при любом исходе
+
+    def test_panel_frame_on_state_change_and_once_a_minute_while_running(self):
+        told, clock = [], iter([0, 1, 100, 101, 150, 161, 170, 171])
+        with mock.patch.object(job, "time") as fake_time, mock.patch.dict(job._told, {"state": "off", "at": 0.0}), \
+                mock.patch.dict(skip_traffic.status, {"state": "off"}), \
+                mock.patch.object(realtime.hub.social, "send", side_effect=lambda frame: told.append(
+                    (skip_traffic.status["state"], frame)) or True):
+            fake_time.monotonic.side_effect = lambda: next(clock)
+            for state in ("off", "idle", "idle", "running", "running", "running", "off", "idle"):
+                job._state(state)
+        frame = {"type": "admin_changed", "tab": "skip"}  # выключен — кадров нет; running — не чаще раза в TICK
+        self.assertEqual(told, [("idle", frame), ("running", frame), ("running", frame), ("idle", frame)])
 
 
 if __name__ == "__main__":

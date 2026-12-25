@@ -788,7 +788,8 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 видео зрителей через прокси идёт от 50 Мбит/с или load average больше 4, задача стоит. Источник ответил 403 или
 429 или трижды подряд не ответил — он ждёт следующего окна. При замене процесса закачка обрывается сразу. Новые
 края уходят открытым вкладкам серии кадром `skips`. Выключатель — в панели (`skip` в `PUT /api/admin/settings`:
-выключен по умолчанию, только выбранные тайтлы или все), состояние задачи, трафик и очередь — в её «Обзоре».
+выключен по умолчанию, только выбранные тайтлы или все), состояние задачи, трафик и очередь — на её вкладке «Поиск
+опенинга»: смену состояния панель получает кадром сразу, а пока поиск идёт, — числа не чаще раза в минуту.
 
 Поправки зрителей («Неточно?», `POST /src/skip/fix`) — только от вошедших, не больше 30 в час; файл другой длины,
 чем у краёв серии, и тайтл, для которого поиск выключен, — отказ. Своя поправка возвращается зрителю в `mine`
@@ -1687,7 +1688,8 @@ episodes of titles that already have prints join it too. Downloads stay within 1
 load average is over 4, the task waits. A source that answers 403 or 429, or fails three times in a row, waits for
 the next window. When the process is replaced, the download stops at once. New edges go to the episode's open
 tabs as a `skips` frame. The switch is in the panel (`skip` in `PUT /api/admin/settings`: off by default, chosen
-titles only, or all); the task's state, traffic and queue are in its «Обзор».
+titles only, or all); the task's state, traffic and queue are on its «Поиск опенинга» tab: the panel gets a frame on
+every state change and, while the search runs, fresh numbers at most once a minute.
 
 Viewers' fixes ("Неточно?", `POST /src/skip/fix`) come only from signed-in viewers, at most 30 an hour; a file of
 another length than the episode's edges is refused, and so is a title the search is off for. A viewer's own fix

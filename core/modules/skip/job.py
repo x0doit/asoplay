@@ -10,25 +10,30 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 замком: ночью — новые серии тайтлов из «Смотрю» (раз за ночь), после ночи — уборка (раз в сутки); места в окне и месяце
 меньше предела серии — круг стоит до следующего окна (строка журнала — раз на окно). Дальше — серии одного тайтла
 (episode.py) мимо источников на паузе. Остановка (замена процесса) бросает идущую серию сразу: её строка остаётся в
-очереди, ffmpeg снимается, папка серии удаляется.
+очереди, ffmpeg снимается, папка серии удаляется. Панели — кадр admin_changed {tab: "skip"} (_tell): смена состояния —
+сразу, а пока поиск идёт — числа не чаще раза в TICK. Своего таймера у кадра нет, его зовёт круг; выключен — кадров нет.
 """
 from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from datetime import datetime
+from typing import Any
 
 from core.classes.clock import utc_now
-from core.functions import site_settings, skip_queue, skip_store, skip_traffic
+from core.functions import realtime, site_settings, skip_queue, skip_store, skip_traffic
 from core.modules.skip import audio, episode, net, titles
 
 log = logging.getLogger("asoplay.skip")
 
 POLL = 60.0  # с между кругами без работы
 CLEAN_AFTER = 5  # час UTC, после которого — уборка (ночь кончилась)
+TICK = 60.0  # с: пока поиск идёт, числа панели — не чаще раза в TICK
 
 status = skip_traffic.status
 _said: dict[str, object] = {}  # о чём уже сказали в журнал или что уже сделали: ffmpeg, limit, new, clean
+_told: dict[str, Any] = {"state": "off", "at": 0.0}  # что и когда (monotonic) панель уже получила кадром
 _tasks: list[asyncio.Task] = []
 
 
@@ -61,9 +66,21 @@ async def _loop() -> None:
 
 
 def _state(name: str) -> bool:
-    """Состояние для панели; ответ — круг без работы."""
+    """Состояние для панели (смена — ей кадр, _tell); ответ — круг без работы."""
     status["state"] = name
+    _tell(time.monotonic())
     return False
+
+
+def _tell(now: float) -> None:
+    """Панели — кадр admin_changed {tab: "skip"}: смена состояния — сразу, пока поиск идёт (running) — не чаще раза в
+    TICK; выключен — кадров нет. Связи с соцсетью нет — кадр не ушёл, его повторит следующий вызов."""
+    state = status["state"]
+    if state == "off":
+        _told["state"] = "off"
+    elif state != _told["state"] or (state == "running" and now - _told["at"] >= TICK):
+        if realtime.hub.social.send({"type": "admin_changed", "tab": "skip"}):
+            _told.update(state=state, at=now)
 
 
 async def _round(now: datetime) -> bool:
@@ -100,7 +117,7 @@ async def _locked(now: datetime, titles_only: frozenset[int] | None) -> bool:
     items = await asyncio.to_thread(skip_queue.take, now, kinds, titles_only)
     if not items:
         return _state("idle")
-    status["state"] = "running"
+    _state("running")
     await _title(items)
     return True
 
@@ -138,6 +155,7 @@ async def _title(items: list[skip_queue.Item]) -> None:
         return
     firsts = titles.firsts(videos, mal_id)
     for item in items:
+        _tell(time.monotonic())  # пока ищет — числа панели, не чаще раза в TICK
         now = utc_now()
         if not site_settings.skip_on(mal_id) or net.busy():
             return

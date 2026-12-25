@@ -49,7 +49,8 @@ $sig = hash_hmac('sha256', $ts."\n".$method."\n".$pathWithQuery."\n".$adminId."\
   до перезапуска; done, dropped, failed — серий с запуска процесса; cut — поправок зрителей с запуска больше чем
   на 1 с туда, где край своего поиска срезал бы серию (начало позже, конец опенинга раньше); window {part: day |
   night, bytes, limit}, month {bytes, limit} — байты закачки и пределы; queued — серий в очереди. Нет таблиц или
-  базы — bytes и queued — null.
+  базы — bytes и queued — null. Смену state AsoPlay шлёт кадром admin_changed {tab: "skip"} сразу, а пока state —
+  running, — не чаще раза в минуту (числа); при off кадров нет.
 - + Самопроверка плееров и источников (П18, `core/admin/health.py`):
   - health.players — все виды плеера: [{kind, state, reason, trial, since, held, stale_title, probe: {at, ok,
     titles: [{mal_id, title, result, status, ms}]}, viewers_15m: {attempts, failures, addresses_failed, window_from},

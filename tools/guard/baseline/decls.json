@@ -2594,7 +2594,8 @@
  ],
  "TICK": [
   "= 9588c3fcb43f",
-  "= afea213dc1b7"
+  "= afea213dc1b7",
+  "= df1f005bd0e9"
  ],
  "TIMEOUT": [
   "= 4fde6b87a266",
@@ -4988,7 +4989,8 @@
   "= 9aadf8ef192d"
  ],
  "_tell": [
-  "def() -> None"
+  "def() -> None",
+  "def(now: float) -> None"
  ],
  "_tell_tabs": [
   "def(user_id: int, part: dict[str, Any]) -> None"
@@ -5039,6 +5041,9 @@
  ],
  "_token": [
   "def(session: str, user_ip: str, user_agent: str, stale: str | None=None) -> str"
+ ],
+ "_told": [
+  "= 9417a3221f16"
  ],
  "_too_short": [
   "def(card: dict) -> bool"
