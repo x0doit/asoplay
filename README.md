@@ -261,15 +261,18 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │       ├── color-theme.js  цветовая тема: тёмная (по умолчанию), светлая или как в системе (as-theme, как у AnimeSocial)
 │   │       ├── dub-names.js    имена озвучек: сравнение, любимая среди озвучек серии, список для настроек
 │   │       ├── images.js       картинки чужих хостов: через /proxy/img, при ошибке — повтор напрямую
+│   │       ├── lazy.js         ленивые части сайта одной волной: modulepreload всей части перед import()
+│   │       ├── mixin.js        части класса из соседних модулей: методы ложатся на прототип (чат серии)
 │   │       ├── navigation.js   каркас: лист «Ещё», поиск в шапке, активный раздел, ряды вбок
 │   │       ├── player-kinds.js вид плеера по адресу кадра озвучки, по тем же правилам, что у сервера
 │   │       ├── realtime.js     живое соединение вкладки с сервером (WebSocket /ws)
+│   │       ├── screen.js       что раскрыто на весь экран; свой экран карточки плеера на iPhone
 │   │       ├── sheet-drag.js   лист снизу, который тянется и смахивается пальцем
 │   │       └── site.js         решения панели AnimeSocial: плашка, скрытые и 18+ тайтлы, вход
 │   ├── css/                    tokens, eddas, app, fontawesome — дизайн-система EDDAS; папки разделов
 │   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) —
 │   │                           экраны AsoPlay по порядку каскада; chat/ — чат серии (05-chat-fullscreen.css —
-│   │                           во весь экран)
+│   │                           во весь экран, 06-own-screen.css — свой экран на iPhone)
 │   ├── errors/                 500.html — тёмная страница сбоя сервера: её читает core/modules/error_pages.py,
 │   │                           наружу файлом она не отдаётся
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
@@ -1167,15 +1170,18 @@ Key capabilities:
 │   │       ├── color-theme.js  colour theme: dark (default), light or as the system (as-theme, as in AnimeSocial)
 │   │       ├── dub-names.js    dub names: matching, the favourite among an episode's dubs, the list for settings
 │   │       ├── images.js       images from other hosts: through /proxy/img, retried directly on an error
+│   │       ├── lazy.js         lazy site parts in one wave: modulepreload of the whole part before import()
+│   │       ├── mixin.js        class parts from neighbouring modules: methods go onto the prototype (the episode chat)
 │   │       ├── navigation.js   shell: "Ещё" sheet, header search, active section, sideways rows
 │   │       ├── player-kinds.js the player kind by a dub's frame address, by the same rules as the server
 │   │       ├── realtime.js     the tab's live connection to the server (WebSocket /ws)
+│   │       ├── screen.js       what is in full screen; the player card's own screen on iPhone
 │   │       ├── sheet-drag.js   a bottom sheet that follows the finger and is swiped away
 │   │       └── site.js         AnimeSocial panel decisions: notice, hidden and 18+ titles, sign-in
 │   ├── css/                    tokens, eddas, app, fontawesome — the EDDAS design system; section folders
 │   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) — AsoPlay
 │   │                           screens in cascade order; chat/ — the episode chat (05-chat-fullscreen.css — full
-│   │                           screen)
+│   │                           screen, 06-own-screen.css — the player's own screen on iPhone)
 │   ├── errors/                 500.html — the dark server failure page: core/modules/error_pages.py reads it,
 │   │                           it is not served directly
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
