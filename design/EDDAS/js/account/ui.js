@@ -9,6 +9,7 @@
 
 import { SheetDrag } from "../shared/sheet-drag.js";
 import { esc } from "./context.js";
+import { screenElement } from "../shared/screen.js";
 
 /** Аватар EDDAS: буквы имени, пока не загрузилась картинка, — заблокированное или пропавшее фото не покажет
  *  значок битой картинки */
@@ -70,7 +71,7 @@ export function _openDialog(className, inner, { onClose, label, scroll } = {}) {
   wrap.addEventListener("click", (e) => { if (e.target.closest("[data-dialog-close]")) close(); });
   document.addEventListener("keydown", onKey);
   // Во весь экран видно только раскрытое (карточка плеера с чатом) — окно кладётся туда; раскрыт чужой кадр — в body
-  const fs = document.fullscreenElement;
+  const fs = screenElement();
   (fs && fs.tagName !== "IFRAME" ? fs : document.body).appendChild(wrap);
   document.body.style.overflow = "hidden";
   const panel = wrap.querySelector(".av-dialog__panel");

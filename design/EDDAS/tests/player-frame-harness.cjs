@@ -7,6 +7,7 @@
  * frame({ hls: true }) — поток только HLS, своего HLS у браузера нет (canPlayType пустой), MSE есть: кадр берёт hls.js
  * (frame/04-hls.js), его скрипт — в head (scripts()), сам hls.js проверка подкладывает в ctx.Hls. frame({ direct,
  * sources }) — поток напрямую (frame/04-direct.js: direct_json и свои источники с proxy), Date.now — часы проверки.
+ * frame({ ios: true }) — Safari на iPhone: громкость видео из страницы не меняется, всегда 1 (frame/03-phone.js).
  * Часы, таймеры (с отменой), сторож и сеть — вручную.
  *
  * Автор: Чепела Даниил Максимович.
@@ -97,7 +98,8 @@ function videoElement(firefox, hls) {
  *  из меню, toggle() — ▶/пауза в панели, speed(i) — скорость из меню, key(свойства) — клавиша в кадре; pending, times
  *  и reloads — что кадр ждёт и что написал странице.
  *  early — ▶ нажали раньше, чем пришёл скрипт кадра: слушатель и пометка, как их ставит frame.html. */
-function frame({ firefox = false, hash = "", early = false, hls = false, direct = null, sources = SOURCES } = {}) {
+function frame({ firefox = false, hash = "", early = false, hls = false, direct = null, sources = SOURCES,
+  ios = false } = {}) {
   const menuElement = (id) => {
     const menu = element(id, { buttons: [], appendChild(button) { this.buttons.push(button); } });
     Object.defineProperty(menu, "innerHTML", { get: () => "", set() { menu.buttons = []; } });
@@ -107,8 +109,12 @@ function frame({ firefox = false, hash = "", early = false, hls = false, direct 
   const els = { "av-test-video": videoElement(firefox, hls), "av-quality-menu": menu, "av-speed-menu": speeds };
   for (const id of ["av-note", "av-tip", "av-level", "av-recover"]) els[id] = element(id, { hidden: true });
   const head = element("head", { scripts: [], appendChild(node) { this.scripts.push(node); } });
+  const created = (tag) => {
+    const node = element(tag);
+    return ios && tag === "video" ? Object.defineProperty(node, "volume", { get: () => 1, set() {} }) : node;
+  };
   const doc = { handlers: {}, body: element("body"), documentElement: element("html"), fullscreenElement: null, head,
-    getElementById: (id) => (els[id] ||= element(id)), createElement: (tag) => element(tag),
+    getElementById: (id) => (els[id] ||= element(id)), createElement: created,
     addEventListener(type, fn) { (this.handlers[type] ||= []).push(fn); },
     removeEventListener(type, fn) { this.handlers[type] = (this.handlers[type] || []).filter((h) => h !== fn); } };
   if (early) {

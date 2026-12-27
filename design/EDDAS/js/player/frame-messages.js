@@ -1,6 +1,6 @@
 /*
  * Сообщения кадра плеера: плашка поверх плеера, снимок кадра, громкость и хранилище кадра, сообщения нашего кадра
- * (что он умеет, весь экран), своя разметка кадра Kodik.
+ * (что он умеет, весь экран — полный или свой, js/shared/screen.js), своя разметка кадра Kodik.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -11,6 +11,7 @@ import { playerVolume } from "./settings.js";
 import { nextPlayReady } from "./next-play.js";
 import { ownStreamMarks, takeKodikMarks, takeKodikSkip } from "./kodik-marks.js";
 import { syncSkips } from "./skip.js";
+import { enterOwnScreen, exitOwnScreen, ownScreen, ownScreenOnly, screenElement } from "../shared/screen.js";
 
 export const frameMessageMethods = {
   /** Короткая плашка text поверх плеера (#artplayer) на ms (по умолчанию 1,8 с) — одна: новая заменяет прежнюю;
@@ -115,9 +116,11 @@ export const frameMessageMethods = {
    *  после перехода посреди серии — перемотка к той же секунде и пуск (_midwayReady); кадр следующей серии после
    *  автоперехода — пуск с начала (nextPlayReady). Наш кадр и по адресу Kodik (свой плеер,
    *  core/modules/player/kodik_own.py) — дальше наш, без API Kodik: перемотка, ждавшая старта Kodik, уходит ему, своя
-   *  разметка его озвучки (marks) — своя, первой в цепочке краёв, как у кадра Kodik (ownStreamMarks).
+   *  разметка его озвучки (marks) — своя, первой в цепочке краёв, как у кадра Kodik (ownStreamMarks). Окно и адрес
+   *  нашего кадра запоминаются: свой экран держится, пока в карточке наш кадр (_guardOwnScreen, js/player/frame.js).
    *  asoplay:fullscreen — раскрыть на весь экран карточку плеера: видео, полоски и колонку чата
-   *  (js/chat/fullscreen.js), а если что-то уже на весь экран — выйти. Кадру ответ «раскрыта» — сразу: с колонкой он
+   *  (js/chat/fullscreen.js), а если что-то уже на весь экран — выйти; где блок страницы на весь экран не раскрыть
+   *  (iPhone) — своим экраном (js/shared/screen.js). Кадру ответ «раскрыта» — сразу: с колонкой он
    *  уже экрана и, не дождавшись ответа 600 мс, раскрылся бы сам поверх неё; не вышло (браузер не передал странице
    *  нажатие) — ответ failed, и кадр раскрывается сам, без полосок. asoplay:controls — видна ли панель кадра: значок
    *  чата во весь экран гаснет вместе с ней. asoplay:skips — своя разметка кадра Kodik (js/player/kodik-marks.js):
@@ -130,10 +133,12 @@ export const frameMessageMethods = {
       this._frameIsKodik = false;
       this._kodikPendingSeek = null;
       ownStreamMarks(this, data.marks);
+      this._readyFrame = { el: this._iframeEl, src: this._iframeEl?.src };
       this._setSeek(data.seek === true ? "frame" : null);
       this._frameKeys = data.keys === true;
       this._frameVolumeKeys = data.volumeKeys === true;  // кадр со старым кодом ↑ и ↓ не берёт — им листают страницу
       this._frameRecover = data.recover === true;
+      if (ownScreenOnly()) this._sendScreen();  // свой экран кадр знает до нажатия: иначе раскроет родной экран видео
       this._frameReload.ready();  // пересоздан по просьбе: перемотка к позиции и пуск
       this._midwayReady();  // поставлен переходом посреди серии (js/player/midway.js): та же секунда и пуск
       nextPlayReady(this);  // следующая серия после автоперехода (js/player/next-play.js): пуск с начала
@@ -143,15 +148,27 @@ export const frameMessageMethods = {
     if (data?.type === "asoplay:controls") { this._chat?.frameControls(data.shown === true); return true; }
     if (data?.type !== "asoplay:fullscreen") return false;
     const box = $("#avPlayerCard");
-    // failed — страница не смогла (браузер не передал ей нажатие): кадр раскрывается сам, без полосок
-    const reply = (on, failed = false) => this._iframeEl?.contentWindow?.postMessage({ type: "asoplay:fullscreen-state", on, failed }, "*");
+    // failed — страница не смогла (браузер не передал ей нажатие): кадр раскрывается сам, без полосок; own — у
+    // страницы свой экран вместо полного
+    const reply = (on, failed = false) => this._iframeEl?.contentWindow?.postMessage(
+      { type: "asoplay:fullscreen-state", on, failed, own: ownScreenOnly() }, "*");
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    else if (ownScreen()) { exitOwnScreen(); reply(false); }
     else if (box?.requestFullscreen) {
       reply(true);
       box.requestFullscreen().catch(() => reply(false, true));
     }
+    else if (box && ownScreenOnly()) { enterOwnScreen(box); reply(true); }
     else reply(false, true);
     return true;
+  },
+
+  /** Кадру — раскрыта ли карточка плеера (во весь экран или своим экраном) и есть ли у страницы свой экран: на нём
+   *  кадр показывает «Плеер iPhone» и значок «Свернуть», а его кнопка полного экрана просит страницу, а не видео */
+  _sendScreen() {
+    const card = $("#avPlayerCard");
+    const on = !!card && screenElement() === card;
+    this._iframeEl?.contentWindow?.postMessage({ type: "asoplay:fullscreen-state", on, own: ownScreenOnly() }, "*");
   },
 
   /** Попросить кадр снять снимок (asoplay:capture-screenshot); кадра нет или сбой — плашка «Скриншот недоступен

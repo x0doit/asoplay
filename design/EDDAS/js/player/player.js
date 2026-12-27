@@ -134,16 +134,16 @@ export class Player {
     this.renderUnavailable();
   }
 
-  /** Строка статуса плеера m, слой статуса показывается; прежняя кнопка «Повторить» убирается при каждом вызове. С
-   *  retry — новая «Повторить», спиннер скрыт; done — ждать нечего, спиннер скрыт; иначе виден. Нет слоя — строка */
+  /** Строка статуса плеера m, слой статуса показывается, прежняя «Повторить» убирается. С retry (новая «Повторить»)
+   *  и done (ждать нечего) спиннер скрыт, а свой экран снят (_dropOwnScreen); иначе спиннер виден. Нет слоя — строка */
   status(m, { retry, done } = {}) {
-    const s = $("#avPlayerStatus");
-    if (s) s.textContent = m;
+    const s = $("#avPlayerStatus"); if (s) s.textContent = m;
     const o = $("#avPlayerOverlay");
     if (!o) return;
     o.querySelector(".player-retry")?.remove();
     const spinner = o.querySelector(".spinner");
     if (spinner) spinner.hidden = !!(retry || done);
+    if (retry || done) this._dropOwnScreen();
     if (retry) {
       const button = document.createElement("button");
       button.type = "button";
@@ -159,7 +159,7 @@ export class Player {
   hideOverlay() { const o = $("#avPlayerOverlay"); if (o) o.classList.add("hide"); }
 
   /** Плеер уходит со страницы: таймеры сторожей досмотра и тишины, отсчёта, плашки и паузы для «смотрит», меню кадра,
-   *  слушатели сообщений, клавиш и полноэкранного режима, «Продолжить», чат и уборка каркаса страницы (_shellCleanup) —
+   *  слушатели сообщений, клавиш и полного экрана (и свой экран), «Продолжить», чат и уборка каркаса (_shellCleanup) —
    *  сняты, кадр убран. destroyed — асинхронные шаги дальше ничего не рисуют */
   destroy() {
     this.destroyed = true;
@@ -174,7 +174,7 @@ export class Player {
     if (this._onMessage) window.removeEventListener("message", this._onMessage);
     this._unbindKeys?.();
     this._resume?.destroy();
-    if (this._onFullscreen) document.removeEventListener("fullscreenchange", this._onFullscreen);
+    this._unbindScreen?.();
     if (this._midwayVisible) document.removeEventListener("visibilitychange", this._midwayVisible);
     this._chat?.destroy();
     this._chat = null;

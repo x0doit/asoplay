@@ -67,8 +67,8 @@ def _fill(template: str, **values: str) -> str:
 _FRAME_PAGE = _template("frame.html", {"safe_id", "proxied_src", "poster_attr", "sources_json", "hls_only",
                                       "hls_src", "direct_json", "page_origins"},
                         frame_js=("frame/01-player.js", "frame/02-controls.js", "frame/02-events.js",
-                                  "frame/03-tip.js", "frame/03-speed.js", "frame/04-recover.js", "frame/04-hls.js",
-                                  "frame/04-direct.js", "frame/05-page.js"))
+                                  "frame/03-tip.js", "frame/03-speed.js", "frame/03-phone.js", "frame/04-recover.js",
+                                  "frame/04-hls.js", "frame/04-direct.js", "frame/05-page.js"))
 _BRIDGE_PAGE = _template("bridge.html", {"kodik_skin", "base_js", "is_kodik_js", "is_alloha_js", "proxy_version",
                                         "skips_js"},
                          bridge_js=("bridge/01-shield.js", "bridge/02-urls.js", "bridge/03-network.js",

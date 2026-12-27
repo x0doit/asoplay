@@ -14,9 +14,11 @@ import { BACKEND, $, $$ } from "../app/base.js";
 import { state, prefs } from "../app/state.js";
 import { renderRatingStars } from "../app/anime-extras.js";
 import { playerVolume } from "./settings.js";
+import { exitOwnScreen, onScreenChange } from "../shared/screen.js";
 
-// Сначала выйти из полного экрана, потом then(); не во весь экран — сразу
+// Сначала выйти из полного экрана (свой экран, js/shared/screen.js, — сразу), потом then(); не во весь экран — сразу
 const leaveFullscreen = (then) => {
+  exitOwnScreen();
   if (!document.fullscreenElement || !document.exitFullscreen) { then(); return; }
   document.exitFullscreen().then(then, then);
 };
@@ -24,7 +26,8 @@ const leaveFullscreen = (then) => {
 export const controlMethods = {
   /** Чат серии (js/chat/episode-chat.js) — на серию num: значок у «Эпизод N», комментарии этой серии, полоски
    *  поверх видео. Чат создаётся один раз, с перемоткой, входом, окнами и подписками на комментарии; с ним —
-   *  слушатель полноэкранного режима: кадру уходит, раскрыта ли карточка плеера. Гость нажал «Войти» во весь
+   *  слушатель полного и своего экрана: кадру уходит, раскрыта ли карточка плеера (_sendScreen), а уходит плеер —
+   *  свой экран кончается с ним. Гость нажал «Войти» во весь
    *  экран — сначала выход из полного экрана, потом обычное окно входа (ответ владельца 07.12). Открыли по ссылке
    *  с ?ep= без chat=0 — чат показывается сам, один раз. Ушли со страницы или нет номера — ничего */
   _chatEpisode(num) {
@@ -38,11 +41,8 @@ export const controlMethods = {
         watch: objects => this._watchObjects(objects), sheetDrag: SheetDrag,
       });
       this._chat.setSeek(!!this._seekKind);
-      this._onFullscreen = () => {
-        const on = !!document.fullscreenElement && document.fullscreenElement === $("#avPlayerCard");
-        this._iframeEl?.contentWindow?.postMessage({ type: "asoplay:fullscreen-state", on }, "*");
-      };
-      document.addEventListener("fullscreenchange", this._onFullscreen);
+      const off = onScreenChange(() => this._sendScreen());
+      this._unbindScreen = () => { off(); exitOwnScreen(); };
     }
     this._chat.setEpisode(num);
     if (this._openChatOnce) { this._openChatOnce = false; this._chat.show(); }

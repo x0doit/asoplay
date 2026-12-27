@@ -45,7 +45,8 @@
       "css/chat/02-chat.css",
       "css/chat/03-chat-layouts.css",
       "css/chat/04-chat-overlays.css",
-      "css/chat/05-chat-fullscreen.css"
+      "css/chat/05-chat-fullscreen.css",
+      "css/chat/06-own-screen.css"
     ]
   },
   "js": {

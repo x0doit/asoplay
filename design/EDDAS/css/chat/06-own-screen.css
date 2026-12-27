@@ -1,0 +1,63 @@
+/*
+ * Свой экран iPhone (js/shared/screen.js): Safari на iPhone раскрывает на весь экран только само видео, поэтому
+ * карточка плеера встаёт поверх страницы во всё окно, а страница под ней не листается. Раскладка — та же, что во весь
+ * экран (css/chat/05-chat-fullscreen.css, правила с :is(:fullscreen, .is-own-screen)); строка Safari остаётся.
+ * Вырез экрана: сверху и снизу его обходит карточка — видео, кнопки над ним и колонка чата сдвигаются вместе. Боком
+ * значок чата и кнопки над панелью кадра стоят в max(12 px, вырез) от края (css/title/08-player-skip.css), полоски —
+ * здесь так же, а панель кадра — в 12 px от края кадра: кадр уже на «вырез − 12 px» с каждой стороны, края совпадают.
+ * Колонка чата сама уходит под вырез справа — она шире на вырез, и её 300 px остаются чату. Один отступ, 12 px, — и в
+ * кадре уже 700 px (вертикально): его панель на своём экране тоже в 12 px от края (player/frame.html), кнопки над ней
+ * держат тот же край и тот же зазор 12 px. Только токены EDDAS.
+ *
+ * Автор: Чепела Даниил Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+.sp-player.is-own-screen {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 3000;
+	padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+
+.sp-player.is-own-screen > .sp-video {
+	padding: 0 max(0px, env(safe-area-inset-right) - var(--space-3)) 0 max(0px, env(safe-area-inset-left) - var(--space-3));
+}
+
+.sp-player.is-own-screen .chat-strip {
+	right: max(var(--space-3), env(safe-area-inset-right));
+}
+
+html.own-screen-open,
+html.own-screen-open body {
+	overflow: hidden;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+	.sp-player.is-own-screen {
+		--fs-col: calc(300px + env(safe-area-inset-right));
+	}
+}
+
+/* Панель кадра 50 px высотой, в 12 px от низа: кнопка — на 12 px выше, «Неточно?» — на 8 px над кнопкой */
+@container (max-width: 700px) {
+	.sp-player.is-own-screen .sp-skips:not(.is-kodik) :is(.sp-skip, .sp-skip-fix, .sp-fix) {
+		right: max(var(--space-3), env(safe-area-inset-right));
+	}
+
+	.sp-player.is-own-screen .sp-skips:not(.is-kodik) .sp-skip {
+		bottom: 74px;
+	}
+
+	.sp-player.is-own-screen .sp-skips:not(.is-kodik) .sp-skip-fix {
+		bottom: 122px;
+	}
+
+	.sp-player.is-own-screen .sp-skips:not(.is-kodik) .sp-fix {
+		bottom: 74px;
+		max-height: calc(100% - 74px - var(--space-3));
+	}
+}

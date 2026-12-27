@@ -1,13 +1,14 @@
 /*
  * Кадр плеера, часть 2, окончание (начало — 02-controls.js, обёртка кадра у них общая): кнопки и полоса, полный
  * экран, картинка в картинке, указатель и контекстное меню для страницы, клавиши, сообщения страницы, события видео.
+ * Палец по видео — часть 3 (03-phone.js): щелчки мыши, которые браузер шлёт вслед за тапом (touched), здесь не в счёт.
  *
  * Автор: Чепела Даниил Максимович.
  */
   start.addEventListener("click", tryPlay);
   shot.addEventListener("click", () => { captureScreenshot(); showControls(); });
   toggle.addEventListener("click", togglePlay);
-  video.addEventListener("click", togglePlay);
+  video.addEventListener("click", () => { if (!touched()) togglePlay(); });
   seek.addEventListener("input", () => {
     const duration = shownDuration();
     if (duration > 0) seekVideo(duration * (Number(seek.value) || 0) / 1000);
@@ -17,10 +18,13 @@
   seek.addEventListener("pointerup", () => { seeking = false; syncProgress(); });
   seek.addEventListener("change", () => { seeking = false; syncProgress(); });
   // Во весь экран раскрывает страница — карточку плеера с полосками и колонкой чата серии. Не смогла (браузер не
-  // передал ей нажатие) или молчит 600 мс (вкладка со старым кодом) — кадр раскрывается сам; на iPhone — родной режим
-  // видео. Раскрыта ли страница, видно и по размеру кадра: ответ страницы может не пройти проверку адреса. Рядом с
-  // колонкой чата кадр уже экрана — в счёт вся высота экрана и больше половины его ширины
+  // передал ей нажатие) или молчит 600 мс (вкладка со старым кодом) — кадр раскрывается сам. Где браузер раскрывает
+  // только само видео (Safari на iPhone), у страницы свой экран (js/shared/screen.js) — она говорит о нём заранее
+  // (own в asoplay:fullscreen-state); не сказала (вкладка со старым кодом) — родной режим видео, как раньше. Раскрыта
+  // ли страница, видно и по размеру кадра: ответ страницы может не пройти проверку адреса. Рядом с колонкой чата кадр
+  // уже экрана — в счёт вся высота экрана и больше половины его ширины
   let pageFullscreen = false;
+  let pageOwn = false;
   let askTimer = 0;
   const screenSized = () => Math.abs(innerHeight - screen.height) < 8 && innerWidth > screen.width / 2;
   const ownFullscreen = () => {
@@ -31,7 +35,7 @@
     const root = document.documentElement;
     if (document.fullscreenElement) {
       document.exitFullscreen && document.exitFullscreen();
-    } else if (!root.requestFullscreen && video.webkitEnterFullscreen) {
+    } else if (!root.requestFullscreen && video.webkitEnterFullscreen && !pageOwn) {
       video.webkitEnterFullscreen();
     } else {
       const leaving = pageFullscreen || screenSized();
@@ -42,7 +46,7 @@
     showControls();
   };
   fullscreen.addEventListener("click", toggleFullscreen);
-  video.addEventListener("dblclick", toggleFullscreen);
+  video.addEventListener("dblclick", () => { if (!touched()) toggleFullscreen(); });
   // Картинка в картинке: обычный API (Chrome, Edge, Safari) или webkitSetPresentationMode (старый Safari); браузер её
   // не умеет (Firefox: у него своя кнопка поверх видео) — кнопки нет
   const pipApi = document.pictureInPictureEnabled === true && typeof video.requestPictureInPicture === "function";
@@ -59,12 +63,16 @@
     }
     showControls();
   });
-  document.addEventListener("mousemove", showControls, true);
-  document.addEventListener("pointermove", showControls, true);
+  // Движение и нажатие показывают панель; палец по видео правит ею сам (часть 3), и события мыши вслед за тапом тоже
+  const wake = (event) => {
+    if (event.target !== video || (event.pointerType !== "touch" && !touched())) showControls();
+  };
+  document.addEventListener("mousemove", wake, true);
+  document.addEventListener("pointermove", wake, true);
   document.addEventListener("focusin", showControls, true);
   document.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
-    showControls();
+    wake(event);
     try { parent.postMessage({ type: "asoplay:player-pointerdown" }, "*"); } catch (_) {}
   }, true);
   document.addEventListener("contextmenu", (event) => {
@@ -78,15 +86,19 @@
     ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", " ": "Space",
   };
   const CODES = { KeyF: "KeyF", KeyM: "KeyM" };
+  // На delta секунд от показанного времени, в пределах серии (стрелки и двойной тап, часть 3)
+  const stepBy = (delta) => {
+    const duration = shownDuration();
+    const time = shownTime() + delta;
+    seekVideo(Math.max(0, duration > 0 ? Math.min(time, duration - 1) : time));
+    syncProgress();
+  };
   const pressKey = (key) => {
     if (key === "Space") { togglePlay(); return; }
     if (key === "KeyF") { toggleFullscreen(); return; }
     if (key === "KeyM") { toggleMute(); showLevel(); return; }
     if (key === "ArrowUp" || key === "ArrowDown") { stepVolume(key === "ArrowUp" ? 1 : -1); return; }
-    const duration = shownDuration();
-    const time = shownTime() + (key === "ArrowRight" ? 5 : -5);
-    seekVideo(Math.max(0, duration > 0 ? Math.min(time, duration - 1) : time));
-    syncProgress();
+    stepBy(key === "ArrowRight" ? 5 : -5);
     document.body.classList.remove("controls-hidden");
     scheduleControlsHide(1500);
   };
@@ -111,8 +123,10 @@
       showControls();
     } else if (data.type === "asoplay:fullscreen-state") {
       pageFullscreen = data.on === true;
+      pageOwn = data.own === true;
       clearTimeout(askTimer);
       if (data.failed === true) ownFullscreen();
+      syncScreen();  // часть 3: «Плеер iPhone» и значок «Свернуть» на своём экране страницы
     } else if (data.type === "asoplay:key"
       && (Object.values(KEYS).includes(data.key) || Object.values(CODES).includes(data.key))) {
       pressKey(data.key);

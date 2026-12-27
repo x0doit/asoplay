@@ -133,7 +133,8 @@ export const gateMethods = {
 
   /** «Видео пока не найдено» на месте плеера, или своё msg; пояснение — sub, иначе «Ни один источник не отдаёт это
    *  аниме…». Ссылка «Искать в DuckDuckGo» — по русскому, английскому и японскому названиям со словами «смотреть
-   *  онлайн». Список серий — «Источник не найден». Нет места плеера — ничего */
+   *  онлайн». Список серий — «Источник не найден». Свой экран снят (_dropOwnScreen): «Свернуть» нашего кадра под окном
+   *  не видно. Нет места плеера — ничего */
   renderUnavailable(msg, sub = "") {
     const ruTitle = this.anime._ru || "";
     const enTitle = this.anime.title_english || this.anime.title || "";
@@ -155,6 +156,7 @@ export const gateMethods = {
         </div>
       </div>`;
     ov.classList.remove("hide");
+    this._dropOwnScreen();
     $("#avEpisodesList").innerHTML = errorPage({ title: "Источник не найден", message: "Серии появятся, когда аниме добавят в источники.", icon: "fas fa-video-slash" });
   },
 };

@@ -1,5 +1,6 @@
 /*
- * Кадр плеера: создание — через прокси плеера, с защитой, меню по правому клику и громкостью — и уборка.
+ * Кадр плеера: создание — через прокси плеера, с защитой, меню по правому клику и громкостью — и уборка; свой экран
+ * iPhone держится, пока в карточке наш кадр (_guardOwnScreen).
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -9,21 +10,26 @@ import { BACKEND, $ } from "../app/base.js";
 import { playerVolume } from "./settings.js";
 import { syncSkips } from "./skip.js";
 import { closeSkipFix } from "./skip-fix.js";
+import { exitOwnScreen, ownScreen } from "../shared/screen.js";
+
+// Столько свой экран ждёт asoplay:frame-ready после загрузки документа кадра: в WebKit load приходит раньше сообщения
+// кадра (до 43 мс, замер в js/player/fallback.js)
+const READY_MS = 1000;
 
 export const frameMethods = {
-  /** Кадр плеера для адреса url; нет места плеера — ничего. Правый клик по месту плеера — наше меню (слушатель
-   *  ставится один раз). Кадр идёт через прокси плеера (/player/frame); Kodik с адресом серии — напрямую по его
-   *  пути с нашего хоста. Прокси на другом адресе, чем страница (локально 127.0.0.1 и localhost меняются местами),
-   *  — кадру разрешён свой источник (allow-same-origin). К адресу — громкость и хранилище кадра
-   *  (playerVolume.fragment). Кадр защищён: autoplay, fullscreen, picture-in-picture и encrypted-media — для всех,
-   *  без allowfullscreen, без referrer, песочница со скриптами и presentation. Кадр уже есть — сравниваются полные
-   *  адреса до # (свойство src всегда полное, а адрес прокси на проде относительный: BACKEND пуст). Другой — кадру
-   *  новый адрес; тот же — ничего, а с opts.reload === true («Повторить») — новое окно кадра с тем же адресом, как
-   *  в js/player/frame-reload.js (тот же адрес до # браузер открыл бы без загрузки, как якорь). «Повторить» при
-   *  любом адресе — новая попытка: ошибки кадра снова в счёт (_fallbackSrc пуст), счёт пересозданий по просьбе
-   *  кадра — с нуля (_frameReload.forget). Новый адрес или окно — снимаются отметки Kodik: громкость отправлена (при
-   *  первом play новый кадр снова получит сохранённую), старт, отложенная перемотка, своя разметка
-   *  (js/player/kodik-marks.js), — «играет», пауза для «смотрит»
+  /** Кадр плеера для адреса url; нет места плеера — ничего. Правый клик по месту плеера — наше меню, загрузка документа
+   *  кадра — проверка своего экрана (_guardOwnScreen; слушатели ставятся один раз). Кадр идёт через прокси плеера
+   *  (/player/frame); Kodik с адресом серии — напрямую по его пути с нашего хоста. Прокси на другом адресе, чем
+   *  страница (локально 127.0.0.1 и localhost меняются местами), — кадру разрешён свой источник (allow-same-origin). К
+   *  адресу — громкость и хранилище кадра (playerVolume.fragment). Кадр защищён: autoplay, fullscreen,
+   *  picture-in-picture и encrypted-media — для всех, без allowfullscreen, без referrer, песочница со скриптами и
+   *  presentation. Кадр уже есть — сравниваются полные адреса до # (свойство src всегда полное, а адрес прокси на проде
+   *  относительный: BACKEND пуст). Другой — кадру новый адрес; тот же — ничего, а с opts.reload === true
+   *  («Повторить») — новое окно кадра с тем же адресом, как в js/player/frame-reload.js (тот же адрес до # браузер
+   *  открыл бы без загрузки, как якорь). «Повторить» при любом адресе — новая попытка: ошибки кадра снова в счёт
+   *  (_fallbackSrc пуст), счёт пересозданий по просьбе кадра — с нуля (_frameReload.forget). Новый адрес или окно —
+   *  снимаются отметки Kodik: громкость отправлена (при первом play новый кадр снова получит сохранённую), старт,
+   *  отложенная перемотка, своя разметка (js/player/kodik-marks.js), — «играет», пауза для «смотрит»
    *  (js/player/autonext.js: между сериями оно не гаснет) и сторож тишины (js/player/silence.js); перемотка — по виду
    *  кадра */
   createIframe(url, opts) {
@@ -36,6 +42,9 @@ export const frameMethods = {
         this._showPlayerContextMenu(event.clientX, event.clientY);
       };
       c.addEventListener("contextmenu", this._onPlayerContextMenu);
+      // load не всплывает — ловим при захвате: так видна и загрузка нового окна кадра (js/player/frame-reload.js)
+      this._onFrameLoad = (event) => { if (event.target === this._iframeEl) this._guardOwnScreen(); };
+      c.addEventListener("load", this._onFrameLoad, true);
     }
     const playerProxyBase = (() => {
       if (BACKEND) return BACKEND;
@@ -127,11 +136,30 @@ export const frameMethods = {
     }
   },
 
-  /** Убрать кадр: слушатель правого клика снят, место плеера очищено */
+  /** Свой экран держится, пока в карточке наш кадр: «Свернуть» есть только в нём, а системного выхода (Esc, «назад»)
+   *  у своего экрана нет. Документ кадра загрузился, а за READY_MS asoplay:frame-ready от этого окна с этим адресом
+   *  (_readyFrame, js/player/frame-messages.js) не пришло — Kodik без своего плеера, кадр ошибки сервера, другой плеер
+   *  после перехода (js/player/fallback.js): свой экран снимается. Окно или адрес за это время сменились — решит
+   *  загрузка нового документа */
+  _guardOwnScreen() {
+    const iframe = this._iframeEl, src = iframe?.src;
+    if (!iframe || !ownScreen()) return;
+    setTimeout(() => {
+      if (this.destroyed || this._iframeEl !== iframe || iframe.src !== src) return;
+      if (this._readyFrame?.el !== iframe || this._readyFrame.src !== src) exitOwnScreen();
+    }, READY_MS);
+  },
+
+  /** Снять свой экран: на месте плеера окно страницы, где ждать нечего («Видео пока не найдено», «Повторить»), и
+   *  «Свернуть» нашего кадра под ним не видно (renderUnavailable в js/player/gates.js, status в player.js) */
+  _dropOwnScreen() { exitOwnScreen(); },
+
+  /** Убрать кадр: слушатели правого клика и загрузки кадра сняты, место плеера очищено */
   destroyPlayer() {
     const c = $("#artplayer");
     if (c && this._onPlayerContextMenu) c.removeEventListener("contextmenu", this._onPlayerContextMenu);
-    this._onPlayerContextMenu = null;
+    if (c && this._onFrameLoad) c.removeEventListener("load", this._onFrameLoad, true);
+    this._onPlayerContextMenu = this._onFrameLoad = null;
     if (c) c.innerHTML = "";
     this._iframeEl = null;
     closeSkipFix(this, false);  // окно «Неточно?» листом внизу страницы — тоже
