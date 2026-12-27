@@ -322,13 +322,13 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │                           панели; skip.py — края администратора для поиска опенинга;
 │   │                           health.py — самопроверка в обзоре и «Включить снова»
 │   ├── modules/
-│   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла, маршруты оболочки SPA
+│   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла, маршруты оболочки SPA; HTML-страницы — и на HEAD
 │   │   ├── title_render.py     HTML страницы тайтла: мета-теги, Open Graph, JSON-LD; общая оболочка и заглушка 404
 │   │   ├── share_card.py       карточка «Поделиться»: кадр тайтла или постер, название, метки, кнопка, описание
 │   │   ├── error_pages.py      страницы ошибок для браузера: оболочка «Страница не найдена», тёмная 500
 │   │   ├── title_cache.py      кеш страниц тайтлов (aviev_title_pages): пишет только сервер из каталога,
 │   │   │                       устаревшие и открытые в приложении без записи грузит в фоне; адрес страницы
-│   │   ├── seo.py              /sitemap.xml и /robots.txt
+│   │   ├── seo.py              /sitemap.xml (без lastmod) и /robots.txt
 │   │   ├── profile_pages.py    /@handle: страница профиля для поисковиков и превью ссылок (SSR)
 │   │   ├── skip/               свой поиск опенинга, фоновая задача: job.py (круг очереди), episode.py (серия),
 │   │   │                       titles.py (видео тайтла), net.py (закачка с пределами), cvh_audio.py и
@@ -1233,14 +1233,14 @@ Key capabilities:
 │   │                           sections; skip.py — the admin's edges for the opening search;
 │   │                           health.py — the self-check in the overview and «Включить снова»
 │   ├── modules/
-│   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page, the SPA shell routes
+│   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page, the SPA shell routes; HTML pages answer HEAD too
 │   │   ├── title_render.py     title page HTML: meta tags, Open Graph, JSON-LD; the generic shell and the 404 stub
 │   │   ├── share_card.py       the «Поделиться» card: a frame of the title or the poster, name, labels, button, text
 │   │   ├── error_pages.py      error pages for the browser: the «Страница не найдена» shell, the dark 500
 │   │   ├── title_cache.py      the title page cache (aviev_title_pages): written only by the server from
 │   │   │                       the catalog, stale pages and titles opened in the app with no page yet loaded
 │   │   │                       in the background; the page address
-│   │   ├── seo.py              /sitemap.xml and /robots.txt
+│   │   ├── seo.py              /sitemap.xml (no lastmod) and /robots.txt
 │   │   ├── profile_pages.py    /@handle: the profile page for crawlers and link previews (SSR)
 │   │   ├── skip/               our opening search, the background task: job.py (the queue round), episode.py (one
 │   │   │                       episode), titles.py (the title's videos), net.py (downloads with limits),

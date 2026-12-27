@@ -5,9 +5,9 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 В карте сайта — главная, разделы каталога и страницы тайтлов из кеша (core/modules/title_cache.py): до 5000
-последних, без скрытых панелью Anime Social. robots.txt закрывает от поисковиков аккаунт, вход, прокси и служебные
-адреса, кроме картинок /proxy/img (на них — og:image и image страниц тайтлов; длинное правило сильнее короткого),
-и называет карту сайта.
+последних, без скрытых панелью Anime Social и без lastmod. robots.txt закрывает от поисковиков аккаунт, вход, прокси
+и служебные адреса, кроме картинок /proxy/img (на них — og:image и image страниц тайтлов; длинное правило сильнее
+короткого), и называет карту сайта.
 """
 from __future__ import annotations
 
@@ -16,7 +16,6 @@ import html
 from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse, Response
 
-from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.config.config import AUTHOR_NAME, AUTHOR_URL, SITE_NAME, SITE_URL
 from core.functions import site_settings
@@ -27,12 +26,12 @@ router = APIRouter()
 
 @router.get("/sitemap.xml")
 def sitemap() -> Response:
-    """Карта сайта: главная, разделы каталога и до 5000 страниц тайтлов из кеша, кроме скрытых панелью."""
-    now = utc_now()
+    """Карта сайта: главная, разделы каталога и до 5000 страниц тайтлов из кеша, кроме скрытых панелью. Без lastmod:
+    время записи кеша — не время правки страницы, а недостоверный lastmod поисковики не учитывают."""
     with connect() as conn:
         cur = conn.cursor()
         cur.execute(
-            """SELECT mal_id, slug, cached_at FROM aviev_title_pages
+            """SELECT mal_id, slug FROM aviev_title_pages
                 WHERE publish_state='live'
                 ORDER BY cached_at DESC LIMIT 5000"""
         )
@@ -44,12 +43,9 @@ def sitemap() -> Response:
         xml.append(
             f"<url><loc>{html.escape(SITE_URL + path)}</loc><changefreq>daily</changefreq><priority>0.8</priority></url>"
         )
-    for mal_id, slug, cached_at in (r for r in rows if not site_settings.hidden(int(r[0]))):
+    for mal_id, slug in (r for r in rows if not site_settings.hidden(int(r[0]))):
         loc = html.escape(title_cache.canonical_url(int(mal_id), slug))
-        lastmod = (cached_at or now).strftime("%Y-%m-%d")
-        xml.append(
-            f"<url><loc>{loc}</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>"
-        )
+        xml.append(f"<url><loc>{loc}</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>")
     xml.append("</urlset>")
     return Response(
         "\n".join(xml),

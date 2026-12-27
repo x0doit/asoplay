@@ -115,13 +115,7 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
         jsonld["datePublished"] = str(year)
     if episodes_total and kind.lower() != "movie":
         jsonld["numberOfEpisodes"] = int(episodes_total)
-    if score is not None:
-        jsonld["aggregateRating"] = {
-            "@type": "AggregateRating",
-            "ratingValue": float(score),
-            "bestRating": 10,
-            "ratingCount": 1,
-        }
+    # Оценки каталога в разметке нет: правила поисковиков не разрешают чужие оценки (оценка остаётся в preload)
     jsonld = {k: v for k, v in jsonld.items() if v is not None}
 
     page_title = head_title(info)

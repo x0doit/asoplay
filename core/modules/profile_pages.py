@@ -31,6 +31,8 @@ from core.functions.privacy import read_privacy
 from core.modules import title_render
 
 router = APIRouter()
+# GET и HEAD, как у страниц тайтлов (core/modules/title_pages.py): HEAD — тот же ответ, тело снимает сервер
+PAGE_METHODS = ["GET", "HEAD"]
 
 
 # ---------- SSR ----------
@@ -47,10 +49,10 @@ def _render_shell(head_extra: str, noscript: str, *,
     return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})
 
 
-@router.get("/@{handle}", response_class=HTMLResponse)
-@router.get("/@{handle}/", response_class=HTMLResponse)
-@router.get("/@{handle}/lists", response_class=HTMLResponse)
-@router.get("/@{handle}/lists/", response_class=HTMLResponse)
+@router.api_route("/@{handle}", methods=PAGE_METHODS, response_class=HTMLResponse)
+@router.api_route("/@{handle}/", methods=PAGE_METHODS, response_class=HTMLResponse)
+@router.api_route("/@{handle}/lists", methods=PAGE_METHODS, response_class=HTMLResponse)
+@router.api_route("/@{handle}/lists/", methods=PAGE_METHODS, response_class=HTMLResponse)
 def profile_page(handle: str):
     """Страница профиля: canonical, Open Graph, JSON-LD ProfilePage и noscript со счётчиками списков, если они
     открыты. Неизвестный handle или страница в соцсети заблокирована или удалена — оболочка SPA с 404, соцсеть не

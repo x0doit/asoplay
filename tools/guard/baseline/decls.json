@@ -1605,6 +1605,10 @@
  "PAGE_500": [
   "= 4e33b7ce33cb"
  ],
+ "PAGE_METHODS": [
+  "= dce7594f0d88",
+  "= dce7594f0d88"
+ ],
  "PAGE_STEP": [
   "= 4e553283720c"
  ],
@@ -5599,7 +5603,7 @@
   "def(mal_id: int, slug: str) -> str"
  ],
  "canonical_title": [
-  "@router.get('/anime/{stub}/', response_class=HTMLResponse) @router.get('/anime/{stub}', response_class=HTMLResponse) async def(stub: str, request: Request)"
+  "@router.api_route('/anime/{stub}/', methods=PAGE_METHODS, response_class=HTMLResponse) @router.api_route('/anime/{stub}', methods=PAGE_METHODS, response_class=HTMLResponse) async def(stub: str, request: Request)"
  ],
  "canonical_url": [
   "def(mal_id: int, slug: str) -> str"
@@ -6815,7 +6819,7 @@
   "@router.get('/profile/{handle}/lists') def(handle: str, status: str='watching', viewer: dict[str, Any] | None=Depends(current_user_optional)) -> dict[str, Any]"
  ],
  "profile_page": [
-  "@router.get('/@{handle}', response_class=HTMLResponse) @router.get('/@{handle}/', response_class=HTMLResponse) @router.get('/@{handle}/lists', response_class=HTMLResponse) @router.get('/@{handle}/lists/', response_class=HTMLResponse) def(handle: str)"
+  "@router.api_route('/@{handle}', methods=PAGE_METHODS, response_class=HTMLResponse) @router.api_route('/@{handle}/', methods=PAGE_METHODS, response_class=HTMLResponse) @router.api_route('/@{handle}/lists', methods=PAGE_METHODS, response_class=HTMLResponse) @router.api_route('/@{handle}/lists/', methods=PAGE_METHODS, response_class=HTMLResponse) def(handle: str)"
  ],
  "profile_summary": [
   "@router.get('/profile/{handle}/summary') def(handle: str, days: int=Query(default=30, ge=1, le=365), viewer: dict[str, Any] | None=Depends(current_user_optional)) -> dict[str, Any]"
