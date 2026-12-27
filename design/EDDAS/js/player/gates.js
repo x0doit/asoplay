@@ -132,10 +132,12 @@ export const gateMethods = {
   },
 
   /** «Видео пока не найдено» на месте плеера, или своё msg; пояснение — sub, иначе «Ни один источник не отдаёт это
-   *  аниме…». Ссылка «Искать в DuckDuckGo» — по русскому, английскому и японскому названиям со словами «смотреть
-   *  онлайн». Список серий — «Источник не найден». Свой экран снят (_dropOwnScreen): «Свернуть» нашего кадра под окном
-   *  не видно. Нет места плеера — ничего */
+   *  аниме…». Без msg, когда все поиски у источников упали (_searchFailed), — «Видео не загрузилось» и «Источники
+   *  сейчас не отвечают.». Ссылка «Искать в DuckDuckGo» — по русскому, английскому и японскому названиям со словами
+   *  «смотреть онлайн». Список серий — «Источник не найден», при сбое поиска — «Серии не загрузились». Свой экран
+   *  снят (_dropOwnScreen): «Свернуть» нашего кадра под окном не видно. Нет места плеера — ничего */
   renderUnavailable(msg, sub = "") {
+    const failed = !msg && this._searchFailed === true;
     const ruTitle = this.anime._ru || "";
     const enTitle = this.anime.title_english || this.anime.title || "";
     const jpTitle = this.anime.title_japanese || "";
@@ -147,8 +149,8 @@ export const gateMethods = {
     ov.innerHTML = `
       <div class="unavail">
         <div class="unavail-icon"><i class="fas fa-video-slash" aria-hidden="true"></i></div>
-        <div class="unavail-title">${msg ? esc(msg) : "Видео пока не найдено"}</div>
-        <div class="unavail-sub">${sub ? esc(sub) : "Ни один источник не отдаёт это аниме. Попробуйте найти его через поиск."}</div>
+        <div class="unavail-title">${msg ? esc(msg) : failed ? "Видео не загрузилось" : "Видео пока не найдено"}</div>
+        <div class="unavail-sub">${sub ? esc(sub) : failed ? "Источники сейчас не отвечают." : "Ни один источник не отдаёт это аниме. Попробуйте найти его через поиск."}</div>
         <div class="unavail-links">
           <a href="${esc(ddg)}" target="_blank" rel="noopener" class="ed-btn ed-btn--secondary unavail-ddg">
             <i class="fas fa-magnifying-glass" aria-hidden="true"></i>Искать в DuckDuckGo
@@ -157,6 +159,8 @@ export const gateMethods = {
       </div>`;
     ov.classList.remove("hide");
     this._dropOwnScreen();
-    $("#avEpisodesList").innerHTML = errorPage({ title: "Источник не найден", message: "Серии появятся, когда аниме добавят в источники.", icon: "fas fa-video-slash" });
+    $("#avEpisodesList").innerHTML = errorPage(failed
+      ? { title: "Серии не загрузились", message: "Источники сейчас не отвечают.", icon: "fas fa-video-slash" }
+      : { title: "Источник не найден", message: "Серии появятся, когда аниме добавят в источники.", icon: "fas fa-video-slash" });
   },
 };
