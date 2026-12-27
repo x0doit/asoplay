@@ -6,6 +6,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Сайт — одностраничное приложение, но у каждого тайтла есть HTML по настоящему адресу: настоящие title, description
 и robots, превью Open Graph, описание TVSeries / Movie в JSON-LD из кеша страниц (core/modules/title_cache.py).
+Описание везде русское: описание Shikimori из кеша, нет его — фраза из фактов (core/functions/title_text.py).
 Его читают поисковики и превью ссылок, а SPA загружается поверх того же HTML. Без тайтла — общая оболочка (главная,
 каталог, личные разделы), для тайтла, которого нет в MAL, — заглушка 404. read_shell и override_head берёт и
 страница профиля (core/modules/profile_pages.py).
@@ -21,7 +22,7 @@ from urllib.parse import quote
 from fastapi.responses import HTMLResponse
 
 from core.config.config import AUTHOR_NAME, AUTHOR_URL, SITE_NAME, SITE_URL
-from core.functions import theme
+from core.functions import theme, title_text
 from core.modules import title_cache
 
 
@@ -85,7 +86,8 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
     title_jp = info.get("title_jp") or ""
     main_title = title_name(info)
     synopsis = (info.get("synopsis") or "").strip()
-    short_desc = synopsis[:160] + ("…" if len(synopsis) > 160 else "")
+    description = synopsis if title_text.has_cyrillic(synopsis) else title_text.facts_phrase(main_title, info)
+    short_desc = title_text.head_text(description)
     poster = info.get("poster_url") or ""
     og_image = f"{SITE_URL}/proxy/img?url={quote(poster, safe='')}" if poster else ""  # наш адрес, как на сайте
     year = info.get("year") or ""
@@ -103,7 +105,7 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
         "name": main_title,
         "alternateName": all_titles[1:] if len(all_titles) > 1 else None,
         "image": og_image or None,
-        "description": synopsis or None,
+        "description": description,
         "url": canonical,
         "inLanguage": "ru",
         "author": {"@type": "Person", "name": AUTHOR_NAME, "url": AUTHOR_URL},
@@ -123,7 +125,6 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
     jsonld = {k: v for k, v in jsonld.items() if v is not None}
 
     page_title = head_title(info)
-    page_description = short_desc or (main_title + " — смотреть онлайн в русской озвучке")
     head_extra = (
         f'<meta name="author" content="{html.escape(AUTHOR_NAME)} (x0doit)">\n'
         f'<link rel="canonical" href="{html.escape(canonical)}">\n'
@@ -159,18 +160,17 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
     # <script type="application/json"> — RAWTEXT: сущности HTML внутри не раскрываются, а закрыть тег не даёт script_json
     preload_script = '<script id="av-preload" type="application/json">' + script_json(preload_json) + "</script>"
 
-    # Visible title for crawlers that do not execute JS: we slip a short
-    # `<noscript>` block inside <body> with the main title and description.
+    # Для поисковиков без JS — <noscript> в <body>: название, другие названия и то же описание, что в head
     noscript_fallback = (
         f'<noscript><h1>{html.escape(main_title)}</h1>'
         + (f'<p>{html.escape(alt_titles)}</p>' if alt_titles else '')
-        + (f'<p>{html.escape(synopsis)}</p>' if synopsis else '')
+        + f'<p>{html.escape(description)}</p>'
         + f'<p><a href="{SITE_URL}">{html.escape(SITE_NAME)}</a> — каталог аниме</p>'
         + '</noscript>'
     )
 
     shell = read_shell()
-    shell = override_head(shell, title=page_title, description=page_description,
+    shell = override_head(shell, title=page_title, description=short_desc,
                           robots="index, follow, max-image-preview:large")
     shell = shell.replace("<!--av:head-extra-->", head_extra, 1)
     shell = shell.replace("<!--av:preload-->", preload_script, 1)

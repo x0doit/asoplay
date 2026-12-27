@@ -862,6 +862,7 @@
   "= e8dc057d3346"
  ],
  "GENRES": [
+  "= 1ebe6bd52b6f",
   "= 688a71cc7626"
  ],
  "GIRLS_OF_THE_DAY": [
@@ -3086,7 +3087,7 @@
   "= 5c46c15439fc"
  ],
  "_CYRILLIC": [
-  "= 3a50c02f3092"
+  "= 9c3be6d5a2c2"
  ],
  "_DASH_TYPE": [
   "= 113ce71a99e6"
@@ -3975,9 +3976,6 @@
  "_entries": [
   "def(videos: list, mal_id: int) -> Iterator[tuple[Group, int, str]]"
  ],
- "_episodes": [
-  "def(n: int) -> str"
- ],
  "_epoch": [
   "= bf21a9e8fbc5"
  ],
@@ -4174,7 +4172,8 @@
   "def(item: dict[str, Any], from_year: int | None, to_year: int | None) -> bool"
  ],
  "_inner": [
-  "def(url: str) -> str"
+  "def(url: str) -> str",
+  "def(word: str) -> str"
  ],
  "_int_or_none": [
   "def(value: Any) -> int | None",
@@ -4843,8 +4842,8 @@
   "= 9aadf8ef192d",
   "= c6d6acc28078"
  ],
- "_russian_title": [
-  "async def(mal_id: int) -> str | None"
+ "_russian": [
+  "async def(mal_id: int) -> tuple[str, str] | None"
  ],
  "_safe": [
   "def(item: dict) -> bool"
@@ -5642,6 +5641,9 @@
  "clean_name": [
   "def(raw: Any) -> str"
  ],
+ "clean_shiki": [
+  "def(raw: Any) -> str"
+ ],
  "clean_title": [
   "def(value: Any) -> str"
  ],
@@ -5853,6 +5855,7 @@
  "episodes": [
   "@router.get('/src/episodes') async def(key: str, source: str='anilibria')",
   "def(group: Group, after: int, limit: int) -> list[dict[str, Any]]",
+  "def(n: int) -> str",
   "def(source: str, key: str) -> list[dict] | None"
  ],
  "episodes_from": [
@@ -5884,6 +5887,9 @@
  ],
  "extractor": [
   "def(source: str, route: str)"
+ ],
+ "facts_phrase": [
+  "def(name: str, info: dict[str, Any]) -> str"
  ],
  "fail": [
   "def(item: Item, now: datetime, dead: bool=False) -> None"
@@ -6088,11 +6094,17 @@
  "guard_source": [
   "async def(source: str, op: str, awaitable, timeout: float)"
  ],
+ "has_cyrillic": [
+  "def(text: Any) -> bool"
+ ],
  "has_suffix_below": [
   "def(host: str) -> bool"
  ],
  "has_video": [
   "async def(iframe_url: str) -> bool"
+ ],
+ "head_text": [
+  "def(text: str, limit: int=160) -> str"
  ],
  "head_title": [
   "def(info: dict[str, Any]) -> str"
@@ -7147,6 +7159,9 @@
  "run_round": [
   "async def(number: int, sleep: Sleep | None=None) -> list[Change]",
   "async def(sleep: Sleep | None=None) -> None"
+ ],
+ "russian_description": [
+  "def(raw: Any) -> str"
  ],
  "safe": [
   "def(own: dict[str, Found | None], new: dict[str, Found | None]) -> dict[str, Found | None]"
