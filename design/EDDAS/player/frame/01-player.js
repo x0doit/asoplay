@@ -19,6 +19,8 @@
   const qualityMenu = document.getElementById("av-quality-menu");
   const fullscreen = document.getElementById("av-fullscreen");
   const pip = document.getElementById("av-pip");
+  const native = document.getElementById("av-native");
+  const ripple = document.getElementById("av-ripple");
   const speedWrap = document.getElementById("av-speed-wrap");
   const speedBtn = document.getElementById("av-speed-btn");
   const speedMenu = document.getElementById("av-speed-menu");

@@ -37,7 +37,7 @@
 }
 
 /* Отдельным правилом, как у кнопки: браузер без :fullscreen выбросил бы весь список селекторов */
-.sp-player:fullscreen .sp-skip-fix.is-next:not([hidden]) {
+.sp-player:is(:fullscreen, .is-own-screen) .sp-skip-fix.is-next:not([hidden]) {
   display: inline-flex;
 }
 

@@ -19,6 +19,7 @@ import { state } from "../app/state.js";
 import { fetchJson } from "../app/api.js";
 import * as account from "../account.js";
 import { SheetDrag } from "../shared/sheet-drag.js";
+import { onScreenChange, screenElement } from "../shared/screen.js";
 import { clock } from "./resume.js";
 
 const ROWS = [["op", "op_start", "Начало"], ["op", "op_end", "Конец"], ["ed", "ed_start", "Начало"]];
@@ -34,7 +35,7 @@ let moving = null;  // плеер, чьё окно переезжает при �
 
 /** Телефон не во весь экран — окно листом снизу */
 function sheetMode() {
-  return window.matchMedia("(max-width: 767px)").matches && document.fullscreenElement !== $("#avPlayerCard");
+  return window.matchMedia("(max-width: 767px)").matches && screenElement() !== $("#avPlayerCard");
 }
 
 /** Ссылка «Неточно?» в слое кнопок — создаётся один раз; нет слоя — null */
@@ -82,7 +83,7 @@ function openSkipFix(player, again) {
   if (!rows.length) return;
   const initial = Object.fromEntries(rows.map(([, edge]) => [edge, edges.raw[edge]]));
   player._skipFix = { doc: player._frameSrc(), rows, initial, values: { ...initial }, again, guest: !state.user };
-  if (!moving) document.addEventListener("fullscreenchange", () => { if (moving?._skipFix) render(moving); });
+  if (!moving) onScreenChange(() => { if (moving?._skipFix) render(moving); });
   moving = player;
   render(player);
   again();

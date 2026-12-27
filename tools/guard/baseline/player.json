@@ -38,22 +38,22 @@
   "sha256": "78edae0a3021afac4a5d6d4cadb95be0b8c52cb3407acba11d50e6d737731a72"
  },
  "clean_video_frame/cvh": {
-  "bytes": 60864,
+  "bytes": 68137,
   "headers": {
    "cache-control": "no-store",
    "content-security-policy": "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "65038cb306cfa77358f6bec9dfc9a45597ee83d6f03ba7d8077ea7c1aac2c850"
+  "sha256": "c1fe674f080659d1e95dcc50af0c81d18b9f80f194ca22ad6996cb48c8de754c"
  },
  "clean_video_frame/vk": {
-  "bytes": 60726,
+  "bytes": 67999,
   "headers": {
    "cache-control": "no-store",
    "content-security-policy": "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-presentation",
    "content-type": "text/html; charset=utf-8"
   },
-  "sha256": "802942c705268c5bf913c45ccbd56c5fc3fc99a9173a70cade1f8b7183b69abc"
+  "sha256": "253f4cd1ae27c17e92202f4c087552526924e68c5d5311989a008b23d92422b7"
  },
  "cvh_error_frame/message": {
   "bytes": 531,

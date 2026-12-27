@@ -46,13 +46,13 @@
 }
 
 /* Отдельным правилом: браузер без :fullscreen выбросил бы весь список селекторов, а с ним и «Пропустить опенинг» */
-.sp-player:fullscreen .sp-skip--next:not([hidden]) {
+.sp-player:is(:fullscreen, .is-own-screen) .sp-skip--next:not([hidden]) {
   display: inline-flex;
 }
 
 /* «Пропустить» отрезка Kodik (js/player/kodik-skips.js, в конце слоя): пока во весь экран видна «Следующая серия»,
  * кнопка отрезка прячется — кнопка одна за раз (решение 25.12) */
-.sp-player:fullscreen .sp-skip--next:not([hidden]) ~ .sp-skip--seg {
+.sp-player:is(:fullscreen, .is-own-screen) .sp-skip--next:not([hidden]) ~ .sp-skip--seg {
   display: none;
 }
 

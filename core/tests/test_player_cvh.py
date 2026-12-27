@@ -72,8 +72,8 @@ class CvhFrame(unittest.IsolatedAsyncioTestCase):
         return result, calls
 
     async def logged(self, **kwargs):
-        """Кадр (frame) и все записи журнала за него — от корня, любого уровня от INFO."""
-        with self.assertLogs(level="INFO") as logs:
+        """Кадр (frame) и записи журнала прокси плеера (asoplay.player_proxy) за него, любого уровня от INFO."""
+        with self.assertLogs("asoplay.player_proxy", level="INFO") as logs:
             result, _ = await self.frame(**kwargs)
         return result.body.decode("utf-8"), logs
 
@@ -101,7 +101,7 @@ class CvhFrame(unittest.IsolatedAsyncioTestCase):
                                        f"{API} (HTTPStatusError, HTTP 403)"])
 
     async def test_a_403_storm_is_one_line_and_a_count_on_the_next_line_never_an_error(self):
-        with self.assertLogs(level="INFO") as logs:
+        with self.assertLogs("asoplay.player_proxy", level="INFO") as logs:
             for _ in range(5):
                 result, _ = await self.frame(video_status=403)
                 self.assertIn(FAILED, result.body.decode("utf-8"))

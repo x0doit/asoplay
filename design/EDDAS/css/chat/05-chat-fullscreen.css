@@ -2,42 +2,47 @@
  * Чат серии во весь экран (js/chat/fullscreen.js): раскрыта карточка плеера — видео и колонка чата справа (компьютер —
  * 360 px, телефон боком — 300 px), голова, низ карточки и выбор озвучки не видны; телефон вертикально — видео сверху и
  * лист под ним, как на странице. Значок чата слева сверху на видео, пока колонки нет. Тема во весь экран — тёмная.
+ * Свой экран iPhone (is-own-screen, js/shared/screen.js) — те же правила через :is(): там, где :fullscreen браузеру
+ * незнаком, :is() отбрасывает только его; место карточки на своём экране — css/chat/06-own-screen.css.
  * Только токены EDDAS; продолжение css/chat/04-chat-overlays.css, в наборе — сразу за ним.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
-.sp-player:fullscreen {
+.sp-player:is(:fullscreen, .is-own-screen) {
 	--fs-col: 360px;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: minmax(0, 1fr);
-	width: 100vw;
-	height: 100vh;
 	border-radius: 0;
 	background: var(--media);
 	box-shadow: none;
 }
 
-.sp-player:fullscreen.is-fs-col {
+.sp-player:fullscreen {
+	width: 100vw;
+	height: 100vh;
+}
+
+.sp-player:is(:fullscreen, .is-own-screen).is-fs-col {
 	grid-template-columns: minmax(0, 1fr) var(--fs-col);
 }
 
-.sp-player:fullscreen > .sp-head,
-.sp-player:fullscreen > .sp-foot,
-.sp-player:fullscreen > .sp-dub-pop {
+.sp-player:is(:fullscreen, .is-own-screen) > .sp-head,
+.sp-player:is(:fullscreen, .is-own-screen) > .sp-foot,
+.sp-player:is(:fullscreen, .is-own-screen) > .sp-dub-pop {
 	display: none;
 }
 
-.sp-player:fullscreen > .sp-video {
+.sp-player:is(:fullscreen, .is-own-screen) > .sp-video {
 	grid-area: 1 / 1;
 	height: 100%;
 	aspect-ratio: auto;
 }
 
 /* Телефон вертикально с листом: видео сверху в 16:9, лист — под ним (js/chat/place.js) */
-.sp-player:fullscreen.is-fs-sheet > .sp-video {
+.sp-player:is(:fullscreen, .is-own-screen).is-fs-sheet > .sp-video {
 	align-self: start;
 	height: auto;
 	aspect-ratio: 16 / 9;
@@ -45,7 +50,7 @@
 
 /* Колонка — та же панель, что на странице, во всю высоту, без скругления и тени; клавиатура телефона поднимает её низ
    (высота — из js/chat/fullscreen.js), голова на время ввода прячется */
-.sp-player:fullscreen > .chat-panel:not(.is-sheet) {
+.sp-player:is(:fullscreen, .is-own-screen) > .chat-panel:not(.is-sheet) {
 	grid-area: 1 / 2;
 	align-self: start;
 	height: 100%;
@@ -55,55 +60,55 @@
 	box-shadow: none;
 }
 
-.sp-player:fullscreen > .chat-panel:not(.is-sheet) .ed-panel__head {
+.sp-player:is(:fullscreen, .is-own-screen) > .chat-panel:not(.is-sheet) .ed-panel__head {
 	padding: var(--space-3) var(--space-2) 0 var(--space-4);
 }
 
-.sp-player:fullscreen > .chat-panel:not(.is-sheet) .ed-panel__body {
+.sp-player:is(:fullscreen, .is-own-screen) > .chat-panel:not(.is-sheet) .ed-panel__body {
 	padding: var(--space-2) var(--space-4) var(--space-4);
 }
 
-.sp-player:fullscreen .chat-title {
+.sp-player:is(:fullscreen, .is-own-screen) .chat-title {
 	white-space: nowrap;
 }
 
-.sp-player:fullscreen .chat-close {
+.sp-player:is(:fullscreen, .is-own-screen) .chat-close {
 	display: inline-flex;
 }
 
-.sp-player:fullscreen > .chat-panel.is-typing .ed-panel__head {
+.sp-player:is(:fullscreen, .is-own-screen) > .chat-panel.is-typing .ed-panel__head {
 	display: none;
 }
 
 /* Телефон боком: колонка уже и плотнее, справа — вырез экрана */
 @media (orientation: landscape) and (max-height: 500px) {
-	.sp-player:fullscreen {
+	.sp-player:is(:fullscreen, .is-own-screen) {
 		--fs-col: 300px;
 	}
 
-	.sp-player:fullscreen > .chat-panel:not(.is-sheet) {
+	.sp-player:is(:fullscreen, .is-own-screen) > .chat-panel:not(.is-sheet) {
 		padding-right: env(safe-area-inset-right);
 	}
 
-	.sp-player:fullscreen > .chat-panel:not(.is-sheet) .ed-panel__head {
+	.sp-player:is(:fullscreen, .is-own-screen) > .chat-panel:not(.is-sheet) .ed-panel__head {
 		gap: var(--space-1);
 		padding: var(--space-1) var(--space-1) 0 var(--space-3);
 	}
 
-	.sp-player:fullscreen .chat-count {
+	.sp-player:is(:fullscreen, .is-own-screen) .chat-count {
 		margin-left: var(--space-1);
 	}
 
-	.sp-player:fullscreen > .chat-panel:not(.is-sheet) .ed-panel__body {
+	.sp-player:is(:fullscreen, .is-own-screen) > .chat-panel:not(.is-sheet) .ed-panel__body {
 		padding: 0 var(--space-3) var(--space-2);
 	}
 
-	.sp-player:fullscreen .chat-list .comments__item {
+	.sp-player:is(:fullscreen, .is-own-screen) .chat-list .comments__item {
 		padding: var(--space-2) 0;
 	}
 
-	.sp-player:fullscreen .chat-compose,
-	.sp-player:fullscreen .chat-guest {
+	.sp-player:is(:fullscreen, .is-own-screen) .chat-compose,
+	.sp-player:is(:fullscreen, .is-own-screen) .chat-guest {
 		padding-top: var(--space-2);
 	}
 }

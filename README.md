@@ -46,7 +46,8 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 - **AsoPlayer** с несколькими источниками, резервным поиском по доступным
   провайдерам, быстрыми скриншотами, фирменным контекстным меню и безопасной
   обработкой iframe `postMessage`. Kodik начинает с самого высокого качества,
-  потом — с выбранного зрителем. В нашем кадре — скорость 0,5–2× и картинка в картинке.
+  потом — с выбранного зрителем. В нашем кадре — скорость 0,5–2× и картинка в картинке, на телефоне двойной тап —
+  10 с назад или вперёд, на iPhone — свой полный экран с чатом серии.
 - **AsoPlay Shield**: same-origin player proxy, request-level filtering,
   runtime AdGuard-backed правила, popup/navigation hardening и аккуратная
   работа с sandbox iframe.
@@ -207,6 +208,11 @@ AsoPlayer — это не отдельная библиотека, а прикл
   для Kodik хранится вне этого репозитория в целях защиты от копирования и продолжения работы способа.
 - Наш кадр (VK, CVH): скорость 0,5–2× рядом с качеством, картинка в картинке там, где браузер умеет; F — во весь
   экран, M — звук, и в русской раскладке.
+- Наш кадр на телефоне: тап по видео — панель, двойной тап слева или справа — 10 с назад или вперёд. На iPhone Safari
+  раскрывает на весь экран только само видео, поэтому «Во весь экран» ставит карточку плеера поверх страницы во всё
+  окно — с нашими кнопками, полосками и чатом серии, как во весь экран: вертикально чат — листом снизу, боком —
+  колонкой справа. «Плеер iPhone» открывает системный экран видео, он запасной. Громкость — кнопками телефона,
+  ползунка нет. Кадр Kodik раскрывается по-своему, как раньше.
 - Поток HLS, который браузер сам не играет (Firefox), играет hls.js 1.7.5 (Apache-2.0) с нашего адреса
   `/player/hls.js`: файл с версией в адресе кешируется на год, до первого пуска грузится один кусок видео.
 - Свой плеер для Kodik — выключатель в панели, по умолчанию выключен: серия Kodik играет в нашем кадре, качества от
@@ -255,15 +261,18 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │       ├── color-theme.js  цветовая тема: тёмная (по умолчанию), светлая или как в системе (as-theme, как у AnimeSocial)
 │   │       ├── dub-names.js    имена озвучек: сравнение, любимая среди озвучек серии, список для настроек
 │   │       ├── images.js       картинки чужих хостов: через /proxy/img, при ошибке — повтор напрямую
+│   │       ├── lazy.js         ленивые части сайта одной волной: modulepreload всей части перед import()
+│   │       ├── mixin.js        части класса из соседних модулей: методы ложатся на прототип (чат серии)
 │   │       ├── navigation.js   каркас: лист «Ещё», поиск в шапке, активный раздел, ряды вбок
 │   │       ├── player-kinds.js вид плеера по адресу кадра озвучки, по тем же правилам, что у сервера
 │   │       ├── realtime.js     живое соединение вкладки с сервером (WebSocket /ws)
+│   │       ├── screen.js       что раскрыто на весь экран; свой экран карточки плеера на iPhone
 │   │       ├── sheet-drag.js   лист снизу, который тянется и смахивается пальцем
 │   │       └── site.js         решения панели AnimeSocial: плашка, скрытые и 18+ тайтлы, вход
 │   ├── css/                    tokens, eddas, app, fontawesome — дизайн-система EDDAS; папки разделов
 │   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) —
 │   │                           экраны AsoPlay по порядку каскада; chat/ — чат серии (05-chat-fullscreen.css —
-│   │                           во весь экран)
+│   │                           во весь экран, 06-own-screen.css — свой экран на iPhone)
 │   ├── errors/                 500.html — тёмная страница сбоя сервера: её читает core/modules/error_pages.py,
 │   │                           наружу файлом она не отдаётся
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
@@ -933,7 +942,8 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
 - **AsoPlayer** with multiple sources, fallback search across supported video
   providers, quick screenshots, branded context menu and safe iframe
   `postMessage` handling. Kodik starts at the highest quality, then at the one
-  the viewer picked. Our frame has speed 0.5–2× and picture-in-picture.
+  the viewer picked. Our frame has speed 0.5–2× and picture-in-picture, a double tap on a phone goes 10 s back or
+  forward, and on iPhone it has its own full screen with the episode chat.
 - **AsoPlay Shield:** same-origin player proxy, request-level filtering,
   runtime AdGuard-backed rules, popup/navigation hardening and careful sandbox
   iframe handling.
@@ -1104,6 +1114,11 @@ Key capabilities:
   the Kodik code is kept outside this repository to protect it from copying and to keep the method working.
 - Our frame (VK, CVH): speed 0.5–2× next to the quality, picture-in-picture where the browser supports it; F — full
   screen, M — sound, in any keyboard layout.
+- Our frame on a phone: a tap on the video shows the panel, a double tap on the left or right goes 10 s back or
+  forward. On iPhone, Safari puts only the video itself in full screen, so "Во весь экран" lays the player card over
+  the page in the whole window — with our buttons, strips and the episode chat, as in full screen: upright, the chat
+  is a bottom sheet; sideways, a column on the right. "Плеер iPhone" opens the system video screen as a fallback.
+  Volume is set with the phone's buttons, there is no slider. Kodik's frame opens its own way, as before.
 - An HLS stream the browser cannot play itself (Firefox) plays through hls.js 1.7.5 (Apache-2.0) from our own
   address `/player/hls.js`: the file has its version in the address and is cached for a year; before the first
   play only one piece of the video loads.
@@ -1155,15 +1170,18 @@ Key capabilities:
 │   │       ├── color-theme.js  colour theme: dark (default), light or as the system (as-theme, as in AnimeSocial)
 │   │       ├── dub-names.js    dub names: matching, the favourite among an episode's dubs, the list for settings
 │   │       ├── images.js       images from other hosts: through /proxy/img, retried directly on an error
+│   │       ├── lazy.js         lazy site parts in one wave: modulepreload of the whole part before import()
+│   │       ├── mixin.js        class parts from neighbouring modules: methods go onto the prototype (the episode chat)
 │   │       ├── navigation.js   shell: "Ещё" sheet, header search, active section, sideways rows
 │   │       ├── player-kinds.js the player kind by a dub's frame address, by the same rules as the server
 │   │       ├── realtime.js     the tab's live connection to the server (WebSocket /ws)
+│   │       ├── screen.js       what is in full screen; the player card's own screen on iPhone
 │   │       ├── sheet-drag.js   a bottom sheet that follows the finger and is swiped away
 │   │       └── site.js         AnimeSocial panel decisions: notice, hidden and 18+ titles, sign-in
 │   ├── css/                    tokens, eddas, app, fontawesome — the EDDAS design system; section folders
 │   │                           (base, catalog, title, overlay, auth, account, diary, embed, devices, social) — AsoPlay
 │   │                           screens in cascade order; chat/ — the episode chat (05-chat-fullscreen.css — full
-│   │                           screen)
+│   │                           screen, 06-own-screen.css — the player's own screen on iPhone)
 │   ├── errors/                 500.html — the dark server failure page: core/modules/error_pages.py reads it,
 │   │                           it is not served directly
 │   ├── fonts/                  Onest, Unbounded, Font Awesome

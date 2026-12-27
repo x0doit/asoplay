@@ -98,6 +98,9 @@ function harness(api = {}, globals = {}) {
     dubNames: browserModule('js/shared/dub-names.js'),
     prefs: { getDub: () => null, getFavoriteDub: () => '' },
     account: {}, realtime: { watchComments() {} }, SheetDrag: {}, BACKEND: '',
+    // Полный и свой экран (js/shared/screen.js): в песочнице ничего не раскрыто и раскрывать нечего
+    screenElement: () => null, ownScreen: () => null, ownScreenOnly: () => false, onScreenChange: () => () => {},
+    enterOwnScreen() {}, exitOwnScreen() {},
     // Края своего поиска (js/player/skip-times.js, /src/skip): сети в песочнице нет — запрос не удаётся, и кнопки
     // идут по разметке Kodik, как при выключенном поиске
     fetchJson: () => Promise.reject(new Error('no network in the sandbox')), URLSearchParams,
@@ -109,9 +112,9 @@ function harness(api = {}, globals = {}) {
     site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [], players: () => ({}), ...globals.site },
   });
   vm.runInContext(playerSource + '\nglobalThis.Player = Player;\nglobalThis.playerVolume = playerVolume;', context);
-  // На прототипе — constructor и 132 метода: часть, которую ядро не поставило, здесь видна сразу
+  // На прототипе — constructor и 135 методов: часть, которую ядро не поставило, здесь видна сразу
   const names = Object.getOwnPropertyNames(context.Player.prototype).length;
-  if (names !== 133) throw new Error(`js/player: ${names} names on the Player prototype, expected 133`);
+  if (names !== 136) throw new Error(`js/player: ${names} names on the Player prototype, expected 136`);
   lastContext = context;
   const p = Object.create(context.Player.prototype);
   Object.assign(p, { sources: {}, episodes: [], currentEp: 0, _reqId: 1,

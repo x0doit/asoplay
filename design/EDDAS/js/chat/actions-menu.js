@@ -8,6 +8,7 @@
  */
 import { request } from "./api.js";
 import { h, icon } from "./dom.js";
+import { screenElement } from "../shared/screen.js";
 
 const REASONS = [["spam", "Спам"], ["insult", "Оскорбление"], ["adult", "Для взрослых"], ["violence", "Насилие"],
   ["fraud", "Мошенничество"], ["other", "Другое"]];
@@ -33,7 +34,7 @@ export const menuMethods = {
     const r = button.getBoundingClientRect();
     menu.style.top = `${Math.min(r.bottom + 4, innerHeight - 120)}px`;
     // Во весь экран видно только раскрытое — меню кладётся туда (кадр плеера тут не годится: его содержимое — не наше)
-    const fs = document.fullscreenElement;
+    const fs = screenElement();
     (fs && fs.tagName !== "IFRAME" ? fs : document.body).append(menu);
     menu.style.left = `${Math.max(8, r.right - menu.offsetWidth)}px`;
     button.setAttribute("aria-expanded", "true");

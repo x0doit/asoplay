@@ -10,6 +10,7 @@ import { bindPlayerKeys } from "./keys.js";
 import { armNextPlay } from "./next-play.js";
 import { syncSkips } from "./skip.js";
 import * as realtime from "../shared/realtime.js";
+import { screenElement } from "../shared/screen.js";
 import { $ } from "../app/base.js";
 import { state } from "../app/state.js";
 
@@ -115,8 +116,7 @@ export const autoNextMethods = {
       return this._frameIsKodik ? { volume: dir => this._kodikVolumeStep(dir) } : null;
     }, {
       playing: () => this._playing,
-      fullscreen: () => !!document.fullscreenElement
-        && (document.fullscreenElement === $("#avPlayerCard") || document.fullscreenElement === this._iframeEl),
+      fullscreen: () => !!screenElement() && [$("#avPlayerCard"), this._iframeEl].includes(screenElement()),
       box: "#avPlayerCard, .ep-panel",
     });
   },

@@ -1,7 +1,8 @@
 /*
  * Чат серии во весь экран — методы EpisodeChat (js/chat/episode-chat.js), на его прототип их кладёт js/shared/mixin.js.
- * Во весь экран раскрывается карточка плеера (#avPlayerCard): видео и колонка чата справа. Кадр плеера не переносится
- * (перенос iframe его перезагружает) — на время полного экрана в карточку переходит панель чата, потом возвращается.
+ * Во весь экран раскрывается карточка плеера (#avPlayerCard): видео и колонка чата справа; на iPhone — своим экраном
+ * (js/shared/screen.js), так же. Кадр плеера не переносится (перенос iframe его перезагружает) — на время полного
+ * экрана в карточку переходит панель чата, потом возвращается.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -13,6 +14,7 @@
  * экрана и обычный вход (js/player/controls.js).
  */
 import { actButton, h, icon } from "./dom.js";
+import { onScreenChange, screenElement } from "../shared/screen.js";
 
 const PORTRAIT = "(orientation: portrait)";
 
@@ -39,16 +41,15 @@ export const fullscreenMethods = {
     // Мышь над значком кадру не видна, и его панель гаснет: значок под мышью не прячется
     this.fsPill.addEventListener("pointerenter", () => { this._fsHover = true; this._fsIdle(); });
     this.fsPill.addEventListener("pointerleave", () => { this._fsHover = false; this._fsIdle(); });
-    this._onFsChange = () => this._fsChange();
-    document.addEventListener("fullscreenchange", this._onFsChange);
+    this._fsOff = onScreenChange(() => this._fsChange());
   },
 
-  /** Карточка плеера раскрылась или свернулась (кнопкой кадра, Esc или системой — всё по fullscreenchange).
+  /** Карточка плеера раскрылась или свернулась (кнопкой кадра, Esc или системой; свой экран — его событием).
    *  Раскрылась: тема тёмная (выбор зрителя не меняется), панель — в карточку, колонка — если чат был открыт, значок —
    *  на видео. Свернулась: панель — на своё место, тема — ровно прежняя (и «не было»), страница — где стояла, чат — как
    *  был. */
   _fsChange() {
-    const on = !!this.card && document.fullscreenElement === this.card;
+    const on = !!this.card && screenElement() === this.card;
     if (on === this.fs) return;
     this.fs = on;
     const top = this.list.scrollTop;
@@ -152,7 +153,7 @@ export const fullscreenMethods = {
 
   /** Страница уходит: тема зрителя на месте, слушатель снят. */
   _fsUnbind() {
-    document.removeEventListener("fullscreenchange", this._onFsChange);
+    this._fsOff?.();
     if (this.fs) { this.fs = false; this._fsRestore(); }
   },
 };
