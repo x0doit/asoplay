@@ -14,24 +14,27 @@ import { api } from "./api.js";
 import { setActiveNav } from "./home.js";
 import { renderAnimeShell } from "./anime-shell.js";
 import { applyShiki, applyAnilist, renderCharacters, renderRecommendations } from "./anime-extras.js";
+import { hasCyrillic } from "./text.js";
 import { routeVersion } from "./route.js";
 import { Player } from "../player/player.js";
 
-/** Страница тайтла malId: строка загрузки; сведения Jikan, данные Shikimori и AniList, персонажи и похожие
- *  запрашиваются разом, элемент SSR #av-preload со страницы убирается (_consumeSSRPreload). Сведения не пришли:
+/** Страница тайтла malId: строка загрузки; данные тайтла, которые сервер вписал в страницу (#av-preload), берутся,
+ *  а элемент убирается (_consumeSSRPreload); сведения Jikan, данные Shikimori и AniList, персонажи и похожие
+ *  запрашиваются разом. Сведения не пришли: не 404, а данные сервера есть — тайтл из них (_animeFromSSR), как ниже;
  *  404 — «Этот идентификатор удалён в MyAnimeList», а если в адресе был slug — поиск по нему и предложение перейти
  *  на найденный тайтл (с русским названием Shikimori); иначе «Не удалось загрузить аниме» (с кодом 5xx, если он
- *  есть) и «Повторить». Пришли — каркас страницы (renderAnimeShell) и плеер с названиями тайтла (английским,
- *  исходным, японским) и синонимами: уборка каркаса — у плеера, флаги панели (скрыт, 18+), с которыми страница
- *  открылась, — чтобы правка в панели перестроила её сразу; плеер — текущий и запускается; блок друзей. Затем,
- *  пока плеер на странице: Shikimori — русские данные и новые названия плееру, AniList — баннер и описание,
- *  персонажи и похожие — в свои панели. Сменили страницу, пока ждали сведений, — ничего не рисует */
+ *  есть) и «Повторить». Пришли — каркас страницы (renderAnimeShell; русские название и описание сервера английские
+ *  Jikan не заменяют) и плеер с названиями тайтла (английским, исходным, японским) и синонимами: уборка каркаса —
+ *  у плеера, флаги панели (скрыт, 18+), с которыми страница открылась, — чтобы правка в панели перестроила её
+ *  сразу; плеер — текущий и запускается; блок друзей. Затем, пока плеер на странице: Shikimori — русские данные и
+ *  новые названия плееру, AniList — баннер и описание, персонажи и похожие — в свои панели. Сменили страницу, пока
+ *  ждали сведений, — ничего не рисует */
 export async function viewAnime(malId) {
   const route = routeVersion;
   setActiveNav(null);
   $("#outlet").innerHTML = loadingBlock("Загружаем аниме…");
 
-  _consumeSSRPreload(malId);  // только убрать #av-preload со страницы: данные SSR страница пока не берёт
+  const ssr = _consumeSSRPreload(malId);
   const jikanP = api.details(malId);
   const shikiP = api.shiki(malId).catch(() => null);
   const anilistP = api.anilistByMal(malId).catch(() => null);
@@ -43,7 +46,9 @@ export async function viewAnime(malId) {
   catch (e) {
     if (route !== routeVersion) return;
     const msg = String(e.message || "");
-    if (msg.includes("404")) {
+    if (ssr && !msg.includes("404")) {
+      a = _animeFromSSR(ssr);
+    } else if (msg.includes("404")) {
       // MAL ID может быть удалён (например, /anime/2 — обычный тестовый id,
       // у которого в MyAnimeList давно ничего нет). Если в URL был slug, пробуем
       // поиском подобрать реальный тайтл и предлагаем перейти на него.
@@ -87,14 +92,17 @@ export async function viewAnime(malId) {
         secondary: { href: "/", label: "На главную" },
       });
     }
-    return;
+    if (!a) return;
   }
 
   if (route !== routeVersion) return;
   const poster = a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || "";
   const titleEn = a.title_english || a.title;
+  // Русское название сервера — главным, английское — под ним, как потом у Shikimori (applyShiki)
+  const titleRu = ssr?.title_ru || "";
+  const synopsis = hasCyrillic(ssr?.synopsis) ? ssr.synopsis.trim() : (a.synopsis || "").replace(/\[.*?\]/g, "").trim();
 
-  const shellCleanup = renderAnimeShell({ a, banner: poster, poster, titleMain: titleEn, titleOrig: "", synopsis: (a.synopsis || "").replace(/\[.*?\]/g, "").trim() });
+  const shellCleanup = renderAnimeShell({ a, banner: poster, poster, titleMain: titleRu || titleEn, titleOrig: titleRu ? titleEn : "", synopsis });
 
   const initialTitles = uniq([
     titleEn, a.title, a.title_english, a.title_japanese,
@@ -118,6 +126,21 @@ export async function viewAnime(malId) {
   anilistP.then(al => { if (al && !player.destroyed) applyAnilist(al); });
   charsP.then(chars => { if (!player.destroyed) renderCharacters(chars); });
   recsP.then(recs => { if (!player.destroyed) renderRecommendations(recs); });
+}
+
+/** Сведения тайтла в форме Jikan, какую ждут каркас страницы и плеер, из данных сервера (#av-preload): названия,
+ *  описание, постер, год, тип, статус, число серий, оценка, жанры и адрес в MyAnimeList; остального нет */
+function _animeFromSSR(d) {
+  const id = Number(d.mal_id);
+  const poster = d.poster_url || "";
+  return {
+    mal_id: id, url: `https://myanimelist.net/anime/${id}`,
+    title: d.title_en || "", title_english: d.title_en || "", title_japanese: d.title_jp || "",
+    synopsis: d.synopsis || "", images: { jpg: { large_image_url: poster, image_url: poster } },
+    year: d.year || null, type: d.kind || "", status: d.airing_status || "",
+    episodes: d.episodes_total || null, score: d.score || null,
+    genres: (d.genres || []).map(name => ({ name })),
+  };
 }
 
 /** Данные тайтла, вписанные сервером в страницу (#av-preload): разобранный элемент убирается со страницы; данные о
