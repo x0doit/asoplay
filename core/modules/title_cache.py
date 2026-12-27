@@ -7,13 +7,13 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Отсюда берут данные страница тайтла (core/modules/title_pages.py) и её HTML (title_render.py), а карта сайта
 (seo.py) — адреса; имена хранилища (load_cached, store_title, stale, forget, canonical_path, canonical_url,
 TTL_FRESH) — тоже отсюда. Кеш заполняет только сервер, из своего каталога: тайтла нет — fetch_and_store берёт его
-из Jikan (русское название — с Shikimori), запись устарела (fresh_until, TTL_FRESH) — страница отдаётся из кеша, а
+из Jikan (русские название и описание — с Shikimori), запись устарела (fresh_until, TTL_FRESH) — страница из кеша, а
 refresh_later обновляет её в фоне: одна загрузка на тайтл, не больше REFRESH_PER_MINUTE в минуту. Тайтл, открытый в
 приложении без полной загрузки страницы (ответ карточки Shikimori зовёт opened), грузится так же, если записи нет или
 она устарела, — не больше OPENED_PER_MINUTE таких загрузок в минуту, их доля в общем пределе; иначе он не попал бы в
 карту сайта. Каталог недоступен — запись остаётся прежней, попытка — при следующем заходе; Shikimori не ответил —
-прежнее русское название, а без него запись живёт RU_RETRY, не неделю. Данные от браузера сюда не попадают: их
-читают поисковики и превью ссылок.
+прежние русские название и описание, а без названия запись живёт RU_RETRY, не неделю. Данные от браузера сюда не
+попадают: их читают поисковики и превью ссылок.
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ from fastapi import HTTPException
 from core.classes import http_cache
 from core.classes.http_cache import SHIKI_HEADERS, SHIKI_ORIGIN
 from core.classes.jikan import catalog as jikan_catalog
+from core.functions.title_text import has_cyrillic, russian_description
 from core.modules.title_store import (  # noqa: F401 — хранилище; снаружи его имена берут через title_cache
     TTL_FRESH, canonical_path, canonical_url, forget, load_cached, stale, store_title)
 
@@ -40,23 +41,26 @@ OPENED_PER_MINUTE = 10  # загрузок после открытия в при
 
 
 # ---------- заполнение из каталога ----------
-async def _russian_title(mal_id: int) -> str | None:
-    """Русское название с Shikimori — тем же кешированным запросом, что /shiki/anime/{id}; у Shikimori его нет (404 или
-    пусто) — "", Shikimori не ответил (сбой, пауза после 429 — тогда кеш отдал устаревший ответ) — None."""
+async def _russian(mal_id: int) -> tuple[str, str] | None:
+    """Русские название и описание с Shikimori — тем же кешированным запросом, что /shiki/anime/{id}; описание — без
+    BB-кодов и только с кириллицей (title_text.russian_description). Чего у Shikimori нет (404 или пусто) — "";
+    Shikimori не ответил (сбой, пауза после 429 — тогда кеш отдал устаревший ответ) — None."""
     url = f"{SHIKI_ORIGIN}/api/animes/{mal_id}"
     try:
         content, _, status = await http_cache.cached_fetch("GET", url, ttl=86400, timeout=10, headers=SHIKI_HEADERS)
         fresh = status == 200 and (await http_cache.cache_read(http_cache.cache_key("GET", url), 86400)) is not None
         if status == 404 or fresh:
-            return str(json.loads(content).get("russian") or "").strip() if fresh else ""
-    except Exception as exc:  # noqa: BLE001 — без русского названия страница остаётся с названием из каталога
+            card = json.loads(content) if fresh else {}
+            return str(card.get("russian") or "").strip(), russian_description(card.get("description"))
+    except Exception as exc:  # noqa: BLE001 — без русских текстов страница остаётся с текстами из каталога
         log.info("No Russian title for %s from Shikimori: %s", mal_id, type(exc).__name__)
     return None
 
 
 async def fetch_and_store(mal_id: int, *, sweep: bool = True) -> dict[str, Any] | None:
-    """Взять тайтл из каталога Jikan (русское название — с Shikimori) и записать в кеш (sweep — как у store_title).
-    None — такого тайтла в MAL нет (404); каталог недоступен — HTTPException 503, ответил не тем — 502."""
+    """Взять тайтл из каталога Jikan (русские название и описание — с Shikimori; русского описания нет — описание
+    Jikan) и записать в кеш (sweep — как у store_title). None — такого тайтла в MAL нет (404); каталог недоступен —
+    HTTPException 503, ответил не тем — 502."""
     content, _, status = await jikan_catalog.fetch(f"anime/{mal_id}/full", timeout=10)
     if status == 404:
         return None
@@ -65,10 +69,12 @@ async def fetch_and_store(mal_id: int, *, sweep: bool = True) -> dict[str, Any] 
     data = json.loads(content).get("data")
     if not isinstance(data, dict) or data.get("mal_id") != mal_id:
         raise HTTPException(502, "Invalid title catalog response")
-    title_ru, fresh_for = await _russian_title(mal_id), TTL_FRESH
-    if title_ru is None:  # Shikimori не ответил: прежнее название, а нет его — пусто, но повтор через RU_RETRY
-        title_ru = ((await asyncio.to_thread(load_cached, mal_id)) or {}).get("title_ru") or ""
-        fresh_for = TTL_FRESH if title_ru else RU_RETRY
+    ru, fresh_for = await _russian(mal_id), TTL_FRESH
+    if ru is None:  # Shikimori не ответил: прежние русские тексты, а нет названия — пусто, но повтор через RU_RETRY
+        old = (await asyncio.to_thread(load_cached, mal_id)) or {}
+        ru = (old.get("title_ru") or "", old["synopsis"] if has_cyrillic(old.get("synopsis")) else "")
+        fresh_for = TTL_FRESH if ru[0] else RU_RETRY
+    title_ru, synopsis_ru = ru
     images = data.get("images") or {}
     jpg = images.get("jpg") or {}
     payload: dict[str, Any] = {
@@ -76,7 +82,7 @@ async def fetch_and_store(mal_id: int, *, sweep: bool = True) -> dict[str, Any] 
         "title_ru": title_ru,
         "title_en": data.get("title_english") or data.get("title") or "",
         "title_jp": data.get("title_japanese") or "",
-        "synopsis": (data.get("synopsis") or "").strip(),
+        "synopsis": synopsis_ru or (data.get("synopsis") or "").strip(),
         "poster_url": jpg.get("large_image_url") or jpg.get("image_url") or "",
         "banner_url": jpg.get("large_image_url") or "",
         "year": data.get("year"),

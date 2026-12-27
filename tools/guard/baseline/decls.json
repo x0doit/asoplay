@@ -862,6 +862,7 @@
   "= e8dc057d3346"
  ],
  "GENRES": [
+  "= 1ebe6bd52b6f",
   "= 688a71cc7626"
  ],
  "GIRLS_OF_THE_DAY": [
@@ -1603,6 +1604,10 @@
  ],
  "PAGE_500": [
   "= 4e33b7ce33cb"
+ ],
+ "PAGE_METHODS": [
+  "= dce7594f0d88",
+  "= dce7594f0d88"
  ],
  "PAGE_STEP": [
   "= 4e553283720c"
@@ -3086,7 +3091,7 @@
   "= 5c46c15439fc"
  ],
  "_CYRILLIC": [
-  "= 3a50c02f3092"
+  "= 9c3be6d5a2c2"
  ],
  "_DASH_TYPE": [
   "= 113ce71a99e6"
@@ -3975,9 +3980,6 @@
  "_entries": [
   "def(videos: list, mal_id: int) -> Iterator[tuple[Group, int, str]]"
  ],
- "_episodes": [
-  "def(n: int) -> str"
- ],
  "_epoch": [
   "= bf21a9e8fbc5"
  ],
@@ -4174,7 +4176,8 @@
   "def(item: dict[str, Any], from_year: int | None, to_year: int | None) -> bool"
  ],
  "_inner": [
-  "def(url: str) -> str"
+  "def(url: str) -> str",
+  "def(word: str) -> str"
  ],
  "_int_or_none": [
   "def(value: Any) -> int | None",
@@ -4843,8 +4846,8 @@
   "= 9aadf8ef192d",
   "= c6d6acc28078"
  ],
- "_russian_title": [
-  "async def(mal_id: int) -> str | None"
+ "_russian": [
+  "async def(mal_id: int) -> tuple[str, str] | None"
  ],
  "_safe": [
   "def(item: dict) -> bool"
@@ -5600,7 +5603,7 @@
   "def(mal_id: int, slug: str) -> str"
  ],
  "canonical_title": [
-  "@router.get('/anime/{stub}/', response_class=HTMLResponse) @router.get('/anime/{stub}', response_class=HTMLResponse) async def(stub: str, request: Request)"
+  "@router.api_route('/anime/{stub}/', methods=PAGE_METHODS, response_class=HTMLResponse) @router.api_route('/anime/{stub}', methods=PAGE_METHODS, response_class=HTMLResponse) async def(stub: str, request: Request)"
  ],
  "canonical_url": [
   "def(mal_id: int, slug: str) -> str"
@@ -5640,6 +5643,9 @@
   "def(value: str, limit: int) -> str"
  ],
  "clean_name": [
+  "def(raw: Any) -> str"
+ ],
+ "clean_shiki": [
   "def(raw: Any) -> str"
  ],
  "clean_title": [
@@ -5853,6 +5859,7 @@
  "episodes": [
   "@router.get('/src/episodes') async def(key: str, source: str='anilibria')",
   "def(group: Group, after: int, limit: int) -> list[dict[str, Any]]",
+  "def(n: int) -> str",
   "def(source: str, key: str) -> list[dict] | None"
  ],
  "episodes_from": [
@@ -5884,6 +5891,9 @@
  ],
  "extractor": [
   "def(source: str, route: str)"
+ ],
+ "facts_phrase": [
+  "def(name: str, info: dict[str, Any]) -> str"
  ],
  "fail": [
   "def(item: Item, now: datetime, dead: bool=False) -> None"
@@ -6088,11 +6098,17 @@
  "guard_source": [
   "async def(source: str, op: str, awaitable, timeout: float)"
  ],
+ "has_cyrillic": [
+  "def(text: Any) -> bool"
+ ],
  "has_suffix_below": [
   "def(host: str) -> bool"
  ],
  "has_video": [
   "async def(iframe_url: str) -> bool"
+ ],
+ "head_text": [
+  "def(text: str, limit: int=160) -> str"
  ],
  "head_title": [
   "def(info: dict[str, Any]) -> str"
@@ -6803,7 +6819,7 @@
   "@router.get('/profile/{handle}/lists') def(handle: str, status: str='watching', viewer: dict[str, Any] | None=Depends(current_user_optional)) -> dict[str, Any]"
  ],
  "profile_page": [
-  "@router.get('/@{handle}', response_class=HTMLResponse) @router.get('/@{handle}/', response_class=HTMLResponse) @router.get('/@{handle}/lists', response_class=HTMLResponse) @router.get('/@{handle}/lists/', response_class=HTMLResponse) def(handle: str)"
+  "@router.api_route('/@{handle}', methods=PAGE_METHODS, response_class=HTMLResponse) @router.api_route('/@{handle}/', methods=PAGE_METHODS, response_class=HTMLResponse) @router.api_route('/@{handle}/lists', methods=PAGE_METHODS, response_class=HTMLResponse) @router.api_route('/@{handle}/lists/', methods=PAGE_METHODS, response_class=HTMLResponse) def(handle: str)"
  ],
  "profile_summary": [
   "@router.get('/profile/{handle}/summary') def(handle: str, days: int=Query(default=30, ge=1, le=365), viewer: dict[str, Any] | None=Depends(current_user_optional)) -> dict[str, Any]"
@@ -7147,6 +7163,9 @@
  "run_round": [
   "async def(number: int, sleep: Sleep | None=None) -> list[Change]",
   "async def(sleep: Sleep | None=None) -> None"
+ ],
+ "russian_description": [
+  "def(raw: Any) -> str"
  ],
  "safe": [
   "def(own: dict[str, Found | None], new: dict[str, Found | None]) -> dict[str, Found | None]"

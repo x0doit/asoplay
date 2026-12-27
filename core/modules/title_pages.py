@@ -14,7 +14,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Маршруты оболочки SPA (главная, каталог, личные разделы) и постоянные переходы со старых адресов личных разделов
 (/favorites, /watching, /history, /my/watching, /my/history) — register_shell_routes; core/static.py ставит их
-последними, после всех API.
+последними, после всех API. Все они отвечают и на HEAD (PAGE_METHODS): тот же ответ, тело снимает сервер.
 """
 from __future__ import annotations
 
@@ -28,6 +28,8 @@ from core.functions import site_settings
 from core.modules import title_cache, title_render
 
 router = APIRouter()
+# Методы HTML-страниц: HEAD — тот же ответ без тела (его снимает сервер); им адрес проверяют роботы и сервисы ссылок
+PAGE_METHODS = ["GET", "HEAD"]
 
 
 def _unavailable() -> HTMLResponse:
@@ -46,8 +48,8 @@ def _moved(target: str, request: Request) -> RedirectResponse:
 
 
 # ---------- public routes ----------
-@router.get("/anime/{stub}/", response_class=HTMLResponse)
-@router.get("/anime/{stub}", response_class=HTMLResponse)
+@router.api_route("/anime/{stub}/", methods=PAGE_METHODS, response_class=HTMLResponse)
+@router.api_route("/anime/{stub}", methods=PAGE_METHODS, response_class=HTMLResponse)
 async def canonical_title(stub: str, request: Request):
     """Страница тайтла /anime/{mal_id}-{slug}/. Нет в кеше — из каталога; база или каталог недоступны — общая
     оболочка с 503 (подробность — в журнале), нет в MAL — заглушка 404; запись устарела — из кеша, обновление в фоне;
@@ -100,7 +102,7 @@ def register_shell_routes(app) -> None:
     FastAPI dispatches by registration order, so /auth/*, /account/*, /search,
     /episodes… must already be bound to win over these shell responders."""
 
-    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    @app.api_route("/", methods=PAGE_METHODS, response_class=HTMLResponse, include_in_schema=False)
     def _home():
         """Главная — общая оболочка SPA."""
         return title_render.render_generic()
@@ -109,7 +111,8 @@ def register_shell_routes(app) -> None:
                  "/catalog", "/filter", "/random", "/login", "/search"):
         _attach_shell(app, path)
 
-    @app.get("/genre/{genre_id}/{name:path}", response_class=HTMLResponse, include_in_schema=False)
+    @app.api_route("/genre/{genre_id}/{name:path}", methods=PAGE_METHODS, response_class=HTMLResponse,
+                   include_in_schema=False)
     def _genre_shell(genre_id: int, name: str):
         """Жанр каталога — общая оболочка SPA."""
         return title_render.render_generic()
@@ -119,7 +122,7 @@ def register_shell_routes(app) -> None:
         _attach_redirect(app, old, new)
 
     # /my/favorites, /my/continue, /my/settings …
-    @app.get("/my/{tail:path}", response_class=HTMLResponse, include_in_schema=False)
+    @app.api_route("/my/{tail:path}", methods=PAGE_METHODS, response_class=HTMLResponse, include_in_schema=False)
     def _personal_shell(tail: str):
         """Личные разделы (/my/…) — общая оболочка SPA."""
         return title_render.render_generic()
@@ -127,7 +130,7 @@ def register_shell_routes(app) -> None:
 
 def _attach_shell(app, path: str) -> None:
     """Общая оболочка SPA по адресу path."""
-    @app.get(path, response_class=HTMLResponse, include_in_schema=False)
+    @app.api_route(path, methods=PAGE_METHODS, response_class=HTMLResponse, include_in_schema=False)
     def _shell():
         """Общая оболочка SPA."""
         return title_render.render_generic()
@@ -139,8 +142,8 @@ OLD_PATHS = (("/favorites", "/my/favorites"), ("/watching", "/my/continue"), ("/
 
 
 def _attach_redirect(app, path: str, target: str) -> None:
-    """Постоянный переход 301 с path на target, строка запроса — как есть; только GET, как у всех путей сайта."""
-    @app.get(path, include_in_schema=False)
+    """Постоянный переход 301 с path на target, строка запроса — как есть; GET и HEAD, как у всех страниц сайта."""
+    @app.api_route(path, methods=PAGE_METHODS, include_in_schema=False)
     def _redirect(request: Request):
         """Старая закладка — на новый адрес, со строкой запроса."""
         return _moved(target, request)

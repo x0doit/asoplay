@@ -43,6 +43,8 @@ const WAVE_WAIT_MS = 6_000, ANSWER_WAIT_MS = 1_000;
 export const discoveryMethods = {
   /** Поиск тайтла у источника src: серии уже есть и не refresh (по умолчанию нет) — true. Запросы (_expandQueries)
    *  — по два разом; тот же запрос, что ещё ждёт ответа, второй раз не шлётся (searchShared); сбой запроса — пусто.
+   *  Сбой, пока ни один запрос не ответил, — _searchFailed true; ответ, хоть пустой, — false (сброс — у
+   *  discoverWithFallback).
    *  Кандидат оценивается: похожесть названий, тот же MAL id — 1, чужой — минус 0,25, год (совпал +0,15, рядом
    *  +0,05, дальше трёх лет −0,2); оценка не ниже 1 — дальше не ищется; кандидаты без повторов (адрес, ключ или
    *  название). Лучший ниже 0,3 — false. Его серии (api.backendEpisodes, общие с тем же ключом в пути —
@@ -87,9 +89,8 @@ export const discoveryMethods = {
     };
 
     for (let i = 0; i < queries.length; i += 2) {
-      const results = await Promise.all(
-        queries.slice(i, i + 2).map(t => searchShared(t, src, yr, mal).catch(() => []))
-      );
+      const results = await Promise.all(queries.slice(i, i + 2).map(t => searchShared(t, src, yr, mal)
+        .then(rows => { this._searchFailed = false; return rows; }, () => { this._searchFailed ??= true; return []; })));
       for (const r of results) consider(r);
       if (bestScore >= 1.0) break;
     }
@@ -136,7 +137,8 @@ export const discoveryMethods = {
    *  когда исход ясен: число серий лучшего — как на MAL (или его нет), и выше него по порядку ждать некого. Из
    *  ответивших — лучший (_bestReadySource): он становится активным и рисуется (активный с сериями — остаётся).
    *  Пока волна ждёт (_waveOpen), другие пути готовый источник не берут (_adoptAnyReadySource: опрос init,
-   *  status-watch). Новый поиск отменяет прежний, уход со страницы — тоже; источников нет — ничего */
+   *  status-watch). Новый поиск отменяет прежний (уход со страницы — тоже) и сбрасывает _searchFailed: все поиски у
+   *  источников упали, ни один не ответил — свой текст у renderUnavailable; источников нет — ничего */
   async discoverWithFallback() {
     const priority = this._backendSourcePriority();
     const available = new Set(state.backendSources || []);
@@ -147,6 +149,7 @@ export const discoveryMethods = {
 
     const seq = (this._discoverySeq || 0) + 1;
     this._discoverySeq = seq;
+    this._searchFailed = null;
     const gone = () => this.destroyed || this._discoverySeq !== seq;
     const adoptFoundSource = () => {
       if (gone()) return true;

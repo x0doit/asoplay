@@ -1,28 +1,28 @@
 {
  "hidden": [
-  "GET /",
-  "GET /catalog",
   "GET /design/EDDAS/bundles/{file}",
-  "GET /favorites",
-  "GET /filter",
-  "GET /genre/{genre_id}/{name:path}",
-  "GET /history",
-  "GET /login",
   "GET /manifest.webmanifest",
-  "GET /movies",
-  "GET /my/history",
-  "GET /my/watching",
-  "GET /my/{tail:path}",
-  "GET /random",
-  "GET /search",
-  "GET /season",
-  "GET /top",
-  "GET /trending",
-  "GET /watching",
+  "GET,HEAD /",
+  "GET,HEAD /catalog",
   "GET,HEAD /docs",
   "GET,HEAD /docs/oauth2-redirect",
+  "GET,HEAD /favorites",
+  "GET,HEAD /filter",
+  "GET,HEAD /genre/{genre_id}/{name:path}",
+  "GET,HEAD /history",
+  "GET,HEAD /login",
+  "GET,HEAD /movies",
+  "GET,HEAD /my/history",
+  "GET,HEAD /my/watching",
+  "GET,HEAD /my/{tail:path}",
   "GET,HEAD /openapi.json",
-  "GET,HEAD /redoc"
+  "GET,HEAD /random",
+  "GET,HEAD /redoc",
+  "GET,HEAD /search",
+  "GET,HEAD /season",
+  "GET,HEAD /top",
+  "GET,HEAD /trending",
+  "GET,HEAD /watching"
  ],
  "order": [
   "GET,HEAD /openapi.json",
@@ -115,10 +115,10 @@
   "GET /profile/{handle}/activity",
   "GET /profile/{handle}/activity/recent",
   "GET /profile/{handle}/lists",
-  "GET /@{handle}/lists/",
-  "GET /@{handle}/lists",
-  "GET /@{handle}/",
-  "GET /@{handle}",
+  "GET,HEAD /@{handle}/lists/",
+  "GET,HEAD /@{handle}/lists",
+  "GET,HEAD /@{handle}/",
+  "GET,HEAD /@{handle}",
   "GET /player/frame",
   "GET /player/modules/{scheme}/{host}/{path:path}",
   "GET /player/documents/{scheme}/{host}/{path:path}",
@@ -133,8 +133,8 @@
   "GET,HEAD,OPTIONS,POST /seria/{rest:path}",
   "GET,HEAD,OPTIONS,POST /video/{rest:path}",
   "GET,HEAD,OPTIONS,POST /uv/{rest:path}",
-  "GET /anime/{stub}",
-  "GET /anime/{stub}/",
+  "GET,HEAD /anime/{stub}",
+  "GET,HEAD /anime/{stub}/",
   "GET /sitemap.xml",
   "GET /robots.txt",
   "GET /reports/kinds",
@@ -156,27 +156,61 @@
   "GET /api/admin/skip/titles/{mal_id}/episodes",
   "PUT /api/admin/skip/titles/{mal_id}/episodes/{episode}",
   "GET /api/social/lists/{user_id}",
-  "GET /",
-  "GET /top",
-  "GET /season",
-  "GET /trending",
-  "GET /movies",
-  "GET /catalog",
-  "GET /filter",
-  "GET /random",
-  "GET /login",
-  "GET /search",
-  "GET /genre/{genre_id}/{name:path}",
-  "GET /favorites",
-  "GET /watching",
-  "GET /history",
-  "GET /my/watching",
-  "GET /my/history",
-  "GET /my/{tail:path}"
+  "GET,HEAD /",
+  "GET,HEAD /top",
+  "GET,HEAD /season",
+  "GET,HEAD /trending",
+  "GET,HEAD /movies",
+  "GET,HEAD /catalog",
+  "GET,HEAD /filter",
+  "GET,HEAD /random",
+  "GET,HEAD /login",
+  "GET,HEAD /search",
+  "GET,HEAD /genre/{genre_id}/{name:path}",
+  "GET,HEAD /favorites",
+  "GET,HEAD /watching",
+  "GET,HEAD /history",
+  "GET,HEAD /my/watching",
+  "GET,HEAD /my/history",
+  "GET,HEAD /my/{tail:path}"
  ],
  "paths": {
   "/@{handle}": {
    "get": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "handle",
+      "required": true,
+      "schema": {
+       "title": "Handle",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Profile Page"
+   },
+   "head": {
     "parameters": [
      {
       "in": "path",
@@ -245,6 +279,40 @@
      }
     },
     "summary": "Profile Page"
+   },
+   "head": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "handle",
+      "required": true,
+      "schema": {
+       "title": "Handle",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Profile Page"
    }
   },
   "/@{handle}/lists": {
@@ -281,10 +349,78 @@
      }
     },
     "summary": "Profile Page"
+   },
+   "head": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "handle",
+      "required": true,
+      "schema": {
+       "title": "Handle",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Profile Page"
    }
   },
   "/@{handle}/lists/": {
    "get": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "handle",
+      "required": true,
+      "schema": {
+       "title": "Handle",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Profile Page"
+   },
+   "head": {
     "parameters": [
      {
       "in": "path",
@@ -2800,10 +2936,78 @@
      }
     },
     "summary": "Canonical Title"
+   },
+   "head": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "stub",
+      "required": true,
+      "schema": {
+       "title": "Stub",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Canonical Title"
    }
   },
   "/anime/{stub}/": {
    "get": {
+    "parameters": [
+     {
+      "in": "path",
+      "name": "stub",
+      "required": true,
+      "schema": {
+       "title": "Stub",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError@c3fc8f07"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Canonical Title"
+   },
+   "head": {
     "parameters": [
      {
       "in": "path",

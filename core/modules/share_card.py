@@ -13,7 +13,6 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 from __future__ import annotations
 
 import json
-import re
 from typing import Any
 from urllib.parse import quote
 
@@ -22,17 +21,12 @@ from fastapi import HTTPException
 from core.classes import http_cache
 from core.classes.http_cache import SHIKI_HEADERS, SHIKI_ORIGIN
 from core.config.config import SITE_URL
+# Вид по-русски, число серий и описание без BB-кодов — те же, что у страницы и её head (core/functions/title_text.py)
+from core.functions.title_text import KINDS, episodes, russian_description
 from core.modules import title_cache, title_render
 
 URL_MAX, TITLE_MAX, DESCR_MAX, BADGE_MAX, ACTION_MAX = 300, 200, 500, 40, 30
 FACT_MAX, FACTS_MAX = 30, 4
-# Вид тайтла по-русски — те же слова, что на странице (TYPE_RU, js/app/text.js)
-KINDS = {"TV": "ТВ-сериал", "Movie": "Фильм", "OVA": "OVA", "ONA": "ONA", "Special": "Спешл", "Music": "Клип",
-         "TV Special": "ТВ-спешл", "PV": "Промо", "CM": "Реклама"}
-# BB-коды Shikimori, которые убирает страница (cleanBBCode, js/app/text.js): текст внутри остаётся
-_BB = re.compile(r"\[/?(b|i|u|s|url[^\]]*|character[^\]]*|anime[^\]]*|manga[^\]]*|ranobe[^\]]*|person[^\]]*"
-                 r"|studio[^\]]*|spoiler[^\]]*)\]", re.IGNORECASE)
-_CYRILLIC = re.compile(r"[а-яё]", re.IGNORECASE)
 
 
 def _cut(text: str, limit: int) -> str:
@@ -43,12 +37,6 @@ def _cut(text: str, limit: int) -> str:
     head = text[:limit - 1]
     space = head.rfind(" ")
     return (head[:space] if space > 0 else head).rstrip(" ,.;:—-") + "…"
-
-
-def _episodes(n: int) -> str:
-    """«1 серия», «2 серии», «5 серий»: 1 и 21 — «серия», 2–4 и 22–24 — «серии», 11–14 и прочие — «серий»."""
-    one, few = n % 10 == 1 and n % 100 != 11, 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14
-    return f"{n} {'серия' if one else 'серии' if few else 'серий'}"
 
 
 def page_url(info: dict[str, Any], ep: int) -> str:
@@ -73,12 +61,8 @@ def _image(shiki: dict[str, Any] | None, poster: str) -> str:
 
 
 def _description(shiki: dict[str, Any] | None) -> str:
-    """Русское описание Shikimori без BB-кодов, вики-ссылки — словами; не русское или пустое — пусто."""
-    raw = (shiki or {}).get("description")
-    text = _BB.sub("", raw) if isinstance(raw, str) else ""
-    text = re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]", r"\2", text)
-    text = re.sub(r"\[br\]", " ", re.sub(r"\[\[([^\]]+)\]\]", r"\1", text), flags=re.IGNORECASE)
-    return _cut(text, DESCR_MAX) if _CYRILLIC.search(text) else ""
+    """Русское описание Shikimori без BB-кодов, вики-ссылки — словами, в одну строку; не русское или пустое — пусто."""
+    return _cut(russian_description((shiki or {}).get("description")), DESCR_MAX)
 
 
 def _facts(info: dict[str, Any]) -> list[str]:
@@ -87,7 +71,7 @@ def _facts(info: dict[str, Any]) -> list[str]:
     total, score = info.get("episodes_total"), info.get("score")
     score = score if isinstance(score, (int, float)) else 0
     facts = [KINDS.get(kind, kind), str(info.get("year") or ""),
-             _episodes(total) if type(total) is int and total > 0 and kind != "Movie" else "",
+             episodes(total) if type(total) is int and total > 0 and kind != "Movie" else "",
              f"★ {score:.1f}".replace(".", ",") if score > 0 else ""]
     return [_cut(f, FACT_MAX) for f in facts if f][:FACTS_MAX]
 

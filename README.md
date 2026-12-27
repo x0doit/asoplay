@@ -39,10 +39,12 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 ## Возможности
 
 - **Каталог MAL** через встроенную PHP-библиотеку Jikan 5. Публичный API
-  Jikan не используется; AniList дополняет баннеры, Shikimori даёт русские названия.
+  Jikan не используется; AniList дополняет баннеры, Shikimori даёт русские названия
+  и описания.
 - **Страницы тайтлов** `/anime/{mal_id}-{slug}/` с мета-тегами на стороне
   сервера, Open Graph, JSON-LD, canonical URL, sitemap и `<noscript>`
-  fallback для просмотра без JavaScript.
+  fallback для просмотра без JavaScript. Описание в них только русское:
+  с Shikimori, а без него — фраза из фактов тайтла.
 - **AsoPlayer** с несколькими источниками, резервным поиском по доступным
   провайдерам, быстрыми скриншотами, фирменным контекстным меню и безопасной
   обработкой iframe `postMessage`. Kodik начинает с самого высокого качества,
@@ -323,13 +325,13 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │                           панели; skip.py — края администратора для поиска опенинга;
 │   │                           health.py — самопроверка в обзоре и «Включить снова»
 │   ├── modules/
-│   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла, маршруты оболочки SPA
+│   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла, маршруты оболочки SPA; HTML-страницы — и на HEAD
 │   │   ├── title_render.py     HTML страницы тайтла: мета-теги, Open Graph, JSON-LD; общая оболочка и заглушка 404
 │   │   ├── share_card.py       карточка «Поделиться»: кадр тайтла или постер, название, метки, кнопка, описание
 │   │   ├── error_pages.py      страницы ошибок для браузера: оболочка «Страница не найдена», тёмная 500
 │   │   ├── title_cache.py      кеш страниц тайтлов (aviev_title_pages): пишет только сервер из каталога,
 │   │   │                       устаревшие и открытые в приложении без записи грузит в фоне; адрес страницы
-│   │   ├── seo.py              /sitemap.xml и /robots.txt
+│   │   ├── seo.py              /sitemap.xml (без lastmod) и /robots.txt
 │   │   ├── profile_pages.py    /@handle: страница профиля для поисковиков и превью ссылок (SSR)
 │   │   ├── skip/               свой поиск опенинга, фоновая задача: job.py (круг очереди), episode.py (серия),
 │   │   │                       titles.py (видео тайтла), net.py (закачка с пределами), cvh_audio.py и
@@ -402,6 +404,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── part_videos.py      правило склейки частей: сумма серий, видео частей по длине первой озвучки
 │   │   ├── source_filters.py   фильтры найденного: год, имена озвучек, неиграбельные и VK-плееры, реклама
 │   │   ├── dub_names.py        реестр имён озвучек из /src/dubs для выбора любимой: вставка раз в минуту, до 5000
+│   │   ├── title_text.py       русские тексты тайтла на сервере: вид, жанры, «N серий», описание Shikimori без
+│   │   │                       BB-кодов и фраза из фактов — описание для поисковиков, когда русского нет
 │   │   └── player_hosts.py     политика плееров: белый список хостов прокси, VK, неиграющие плееры
 │   ├── classes/
 │   │   ├── db.py               подключение к базе AnimeSocial: настройки, соединение из пула, проверка для /health
@@ -935,10 +939,12 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
 ## Features
 
 - **MAL catalog** through the embedded Jikan 5 PHP library, without the public
-  Jikan API. AniList supplies banners; Shikimori supplies Russian titles.
+  Jikan API. AniList supplies banners; Shikimori supplies Russian titles and
+  descriptions.
 - **Title pages** at `/anime/{mal_id}-{slug}/` with server-rendered
   metadata, Open Graph tags, JSON-LD, canonical URLs, sitemap support and
-  `<noscript>` fallbacks.
+  `<noscript>` fallbacks. Their description is always Russian: from
+  Shikimori, or a phrase built from the title's facts.
 - **AsoPlayer** with multiple sources, fallback search across supported video
   providers, quick screenshots, branded context menu and safe iframe
   `postMessage` handling. Kodik starts at the highest quality, then at the one
@@ -1233,14 +1239,14 @@ Key capabilities:
 │   │                           sections; skip.py — the admin's edges for the opening search;
 │   │                           health.py — the self-check in the overview and «Включить снова»
 │   ├── modules/
-│   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page, the SPA shell routes
+│   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page, the SPA shell routes; HTML pages answer HEAD too
 │   │   ├── title_render.py     title page HTML: meta tags, Open Graph, JSON-LD; the generic shell and the 404 stub
 │   │   ├── share_card.py       the «Поделиться» card: a frame of the title or the poster, name, labels, button, text
 │   │   ├── error_pages.py      error pages for the browser: the «Страница не найдена» shell, the dark 500
 │   │   ├── title_cache.py      the title page cache (aviev_title_pages): written only by the server from
 │   │   │                       the catalog, stale pages and titles opened in the app with no page yet loaded
 │   │   │                       in the background; the page address
-│   │   ├── seo.py              /sitemap.xml and /robots.txt
+│   │   ├── seo.py              /sitemap.xml (no lastmod) and /robots.txt
 │   │   ├── profile_pages.py    /@handle: the profile page for crawlers and link previews (SSR)
 │   │   ├── skip/               our opening search, the background task: job.py (the queue round), episode.py (one
 │   │   │                       episode), titles.py (the title's videos), net.py (downloads with limits),
@@ -1314,6 +1320,8 @@ Key capabilities:
 │   │   ├── part_videos.py      the rule for joining parts: episode sum, part videos by the first dub's length
 │   │   ├── source_filters.py   filters for found objects: year, dub names, unplayable and VK players, ads
 │   │   ├── dub_names.py        dub names from /src/dubs to pick a favourite from: one insert a minute, up to 5000
+│   │   ├── title_text.py       Russian texts of a title on the server: kind, genres, «N серий», the Shikimori
+│   │   │                       description without BB codes, and a phrase from the facts when there is no Russian one
 │   │   └── player_hosts.py     player policy: the proxy host list, VK, players that do not play
 │   ├── classes/
 │   │   ├── db.py               AnimeSocial DB connection: settings, a connection from the pool, the /health probe

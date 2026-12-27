@@ -1,0 +1,64 @@
+"""
+Мелочи индексации: HTML-страницы (тайтл, оболочка SPA, жанр, личные разделы, профиль, старые адреса) отвечают на HEAD
+тем же, что на GET, — тот же код, тип, длина и переход, но без тела; в JSON-LD страницы тайтла нет оценки каталога
+(aggregateRating), а оценка для приложения остаётся в #av-preload; в карте сайта нет lastmod. Без сети и без базы.
+
+Автор: Чепела Даниил Максимович.
+AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+"""
+import contextlib
+import json
+import re
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from core.functions import site_settings
+from core.modules import profile_pages, seo, title_cache, title_pages, title_render
+
+INFO = {"mal_id": 1535, "slug": "death-note", "title_ru": "Тетрадь смерти", "synopsis": "A notebook.", "year": 2006,
+        "kind": "TV", "episodes_total": 37, "score": 8.62}
+
+
+class IndexingDetails(unittest.TestCase):
+    def test_html_pages_answer_head_like_get_without_a_body(self):
+        app = FastAPI()
+        app.include_router(title_pages.router)
+        app.include_router(profile_pages.router)
+        title_pages.register_shell_routes(app)
+        client = TestClient(app)
+        with patch.object(title_cache, "load_cached", return_value=dict(INFO)), \
+                patch.object(title_cache, "stale", return_value=False), \
+                patch.object(site_settings, "hidden", return_value=False), \
+                patch.object(profile_pages, "resolve_handle", return_value=None):
+            for path, status in (("/anime/1535-death-note/", 200), ("/anime/1535", 301), ("/", 200), ("/top", 200),
+                                 ("/genre/1/action", 200), ("/my/favorites", 200), ("/watching?x=1", 301),
+                                 ("/@nobody", 404)):
+                get, head = client.get(path, follow_redirects=False), client.head(path, follow_redirects=False)
+                self.assertEqual((get.status_code, head.status_code), (status, status), path)
+                self.assertEqual(head.content, b"", path)
+                for name in ("content-type", "content-length", "location"):
+                    self.assertEqual(head.headers.get(name), get.headers.get(name), f"{path} {name}")
+
+    def test_no_catalog_rating_in_the_markup_and_no_lastmod_in_the_sitemap(self):
+        page = title_render.render_title_page(dict(INFO)).body.decode()
+        ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page).group(1))
+        self.assertNotIn("aggregateRating", ld)
+        self.assertEqual(ld["numberOfEpisodes"], 37)
+        self.assertIn('"score": 8.62', page.split('<script id="av-preload"', 1)[1])
+
+        rows = [(1535, "death-note"), (52991, "frieren")]
+        cursor = SimpleNamespace(execute=lambda *_: None, fetchall=lambda: rows)
+        with patch.object(seo, "connect", lambda: contextlib.nullcontext(SimpleNamespace(cursor=lambda: cursor))), \
+                patch.object(site_settings, "hidden", lambda mal_id: mal_id == 52991):
+            xml = seo.sitemap().body.decode()
+        self.assertNotIn("lastmod", xml)
+        self.assertIn(f"<loc>{title_cache.canonical_url(1535, 'death-note')}</loc>", xml)
+        self.assertNotIn("frieren", xml)
+
+
+if __name__ == "__main__":
+    unittest.main()

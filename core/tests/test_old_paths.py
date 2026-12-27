@@ -50,8 +50,10 @@ class OldPaths(unittest.TestCase):
                 self.assertEqual(self.client.get(path, follow_redirects=False).status_code, 401)
 
     def test_head_and_a_trailing_slash_answer_like_every_other_page_path(self):
-        head = lambda path: self.client.head(path, follow_redirects=False).status_code  # noqa: E731
-        self.assertEqual(head("/favorites"), head("/top"))
+        for path in ("/favorites", "/top"):  # HEAD — тот же ответ, что на GET (core/modules/title_pages.py)
+            get, head = (self.client.request(method, path, follow_redirects=False) for method in ("GET", "HEAD"))
+            self.assertEqual((head.status_code, head.headers.get("location")),
+                             (get.status_code, get.headers.get("location")), path)
         r = self.client.get("/favorites/", follow_redirects=False)
         self.assertEqual((r.status_code, r.headers["location"].rsplit("/", 1)[-1]), (307, "favorites"))
 
