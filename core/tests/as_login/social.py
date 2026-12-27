@@ -14,6 +14,7 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from core.api.sections import social_login as social_routes
+from core.auth import current_user_optional
 from core.classes import as_api, as_sessions
 from core.functions import sessions
 
@@ -27,7 +28,7 @@ class SocialSideTests(unittest.TestCase):
         app = FastAPI()
         app.include_router(social_routes.router)
         self.user = None
-        app.dependency_overrides[sessions.current_user_optional] = lambda: self.user
+        app.dependency_overrides[current_user_optional] = lambda: self.user
         self.client = TestClient(app, follow_redirects=False)
         patches = [
             patch.object(as_sessions, "enabled", return_value=True),

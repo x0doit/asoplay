@@ -16,6 +16,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, conint
 
+from core.auth import current_user_required
 from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.functions import as_events, lists_sweep, personal_live, title_completion, watch_feed
@@ -23,7 +24,6 @@ from core.functions.activity import diary_rows, record_event
 from core.functions.lists import auto_add_enabled, auto_complete, fetch_entry, upsert_status
 from core.functions.lists_dropped import sweep_dropped_after_30_days
 from core.functions.progress import auto_watching_qualified, history_qualified, upsert_episode_progress
-from core.functions.sessions import current_user_required
 from core.functions.watch_time import watched_seconds
 
 log = logging.getLogger("asoplay.user_lists")
@@ -96,9 +96,9 @@ def progress_event(
 
         # 2) auto-rule: 10 минут или завершённая серия → watching (auto), если нет ручного статуса или стоит
         #    «в планах»: начатый тайтл из планов переходит в «Смотрю», как на MAL. Так и короткие серии не выпадают
-        #    из списков только потому, что физически короче 10 минут. «Брошено» от правила 30 дней (auto) — тоже
-        #    в «Смотрю», но только по сигналу самого события (resumed): старые серии из SELECT его не снимают, иначе
-        #    снимала бы любая точка тайтла. Ручное «Брошено» зритель выбрал сам — оно остаётся.
+        #    из списков только потому, что физически короче 10 минут. «Брошено» (от правила 30 дней или ручное) и
+        #    «Отложено» — тоже в «Смотрю» (АП-С1), но только по сигналу самого события (resumed): старые серии из
+        #    SELECT их не снимают, иначе снимала бы любая точка тайтла.
         cur.execute(
             """SELECT 1
                 FROM aviev_episode_progress
@@ -114,7 +114,7 @@ def progress_event(
         if auto_ok and has_watching_signal:
             prev_status = current.get("status") if current else None
             prev_source = current.get("status_source") if current else None
-            resumed = (prev_status == "dropped" and prev_source == "auto"
+            resumed = (prev_status in ("dropped", "postponed")
                        and auto_watching_qualified(event.seconds, event.duration))
             if (prev_status is None and prev_source != "manual") or prev_status == "planned" or resumed:
                 upsert_status(

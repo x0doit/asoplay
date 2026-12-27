@@ -15,7 +15,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from core.api.sections import account
 from core.api.sections.account import settings as account_settings
-from core.functions import friends as friend_data, presence, privacy, realtime, sessions
+from core.auth import current_user_required
+from core.functions import friends as friend_data, presence, privacy, realtime
 from core.functions.realtime_tabs import Conn
 
 from core.tests.presence.lib import FakeCursor, FakeConn
@@ -43,7 +44,7 @@ class PrivacyApiTests(unittest.TestCase):
     def setUp(self):
         app = FastAPI()
         app.include_router(account.router)
-        app.dependency_overrides[sessions.current_user_required] = lambda: {"id": 5}
+        app.dependency_overrides[current_user_required] = lambda: {"id": 5}
         self.client = TestClient(app)
         self.cursor = FakeCursor([])
         # Маршруты приватности пишут из раздела настроек аккаунта, читают — через core/functions/privacy.py

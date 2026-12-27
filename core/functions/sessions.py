@@ -1,5 +1,5 @@
 """
-Сессии AsoPlay: создать, проверить, закрыть; cookie сессии и «текущий пользователь» для маршрутов.
+Сессии AsoPlay: создать, проверить, закрыть; имя cookie и состояние сессии по токену.
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -8,8 +8,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 не пользовались SESSION_TTL_DAYS, закрывается при первом обращении. Сам человек — из соцсети (GET /me токеном
 сессии, core/functions/session_people.py): соцсеть сказала, что сессии больше нет, — она закрывается здесь же, а её
 вкладки — через on_closed (его связывает core.py: realtime сам импортирует sessions). Соцсеть не ответила, а прошлого
-ответа нет, — запрос идёт как от гостя, сессия остаётся. Модуль в functions, а не в core/auth.py: сессии нужны логике
-входа через соцсеть (social_login) и живому соединению (realtime).
+ответа нет, — запрос идёт как от гостя, сессия остаётся. Модуль в functions: сессии нужны логике входа через соцсеть
+(social_login) и живому соединению (realtime). HTTP-часть — зависимости current_user_* для маршрутов и cookie
+сессии — в core/auth.py.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from typing import Any, Callable, Iterable
 
-from fastapi import Cookie, Depends, HTTPException, Request, Response
+from fastapi import HTTPException, Request
 
 from core.classes import as_sessions
 from core.classes.clock import utc_now
@@ -170,16 +171,7 @@ def revoke_user_sessions(user_id: int, *, log_out: bool = False) -> list[str]:
     return closed
 
 
-# ---------- FastAPI dependencies ----------
-def current_user_optional(
-    request: Request,
-    token: str | None = Cookie(default=None, alias=COOKIE_NAME),
-) -> dict[str, Any] | None:
-    """Человек по cookie сессии или None: cookie нет, сессия закрыта, база недоступна или соцсеть не ответила, а
-    прошлого ответа нет (тогда этот запрос — как от гостя, сессия остаётся)."""
-    return session_state(token, rate_limit.client_ip(request), request.headers.get("user-agent") or "")[0]
-
-
+# ---------- session state ----------
 def session_state(token: str | None, user_ip: str = "", user_agent: str = "") -> tuple[dict[str, Any] | None, bool]:
     """Человек по токену сессии и «не знаем»: (человек, False) — вошёл; (None, False) — cookie нет, сессия закрыта или
     истекла; (None, True) — проверить сейчас нельзя: база недоступна или соцсеть не ответила, а памяти нет. Сессия при
@@ -190,32 +182,3 @@ def session_state(token: str | None, user_ip: str = "", user_agent: str = "") ->
         return touch_session(token, user_ip, user_agent), False
     except (HTTPException, session_people.Unavailable):
         return None, True
-
-
-def current_user_required(
-    user: dict[str, Any] | None = Depends(current_user_optional),
-) -> dict[str, Any]:
-    """Человек по cookie сессии; нет — 401 «auth required»."""
-    if not user:
-        raise HTTPException(401, "auth required")
-    return user
-
-
-# ---------- cookie ----------
-def set_session_cookie(resp: Response, token: str) -> None:
-    """Поставить cookie сессии: HttpOnly, Secure и SameSite из настроек, срок — SESSION_TTL_DAYS, путь /."""
-    resp.set_cookie(
-        key=COOKIE_NAME,
-        value=token,
-        max_age=config.SESSION_TTL_DAYS * 86400,
-        httponly=True,
-        secure=config.COOKIE_SECURE,
-        samesite=config.COOKIE_SAMESITE,
-        path="/",
-    )
-
-
-def clear_session_cookie(resp: Response) -> None:
-    """Снять cookie сессии — с теми же атрибутами, что ставит set_session_cookie: Secure, HttpOnly, SameSite, путь /."""
-    resp.delete_cookie(COOKIE_NAME, path="/", secure=config.COOKIE_SECURE, httponly=True,
-                       samesite=config.COOKIE_SAMESITE)

@@ -17,11 +17,11 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
+from core.auth import current_user_required
 from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.functions import dub_names, lists
 from core.functions.privacy import PRIVACY_FIELDS, read_privacy
-from core.functions.sessions import current_user_required
 
 router = APIRouter()
 # Настройки, что держит страница (без extra): их полные значения уходят кадром «settings» во все вкладки человека

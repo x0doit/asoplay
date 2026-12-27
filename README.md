@@ -67,7 +67,7 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   кадр тайтла с Shikimori (нет его — постер), название, метка серии, вид, год, число серий, оценка, кнопка «Смотреть» и
   описание; окно показывает её до отправки, текст — только комментарий. В переписки уходит по сообщению, до 10 за
   раз; кому писать нельзя, в списке неактивны, а кому не ушло, видно в итоге. Ссылка карточки серии открывает её
-  без чата серии; ссылка из уведомления об ответе, как и раньше, открывает чат.
+  без чата серии; ссылка из уведомления об ответе, как и раньше, открывает чат. Обе прокручивают страницу к плееру.
 - **Раздел «AsoPlay» в панели AnimeSocial**: администраторы соцсети управляют сайтом из её `/cpanel`.
   Кнопка «Не работает» в плеере отправляет жалобу — как на сайте соцсети, вместе с серией, озвучкой
   и источником — в очередь модераторов; открытая вкладка «Жалобы» обновляется сама. Тайтл можно
@@ -90,9 +90,9 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   серии 6–8 «Фрирен»»; кто уже начал новую серию, из нескольких — последнюю, его не получает). Открытая страница
   тайтла сама добавляет серию в список.
 - **Автоматические статусы списков**: auto-watching, auto-completed и
-  stale auto-dropped на основе реального прогресса просмотра. Тайтл, который сам ушёл в «Брошено» после 30 дней
-  без просмотра, снова становится «Смотрю», как только позиция в серии доходит до 10 минут или серию
-  досматривают. «Брошено», выбранное вручную, остаётся.
+  stale auto-dropped на основе реального прогресса просмотра. Тайтл в «Брошено» (ушёл сам после 30 дней без
+  просмотра или выбран вручную) и в «Отложено» снова становится «Смотрю», как только позиция в серии доходит до
+  10 минут или серию досматривают.
 - **Реальная логика просмотра**: прогресс фиксируется по событиям плеера, а не
   по времени нахождения на странице. Серия, досмотренная впервые, отмечает досмотренными и все серии до неё —
   в этот момент, а не при каждой записи прогресса.
@@ -194,14 +194,16 @@ AsoPlayer — это не отдельная библиотека, а прикл
   остаётся ▶.
 - Кнопки поверх видео: «Пропустить опенинг» — только по точному времени опенинга; «Следующая серия» — во весь
   экран в последние 2,5 минуты, серия отмечается досмотренной. Обе — у нашего кадра и у Kodik; свою «Пропустить
-  опенинг» Kodik показывает сам, где знает время опенинга, и пока его кнопка видна, нашей нет. Где у озвучки своей
+  опенинг» Kodik показывает сам, где знает время опенинга, и пока его кнопка видна, нашей нет. В нашем кадре первым
+  берётся время, заданное администратором в панели, — даже поверх разметки Kodik. Где у озвучки своей
   разметки опенинга нет, время берётся из поправок зрителей, потом из разметки другой озвучки Kodik той же серии,
   если она подходит к этой серии, потом из своего поиска по звуку; нет ничего — кнопки нет. Где эндинг известен,
   «Следующая серия» появляется с его начала. На отрезках разметки Kodik без названия (не опенинг и не эндинг) у Kodik
   в нашем кадре — «Пропустить», как у самого Kodik: кнопка видна весь отрезок и ведёт к его концу, нашей «Пропустить
   опенинг» на нём нет, а во весь экран у конца серии остаётся «Следующая серия». Над кнопкой — «Неточно?»: вошедший
   зритель отмечает начало и конец опенинга и начало эндинга кнопкой «Сейчас» по ходу серии; своя поправка видна ему
-  сразу, всем — когда двое зрителей сошлись в пределах 3 секунд. На телефоне окно поправки — лист снизу. Часть кода
+  сразу, всем — когда двое зрителей сошлись в пределах 3 секунд. Над временем из панели «Неточно?» нет. На телефоне окно
+  поправки — лист снизу. Часть кода
   для Kodik хранится вне этого репозитория в целях защиты от копирования и продолжения работы способа.
 - Наш кадр (VK, CVH): скорость 0,5–2× рядом с качеством, картинка в картинке там, где браузер умеет; F — во весь
   экран, M — звук, и в русской раскладке.
@@ -279,6 +281,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── core.py                 сборка FastAPI: CORS, жизненный цикл, связи слоёв, роутеры
 │   ├── lifecycle.py            старт и остановка по группам замены: процесс, «связь и задачи», «мост»
 │   ├── static.py               статика и оболочка SPA (mount — последним, после маршрутов API)
+│   ├── auth.py                 HTTP-часть сессий: текущий пользователь (current_user_*) и cookie сессии
 │   ├── api/http.py             ответы об ошибках: админ-API — в обёртке API v2 (register); запросу страницы —
 │   │                           оболочка «Страница не найдена» и тёмная 500 (core/modules/error_pages.py)
 │   ├── requirements.txt        Python runtime dependencies
@@ -307,7 +310,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   ├── admin/                  админ-API для раздела «AsoPlay» в /cpanel AnimeSocial (HMAC)
 │   │   ├── router.py           вход: подключает части в порядке маршрутов
 │   │   ├── auth.py             подпись, повторы, ошибки, обёртка ответов, страницы
-│   │   └── reports.py, audit.py, settings.py, titles.py, images.py, summary.py, health.py   разделы панели;
+│   │   └── reports.py, audit.py, settings.py, titles.py, images.py, summary.py, health.py, skip.py   разделы
+│   │                           панели; skip.py — края администратора для поиска опенинга;
 │   │                           health.py — самопроверка в обзоре и «Включить снова»
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла, маршруты оболочки SPA
@@ -333,7 +337,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │                           строка в журнале, без трассы)
 │   ├── functions/
 │   │   ├── social_login.py     вход через AnimeSocial: PKCE, сессия AsoPlay со связью с соцсетью, вход паролем
-│   │   ├── sessions.py         сессии AsoPlay: создать, проверить, закрыть; cookie и текущий пользователь
+│   │   ├── sessions.py         сессии AsoPlay: создать, проверить, закрыть; имя cookie, состояние сессии
 │   │   ├── session_people.py   человек сессии из соцсети: память на сессию, один запрос /me на сессию
 │   │   ├── session_me.py       запрос /me токеном сессии и что значит отказ: закрыть, пауза сессии, окно
 │   │   ├── presence.py         присутствие на AsoPlay: вкладки и «смотрит»; presence_batch.py — пакет соцсети
@@ -345,6 +349,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   │                       друзьям, realtime_social.py — события соцсети и состояние сервера,
 │   │   │                       realtime_comments.py — события веток комментариев и новые серии подписанным
 │   │   │                       вкладкам, новые края опенинга открытым сериям (кадр skips)
+│   │   ├── admin_audit.py      запись журнала действий панели: из её разделов и от имени системы
 │   │   ├── site_settings.py    что решила панель: пометки тайтлов, плашка, функции, источники, хосты картинок,
 │   │   │                       выключенные виды плееров, выключатель поиска опенинга
 │   │   ├── selfcheck/          самопроверка плееров и источников: круг проб раз в 5 минут, правила, окно зрителей
@@ -370,7 +375,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── skip/               поиск опенинга без сети и базы: отпечатки, соседние серии, края (README.md)
 │   │   ├── skip_store.py       отпечатки и края в базе; skip_queue.py — очередь серий, уборка, строка панели;
 │   │   │                       skip_traffic.py — окна, трафик, замок; skip_edges.py — края около серии;
-│   │   │                       skip_switch.py — выключатель из панели; skip_fixes.py — поправки зрителей
+│   │   │                       skip_switch.py — выключатель из панели; skip_fixes.py — поправки зрителей;
+│   │   │                       skip_admin.py — края администратора из панели; skip_dropped.py — их
+│   │   │                       снятие при другом файле серии
 │   │   ├── progress.py         позиции в сериях, «досмотрено», пороги «Смотрю»
 │   │   ├── watch_history.py    история «Смотрю» и авто-статус после «не смотрел»
 │   │   ├── privacy.py          флаги приватности и их чтение
@@ -798,11 +805,17 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 
 Поправки зрителей («Неточно?», `POST /src/skip/fix`) — только от вошедших, не больше 30 в час; файл другой длины,
 чем у краёв серии, и тайтл, для которого поиск выключен, — отказ. Своя поправка возвращается зрителю в `mine`
-ответа `/src/skip` и важнее всего, кроме разметки Kodik этой озвучки; когда двое разных зрителей сошлись в пределах
+ответа `/src/skip` и важнее всего, кроме края администратора и разметки Kodik этой озвучки; когда двое разных зрителей
+сошлись в пределах
 3 секунд, их среднее становится краем серии для всех (`aviev_skip_fixes` → `aviev_skip_times`), а открытые вкладки
 получают кадр `skips`. Опенинг общим становится только парой не длиннее 150 секунд в первой половине серии. Когда
 длина файла серии меняется, поправки зрителей к прежнему файлу снимаются. Поправка края своего поиска больше чем на
 секунду туда, где кнопка срезала бы саму серию, — строка в журнал и счётчик `cut` в строке панели.
+
+Края серии задаёт и администратор — на вкладке «Поиск опенинга» панели (`/api/admin/skip/…`): опенинг парой и начало
+эндинга для файла той длины, что видел свой поиск или зритель. Такой край главнее своего поиска и поправок зрителей, а
+снятый возвращается к ним. Когда длина файла серии меняется, края администратора тоже снимаются: прежние края и обе
+длины — строкой в журнал и записью в журнал действий панели от имени системы (`user_id` 0).
 
 Основные таблицы проекта:
 
@@ -944,6 +957,7 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   previews it before sending, and the text is only your comment. Dialogs and group chats get one message each, up to 10
   at once; people who cannot be messaged are inactive in the list, and the result says whom it did not reach. An
   episode card opens the episode without its chat; a link from a reply notification opens the chat, as before.
+  Both scroll the page to the player.
 - **The «AsoPlay» section in the AnimeSocial panel**: social network admins run the site from its
   `/cpanel`. The player's «Не работает» button files a report — like reports on the social network,
   with the episode, dub and source — into the moderators' queue; an open «Жалобы» tab refreshes by
@@ -967,9 +981,9 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   «Фрирен»»; whoever has already started the new episode, the last of several, gets none). An open title page adds
   the episode to its list by itself.
 - **Automatic list statuses** driven by real watch progress: auto-watching,
-  auto-completed and stale auto-dropped states. A title that went to «Брошено» by itself after 30 days without
-  watching becomes «Смотрю» again as soon as the position in an episode reaches 10 minutes or the episode
-  is finished. «Брошено» chosen by hand stays.
+  auto-completed and stale auto-dropped states. A title in «Брошено» (gone there by itself after 30 days without
+  watching or chosen by hand) or in «Отложено» becomes «Смотрю» again as soon as the position in an episode
+  reaches 10 minutes or the episode is finished.
 - **Real watch-progress logic** driven by player events instead of wall-clock
   time spent on the page. An episode finished for the first time marks every episode before it as finished
   at that moment, not on every progress write.
@@ -1077,14 +1091,16 @@ Key capabilities:
 - Buttons over the video: "Пропустить опенинг" shows only when the exact opening time is known;
   "Следующая серия" shows in full screen in the last 2.5 minutes and marks the episode as watched. Both are on our
   frame and on Kodik; Kodik shows its own opening skip where it knows the opening time, and ours hides while its
-  button is visible. Where a dub has no opening markup of its own, the time comes from viewers' fixes, then from the
+  button is visible. In our frame the time set by the admin in the panel comes first, even over Kodik's markup. Where a
+  dub has no opening markup of its own, the time comes from viewers' fixes, then from the
   markup of another Kodik dub of the same episode if it fits this episode, then from our own sound search; with
   none, there is no button. Where the ending is known, "Следующая серия" appears from its start. On Kodik's markup
   segments without a name (neither the opening nor the ending), Kodik in our frame shows "Пропустить" as Kodik itself
   does: the button stays for the whole segment and leads to its end, our "Пропустить опенинг" hides on it, and in full
   screen near the episode's end "Следующая серия" stays. Above the button, "Неточно?": a signed-in viewer marks the
   opening's start and end and the ending's start with "Сейчас" as the episode plays; their own fix shows to them at
-  once, and to everyone once two viewers agree within 3 seconds. On a phone the fix window is a bottom sheet. Part of
+  once, and to everyone once two viewers agree within 3 seconds. There is no "Неточно?" over a time from the panel. On a
+  phone the fix window is a bottom sheet. Part of
   the Kodik code is kept outside this repository to protect it from copying and to keep the method working.
 - Our frame (VK, CVH): speed 0.5–2× next to the quality, picture-in-picture where the browser supports it; F — full
   screen, M — sound, in any keyboard layout.
@@ -1166,6 +1182,7 @@ Key capabilities:
 │   ├── core.py                 FastAPI wiring: CORS, lifecycle, layer links, routers
 │   ├── lifecycle.py            start and stop by swap groups: the process, «link and tasks», «bridge»
 │   ├── static.py               statics and the SPA shell (mount — last, after the API routes)
+│   ├── auth.py                 the HTTP part of sessions: the current user (current_user_*), the session cookie
 │   ├── api/http.py             error replies: the admin API in the API v2 envelope (register); a page request gets
 │   │                           the «Страница не найдена» shell and the dark 500 (core/modules/error_pages.py)
 │   ├── requirements.txt        Python runtime dependencies
@@ -1194,7 +1211,8 @@ Key capabilities:
 │   ├── admin/                  admin API for the «AsoPlay» section in AnimeSocial /cpanel (HMAC)
 │   │   ├── router.py           entry: includes the parts in route order
 │   │   ├── auth.py             signature, replays, errors, response envelope, pages
-│   │   └── reports.py, audit.py, settings.py, titles.py, images.py, summary.py, health.py   panel sections;
+│   │   └── reports.py, audit.py, settings.py, titles.py, images.py, summary.py, health.py, skip.py   panel
+│   │                           sections; skip.py — the admin's edges for the opening search;
 │   │                           health.py — the self-check in the overview and «Включить снова»
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page, the SPA shell routes
@@ -1221,7 +1239,7 @@ Key capabilities:
 │   │                           mid-answer is one log line, not an error trace)
 │   ├── functions/
 │   │   ├── social_login.py     sign-in with AnimeSocial: PKCE, the AsoPlay session linked to it, password sign-in
-│   │   ├── sessions.py         AsoPlay sessions: create, check, revoke; the cookie and the current user
+│   │   ├── sessions.py         AsoPlay sessions: create, check, revoke; the cookie name, the session state
 │   │   ├── session_people.py   the session's person from AS: cached per session, one /me per session
 │   │   ├── session_me.py       /me with the session's token and what a refusal means: close, session pause, window
 │   │   ├── presence.py         presence on AsoPlay: tabs and «watching»; presence_batch.py — the batch for AS
@@ -1233,6 +1251,7 @@ Key capabilities:
 │   │   │                       presence to friends, realtime_social.py — social events and server status,
 │   │   │                       realtime_comments.py — comment thread events and new episodes to subscribed tabs,
 │   │   │                       new opening edges to open episodes (the skips frame)
+│   │   ├── admin_audit.py      the panel's action log writer: from its sections and on behalf of the system
 │   │   ├── site_settings.py    what the panel decided: title flags, notice, features, sources, image hosts,
 │   │   │                       player kinds switched off, the opening search switch
 │   │   ├── selfcheck/          the self-check of players and sources: a probe round every 5 minutes, the rules, the
@@ -1259,7 +1278,9 @@ Key capabilities:
 │   │   ├── skip/               the opening search without network or database: prints, neighbours, edges (README.md)
 │   │   ├── skip_store.py       prints and edges in the database; skip_queue.py — the episode queue, cleanup, the
 │   │   │                       panel row; skip_traffic.py — windows, traffic, the lock; skip_edges.py — edges
-│   │   │                       around an episode; skip_switch.py — the panel's switch; skip_fixes.py — viewers' fixes
+│   │   │                       around an episode; skip_switch.py — the panel's switch; skip_fixes.py — viewers' fixes;
+│   │   │                       skip_admin.py — the admin's edges from the panel; skip_dropped.py —
+│   │   │                       dropping them when the episode's file changes
 │   │   ├── progress.py         episode positions, «watched», «Watching» thresholds
 │   │   ├── watch_history.py    the «Watching» history and auto status after «not watched»
 │   │   ├── privacy.py          privacy flags and reading them
@@ -1704,12 +1725,19 @@ every state change and, while the search runs, fresh numbers at most once a minu
 
 Viewers' fixes ("Неточно?", `POST /src/skip/fix`) come only from signed-in viewers, at most 30 an hour; a file of
 another length than the episode's edges is refused, and so is a title the search is off for. A viewer's own fix
-comes back to them in `mine` of the `/src/skip` answer and beats everything but this dub's Kodik markup; once two
+comes back to them in `mine` of the `/src/skip` answer and beats everything but the admin's edge and this dub's Kodik
+markup; once two
 different viewers agree within 3 seconds, their average becomes the episode's edge for everyone (`aviev_skip_fixes`
 → `aviev_skip_times`), and open tabs get a `skips` frame. An opening becomes shared only as a pair no longer than
 150 seconds within the first half of the episode. When the episode's file length changes, viewers' fixes to the
 previous file are dropped. A fix that moves an edge of our search by more than a second to where the button would
 cut the episode itself writes a log line and counts in `cut` of the panel row.
+
+The admin sets an episode's edges too, on the panel's «Поиск опенинга» tab (`/api/admin/skip/…`): the opening as a pair
+and the ending's start, for a file of the length our search or a viewer saw. Such an edge beats our search and viewers'
+fixes, and when removed it falls back to them. When the episode's file length changes, the admin's edges are dropped as
+well: the previous edges and both lengths go to a log line and to the panel's action log on behalf of the system
+(`user_id` 0).
 
 Core project tables:
 

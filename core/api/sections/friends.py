@@ -22,9 +22,9 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request
 
+from core.auth import current_user_required
 from core.classes import as_api, as_sessions
 from core.functions import friends as friend_data, presence, privacy as privacy_rules, sessions
-from core.functions.sessions import current_user_required
 
 log = logging.getLogger("asoplay.presence")
 

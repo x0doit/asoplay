@@ -16,6 +16,7 @@ from typing import Any
 from fastapi import APIRouter, Cookie, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+from core.auth import clear_session_cookie, set_session_cookie
 from core.classes import as_api, as_sessions
 from core.config import animesocial, config
 from core.functions import rate_limit, realtime, sessions, site_settings, social_login
@@ -71,7 +72,7 @@ def auth_login(payload: LoginIn, request: Request, response: Response) -> dict[s
         raise HTTPException(401, "invalid credentials")
     _login_by_identity.reset(identity_key)
     token, user = signed
-    sessions.set_session_cookie(response, token)
+    set_session_cookie(response, token)
     return {"ok": True, "user": user}
 
 
@@ -90,7 +91,7 @@ def auth_logout(
             sessions.revoke_session(token)
         except HTTPException:
             pass
-    sessions.clear_session_cookie(response)
+    clear_session_cookie(response)
     return {"ok": True}
 
 

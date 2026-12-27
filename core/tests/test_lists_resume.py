@@ -1,7 +1,7 @@
 """
-«Брошено» → «Смотрю» (АП-С1): тайтл, который правило 30 дней само перенесло в «Брошено», возвращается в «Смотрю»
-(auto) по сигналу самого события плеера — позиция от 10 минут или досмотр серии. «Брошено», выбранное вручную, и
-старая досмотренная серия без такого сигнала в событии статус не меняют. Без сети и без живой базы: запросы отвечает
+«Брошено» и «Отложено» → «Смотрю» (АП-С1): тайтл в «Брошено» — от правила 30 дней или выбранном вручную — и в
+«Отложено» возвращается в «Смотрю» (auto) по сигналу самого события плеера — позиция от 10 минут или досмотр серии.
+Старая досмотренная серия без такого сигнала в событии статус не меняет. Без сети и без живой базы: запросы отвечает
 поддельное соединение.
 
 Автор: Чепела Даниил Максимович.
@@ -55,19 +55,18 @@ class DroppedResume(unittest.TestCase):
             reply = progress_event.progress_event(body, {"id": 1})
         return reply, statuses, [row for row in diary if row["kind"].startswith("list_")]
 
-    def test_only_this_event_brings_back_auto_dropped_and_manual_dropped_stays(self):
-        with self.subTest("«Брошено» от правила 30 дней, событие с 10-й минуты → «Смотрю» (auto)"):
-            watching = entry("watching", "auto")
-            reply, statuses, diary = self.event(entry("dropped", "auto"), watching, 600)
-            self.assertEqual(reply, {"applied": ["watching"], "entry": watching})
-            self.assertEqual(statuses, [{"status": "watching", "source": "auto", "title": "", "poster_url": ""}])
-            self.assertEqual(diary, [{"kind": "list_move", "mal_id": 52991, "meta": "watching:auto"}])
-            self.assertEqual(self.frames, [[watching]])
-        self.frames.clear()
-        with self.subTest("«Брошено», выбранное вручную, событие с 10-й минуты → остаётся «Брошено»"):
-            dropped = entry("dropped", "manual")
-            reply, statuses, diary = self.event(dropped, dropped, 600)
-            self.assertEqual((reply["applied"], statuses, diary, self.frames), ([], [], [], []))
+    def test_only_this_event_brings_back_dropped_and_postponed(self):
+        watching = entry("watching", "auto")
+        for label, before in (("«Брошено» от правила 30 дней", entry("dropped", "auto")),
+                              ("«Брошено», выбранное вручную", entry("dropped", "manual")),
+                              ("«Отложено»", entry("postponed", "manual"))):
+            with self.subTest(f"{label}, событие с 10-й минуты → «Смотрю» (auto)"):
+                reply, statuses, diary = self.event(before, watching, 600)
+                self.assertEqual(reply, {"applied": ["watching"], "entry": watching})
+                self.assertEqual(statuses, [{"status": "watching", "source": "auto", "title": "", "poster_url": ""}])
+                self.assertEqual(diary, [{"kind": "list_move", "mal_id": 52991, "meta": "watching:auto"}])
+                self.assertEqual(self.frames, [[watching]])
+            self.frames.clear()
         with self.subTest("«Брошено» от правила, старая серия досмотрена, событие на 5-й секунде → остаётся"):
             dropped = entry("dropped", "auto")
             reply, statuses, diary = self.event(dropped, dropped, 5, old_signal=True)

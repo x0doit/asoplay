@@ -7,8 +7,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Группа — тайтл MAL, вид плеера и озвучка (Group): края ищутся по соседним сериям одной группы
 (core/functions/skip/). Отпечатки — сырые байты Chromaprint, как их пишет ffmpeg, времена окон — миллисекунды; края
 — десятые доли секунды, уже с запасом. Края своего поиска (audio) не переписывают края людей (people — сошлись двое
-зрителей, core/functions/skip_fixes.py) и админа (admin). Но длина файла у строки другая (дальше SAME) — края людей
-и поправки серии снимаются: они к прежнему файлу. Всё синхронно: вызывают в потоке (asyncio.to_thread).
+зрителей, core/functions/skip_fixes.py) и админа (admin). Но длина файла у строки другая (дальше SAME) — края людей и
+админа и поправки серии снимаются: они к прежнему файлу; снятый край админа — в журнал службы и в журнал действий
+(core/functions/skip_dropped.py). Всё синхронно: вызывают в потоке (asyncio.to_thread).
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ from datetime import datetime
 from typing import Any, NamedTuple
 
 from core.classes.db import connect
-from core.functions import player_hosts, source_filters
+from core.functions import player_hosts, skip_dropped, source_filters
 from core.functions.skip import match
 from core.functions.skip.edges import Edges
 from core.functions.skip.neighbours import Episode
@@ -57,6 +58,13 @@ class Times(NamedTuple):
     duration: int
     rechecked: bool
     searched: bool = True
+
+
+class Saved(NamedTuple):
+    """Итог записи своего поиска: changed — серии, у которых край зрителю поменялся или сняты поправки; dropped — из
+    них те, где снят край админа (другая длина файла)."""
+    changed: list[int]
+    dropped: list[int]
 
 
 _KEY = "mal_id = %s AND kind = %s AND dub = %s"
@@ -132,18 +140,19 @@ def mark_rechecked(group: Group, episode: int) -> bool:
         return cur.rowcount > 0
 
 
-def save_times(group: Group, found: dict[int, tuple[Edges, int, dict[str, Any]]], now: datetime) -> list[int]:
+def save_times(group: Group, found: dict[int, tuple[Edges, int, dict[str, Any]]], now: datetime) -> Saved:
     """Края своего поиска: {номер: (края, длина файла в десятых, детали)}. Край людей или админа остаётся; у строки
-    другая длина файла (дальше SAME) — края людей и поправки серии (aviev_skip_fixes) снимаются в той же транзакции.
-    Ответ — номера серий, у которых край зрителю поменялся или сняты поправки."""
+    другая длина файла (дальше SAME) — края людей и админа и поправки серии (aviev_skip_fixes) снимаются в той же
+    транзакции, снятый край админа — в журналы (skip_dropped). Строки краёв читаются FOR UPDATE: запись админа между
+    чтением и записью ждёт конца транзакции, а не затирается прежним краем."""
     if not found:
-        return []
+        return Saved([], [])
     with connect() as conn:
         cur = conn.cursor()
         cur.execute("SELECT episode, duration, op_start, op_end, ed_start, op_from, ed_from FROM aviev_skip_times"
-                    f" WHERE {_KEY} AND episode BETWEEN %s AND %s", (*group, min(found), max(found)))
+                    f" WHERE {_KEY} AND episode BETWEEN %s AND %s FOR UPDATE", (*group, min(found), max(found)))
         old = {int(row[0]): (int(row[1]), row[2:]) for row in cur.fetchall()}
-        changed = []
+        changed, dropped = [], []
         for n, (edges, duration, details) in sorted(found.items()):
             length, before = old.get(n, (duration, None))
             moved = abs(length - duration) > SAME
@@ -157,16 +166,19 @@ def save_times(group: Group, found: dict[int, tuple[Edges, int, dict[str, Any]]]
                 " op_end = VALUES(op_end), ed_start = VALUES(ed_start), op_from = VALUES(op_from),"
                 " ed_from = VALUES(ed_from), details = VALUES(details), updated_at = VALUES(updated_at)",
                 (*group, n, duration, *row, json.dumps(details, separators=(",", ":"))[:500], now))
+            if moved and before is not None and skip_dropped.dropped(cur, group, n, tuple(before), length, duration):
+                dropped.append(n)
             if moved or (before or (None,) * 5) != row:
                 changed.append(n)
         conn.commit()
-    return changed
+    return Saved(changed, dropped)
 
 
 def _merged(old: tuple | None, edges: Edges, moved: bool) -> tuple:
     """Строка краёв (op_start, op_end, ed_start, op_from, ed_from): свои — где прежний край тоже свой или его нет, а
-    при другой длине файла (moved) — и на месте края людей: он к прежнему файлу. Край админа остаётся."""
-    ours = (None, "audio", "people") if moved else (None, "audio")
+    при другой длине файла (moved) — и на месте края людей и админа: они к прежнему файлу. Иначе край админа
+    остаётся."""
+    ours = (None, "audio", "people", "admin") if moved else (None, "audio")
     op_start, op_end, ed_start, op_from, ed_from = old or (None, None, None, None, None)
     if op_from in ours:
         op_start, op_end = edges.op_start, edges.op_end

@@ -555,6 +555,7 @@
   "= de597316493b"
  ],
  "EPISODE_MAX": [
+  "= 0cca08dd76e2",
   "= 86410ae7c8a6"
  ],
  "EP_TOP": [
@@ -589,6 +590,27 @@
  ],
  "Edges.op_start": [
   "int | None = da39a3ee5e6b"
+ ],
+ "EdgesIn": [
+  "class(BaseModel)"
+ ],
+ "EdgesIn.dub": [
+  "str = da39a3ee5e6b"
+ ],
+ "EdgesIn.duration": [
+  "float = 0f388b1428cf"
+ ],
+ "EdgesIn.ed_start": [
+  "float | None = f43cc810dfbf"
+ ],
+ "EdgesIn.kind": [
+  "str = da39a3ee5e6b"
+ ],
+ "EdgesIn.op_end": [
+  "float | None = f43cc810dfbf"
+ ],
+ "EdgesIn.op_start": [
+  "float | None = f43cc810dfbf"
  ],
  "Empty": [
   "class(Exception)"
@@ -1473,6 +1495,9 @@
  "NotFlapping": [
   "class(ValueError)"
  ],
+ "NotFound": [
+  "class(Exception)"
+ ],
  "NoticeIn": [
   "class(BaseModel)"
  ],
@@ -1555,6 +1580,7 @@
   "async def(self, anime_id: int | str) -> list[dict]"
  ],
  "OtherFile": [
+  "class(Exception)",
   "class(Exception)"
  ],
  "PACE": [
@@ -2196,6 +2222,18 @@
  ],
  "SYN_MSS": [
   "= 6f34a3e0e1af"
+ ],
+ "SYSTEM": [
+  "= b6589fc6ab0d"
+ ],
+ "Saved": [
+  "class(NamedTuple)"
+ ],
+ "Saved.changed": [
+  "list[int] = da39a3ee5e6b"
+ ],
+ "Saved.dropped": [
+  "list[int] = da39a3ee5e6b"
  ],
  "Seen": [
   "class()"
@@ -3183,6 +3221,7 @@
  "_KEY": [
   "= 2ee53ff05332",
   "= 400b6dc73092",
+  "= c6321317fa7b",
   "= c6321317fa7b"
  ],
  "_KEYS": [
@@ -3340,7 +3379,8 @@
   "= 13d76b7969ec"
  ],
  "_ROW": [
-  "= 0397cc31c220"
+  "= 0397cc31c220",
+  "= 87d137c6457c"
  ],
  "_RateLimiter": [
   "class()"
@@ -3583,7 +3623,7 @@
   "= 190bcc10b0f9"
  ],
  "_USER": [
-  "= 679e7e187734"
+  "= 4bb5884669a1"
  ],
  "_USERS_CHUNK": [
   "= f83a383c0fa8"
@@ -3723,6 +3763,12 @@
  "_auto_off": [
   "def() -> selfcheck_offs.Offs"
  ],
+ "_bad": [
+  "def(message: str) -> AdminError"
+ ],
+ "_base": [
+  "def(cur: Any, group: Group, episode: int, length: int, details: str | None) -> tuple"
+ ],
  "_batch": [
   "async def(rows: list[tuple[int, str]]) -> None"
  ],
@@ -3790,6 +3836,9 @@
  ],
  "_cfg_cache": [
   "= 6eef6648406c"
+ ],
+ "_changes": [
+  "def(group: Group, length: int, old: tuple, new: tuple) -> dict[str, Any]"
  ],
  "_charset_from_content_type": [
   "def(content_type: str) -> str"
@@ -3917,6 +3966,7 @@
   "= bf21a9e8fbc5"
  ],
  "_edges": [
+  "def(body: EdgesIn) -> tuple[tuple[int, int] | None, int | None, int]",
   "def(eps: dict[Key, Episode], part: int, e: Key, shift: int, lo: int, hi: int, old: Found) -> Found"
  ],
  "_empty": [
@@ -4053,7 +4103,8 @@
   "async def(item: Item, now: datetime, why: str) -> None"
  ],
  "_group": [
-  "def(key: str) -> Group | None"
+  "def(key: str) -> Group | None",
+  "def(mal_id: int, kind: str, dub: str) -> Group"
  ],
  "_grow": [
   "def(delta: int) -> None"
@@ -4161,7 +4212,8 @@
   "def(url: str) -> bool"
  ],
  "_item": [
-  "def(raw: str) -> tuple[str | None, re.Match] | None"
+  "def(raw: str) -> tuple[str | None, re.Match] | None",
+  "def(row: tuple, fixes: int) -> dict[str, Any]"
  ],
  "_joined": [
   "async def(source: str, same: list[dict], mal_id: int, year: int | None) -> dict | None"
@@ -4430,6 +4482,9 @@
  "_our_side": [
   "def(group: Group, probes: dict[str, Probe], now: int, changes: list[Change]) -> None"
  ],
+ "_out": [
+  "def(item: dict[str, Any]) -> dict[str, Any]"
+ ],
  "_over_limit": [
   "def(text: str, base: str) -> str"
  ],
@@ -4446,6 +4501,9 @@
  ],
  "_page_request": [
   "def(request: Request) -> bool"
+ ],
+ "_pair": [
+  "def(start: int | None, end: int | None) -> list[float | None] | None"
  ],
  "_pairs": [
   "def(eps: dict[Key, Episode], part: int) -> list[tuple[Key, match.Common]]"
@@ -4823,6 +4881,8 @@
   "def(session: str, tokens: dict[str, Any]) -> tuple[bytes, int, bytes, int]"
  ],
  "_sec": [
+  "def(tenths: int | None) -> float | None",
+  "def(tenths: int | None) -> float | None",
   "def(value: int | None) -> float | None"
  ],
  "_seconds": [
@@ -5010,6 +5070,7 @@
   "async def(kind: str, title: Title) -> TitleProbe",
   "async def(mal_id: int, row: Row | None, sleep: Sleep) -> tuple[bool, source.Card | None]",
   "async def(source: str, title: Title) -> tuple[TitleProbe, bool | None]",
+  "def(mal_id: int) -> int",
   "def(raw: str | None) -> str"
  ],
  "_title_item": [
@@ -5377,7 +5438,7 @@
   "@router.get('/to-social') def(request: Request, next: str='/', nonce: str='', session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> RedirectResponse"
  ],
  "as_whoami": [
-  "@router.get('/whoami') def(request: Request, user: dict[str, Any] | None=Depends(sessions.current_user_optional)) -> JSONResponse"
+  "@router.get('/whoami') def(request: Request, user: dict[str, Any] | None=Depends(current_user_optional)) -> JSONResponse"
  ],
  "ask": [
   "async def(source: str, gap: float, call: Any) -> Any"
@@ -5733,6 +5794,9 @@
  "drop_session": [
   "def(session: str, reason: str='') -> None"
  ],
+ "dropped": [
+  "def(cur: Any, group: tuple[int, str, str], episode: int, old: tuple, was: int, now: int) -> bool"
+ ],
  "dub_names_list": [
   "@router.get('/src/dub-names') async def() -> JSONResponse"
  ],
@@ -5788,6 +5852,7 @@
  ],
  "episodes": [
   "@router.get('/src/episodes') async def(key: str, source: str='anilibria')",
+  "def(group: Group, after: int, limit: int) -> list[dict[str, Any]]",
   "def(source: str, key: str) -> list[dict] | None"
  ],
  "episodes_from": [
@@ -6017,7 +6082,8 @@
   "def(mal_id: int, url: str, name: Any) -> Group | None"
  ],
  "groups": [
-  "= bf21a9e8fbc5"
+  "= bf21a9e8fbc5",
+  "def(mal_id: int) -> tuple[str, list[dict[str, Any]]]"
  ],
  "guard_source": [
   "async def(source: str, op: str, awaitable, timeout: float)"
@@ -6365,6 +6431,7 @@
   "= abd18f803269",
   "= abd18f803269",
   "= abd18f803269",
+  "= ae251133e2e5",
   "= ae251133e2e5",
   "= ae251133e2e5",
   "= ae251133e2e5",
@@ -6863,7 +6930,7 @@
   "def(mal_id: int, episode: int) -> list[int]"
  ],
  "recompute": [
-  "def(group: Group, episode: int, firsts: dict[tuple[str, str], int], now: datetime) -> list[int]"
+  "def(group: Group, episode: int, firsts: dict[tuple[str, str], int], now: datetime) -> Saved"
  ],
  "record": [
   "def(conn: Any, user_id: int, kind: str, mal_id: int, *, episode: int=0, score: int | None=None, at: datetime | None=None) -> bool",
@@ -7042,6 +7109,7 @@
   "= 82e1a4f1c862",
   "= 82e1a4f1c862",
   "= 82e1a4f1c862",
+  "= 82e1a4f1c862",
   "= 95a3df0ba2a9",
   "= 95a3df0ba2a9",
   "= cd03d15b99a8",
@@ -7087,6 +7155,7 @@
   "def(parts: list[Numbers]) -> bool"
  ],
  "save": [
+  "def(admin: int, group: Group, episode: int, duration: int, op: tuple[int, int] | None, ed: int | None, now: datetime) -> tuple[dict[str, Any], bool]",
   "def(row: Row) -> None",
   "def(text: str, extra: Callable[[Any], None] | None=None) -> None",
   "def(user_id: int, group: Group, episode: int, duration: int, values: dict[str, int], now: datetime) -> bool"
@@ -7095,7 +7164,7 @@
   "def(group: Group, episode: int, prints: Prints, now: datetime) -> None"
  ],
  "save_times": [
-  "def(group: Group, found: dict[int, tuple[Edges, int, dict[str, Any]]], now: datetime) -> list[int]"
+  "def(group: Group, found: dict[int, tuple[Edges, int, dict[str, Any]]], now: datetime) -> Saved"
  ],
  "script_json": [
   "def(data: Any, *, compact: bool=False) -> str"
@@ -7249,11 +7318,20 @@
  "skip": [
   "@router.get('/src/skip') async def(request: Request, key: str, episode: int, d: float, user: dict[str, Any] | None=Depends(current_user_optional)) -> dict[str, Any]"
  ],
+ "skip_episodes": [
+  "@router.get('/skip/titles/{mal_id}/episodes') async def(mal_id: int, kind: str='', dub: str='', cursor: str='', _admin: int=Depends(admin_user)) -> dict[str, Any]"
+ ],
  "skip_fix": [
   "@router.post('/src/skip/fix') async def(body: FixIn, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
  ],
  "skip_on": [
   "def(mal_id: int) -> bool"
+ ],
+ "skip_put": [
+  "@router.put('/skip/titles/{mal_id}/episodes/{episode}') async def(mal_id: int, episode: int, body: EdgesIn, admin: int=Depends(admin_user)) -> dict[str, Any]"
+ ],
+ "skip_title": [
+  "@router.get('/skip/titles/{mal_id}') async def(mal_id: int, _admin: int=Depends(admin_user)) -> dict[str, Any]"
  ],
  "slots": [
   "= 6784d0834b7c"

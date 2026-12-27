@@ -44,7 +44,8 @@
 @media (min-width: 1312px) {
   .ep-sidebar {
     position: sticky;
-    top: calc(var(--header-h) + var(--space-6));
+    /* тот же отступ, что scroll-margin-top у .sp-player: после прокрутки к плееру верхи стоят на одной линии */
+    top: calc(var(--header-h) + var(--space-3));
   }
 }
 
@@ -119,7 +120,7 @@
   white-space: nowrap;
 }
 
-/* «Смотреть» прокручивает к плееру: верх карточки не уходит под закреплённую шапку */
+/* «Смотреть» и ссылка на серию прокручивают к плееру, верх карточки — на одной линии с колонкой серий */
 .sp-player {
   position: relative;
   scroll-margin-top: calc(var(--header-h) + var(--space-3));

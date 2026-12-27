@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from core.auth import current_user_required
 from core.classes import as_api, as_sessions, as_tokens
 from core.api.sections import friends as friend_routes, messages as message_routes
 from core.functions import friends as friend_data, presence, privacy as privacy_rules, sessions
@@ -25,7 +26,7 @@ class FriendsTests(unittest.TestCase):
         app = FastAPI()
         app.include_router(friend_routes.router)
         app.include_router(message_routes.router)
-        app.dependency_overrides[sessions.current_user_required] = lambda: {"id": 7}
+        app.dependency_overrides[current_user_required] = lambda: {"id": 7}
         self.client = TestClient(app)
         self.client.cookies.set(sessions.COOKIE_NAME, "s" * 64)
         self.store = presence.Presence(clock=FakeClock())

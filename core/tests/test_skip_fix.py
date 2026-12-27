@@ -6,8 +6,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Общий край — среднее самой большой группы поправок разных зрителей не дальше 3 с друг от друга, один зритель — только
 себе. POST принимает только края внутри файла (эндинг — во второй половине, опенинг — начало раньше конца), только при
-включённом поиске и с файлом той же длины; край для всех сменился — кадр «skips». Свой поиск сохранил другую длину
-файла — края людей и поправки серии снимаются. База (SQLite в памяти), ключи и кадр подменены.
+включённом поиске и с файлом той же длины; край для всех сменился — кадр «skips», а панели — admin_changed. Свой поиск
+сохранил другую длину файла — края людей и админа и поправки серии снимаются, снятый край админа — в журнал действий от
+имени системы. База (SQLite в памяти), ключи и кадр подменены.
 """
 import asyncio
 import re
@@ -35,6 +36,8 @@ TABLES = """
         rechecked INTEGER NOT NULL DEFAULT 0, details TEXT, updated_at TEXT, PRIMARY KEY (mal_id, kind, dub, episode));
     CREATE TABLE aviev_skip_fixes (user_id INTEGER, mal_id INTEGER, kind TEXT, dub TEXT, episode INTEGER, edge TEXT,
         value INTEGER, created_at TEXT, PRIMARY KEY (user_id, mal_id, kind, dub, episode, edge));
+    CREATE TABLE aviev_admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, action TEXT, target TEXT,
+        details TEXT, at TEXT);
 """
 
 
@@ -82,11 +85,13 @@ class Fixes(unittest.TestCase):
                 mock.patch.object(route.sources, "get", return_value=DUB), \
                 mock.patch.object(route.site_settings.state, "settings") as settings, \
                 mock.patch.object(skip_fixes, "save", return_value=True) as save, \
-                mock.patch.object(route.realtime.hub, "skips_event", mock.AsyncMock()) as frame:
+                mock.patch.object(route.realtime.hub, "skips_event", mock.AsyncMock()) as frame, \
+                mock.patch.object(route.realtime.hub.social, "send", return_value=True) as panel:
             settings.skip = skip_switch.parse({"mode": "titles", "titles": [52991]})
             self.assertEqual(post(op_start=91.0, op_end=180.0), {"ok": True, "shared": True})
             self.assertEqual(save.call_args.args[:5], (7, GROUP, 5, 14400, {"op_start": 910, "op_end": 1800}))
             frame.assert_awaited_once_with(52991, 5, "kodik", "anilibria")
+            panel.assert_called_once_with({"type": "admin_changed", "tab": "skip", "id": 52991})  # край людей в панели
             for edges in ({}, {"op_start": 180.0, "op_end": 91.0}, {"ed_start": 600.0}, {"op_end": 1500.0}):
                 with self.assertRaises(HTTPException) as bad:
                     post(**edges)
@@ -107,9 +112,29 @@ class Fixes(unittest.TestCase):
             for user in (7, 8):  # двое с подставной длиной: опенинг [130, 144] с и эндинг со 150-й — по её половинам
                 skip_fixes.save(user, GROUP, 5, FAKE, {"op_start": 1300, "op_end": 1440, "ed_start": 1500}, NOW)
             self.assertEqual(skip_store.times(GROUP, 5)[:6], (1300, 1440, 1500, "people", "people", FAKE))
-            self.assertEqual(skip_store.save_times(GROUP, {5: (Edges(910, 1810, 13000), REAL, {})}, NOW), [5])
+            self.assertEqual(skip_store.save_times(GROUP, {5: (Edges(910, 1810, 13000), REAL, {})}, NOW), ([5], []))
             self.assertEqual(skip_store.times(GROUP, 5)[:6], (910, 1810, 13000, "audio", "audio", REAL))
             self.assertEqual(db.db.execute("SELECT COUNT(*) FROM aviev_skip_fixes").fetchone(), (0,))
+            self.assertEqual(db.db.execute("SELECT COUNT(*) FROM aviev_admin_audit").fetchone(), (0,))  # админа не было
+
+    def test_other_file_length_drops_admin_edges_into_the_audit(self):
+        db = Sqlite()
+        db.db.execute("INSERT INTO aviev_skip_times (mal_id, kind, dub, episode, duration, op_start, op_end, ed_start,"
+                      " op_from, ed_from) VALUES (52991, 'kodik', 'anilibria', 5, ?, 1300, 1440, 1500, 'admin',"
+                      " 'audio')", (FAKE,))  # опенинг админа к подставному файлу, эндинг своего поиска
+        with mock.patch.object(skip_store, "connect", db.connect), \
+                self.assertLogs("asoplay.skip", "INFO") as logs:
+            same = skip_store.save_times(GROUP, {5: (Edges(900, 1800, 1600), FAKE, {})}, NOW)  # тот же файл
+            self.assertEqual((same, skip_store.times(GROUP, 5)[:5]), (([5], []), (1300, 1440, 1600, "admin", "audio")))
+            moved = skip_store.save_times(GROUP, {5: (Edges(910, 1810, 13000), REAL, {})}, NOW)
+            self.assertEqual(skip_store.times(GROUP, 5)[:6], (910, 1810, 13000, "audio", "audio", REAL))
+        self.assertEqual(moved, ([5], [5]))
+        row = db.db.execute("SELECT user_id, action, target, details FROM aviev_admin_audit").fetchall()
+        self.assertEqual(row, [(0, "skip.edges_dropped", "skip:52991.5", '{"kind": "kodik", "dub": "anilibria", '
+                               '"duration": {"was": 288.0, "now": 1440.0}, "op": [130.0, 144.0], "ed": null}')])
+        self.assertEqual(logs.output, ["INFO:asoplay.skip:skip: anime 52991 episode 5 (kodik, anilibria) admin edges "
+                                       "dropped: other file; was duration 288.0 s, op [130.0, 144.0], ed null; "
+                                       "now duration 1440.0 s"])
 
 
 if __name__ == "__main__":

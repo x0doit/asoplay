@@ -130,7 +130,8 @@ realtime.privacy_changed = lambda user_id: trace.append(["privacy_changed", user
 
 app = FastAPI()
 app.include_router(section.router)
-current_user_required = _first_attr(("core.functions.sessions", "core.classes.db"), "current_user_required")
+current_user_required = _first_attr(("core.auth", "core.functions.sessions", "core.classes.db"),
+                                    "current_user_required")
 app.dependency_overrides[current_user_required] = lambda: {"id": 999999999}  # такого человека нет
 client = TestClient(app, raise_server_exceptions=False)  # ошибка сервера — тоже ответ, сравнивается как есть
 out = []

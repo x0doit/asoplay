@@ -28,6 +28,7 @@ from urllib.parse import urlencode, urlsplit
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
+from core.auth import current_user_optional, set_session_cookie
 from core.classes import as_api, as_sessions
 from core.config import animesocial, config
 from core.functions import rate_limit, sessions, site_settings, social_login
@@ -154,7 +155,7 @@ def as_callback(request: Request, code: str = "", state: str = "", error: str = 
     if session is None:
         return _finish("/login?as=error")
     resp = _finish(flow["next"])
-    sessions.set_session_cookie(resp, session)
+    set_session_cookie(resp, session)
     return resp
 
 
@@ -173,7 +174,7 @@ def _social_origins() -> set[str]:
 
 
 @router.get("/whoami")
-def as_whoami(request: Request, user: dict[str, Any] | None = Depends(sessions.current_user_optional)) -> JSONResponse:
+def as_whoami(request: Request, user: dict[str, Any] | None = Depends(current_user_optional)) -> JSONResponse:
     """Кто вошёл в AsoPlay в этом браузере. Читать ответ из другого сайта (CORS с cookie) можно
     только сайту Anime Social; в ответе имя и аватар, без почты и логина."""
     if not as_sessions.enabled():

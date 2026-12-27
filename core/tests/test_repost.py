@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.api.sections import repost
+from core.auth import current_user_required
 from core.classes import as_api, as_sessions, http_cache
 from core.functions import sessions, site_settings
 from core.modules import share_card, title_cache
@@ -44,7 +45,7 @@ class RepostTests(unittest.TestCase):
     def setUp(self):
         app = FastAPI()
         app.include_router(repost.router)
-        app.dependency_overrides[sessions.current_user_required] = lambda: {"id": 7}
+        app.dependency_overrides[current_user_required] = lambda: {"id": 7}
         self.client = TestClient(app)
         self.client.cookies.set(sessions.COOKIE_NAME, "s" * 64)
         self.social = SocialFake()

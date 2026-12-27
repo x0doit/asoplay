@@ -15,13 +15,13 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, conint
 
+from core.auth import current_user_required
 from core.classes.clock import utc_now
 from core.classes.db import connect
 from core.functions import as_events, personal_live, watch_feed
 from core.functions.activity import diary_rows
 from core.functions.lists import fetch_entry
 from core.functions.progress import progress_rows_for_title, upsert_episode_progress
-from core.functions.sessions import current_user_required
 from core.functions.watch_history import (
     adjust_auto_list_status_after_unwatch, history_row_for_title, resync_watch_history_from_latest_progress,
     sync_watch_history_from_progress,
