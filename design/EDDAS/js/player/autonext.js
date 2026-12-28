@@ -6,8 +6,8 @@
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
-import { bindPlayerKeys } from "./keys.js";
 import { armNextPlay } from "./next-play.js";
+import { libraryKeys } from "./library.js";
 import { remoteHello } from "./remote.js";
 import { syncSkips } from "./skip.js";
 import * as realtime from "../shared/realtime.js";
@@ -27,9 +27,9 @@ export const autoNextMethods = {
    *  одна и часто раньше. Время — позиция, чат и точка прогресса; перемотка Kodik — позиция и кнопки поверх видео (на
    *  паузе он шлёт только её); длительность — если больше 30 с; play — был сигнал плеера; конец серии (по ключу или по
    *  состоянию) — отметка досмотра и, если она удалась, автопереход; позиция за 3 с до конца — отметка досмотра.
-   *  Клавиши со страницы (js/player/keys.js): ← → и пробел — нашему кадру, если он их берёт; ↑ и ↓ — ему же или
-   *  громкостью Kodik через его API, по правилу как у YouTube: играет, во весь экран или последним нажимали по блоку
-   *  плеера (сам плеер, его кнопки, выбор серии); другие плееры клавиш не получают */
+   *  Клавиши со страницы (AsoPlayer.keys, js/player/library.js): ← → и пробел — нашему кадру, если он их берёт; ↑ и
+   *  ↓ — ему же или громкостью Kodik через его API, по правилу как у YouTube: играет, во весь экран или последним
+   *  нажимали по блоку плеера (сам плеер, его кнопки, выбор серии); другие плееры клавиш не получают */
   _setupAutoNext() {
     if (this._msgBound) return;
     this._msgBound = true;
@@ -109,15 +109,20 @@ export const autoNextMethods = {
       }
     };
     window.addEventListener("message", this._onMessage);
-    // Клавиши с фокусом на странице (js/player/keys.js): ← →, пробел, F и M — нашему кадру; ↑ и ↓ — ему же или
-    // громкостью Kodik через его API, по правилу как у YouTube: играет, во весь экран или последним нажимали по блоку
-    // плеера (сам плеер, его кнопки, выбор серии); другие плееры клавиш не получают
-    this._unbindKeys = bindPlayerKeys(() => {
-      const win = this._frameWindow();
-      if (!win) return null;
-      if (this._frameKeys && this._seekKind === "frame") return { frame: win, volumeKeys: this._frameVolumeKeys };
-      return this._frameIsKodik ? { volume: dir => this._kodikVolumeStep(dir) } : null;
-    }, {
+    // Клавиши с фокусом на странице — AsoPlayer.keys библиотеки (js/player/library.js): ← →, пробел, F и M — нашему
+    // кадру (asoplay:key); ↑ и ↓ — ему же, если он их берёт, или громкостью Kodik через его API, по правилу как у
+    // YouTube: играет, во весь экран или последним нажимали по блоку плеера (сам плеер, его кнопки, выбор серии);
+    // другие плееры клавиш не получают
+    this._unbindKeys = libraryKeys(this, {
+      target: () => {
+        const win = this._frameWindow();
+        if (!win) return null;
+        if (this._frameKeys && this._seekKind === "frame") {
+          return { press: (key) => win.postMessage({ type: "asoplay:key", key }, "*"),
+            can: { volumeKeys: this._frameVolumeKeys } };
+        }
+        return this._frameIsKodik ? { volumeStep: (dir) => this._kodikVolumeStep(dir) } : null;
+      },
       playing: () => this._playing,
       fullscreen: () => !!screenElement() && [$("#avPlayerCard"), this._iframeEl].includes(screenElement()),
       box: "#avPlayerCard, .ep-panel",

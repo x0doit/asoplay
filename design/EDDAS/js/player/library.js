@@ -1,8 +1,8 @@
 /*
  * Сборка библиотеки AsoPlayer на странице (js/vendor/asoplayer/asoplayer.js: вне git, в выкладке): грузится лениво,
- * одна на страницу, для связи с кадром библиотеки (js/player/remote.js). Сборка — один модуль без своих импортов: lazy
- * (js/shared/lazy.js) с его волной modulepreload здесь не нужен. Не загрузилась — кадр играет сам, без страницы;
- * следующий вызов попробует снова.
+ * одна на страницу, — связь с кадром библиотеки (js/player/remote.js) и клавиши страницы (AsoPlayer.keys). Сборка —
+ * один модуль без своих импортов: lazy (js/shared/lazy.js) с его волной modulepreload здесь не нужен. Не
+ * загрузилась — кадр играет сам, без страницы и её клавиш; следующий вызов попробует снова.
  *
  * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -20,4 +20,18 @@ export function asoPlayer() {
       });
   }
   return libraryLoading;
+}
+
+/** Клавиши страницы — AsoPlayer.keys (options — его: target, playing, fullscreen, box), когда библиотека
+ *  загрузится; плеер ушёл раньше или библиотеки нет — клавиш нет (с фокусом в кадре их ловит он сам). Ответ —
+ *  отписка */
+export function libraryKeys(player, options) {
+  let off = null, gone = false;
+  asoPlayer().then((AsoPlayer) => {
+    if (AsoPlayer && !gone && !player.destroyed) off = AsoPlayer.keys(options);
+  });
+  return () => {
+    gone = true;
+    if (off) off();
+  };
 }

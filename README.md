@@ -271,9 +271,10 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   ├── app/trailer.js      окно трейлера на странице тайтла
 │   │   ├── vendor/asoplayer/   модуль и стили библиотеки AsoPlayer 0.1.2 с LICENSE и SOURCE.txt
 │   │   │                       (вне git, в выкладке)
-│   │   ├── player/             keys.js — клавиши ← →, пробел, F и M для нашего кадра; resume.js — «Продолжить с m:ss»;
+│   │   ├── player/             resume.js — «Продолжить с m:ss»;
 │   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек;
 │   │   │                       library.js — сборка библиотеки AsoPlayer: грузится лениво, одна на страницу;
+│   │   │                       клавиши страницы (← →, пробел, ↑ ↓, F и M) — AsoPlayer.keys;
 │   │   │                       remote.js — кадр библиотеки AsoPlayer: связь через AsoPlayer.connect;
 │   │   │                       next-play.js — пуск следующей серии после автоперехода;
 │   │   │                       skip.js — «Пропустить опенинг» и «Следующая серия» поверх видео; skip-chain.js —
@@ -1230,9 +1231,10 @@ Key capabilities:
 │   │   ├── app/trailer.js      the trailer dialog on the title page
 │   │   ├── vendor/asoplayer/   the AsoPlayer 0.1.2 library module and styles with LICENSE and SOURCE.txt
 │   │   │                       (outside git, in the deploy)
-│   │   ├── player/             keys.js — ← →, Space, F and M for our frame; resume.js — "Продолжить с m:ss";
+│   │   ├── player/             resume.js — "Продолжить с m:ss";
 │   │   │                       kinds.js — a switched-off player kind leaves the dub picker;
-│   │   │                       library.js — the AsoPlayer library build, loaded lazily, once per page;
+│   │   │                       library.js — the AsoPlayer library build, loaded lazily, once per page; the
+│   │   │                       page keys (← →, Space, ↑ ↓, F and M) through AsoPlayer.keys;
 │   │   │                       remote.js — the AsoPlayer library frame, linked through AsoPlayer.connect;
 │   │   │                       next-play.js — starts the next episode after auto-next;
 │   │   │                       skip.js — "Пропустить опенинг" and "Следующая серия" over the video; skip-chain.js —

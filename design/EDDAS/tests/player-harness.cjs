@@ -86,8 +86,6 @@ function harness(api = {}, globals = {}) {
     $$: () => [],
     // Чат серии (js/chat/episode-chat.js) создаётся при показе серии — в песочнице он пустой
     EpisodeChat: class { setSeek() {} setEpisode() {} show() {} time() {} setPlaying() {} destroy() {} },
-    // Клавиши плеера (js/player/keys.js) слушают страницу — в песочнице слушать нечего
-    bindPlayerKeys: () => () => {},
     // «Продолжить с» (js/player/resume.js) рисует кнопку в шапке — в песочнице её нет
     ResumeButton: class { set() {} setCan() {} episode() {} time() {} destroy() {} },
     resumePoint: () => null,
@@ -101,8 +99,9 @@ function harness(api = {}, globals = {}) {
     // Полный и свой экран (js/shared/screen.js): в песочнице ничего не раскрыто и раскрывать нечего
     screenElement: () => null, ownScreen: () => null, ownScreenOnly: () => false, onScreenChange: () => () => {},
     enterOwnScreen() {}, exitOwnScreen() {},
-    // Сборка библиотеки AsoPlayer (js/player/library.js) в песочнице не грузится: кадр библиотеки играет сам
-    asoPlayer: () => Promise.resolve(null),
+    // Сборка библиотеки AsoPlayer (js/player/library.js) в песочнице не грузится: кадр библиотеки играет сам, клавиш
+    // страницы нет
+    asoPlayer: () => Promise.resolve(null), libraryKeys: () => () => {},
     // Края своего поиска (js/player/skip-times.js, /src/skip): сети в песочнице нет — запрос не удаётся, и кнопки
     // идут по разметке Kodik, как при выключенном поиске
     fetchJson: () => Promise.reject(new Error('no network in the sandbox')), URLSearchParams,
