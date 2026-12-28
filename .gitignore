@@ -46,7 +46,6 @@ docs/info/*
 !docs/info/player-incident-report.md
 !docs/internal/
 docs/internal/*
-!docs/internal/asoplay-admin-api-contract.md
 !docs/internal/asoplay-client-icon.png
 tmp-frame.html
 .run.log
