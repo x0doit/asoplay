@@ -35,7 +35,7 @@ SHIKI_ORIGIN = "https://shikimori.io"
 SHIKI_HOST = urlparse(SHIKI_ORIGIN).hostname
 SHIKI_HEADERS = {"User-Agent": "AsoPlay/1.1 (+https://asoplay.example.com)"}
 _RETRY_STATUS_CODES = {500, 502, 503, 504}  # 429 не повторяется: пауза хоста по Retry-After
-_pending_fetches: dict[str, asyncio.Task] = {}
+_pending_fetches: dict[tuple[str, float], asyncio.Task] = {}
 
 
 async def cache_read(key: str, ttl: float) -> tuple[bytes, str, int] | None:
@@ -69,45 +69,43 @@ async def cached_fetch(
     headers: dict | None = None,
 ) -> tuple[bytes, str, int]:
     """Ответ апстрима через кеш: свежий — сразу, иначе один запрос на все одинаковые; при сбое — устаревший кеш.
-    Апстрим на паузе (после 429 — любой, после сбоев соединения — каталога) — устаревший кеш или 503."""
+    Апстрим на паузе (после 429 — любой, после сбоев соединения — каталога) — устаревший кеш или 503. Общая задача
+    заводится в цикле событий до первого чтения кеша в потоке: одинаковый запрос не проскочит между чтением и ею."""
     key = cache_key(method, url, params, json_body)
-    cached = await cache_read(key, ttl)
-    if cached:
-        return cached
 
-    parsed = urlparse(url)
-    host = parsed.hostname or ""
-    catalog_api = host == "graphql.anilist.co" or (
-        host == SHIKI_HOST and parsed.path.startswith("/api/")
-    ) or (
-        host == "old.yummyani.me" and parsed.path == "/api/search"
-    )
-    stale = await cache_read_any(key)
-    if _paused(host, connect=catalog_api):
-        if stale:
-            return stale
-        raise HTTPException(503, "upstream temporarily unavailable")
+    async def fetch_once():
+        """Свежий кеш, иначе апстрим; на паузе и при ошибке — устаревший кеш, если он есть."""
+        cached = await cache_read(key, ttl)
+        if cached:
+            return cached
+        parsed = urlparse(url)
+        host = parsed.hostname or ""
+        catalog_api = host == "graphql.anilist.co" or (
+            host == SHIKI_HOST and parsed.path.startswith("/api/")
+        ) or (
+            host == "old.yummyani.me" and parsed.path == "/api/search"
+        )
+        stale = await cache_read_any(key)
+        try:
+            if _paused(host, connect=catalog_api):
+                raise HTTPException(503, "upstream temporarily unavailable")
+            return await _fetch_uncached(
+                method, url, params=params, json_body=json_body, timeout=timeout, headers=headers,
+                key=key, stale=stale, catalog_api=catalog_api,
+            )
+        except HTTPException:
+            if stale:
+                return stale
+            raise
 
-    pending = _pending_fetches.get(key)
+    shared = (key, ttl)  # свой срок свежести — свой запрос: чужой ttl не подменяет
+    pending = _pending_fetches.get(shared)
     if pending is None:
-        async def fetch_once():
-            """Запрос без кеша; при ошибке — устаревший кеш, если он есть."""
-            try:
-                return await _fetch_uncached(
-                    method, url, params=params, json_body=json_body,
-                    timeout=timeout, headers=headers, key=key, stale=stale,
-                    catalog_api=catalog_api,
-                )
-            except HTTPException:
-                if stale:
-                    return stale
-                raise
+        pending = _pending_fetches[shared] = asyncio.create_task(fetch_once())
 
-        pending = asyncio.create_task(fetch_once())
-        _pending_fetches[key] = pending
         def finished(task):
             """Убрать запрос из ожидающих и забрать исключение, чтобы asyncio не писал его в журнал."""
-            _pending_fetches.pop(key, None)
+            _pending_fetches.pop(shared, None)
             if not task.cancelled():
                 task.exception()  # A disconnected caller must not leave an unhandled task.
         pending.add_done_callback(finished)
