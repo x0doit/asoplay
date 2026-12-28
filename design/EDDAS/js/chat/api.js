@@ -2,7 +2,7 @@
  * Чат серии, запросы к /comments своего сервера (он ходит в соцсеть, core/api/sections/comments.py): JSON и
  * cookie сессии; отказ — ChatApiError с кодом и Retry-After, обрыв сети — status 0.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  * Берут хранилище чата (js/chat/data.js, js/chat/store-live.js) и действия (js/chat/actions.js).

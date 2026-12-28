@@ -5,7 +5,7 @@
 TLS идёт по имени, туннель — к адресу; настоящий клиент DoH — через мост, по IP, с проверкой сертификата. Путь запроса
 (proxy_url, is_active, destinations_pinned, route_order) читает флаг сторожа и порт моста не пробует.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/tests/image_proxy: вход (core/tests/test_image_proxy.py) собирает части по порядку.

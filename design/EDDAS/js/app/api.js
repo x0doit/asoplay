@@ -3,7 +3,7 @@
  * Jikan через /proxy/jikan, тренд и закреплённые тайтлы AniList для карусели (слайды — heroSlide), данные AniList и
  * Shikimori о тайтле, поиск по-русски и запросы к серверу AsoPlay: /health и источники видео.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
@@ -75,10 +75,12 @@ export function renderCatalogFailure(container, error, russianSearch = false) {
   });
 }
 /** Страница каталога по фильтрам params: /anime или текущий сезон (seasonal), по умолчанию 24 тайтла (params.limit
- *  меняет) и без 18+; пустые фильтры не уходят; fresh — мимо кеша браузера */
+ *  меняет) и без 18+; sfw: "false" — все тайтлы (поиск, жанры, каталог), с жанром 12 «Хентай» или 49 «Эротика» — все
+ *  всегда, иначе выдача пустая; пустые фильтры не уходят; fresh — мимо кеша браузера */
 function loadCatalogPage(params = {}, seasonal = false, fresh = false) {
   const query = new URLSearchParams({ sfw: "true", limit: "24" });
   for (const [key, value] of Object.entries(params)) if (value !== "" && value != null) query.set(key, value);
+  if (/(^|,)(12|49)(,|$)/.test(query.get("genres") || "")) query.set("sfw", "false");
   const path = seasonal ? `/seasons/${year()}/${season()}` : "/anime";
   return loadCatalogData(`${path}?${query}`, catalogPage, fresh);
 }
@@ -86,7 +88,7 @@ function loadCatalogPage(params = {}, seasonal = false, fresh = false) {
 // ---------- API ----------
 // fresh у списков каталога и поиска — перечитывание живой сетки (js/app/live-grids.js)
 export const api = {
-  search: (q, lim = 24) => loadCatalogPage({ q, limit: lim, order_by: "popularity" }).then(d => d.data),
+  search: (q, lim = 24) => loadCatalogPage({ q, limit: lim, order_by: "popularity", sfw: "false" }).then(d => d.data),
   top: (lim = 18, fresh = false) => loadCatalogData(`/top/anime?limit=${lim}&filter=bypopularity`, DATA, fresh),
   season: (lim = 18, fresh = false) =>
     loadCatalogData(`/seasons/${year()}/${season()}?limit=${lim}&sfw=true`, DATA, fresh),
@@ -94,9 +96,8 @@ export const api = {
   characters: id => loadCatalogData(`/anime/${id}/characters`).catch(() => []),
   recommendations: id => loadCatalogData(`/anime/${id}/recommendations`).catch(() => []),
   byGenre: (g, l = 24, fresh = false) =>
-    loadCatalogPage({ genres: g, limit: l, order_by: "popularity" }, false, fresh).then(d => d.data),
-  genres: () => loadCatalogData("/genres/anime")
-    .then(data => (data || []).filter(g => !/Hentai|Erotica/i.test(g.name))),
+    loadCatalogPage({ genres: g, limit: l, order_by: "popularity", sfw: "false" }, false, fresh).then(d => d.data),
+  genres: () => loadCatalogData("/genres/anime"),
   movies: (lim = 24, page = 1) => loadCatalogPage({ type: "movie", order_by: "popularity", limit: lim, page }).then(d => d.data),
   random: () => loadCatalogData(`/random/anime?sfw=true&_=${Date.now()}`),
   catalog: (params, fresh = false) => loadCatalogPage(params, false, fresh),

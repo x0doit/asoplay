@@ -1,5 +1,5 @@
 # AsoPlay на сервере: systemd запускает python -m core из папки сайта.
-# Автор: Чепела Даниил Максимович.
+# Автор: Чепела Даниэль Максимович.
 #
 # Ставится как /etc/systemd/system/asoplay.service. Адрес по умолчанию 127.0.0.1:8787 (AV_BIND_HOST, AV_BIND_PORT
 # в .env); снаружи сайт открывает обратный прокси aaPanel. После правки: systemctl daemon-reload и restart asoplay.

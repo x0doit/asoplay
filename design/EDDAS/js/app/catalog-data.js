@@ -3,7 +3,7 @@
  * из» жанров — запрос на жанр, не больше ANY_GENRES_MAX, со слиянием без повторов. fresh — мимо кеша браузера:
  * перечитывание живой сетки (js/app/live-grids.js).
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
@@ -36,6 +36,9 @@ export async function catalogData(f, fresh = false) {
   } else {
     const defaults = _catalogDefaults(kind);
     const baseParams = { ...defaults, page: String(page) };
+    // Каталог и поиск с текстом — все тайтлы; подборки (Топ, Сезон, Сейчас смотрят, Фильмы) — без 18+, как главная,
+    // а выбранные в них «Хентай» и «Эротика» api.js отдаёт целиком
+    if (kind === "search" || q) baseParams.sfw = "false";
     if (q) baseParams.q = q;
     if (!typeFixed && type) baseParams.type = type;
     else if (typeFixed) baseParams.type = defaults.type;

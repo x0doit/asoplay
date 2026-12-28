@@ -1,7 +1,7 @@
 """
 CORS для плееров в песочнице: их запросы идут с Origin: null — разрешено только /player/proxy и /player/cvh-api.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Промежуточный слой приложения — чистый ASGI (NullOriginCors): прежний BaseHTTPMiddleware стоил около 0,16 мс ЦП на

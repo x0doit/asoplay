@@ -1,8 +1,9 @@
 /*
  * Каталог в js/app/api.js (api): только встроенный Jikan, фильтры и страницы как у MAL, сбой сети —
- * не пустой ответ.
+ * не пустой ответ. 18+ скрыт только на главной и в подборках: поиск, страницы жанров и каталог
+ * (js/app/catalog-data.js) — все тайтлы, «Хентай» и «Эротика» — в списке жанров и без фильтра везде.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  * Код фронтенда — из design/EDDAS/js, путь — от папки проверок (__dirname/..).
@@ -23,6 +24,13 @@ const apiSource = apiModule.slice(apiStart).replace(/^export /gm, '');
 const source = ['app.js', ...readdirSync(join(jsDir, 'app')).filter(f => f.endsWith('.js')).map(f => `app/${f}`)]
   .map(f => readFileSync(join(jsDir, f), 'utf8')).join('\n');
 const json = value => JSON.parse(JSON.stringify(value));
+const asUrl = code => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
+// catalog-data.js с заглушками соседей: api.catalog записывает параметры в globalThis.sent
+const dataSource = readFileSync(join(jsDir, 'app', 'catalog-data.js'), 'utf8')
+  .replace(' from "./api.js";', ` from "${asUrl('export const api = { catalog: async p => '
+    + '(globalThis.sent.push(p), { data: [], pagination: {} }) };')}";`)
+  .replace(' from "./genres.js";', ` from "${asUrl('export const _shikiToJikan = x => x; '
+    + 'export const ANY_GENRES_MAX = 3; export const _catalogDefaults = () => ({});')}";`);
 const response = (value, status = 200) => ({ ok: status < 400, status,
   json: async () => value, text: async () => JSON.stringify(value) });
 function harness(responder) {
@@ -80,11 +88,28 @@ test('all primary entry points use the embedded API', async () => {
   assert.ok(h.calls.every(url => url.startsWith('/jikan/')));
   assert.ok(h.calls.some(url => /seasons\/\d{4}\/(winter|spring|summer|fall)/.test(url)));
 });
-test('genre list comes from MAL, removing explicit genres only', async () => {
+test('genre list comes from MAL whole, Hentai and Erotica included', async () => {
   const h = harness(() => response({ data: [
-    { mal_id: 26, name: 'Girls Love' }, { mal_id: 46, name: 'Award Winning' }, { mal_id: 12, name: 'Hentai' }
+    { mal_id: 26, name: 'Girls Love' }, { mal_id: 12, name: 'Hentai' }, { mal_id: 49, name: 'Erotica' }
   ] }));
-  assert.deepEqual(json(await h.api.genres()).map(x => x.mal_id), [26, 46]);
+  assert.deepEqual(json(await h.api.genres()).map(x => x.mal_id), [26, 12, 49]);
+});
+test('search and genre pages show every title, Hentai and Erotica never get the 18+ filter', async () => {
+  const h = harness(() => response({ data: [], pagination: {} }));
+  await h.api.search('dxd'); await h.api.byGenre(4);
+  for (const genres of ['4', '4,12', 49, '112']) await h.api.catalog({ genres });
+  const sfw = h.calls.map(url => new URLSearchParams(url.split('?')[1]).get('sfw'));
+  assert.deepEqual(sfw, ['false', 'false', 'true', 'false', 'false', 'true']);
+});
+test('the catalog and a text search show every title, collections leave 18+ out', async () => {
+  const { catalogData } = await import(asUrl(dataSource));
+  const sent = globalThis.sent = [];
+  const page = (kind, more = {}) => catalogData({ kind, page: 1, q: '', genres: [], ...more });
+  await page('search'); await page('search', { genres: ['4'] }); await page('top');
+  await page('movies', { typeFixed: true }); await page('trending', { q: 'dxd' });
+  await page('season', { genres: ['4', '12'] });
+  assert.deepEqual(sent.map(p => p.sfw), ['false', 'false', undefined, undefined, 'false', undefined, undefined]);
+  assert.deepEqual(sent.slice(-2).map(p => p.genres), ['4', '12']);  // «любой из» — по запросу на жанр, 12 — в api.js
 });
 test('frontend has no direct public Jikan URL or catalog fallback', () => {
   assert.ok(!source.includes('api.jikan.moe'));

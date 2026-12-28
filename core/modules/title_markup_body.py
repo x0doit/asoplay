@@ -3,12 +3,13 @@
 место блока друзей, строка о поддержке соцсети, полоса сезонов, плеер с «Ищем источники…», «Эпизоды» с «Ищем
 источник…», панели «Описание» со сведениями, «Персонажи» с заглушками и «Похожее».
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Шапку и строки сведений готовит core/modules/title_markup.py. Полоса сезонов сразу заполнена, как после
 renderSeasonsBar (js/app/anime-extras.js); звёзды «Ваша оценка» — как после renderRatingStars, но скрыты: подпись
-зависит от человека. «Похожее» — плитки сервера (core/modules/title_links.py), нет их — строка загрузки страницы.
+зависит от человека. Подписи плеера и «Ищем источник…» сервер кладёт в data-text (их рисует
+css/title/03-player-layout.css): на вид то же, а в тексте страницы для поисковиков их нет. «Похожее» — плитки сервера (core/modules/title_links.py), нет их — строка загрузки страницы.
 """
 from __future__ import annotations
 
@@ -30,6 +31,12 @@ _LABELS = {"side story": "Побочная история", "summary": "Пере
 def loading(text: str = "Загружаем…") -> str:
     """Строка загрузки со спиннером (loadingBlock страницы)."""
     return f'<div class="ed-loading"><span class="ed-spinner" aria-hidden="true"></span>{esc(text)}</div>'
+
+
+def quiet_loading(text: str) -> str:
+    """Та же строка загрузки, но подпись рисует стиль из data-text: служебным словам плеера в тексте страницы для
+    поисковиков не место."""
+    return f'<div class="ed-loading" data-text="{esc(text)}"><span class="ed-spinner" aria-hidden="true"></span></div>'
 
 
 def seasons_bar(info: dict[str, Any]) -> str:
@@ -74,26 +81,26 @@ _PLAYER = (
     '<div class="sp-ep" id="avEpInfo"></div>\n'
     '<button class="ed-btn ed-btn--secondary ed-btn--sm sp-dub-trigger" id="avDubTrigger" type="button" '
     'aria-haspopup="dialog" aria-expanded="false" aria-controls="avDubPop">\n<i class="fas fa-microphone" '
-    'aria-hidden="true"></i><span class="sp-dub-label">Озвучка</span><i class="fas fa-chevron-down sp-dub-chev" '
+    'aria-hidden="true"></i><span class="sp-dub-label" data-text="Озвучка"></span><i class="fas fa-chevron-down sp-dub-chev" '
     'aria-hidden="true"></i>\n</button>\n</div>\n'
     '<div class="sp-video">\n<div id="artplayer"></div>\n<div class="sp-skips" id="avSkips">\n'
     '<button class="sp-skip sp-skip--op" id="avSkipOp" type="button" hidden>\n<i class="fas fa-forward" '
-    'aria-hidden="true"></i><span>Пропустить опенинг</span></button>\n'
-    '<button class="sp-skip sp-skip--next" id="avSkipNext" type="button" hidden>\n<span>Следующая серия</span>'
+    'aria-hidden="true"></i><span data-text="Пропустить опенинг"></span></button>\n'
+    '<button class="sp-skip sp-skip--next" id="avSkipNext" type="button" hidden>\n<span data-text="Следующая серия"></span>'
     '<i class="fas fa-forward-step" aria-hidden="true"></i></button>\n</div>\n'
     '<div class="player-overlay" id="avPlayerOverlay">\n<span class="ed-spinner spinner" aria-hidden="true"></span>\n'
-    '<div id="avPlayerStatus">Ищем источники…</div>\n</div>\n</div>\n'
+    '<div id="avPlayerStatus" data-text="Ищем источники…"></div>\n</div>\n</div>\n'
     '<div class="sp-foot">\n<div class="sp-prev-next">\n'
     '<button class="ed-btn ed-btn--ghost ed-btn--sm sp-nav" id="avPrevEp" type="button"><i class="fas '
-    'fa-backward-step" aria-hidden="true"></i><span>Предыдущая</span></button>\n'
-    '<button class="ed-btn ed-btn--ghost ed-btn--sm sp-nav" id="avNextEp" type="button"><span>Следующая</span><i '
+    'fa-backward-step" aria-hidden="true"></i><span data-text="Предыдущая"></span></button>\n'
+    '<button class="ed-btn ed-btn--ghost ed-btn--sm sp-nav" id="avNextEp" type="button"><span data-text="Следующая"></span><i '
     'class="fas fa-forward-step" aria-hidden="true"></i></button>\n</div>\n<div class="sp-tools">\n'
     '<button class="ed-btn ed-btn--ghost ed-btn--sm sp-report" id="avReportBtn" type="button" title="Сообщить '
-    'модераторам, что видео не работает"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Не '
-    'работает</span></button>\n'
+    'модераторам, что видео не работает"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span data-text="Не '
+    'работает"></span></button>\n'
     '<button class="ed-btn ed-btn--ghost ed-btn--sm sp-repost" id="avRepostEpBtn" type="button" hidden>\n'
-    '<i class="fas fa-share" aria-hidden="true"></i><span>Поделиться</span></button>\n</div>\n'
-    '<label class="ed-switch sp-auto"><span>Автопереключение серий</span><input type="checkbox" role="switch" '
+    '<i class="fas fa-share" aria-hidden="true"></i><span data-text="Поделиться"></span></button>\n</div>\n'
+    '<label class="ed-switch sp-auto"><span data-text="Автопереключение серий"></span><input type="checkbox" role="switch" '
     'id="avAutoNext" /></label>\n</div>\n</section>\n'
 )
 _EPISODES = (
@@ -102,7 +109,7 @@ _EPISODES = (
     '</div>\n<div class="ed-panel__body">\n<div class="ed-search ep-search-wrap" hidden>\n'
     '<i class="ed-search__icon fas fa-search" aria-hidden="true"></i>\n<input type="search" class="ed-search__input '
     'ep-search" id="avEpSearch" placeholder="Номер или название" aria-label="Найти серию" />\n</div>\n'
-    f'<div class="episodes-list" id="avEpisodesList">{loading("Ищем источник…")}</div>\n'
+    f'<div class="episodes-list" id="avEpisodesList">{quiet_loading("Ищем источник…")}</div>\n'
     '</div>\n</section>\n</aside>\n'
 )
 _CHARS = (

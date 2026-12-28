@@ -1,7 +1,7 @@
 """
 Кеш страниц тайтлов: заполнение из каталога и обновление в фоне; хранение — core/modules/title_store.py.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Отсюда берут данные страница тайтла (core/modules/title_pages.py) и её HTML (title_render.py), а карта сайта
@@ -39,6 +39,10 @@ log = logging.getLogger("asoplay.title_cache")
 RU_RETRY = timedelta(minutes=15)  # Shikimori не ответил, а русского названия ещё нет — повтор через столько
 REFRESH_PER_MINUTE = 30
 OPENED_PER_MINUTE = 10  # загрузок после открытия в приложении за минуту — доля в REFRESH_PER_MINUTE
+MISSING_TTL = 86400   # столько секунд помнится ответ каталога «такого тайтла нет»
+MISSING_LIMIT = 10000  # не больше стольких номеров; сверх — забывается самый старый
+
+_missing: dict[int, float] = {}  # номер тайтла → до какого времени (monotonic) считать его несуществующим
 
 
 # ---------- заполнение из каталога ----------
@@ -64,6 +68,10 @@ async def fetch_and_store(mal_id: int, *, sweep: bool = True) -> dict[str, Any] 
     (404); каталог недоступен — HTTPException 503, ответил не тем — 502."""
     content, _, status = await jikan_catalog.fetch(f"anime/{mal_id}/full", timeout=10)
     if status == 404:
+        _missing.pop(mal_id, None)
+        if len(_missing) >= MISSING_LIMIT:
+            _missing.pop(next(iter(_missing)))
+        _missing[mal_id] = time.monotonic() + MISSING_TTL
         return None
     if status != 200:
         raise HTTPException(503, "Title catalog unavailable")
@@ -76,6 +84,7 @@ async def fetch_and_store(mal_id: int, *, sweep: bool = True) -> dict[str, Any] 
         ru = (old.get("title_ru") or "", old["synopsis"] if has_cyrillic(old.get("synopsis")) else "")
         fresh_for = TTL_FRESH if ru[0] else RU_RETRY
     title_ru, synopsis_ru = ru
+    _missing.pop(mal_id, None)
     images = data.get("images") or {}
     jpg = images.get("jpg") or {}
     payload: dict[str, Any] = {
@@ -144,6 +153,15 @@ async def _refresh(mal_id: int) -> None:
         log.info("Title page %s kept as it was: catalog refresh failed (%s)", mal_id, exc)
     finally:
         _refreshing.discard(mal_id)
+
+
+def known_missing(mal_id: int) -> bool:
+    """Каталог за последние сутки ответил 404 на этот номер. Сбой или таймаут сюда не попадают."""
+    until = _missing.get(mal_id)
+    if until is not None and time.monotonic() >= until:
+        del _missing[mal_id]
+        return False
+    return until is not None
 
 
 # ---------- тайтл открыт в приложении ----------

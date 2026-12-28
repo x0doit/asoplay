@@ -2,7 +2,7 @@
 Сторож: каждое «псевдоним.имя» модуля core.* и каждое «from core.x import имя» находятся среди имён этого модуля —
 статически, по AST, без импорта.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 
 Где: core/ (без tests и closed) и tools/ (без guard/baseline) — файлы git (ls-files -co --exclude-standard), без git —
 все *.py. Псевдоним модуля — имя из from core.x import y [as z], если есть core/x/y.py или core/x/y/__init__.py, и из

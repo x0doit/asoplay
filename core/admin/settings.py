@@ -1,7 +1,7 @@
 """
 Админ-API: настройки сайта — плашка, функции, источники видео, хосты картинок через прокси, свой поиск опенинга.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/admin: вход router.py подключает части по порядку. Решения хранит и раздаёт сайту
@@ -89,7 +89,7 @@ def _settings_view() -> dict[str, Any]:
         "skip": skip_switch.view(current.skip),
         # Что можно включить: вход через Anime Social — только при ключах клиента в .env AsoPlay,
         # комментариев на AsoPlay пока нет
-        # vpn — работает ли VPN-мост на сервере сейчас (via "vpn" без него идёт напрямую); свой плеер для Kodik — только
+        # vpn — работает ли VPN-мост на сервере сейчас (via "vpn" без него идёт напрямую); серии Kodik в AsoPlayer — только
         # при части кода вне репозитория на сервере (core/modules/player/kodik_closed.py)
         "available": {"as_login": as_sessions.enabled(), "password_login": True, "comments": False, "selfcheck": True,
                       "vpn": vpn_bridge.is_active(), "players": list(player_hosts.PLAYER_KINDS),

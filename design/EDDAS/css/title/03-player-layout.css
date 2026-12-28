@@ -2,7 +2,7 @@
  * Страница тайтла: плеер и серии (справа от плеера от 1312px, иначе под ним), сезоны и связанные тайтлы
  * лентой, шапка плеера — «Эпизод N» и название серии.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
@@ -163,4 +163,10 @@
   color: var(--text-strong);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Подписи, которые разметка сервера держит в data-text, а не в тексте (core/modules/title_markup_body.py). */
+#avPlayerCard [data-text]::after,
+#avEpisodesList [data-text]::after {
+  content: attr(data-text);
 }

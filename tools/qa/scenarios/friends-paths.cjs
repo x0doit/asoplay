@@ -2,7 +2,7 @@
  * Сценарий QA «friends-paths» — пути страницы друзей, которых не проходит «friends»: «Отклонить» заявку, клик мимо «⋯»
  * и возврат на вкладку: строки рисуются заново, без запроса.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
 const { SITE, USER, accountMocks, check, liveSocket, settle, watchConsole } = require("../lib.cjs");
 const { routeFetch } = require("../local-names.cjs");

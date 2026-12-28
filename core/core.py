@@ -2,7 +2,7 @@
 Сборка AsoPlay на FastAPI: приложение, CORS, жизненный цикл (core/lifecycle.py), связи слоёв, роутеры, обработчики
 ошибок, статика.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Запуск — python -m core (core/__main__.py). Первым делом env.load(): настройки в core/config/config.py читают

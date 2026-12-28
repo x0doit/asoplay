@@ -2,7 +2,7 @@
 «Продолжить просмотр»: один запрос и для GET /account/history (core/api/sections/account/history.py), и для части
 watch кадра «personal» (core/functions/personal_live.py) — строка тайтла в кадре та же, что в ленте.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 from __future__ import annotations

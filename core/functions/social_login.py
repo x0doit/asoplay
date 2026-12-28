@@ -1,7 +1,7 @@
 """
 Вход через Anime Social: незавершённые входы (PKCE), сессия AsoPlay со связанной сессией соцсети, вход паролем.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 OAuth 2.0 + PKCE поверх API v2 соцсети (socialnetwork.local/docs/api/README.md, «Вход через сайт»). code_verifier

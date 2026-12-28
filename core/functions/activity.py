@@ -2,7 +2,7 @@
 Журнал активности: запись событий человека (watch_start, watch_continue, list_add, list_move, list_remove, favorite,
 unfavorite, rate, unrate, complete) в aviev_activity — по ним строится contribution-график профиля.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 record_event пишет синхронно в текущем соединении; commit — за вызывающим кодом. Чтение ленты и графика — в

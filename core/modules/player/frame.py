@@ -1,7 +1,7 @@
 """
 Прокси плеера, часть: кадры из темы.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 
 Тексты design/EDDAS/player читаются при запуске, шапка с автором срезается. Из них — чистый кадр с видео, кадр с
 сообщением об ошибке и мост, который встраивается в страницы кадра. Там же — hls.js (vendor/hls) для чистого кадра;
@@ -30,7 +30,7 @@ _HLS_JS = _HLS_FILE.read_bytes() if _HLS_FILE.is_file() else b""
 _HLS_VERSION = hashlib.sha256(_HLS_JS).hexdigest()[:12] if _HLS_JS else ""
 _HLS_URL = f"/player/hls.js?v={_HLS_VERSION}" if _HLS_JS else ""
 _SLOT = re.compile(r"@@(\w+)@@")
-_AUTHOR = "Автор: Чепела Даниил Максимович."
+_AUTHOR = "Автор: Чепела Даниэль Максимович."
 
 
 def _text(name: str) -> str:

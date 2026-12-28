@@ -5,7 +5,7 @@
  * вкладки. Решения и плашки —
  * player-midway.test.cjs.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  *   node --test design/EDDAS/tests/*.test.cjs

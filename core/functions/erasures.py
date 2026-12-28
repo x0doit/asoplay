@@ -3,7 +3,7 @@
 страницы (GET /users?ids= — заглушка §18) и стирание по решениям core/functions/erasure_rules.py. Когда —
 erasure_schedule.py.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Записи {id, user_id, erased} — ключами клиента, по PAGE, по порядку id. Проход по курсору (after = курсор, строка

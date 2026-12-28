@@ -2,13 +2,14 @@
 Разметка главной и разделов каталога (/top, /season, /trending, /movies) на сервере — как первая отрисовка страницы
 (viewHome и renderHeroCarousel, viewCatalog и catalogHtml) с плитками из готовых ответов каталога.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Запросы — те же, что у страницы (js/app/api.js, genres.js _catalogDefaults): ответ уже в кеше на диске — плитки
 (core/modules/title_links.py), нет — заглушки, как ставит страница. Главная: скрытый h1, пустая карусель (как до ответа
 AniList) и три подборки по 12; раздел: заголовок, «Фильтры» и 24 плитки, скрытая панель фильтров не рисуется. Сезон и
-год — тем же правилом, что у страницы (api.js), по часам UTC+3. Страница узнаёт разметку по data-ssr и перенимает
+год — тем же правилом, что у страницы (api.js), по часам UTC+3. Страницы разделов ?page=N — с тем же пейджером, что у страницы
+(core/modules/pager_markup.py). Страница узнаёт разметку по data-ssr и перенимает
 плитки (js/app/cards.js serverTiles). Head — core/modules/page_heads.py.
 """
 from __future__ import annotations
@@ -18,7 +19,8 @@ import html
 from datetime import timedelta
 
 from core.classes.clock import utc_now
-from core.modules import title_links
+from core.classes.jikan import catalog as jikan_catalog
+from core.modules import pager_markup, title_links
 
 esc = html.escape
 _SEASON_RU = {"winter": "зима", "spring": "весна", "summer": "лето", "fall": "осень"}
@@ -53,15 +55,15 @@ def section_title(kind: str) -> str:
     return TITLES[kind]
 
 
-def _requests(limit: int) -> dict[str, tuple[str, dict[str, str]]]:
+def _requests(limit: int, page: int = 1) -> dict[str, tuple[str, dict[str, str]]]:
     """Запросы разделов — как у страницы (loadCatalogPage, _catalogDefaults): путь и параметры."""
     year, season = season_now()
-    base = {"sfw": "true", "limit": str(limit)}
+    base, number = {"sfw": "true", "limit": str(limit)}, str(page)
     return {
-        "top": ("anime", {**base, "order_by": "score", "sort": "desc", "min_score": "7", "page": "1"}),
-        "season": (f"seasons/{year}/{season}", {**base, "page": "1"}),
-        "trending": ("anime", {**base, "order_by": "popularity", "status": "airing", "min_score": "6.5", "page": "1"}),
-        "movies": ("anime", {**base, "type": "movie", "order_by": "popularity", "min_score": "6.5", "page": "1"}),
+        "top": ("anime", {**base, "order_by": "score", "sort": "desc", "min_score": "7", "page": number}),
+        "season": (f"seasons/{year}/{season}", {**base, "page": number}),
+        "trending": ("anime", {**base, "order_by": "popularity", "status": "airing", "min_score": "6.5", "page": number}),
+        "movies": ("anime", {**base, "type": "movie", "order_by": "popularity", "min_score": "6.5", "page": number}),
     }
 
 
@@ -93,13 +95,17 @@ async def home() -> str:
             f'<div id="avCarousel">{_CAROUSEL}</div>\n{sections}</div>')
 
 
-async def section(kind: str) -> str:
+async def section(kind: str, page: int = 1) -> str:
     """Раздел kind (top, season, trending, movies), как viewCatalog без фильтров: заголовок, «Фильтры» и сетка — 24
-    плитки из готового ответа (отбор renderGrid с видом раздела) или заглушки."""
-    path, params = _requests(24)[kind]
+    плитки из готового ответа (отбор renderGrid с видом раздела) или заглушки, с пейджером по тому же ответу. page —
+    страница раздела (адрес ?page=N)."""
+    path, params = _requests(24, page)[kind]
     title = esc(section_title(kind))
     tiles = await title_links.catalog_tiles(path, params, 24, kind)
-    return (f'<div class="page-stack catalog" data-ssr="catalog:{kind}">\n<div class="page-head">\n'
+    answer = await jikan_catalog.ready(path, params) if tiles else None
+    last = ((answer or {}).get("pagination") or {}).get("last_visible_page") or 1
+    key = f"catalog:{kind}" + (f":{page}" if page > 1 else "")
+    return (f'<div class="page-stack catalog" data-ssr="{key}">\n<div class="page-head">\n'
             f'<h1 class="page-head__title" title="{title}">{title}</h1>\n<div class="page-head__actions">\n'
             '<button type="button" class="ed-btn ed-btn--secondary" id="filterToggle" aria-expanded="false" '
             'aria-controls="catalogFilter">\n<i class="fas fa-sliders" aria-hidden="true"></i>Фильтры<span '
@@ -108,4 +114,5 @@ async def section(kind: str) -> str:
             '<p class="cf-note" id="catalogNote" hidden></p>\n'
             f'{_grid("ed-grid av-grid catalog-grid", "g", tiles, 24)}\n'
             '<p class="cf-note" id="catalogMore" hidden></p>\n'
-            '<nav class="pager" id="pager" aria-label="Страницы каталога"></nav>\n</div>\n</section>\n</div>')
+            f'<nav class="pager" id="pager" aria-label="Страницы каталога">{pager_markup.pager(kind, page, last)}</nav>'
+            '\n</div>\n</section>\n</div>')

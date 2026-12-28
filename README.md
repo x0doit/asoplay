@@ -40,7 +40,14 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 
 - **Каталог MAL** через встроенную PHP-библиотеку Jikan 5. Публичный API
   Jikan не используется; AniList дополняет баннеры, Shikimori даёт русские названия
-  и описания.
+  и описания. Поиск, страницы жанров и каталог показывают все тайтлы, с жанрами
+  «Хентай» и «Эротика». На главной, в подборках (топ, сезон, «Сейчас смотрят», фильмы)
+  и в случайном тайтле тайтлы с рейтингом R+ и Rx скрыты; если в фильтре подборки
+  выбран «Хентай» или «Эротика», запрос идёт без этого правила. Поиск по-русски берёт
+  данные у Shikimori, а тот гостям хентай почти не отдаёт: такие тайтлы находятся
+  по латинскому названию. Страница такого тайтла (метка 18+ из панели, жанр
+  «Хентай» или «Эротика», рейтинг Rx) несёт meta rating=adult для безопасного
+  поиска поисковиков; людям она открыта, как всем.
 - **Страницы тайтлов** `/anime/{mal_id}-{slug}/` с мета-тегами на стороне
   сервера, Open Graph, JSON-LD, canonical URL и sitemap. Сервер рисует ту же
   разметку, что и первая отрисовка страницы: шапку, плеер, сведения и
@@ -48,7 +55,12 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   Описание в них только русское: с Shikimori, а без него — фраза из фактов
   тайтла. Главная и разделы `/top`, `/season`, `/trending` и `/movies` — со
   своими title, description и canonical и с плитками из готового ответа
-  каталога.
+  каталога. Их страницы `?page=N` — так же, с пейджером; без готового ответа —
+  общая оболочка. Страница жанра `/genre/{id}/{имя}` — с заголовком по-русски,
+  своими title, description и canonical и с плитками из готового ответа; у
+  «Хентая» и «Эротики» — meta rating=adult. Адреса жанров — в sitemap, каталог
+  `/catalog` — noindex, follow. Жанры на странице тайтла — ссылки на эти страницы
+  (подчёркиваются только под мышью).
 - **AsoPlayer** с несколькими источниками, резервным поиском по доступным
   провайдерам, быстрыми скриншотами, фирменным контекстным меню и безопасной
   обработкой iframe `postMessage`. У основного провайдера серия начинается с самого высокого качества,
@@ -341,6 +353,8 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   ├── title_links.py      плитки тайтлов и сетки, как у страницы; «Похожее»: рекомендации MAL из кеша, без них —
 │   │   │                       записи live с общими жанрами
 │   │   ├── catalog_markup.py   разметка главной и разделов /top, /season, /trending, /movies; их head — page_heads.py
+│   │   ├── genre_markup.py     страница жанра /genre/{id}/{имя}: head, заголовок и плитки из готового ответа
+│   │   ├── pager_markup.py     пейджер разделов на сервере (?page=N), как у страницы
 │   │   ├── share_card.py       карточка «Поделиться»: кадр тайтла или постер, название, метки, кнопка, описание
 │   │   ├── error_pages.py      страницы ошибок для браузера: оболочка «Страница не найдена», тёмная 500
 │   │   ├── title_cache.py      кеш страниц тайтлов (aviev_title_pages): пишет только сервер из каталога,
@@ -550,9 +564,11 @@ MAL с третьей хранятся 6 часов, а список, не со�
 дособирается в фоне: ответ — 503 с `Retry-After`, и страница каталога
 повторяет запрос сама. Персонажи тайтла хранятся сутки. Страница MAL больше
 предела (20 МБ для персонажей, 10 МБ для остального) не разбирается, и сутки её
-не запрашивают снова. Доступ к MAL всё ещё необходим: это встроенный парсер,
-а не локальная копия всей базы MAL. `/health` показывает версию и готовность
-движка в поле `catalog`; это не гарантия доступности MAL.
+не запрашивают снова. Ответ MAL «такого тайтла нет» (404) помнится сутки:
+страница тайтла сразу отдаёт 404, и краулеру тоже, а сбой каталога — по-прежнему
+503. Доступ к MAL всё ещё необходим: это встроенный парсер, а не локальная копия
+всей базы MAL. `/health` показывает версию и готовность движка в поле `catalog`;
+это не гарантия доступности MAL.
 
 Создать runtime configuration:
 
@@ -958,7 +974,14 @@ stored in MySQL.
 
 - **MAL catalog** through the embedded Jikan 5 PHP library, without the public
   Jikan API. AniList supplies banners; Shikimori supplies Russian titles and
-  descriptions.
+  descriptions. Search, genre pages and the catalog show every title, Hentai and
+  Erotica included. The home page, the collections (top, season, trending, movies)
+  and the random title hide titles rated R+ and Rx; picking Hentai or Erotica in a
+  collection's filter drops that rule. A Russian search reads Shikimori, which
+  hardly ever gives hentai to guests, so such titles are found by their Latin
+  names. The page of such a title (the panel's 18+ mark, Hentai or Erotica, or the
+  Rx rating) carries meta rating=adult for the search engines' SafeSearch; it
+  stays open to everyone.
 - **Title pages** at `/anime/{mal_id}-{slug}/` with server-rendered
   metadata, Open Graph tags, JSON-LD, canonical URLs and sitemap support. The
   server draws the same markup as the page's first render: the header, the
@@ -966,7 +989,13 @@ stored in MySQL.
   `<noscript>` fallback. Their description is always Russian: from
   Shikimori, or a phrase built from the title's facts. The home page and the
   `/top`, `/season`, `/trending` and `/movies` sections have their own title,
-  description and canonical URL and tiles from the catalog's ready answer.
+  description and canonical URL and tiles from the catalog's ready answer. Their
+  `?page=N` pages are drawn the same way, with the pager; without a ready answer
+  they get the plain shell. A genre page `/genre/{id}/{name}` has a Russian
+  heading, its own title, description and canonical URL and tiles from the ready
+  answer; Hentai and Erotica carry meta rating=adult. Genre addresses are in the
+  sitemap; the `/catalog` page is noindex, follow. The genres on a title page
+  link to these pages (underlined only under the mouse).
 - **AsoPlayer** with multiple sources, fallback search across supported video
   providers, quick screenshots, branded context menu and safe iframe
   `postMessage` handling. With the primary provider, an episode starts at the highest quality, then at the one
@@ -1272,6 +1301,8 @@ Key capabilities:
 │   │   ├── title_links.py      title tiles and grids as the page draws them; «Похожее»: MAL recommendations from the
 │   │   │                       cache, without them live records sharing genres
 │   │   ├── catalog_markup.py   home and section markup (/top, /season, /trending, /movies); their head — page_heads.py
+│   │   ├── genre_markup.py     the genre page /genre/{id}/{name}: head, heading and tiles from the ready answer
+│   │   ├── pager_markup.py     the server-side section pager for ?page=N, as the page draws it
 │   │   ├── share_card.py       the «Поделиться» card: a frame of the title or the poster, name, labels, button, text
 │   │   ├── error_pages.py      error pages for the browser: the «Страница не найдена» shell, the dark 500
 │   │   ├── title_cache.py      the title page cache (aviev_title_pages): written only by the server from
@@ -1487,9 +1518,11 @@ MAL page before it, so MAL title list pages from the third one are kept for
 background: the answer is 503 with `Retry-After`, and the catalog page repeats
 the request itself. A title's characters are kept for a day. A MAL page over
 the size limit (20 MB for characters, 10 MB for anything else) is not parsed
-and is not requested again for a day. MAL must remain reachable: this is an
-embedded parser, not an offline copy of its database. `/health.catalog`
-reports the parser version and runtime readiness, not MAL availability.
+and is not requested again for a day. A MAL answer that a title does not exist
+(404) is kept for a day: the title page answers 404 at once, to crawlers too,
+while a catalog failure is still 503. MAL must remain reachable: this is an
+embedded parser, not an offline copy of its database. `/health.catalog` reports
+the parser version and runtime readiness, not MAL availability.
 
 Create runtime configuration:
 

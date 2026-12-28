@@ -11,7 +11,7 @@
  * он и прочее общее с midway-retry («некуда» и «Повторить») — в tools/qa/midway-page.cjs.
  * Гостем; к серверу — те же запросы, что у зрителя.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
 const { check, shot, settle } = require("../lib.cjs");
 const { ours, base, open, look, frameOf, until, ask, rebuilt } = require("../midway-page.cjs");

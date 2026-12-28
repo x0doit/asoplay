@@ -3,7 +3,7 @@
 sources.startup() заполняет SOURCES и NATIVE_SOURCES на месте ровно один раз (и при двух вызовах сразу), а запуск
 core.py его зовёт.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import asyncio

@@ -5,7 +5,7 @@
  * скрытая вкладка — переход, когда зритель вернётся и видео так и не пошло; конец — «Не получилось продолжить с m:ss»
  * и «Повторить»; порядок кандидатов. Связка с js/player/frame-reload.js и destroy — player-midway-reload.test.cjs.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  *   node --test design/EDDAS/tests/*.test.cjs

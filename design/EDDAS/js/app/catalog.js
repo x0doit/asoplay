@@ -5,7 +5,7 @@
  * которую сервер ещё собирает, каталог ждёт сам: заглушка, над сеткой строка «Готовим страницу», если первого ответа
  * нет 2 с, и повтор после 503 с Retry-After.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
@@ -53,7 +53,10 @@ export async function viewCatalog(kind, queryStr) {
   const title = kind === "season" ? `Сезон: ${tr(SEASON_RU, season()).toLowerCase()} ${year()}`
     : isSearch && q ? `Поиск: «${q}»` : CATALOG_TITLES[kind];
   const typeFixed = kind === "movies";
-  const server = queryStr ? [] : serverTiles(`catalog:${kind}`, "#g");
+  // Разметка сервера есть у раздела без строки запроса и у его страницы ?page=N
+  const ssr = !queryStr ? `catalog:${kind}` : page > 1 && queryStr === `page=${page}` ? `catalog:${kind}:${page}` : "";
+  const server = ssr ? serverTiles(ssr, "#g") : [];
+  const serverPager = ssr ? [...$$(`#outlet > [data-ssr="${ssr}"] #pager > *`)] : [];
 
   $("#outlet").innerHTML = catalogHtml({
     q, type, status, fromYear, toYear, genresAll, order, sort, isSearch, title, typeFixed,
@@ -120,6 +123,7 @@ export async function viewCatalog(kind, queryStr) {
 
   const g = $("#g");
   const pager = $("#pager");
+  if (serverPager.length) pager.replaceChildren(...serverPager);  // пейджер сервера стоит, пока не пришёл ответ
   // Строки над и под сеткой — этого вида: ответ, пришедший после ухода со страницы, в новую их не пишет
   const [note, more] = [$("#catalogNote"), $("#catalogMore")];
   const russianSearch = isSearch && q && hasCyrillic(q);

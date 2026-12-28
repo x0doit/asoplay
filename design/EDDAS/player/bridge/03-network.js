@@ -1,7 +1,7 @@
 /*
  * Мост плеера, часть 3: postMessage и слушатели сообщений, сеть (fetch, XHR, WebSocket, Worker) и свойства элементов.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
   const nativePostMessage = window.postMessage;
   const proxiedWindows = new WeakMap();

@@ -11,6 +11,9 @@
  "ADBLOCK_CACHE_DIR": [
   "= ff8f2bf1b1a4"
  ],
+ "ADULT": [
+  "= 02b53df6fd92"
+ ],
  "AGREE": [
   "= 22d200f8670d",
   "= 70142f66475a"
@@ -873,7 +876,10 @@
  ],
  "GENRES": [
   "= 1ebe6bd52b6f",
-  "= 688a71cc7626"
+  "= 86e9085294de"
+ ],
+ "GENRE_IDS": [
+  "= 3907db980aa0"
  ],
  "GIRLS_OF_THE_DAY": [
   "= 5eaee8c5021c"
@@ -1443,6 +1449,12 @@
  ],
  "MIN_VOTES": [
   "= fe5dbbcea5ce"
+ ],
+ "MISSING_LIMIT": [
+  "= 8a12a315082a"
+ ],
+ "MISSING_TTL": [
+  "= a032c7639cf6"
  ],
  "MODES": [
   "= dcf91fe81d3c"
@@ -3072,7 +3084,7 @@
   "= c3d8b8221b6a"
  ],
  "_AUTHOR": [
-  "= d2d1632ffbee"
+  "= c851b48d3b9a"
  ],
  "_Attempt": [
   "class()"
@@ -3175,7 +3187,7 @@
   "= c21e207699b4"
  ],
  "_EPISODES": [
-  "= da22f843c563"
+  "= 989727ade990"
  ],
  "_ERROR_PAGE": [
   "= 9fac1deccfb9"
@@ -3283,6 +3295,9 @@
  "_JS_SPACE": [
   "= f51e45758875"
  ],
+ "_KANA_NOTE": [
+  "= 37c78b717570"
+ ],
  "_KEY": [
   "= 2ee53ff05332",
   "= 400b6dc73092",
@@ -3389,8 +3404,8 @@
   "= a5e3780d657c"
  ],
  "_PLAYER": [
-  "= 2a60e0240262",
-  "= c48526fec7af"
+  "= 14e77301c993",
+  "= 2a60e0240262"
  ],
  "_PROFILE_ID": [
   "= 343b50cabe67"
@@ -3905,6 +3920,9 @@
  "_busy": [
   "= 97cdbdc7feff"
  ],
+ "_button": [
+  "def(kind: str, label: str, target: int, *, current: bool=False, disabled: bool=False, icon: str='') -> str"
+ ],
  "_by_genre": [
   "def(info: dict[str, Any]) -> list[tuple[int, str, str, str, float, frozenset[str]]]"
  ],
@@ -4198,6 +4216,9 @@
  "_generation": [
   "def() -> dict[str, Any]"
  ],
+ "_generic": [
+  "def(genre_id: int) -> HTMLResponse"
+ ],
  "_get_client": [
   "async def() -> httpx.AsyncClient"
  ],
@@ -4403,6 +4424,9 @@
  "_live_left": [
   "def(user_id: int, tokens: list[str]) -> None"
  ],
+ "_live_titles": [
+  "def() -> list"
+ ],
  "_load": [
   "async def() -> bool",
   "async def(anime_id: str) -> list[dict] | None",
@@ -4513,6 +4537,9 @@
  ],
  "_miss_budget": [
   "def(ip: str)"
+ ],
+ "_missing": [
+  "= bf21a9e8fbc5"
  ],
  "_module_proxy_url": [
   "def(url: str, base: str) -> str"
@@ -4879,7 +4906,7 @@
   "= 9aadf8ef192d"
  ],
  "_requests": [
-  "def(limit: int) -> dict[str, tuple[str, dict[str, str]]]"
+  "def(limit: int, page: int=1) -> dict[str, tuple[str, dict[str, str]]]"
  ],
  "_reread": [
   "def(mal_id: int) -> bool"
@@ -5492,6 +5519,9 @@
  "adult": [
   "def(mal_id: Any) -> bool"
  ],
+ "adult_page": [
+  "def(info: dict[str, Any]) -> bool"
+ ],
  "advmss": [
   "def(sock: typing.Any) -> str"
  ],
@@ -6013,6 +6043,7 @@
   "= f7f97c0caed3",
   "= f7f97c0caed3",
   "= f7f97c0caed3",
+  "= f7f97c0caed3",
   "= f7f97c0caed3"
  ],
  "evict": [
@@ -6211,6 +6242,15 @@
  "ftor_params": [
   "def(html: str) -> dict[str, str] | None"
  ],
+ "genre_link": [
+  "def(name: str) -> str"
+ ],
+ "genre_slug": [
+  "def(name: str) -> str"
+ ],
+ "genres": [
+  "async def() -> dict[int, str]"
+ ],
  "get": [
   "async def(route: str, url: str, allowed: Callable[[httpx.URL], bool], timeout: httpx.Timeout=TIMEOUT) -> tuple[bytes, str]",
   "def(key: str) -> Any",
@@ -6261,7 +6301,7 @@
   "async def(iframe_url: str) -> bool"
  ],
  "head": [
-  "def(kind: str) -> tuple[str | None, str | None, str, str]"
+  "def(kind: str, page: int=1) -> tuple[str | None, str | None, str, str]"
  ],
  "head_text": [
   "def(text: str, limit: int=160) -> str"
@@ -6433,6 +6473,9 @@
  ],
  "kind": [
   "def(error: object) -> str"
+ ],
+ "known_missing": [
+  "def(mal_id: int) -> bool"
  ],
  "kodik_cdn_check": [
   "@router.get('/cdn-check') async def(request: Request, url: str=Query(...), base: str=Query(...))"
@@ -6852,6 +6895,9 @@
  "page_url": [
   "def(info: dict[str, Any], ep: int) -> str"
  ],
+ "pager": [
+  "def(kind: str, page: int, last: int) -> str"
+ ],
  "pages": [
   "def() -> dict[int, Page]"
  ],
@@ -6877,6 +6923,9 @@
  "password_login": [
   "def(email: str, password: str, request: Request) -> tuple[str, dict[str, Any]] | None",
   "def(email: str, password: str, user_ip: str='', user_agent: str='') -> dict[str, Any]"
+ ],
+ "path": [
+  "def(genre_id: int, name: str) -> str"
  ],
  "path_for": [
   "def(key: str, **params: Any) -> str"
@@ -7086,6 +7135,9 @@
  "quiet_http_logs": [
   "def() -> None"
  ],
+ "quiet_loading": [
+  "def(text: str) -> str"
+ ],
  "random_watchable": [
   "@router.get('/random/watchable') async def()"
  ],
@@ -7213,7 +7265,7 @@
   "def(info: dict[str, Any], recs: str='') -> str"
  ],
  "render_generic": [
-  "def() -> HTMLResponse"
+  "def(*, title: str | None=None, description: str | None=None, robots: str | None=None) -> HTMLResponse"
  ],
  "render_missing_title": [
   "def(mal_id: int, slug: str) -> HTMLResponse"
@@ -7263,7 +7315,8 @@
   "def(handle: str) -> dict[str, Any] | None"
  ],
  "respond": [
-  "def(kind: str, outlet: str) -> HTMLResponse"
+  "async def(genre_id: int, name: str, query: str) -> HTMLResponse | RedirectResponse",
+  "def(kind: str, outlet: str, page: int=1) -> HTMLResponse"
  ],
  "resync_watch_history_from_latest_progress": [
   "def(conn, user_id: int, mal_id: int) -> dict[str, Any] | None"
@@ -7412,7 +7465,7 @@
   "def(now: datetime, at: tuple[int, int]) -> float"
  ],
  "section": [
-  "async def(kind: str) -> str"
+  "async def(kind: str, page: int=1) -> str"
  ],
  "section_title": [
   "def(kind: str) -> str"
@@ -7549,7 +7602,7 @@
   "def() -> str"
  ],
  "sitemap": [
-  "@router.get('/sitemap.xml') def() -> Response"
+  "@router.get('/sitemap.xml') async def() -> Response"
  ],
  "size": [
   "async def(url: str, headers: dict[str, str]) -> int"
@@ -7938,6 +7991,9 @@
  "windows": [
   "def(moov: bytes, data_at: int, head: float=HEAD, tail: float=TAIL) -> Plan",
   "def(segs: list[Segment], head: float=HEAD, tail: float=TAIL) -> Windows"
+ ],
+ "without_kana_notes": [
+  "def(text: str) -> str"
  ],
  "write": [
   "def(request: Request, session: str | None, method: str, path: str, body: dict[str, Any] | None=None) -> Any"

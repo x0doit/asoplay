@@ -8,7 +8,7 @@
  * Везде — без ошибок страницы. Нужен источник с нашим кадром и mp4 (у «Фрирен» — CVH). Зритель во время сбоя —
  * player-recover-viewer.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
 const { check, shot } = require("../lib.cjs");
 const { PROXY, SEEK, state, resumedNear, plateShows, detail, sameFrame, start, seek, holdProxy } =

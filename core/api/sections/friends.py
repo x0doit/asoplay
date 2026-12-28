@@ -1,7 +1,7 @@
 """
 Друзья из Anime Social (socialnetwork.local/docs/api/clients.md, разделы 9–10).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
   GET  /account/friends             → друзья из соцсети: кто на AsoPlay и что смотрит, кто в сети

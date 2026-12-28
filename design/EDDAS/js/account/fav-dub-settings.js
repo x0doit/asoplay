@@ -5,7 +5,7 @@
  * тайтлах. Имена — чужой текст: на страницу только через textContent. Сохраняет js/account.js
  * (PUT /account/settings, favorite_dub).
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 

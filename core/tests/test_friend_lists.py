@@ -4,7 +4,7 @@
 статусов больше нет; снял скрытие — {hidden: false}. Решает privacy.lists_shown — то же правило, что у
 GET /account/friends/title/{id} (его проверяет test_presence, друзья на тайтле).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import unittest

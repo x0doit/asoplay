@@ -1,7 +1,7 @@
 """
 Когда идёт стирание тех, кого Anime Social удалила насовсем (проход — core/functions/erasures.py): поводы и сутки.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Поводы — каждое подключение к соцсети (snapshot_ok) и её сигнал account_erased (core/functions/realtime_social.py):

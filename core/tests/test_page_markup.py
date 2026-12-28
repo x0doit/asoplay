@@ -6,7 +6,7 @@
 строкой запроса — общая оболочка. Готовый ответ — только кеш на диске до 7 дней, без сети. Заявленному краулеру тайтл
 вне кеша — 503 с Retry-After без сети, загрузка в фоне. Без сети и без базы.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import contextlib
@@ -68,6 +68,9 @@ class PageMarkup(unittest.IsolatedAsyncioTestCase):
                              ("GENRE_RU", title_text.GENRES)):
             block = re.search(rf"const {name} = {{(.*?)\n}};", text, re.S).group(1)
             self.assertEqual(dict(re.findall(r'"([^"]+)": "([^"]*)"', block)), labels, name)
+        block = re.search(r"const GENRE_IDS = {(.*?)\n};", text, re.S).group(1)
+        numbers = {quoted or plain: int(n) for quoted, plain, n in re.findall(r'(?:"([^"]+)"|(\w+)): (\d+)', block)}
+        self.assertEqual(numbers, title_text.GENRE_IDS)
 
     def test_a_snapshot_gives_the_skeleton_in_the_page_and_no_snapshot_keeps_the_noscript(self):
         page = title_render.render_title_page(dict(RECORD), TILE).body.decode()
@@ -139,8 +142,9 @@ class PageMarkup(unittest.IsolatedAsyncioTestCase):
         app = FastAPI()
         title_pages.register_shell_routes(app)
         client = TestClient(app)
-        with patch.object(title_links, "catalog_tiles", AsyncMock(return_value=TILE)):
-            home, top, paged = (client.get(path).text for path in ("/", "/top", "/top?page=2"))
+        with patch.object(title_links, "catalog_tiles", AsyncMock(return_value=TILE)), \
+                patch.object(jikan_catalog, "ready", AsyncMock(return_value=None)):
+            home, top, filtered = (client.get(path).text for path in ("/", "/top", "/top?type=tv"))
         self.assertIn("<title>AsoPlay — смотреть аниме онлайн в русской озвучке</title>", home)
         self.assertIn(f'<link rel="canonical" href="{SITE_URL}/">', home)
         self.assertIn('data-ssr="home"', home)
@@ -151,7 +155,7 @@ class PageMarkup(unittest.IsolatedAsyncioTestCase):
                      f'<meta property="og:url" content="{SITE_URL}/top">',
                      f'id="g" data-ssr-tiles>{TILE}</div>'):
             self.assertIn(line, top)
-        self.assertNotIn("data-ssr", paged)
+        self.assertNotIn("data-ssr", filtered)
 
     async def test_a_crawler_gets_503_for_a_title_outside_the_cache_and_the_title_loads_in_the_background(self):
         bot = SimpleNamespace(url=SimpleNamespace(query=""), headers={

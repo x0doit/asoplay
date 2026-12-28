@@ -2,7 +2,7 @@
 Русские тексты тайтла на сервере: вид и жанры по-русски, число серий с окончанием, текст Shikimori без BB-кодов и
 фраза из фактов — описание для поисковиков, когда русского описания нет.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Слова — те же, что у страницы (design/EDDAS/js/app/text.js): KINDS — TYPE_RU, GENRES — копия GENRE_RU (источник —
@@ -20,6 +20,29 @@ KINDS = {"TV": "ТВ-сериал", "Movie": "Фильм", "OVA": "OVA", "ONA": 
 # Статус показа по-русски — STATUS_RU страницы (js/app/text.js)
 STATUSES = {"Finished Airing": "Вышло", "Currently Airing": "Онгоинг", "Not yet aired": "Анонс",
             "On Hiatus": "На паузе", "Discontinued": "Прекращён"}
+# Номера жанров MAL для ссылок на страницу жанра (копия — GENRE_IDS в js/app/text.js, правится вместе)
+GENRE_IDS = {
+    "Action": 1, "Adventure": 2, "Racing": 3, "Comedy": 4, "Avant Garde": 5, "Mythology": 6, "Mystery": 7,
+    "Drama": 8, "Ecchi": 9, "Fantasy": 10, "Strategy Game": 11, "Hentai": 12, "Historical": 13, "Horror": 14,
+    "Kids": 15, "Martial Arts": 17, "Mecha": 18, "Music": 19, "Parody": 20, "Samurai": 21, "Romance": 22,
+    "School": 23, "Sci-Fi": 24, "Shoujo": 25, "Girls Love": 26, "Shounen": 27, "Boys Love": 28, "Space": 29,
+    "Sports": 30, "Super Power": 31, "Vampire": 32, "Harem": 35, "Slice of Life": 36, "Supernatural": 37,
+    "Military": 38, "Detective": 39, "Psychological": 40, "Suspense": 41, "Seinen": 42, "Josei": 43,
+    "Award Winning": 46, "Gourmet": 47, "Workplace": 48, "Erotica": 49, "Adult Cast": 50, "Anthropomorphic": 51,
+    "CGDCT": 52, "Childcare": 53, "Combat Sports": 54, "Delinquents": 55, "Educational": 56, "Gag Humor": 57,
+    "Gore": 58, "High Stakes Game": 59, "Idols (Female)": 60, "Idols (Male)": 61, "Isekai": 62, "Iyashikei": 63,
+    "Love Polygon": 64, "Magical Sex Shift": 65, "Mahou Shoujo": 66, "Medical": 67, "Organized Crime": 68,
+    "Otaku Culture": 69, "Performing Arts": 70, "Pets": 71, "Reincarnation": 72, "Reverse Harem": 73,
+    "Love Status Quo": 74, "Showbiz": 75, "Survival": 76, "Team Sports": 77, "Time Travel": 78, "Video Game": 79,
+    "Visual Arts": 80, "Crossdressing": 81, "Urban Fantasy": 82, "Villainess": 83,
+}
+
+
+def genre_slug(name: str) -> str:
+    """Имя жанра в адресе (как genreSlug страницы): строчными, всё прочее — дефисами."""
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
 # Жанры Jikan по-русски — копия GENRE_RU страницы (js/app/text.js); источник там, правится вместе
 GENRES = {
     "Action": "Экшен", "Adventure": "Приключения", "Cars": "Гонки", "Comedy": "Комедия", "Dementia": "Безумие",
@@ -51,11 +74,18 @@ GENRES = {
 _BB = re.compile(r"\[/?(b|i|u|s|url[^\]]*|character[^\]]*|anime[^\]]*|manga[^\]]*|ranobe[^\]]*|person[^\]]*"
                  r"|studio[^\]]*|spoiler[^\]]*)\]", re.IGNORECASE)
 _CYRILLIC = re.compile("[\u0400-\u04ff]")
+# Японское написание имени в квадратных скобках внутри русского текста Shikimori: «Хокагэ [波風ミナト]»
+_KANA_NOTE = re.compile("[ \t]*\\[[\u3005\u3006\u3040-\u30ff\u3400-\u9fff\u3000 ]+\\]")
 
 
 def has_cyrillic(text: Any) -> bool:
     """Есть ли в строке кириллица (как hasCyrillic страницы); не строка — нет."""
     return isinstance(text, str) and bool(_CYRILLIC.search(text))
+
+
+def without_kana_notes(text: str) -> str:
+    """Текст без японского написания в квадратных скобках (как cleanBBCode страницы)."""
+    return _KANA_NOTE.sub("", text)
 
 
 def clean_shiki(raw: Any) -> str:
@@ -65,7 +95,7 @@ def clean_shiki(raw: Any) -> str:
         return ""
     text = re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]", r"\2", _BB.sub("", raw))
     text = re.sub(r"\[\[([^\]]+)\]\]", r"\1", text)
-    return re.sub(r"\[br\]", "\n", text, flags=re.IGNORECASE).strip()
+    return without_kana_notes(re.sub(r"\[br\]", "\n", text, flags=re.IGNORECASE)).strip()
 
 
 def russian_description(raw: Any) -> str:

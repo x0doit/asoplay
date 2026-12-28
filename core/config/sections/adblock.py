@@ -3,7 +3,7 @@
 кеша списков, пределы правил. Папка кеша списков — config.ADBLOCK_CACHE_DIR. Имена берут через config
 (config.adblock_enabled()).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 """
 from __future__ import annotations
 

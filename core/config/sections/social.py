@@ -4,7 +4,7 @@
 core/config/animesocial.py: там адреса и картинки соцсети из animesocial.json, здесь — окружение связи
 (API, ключи, токены). Имена берут через config (config.as_api_url()).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 """
 from __future__ import annotations
 

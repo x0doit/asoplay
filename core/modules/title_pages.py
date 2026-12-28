@@ -1,7 +1,7 @@
 """
 Страницы тайтлов по настоящим адресам (/anime/{id}-{slug}/) и маршруты оболочки SPA.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Для вошедшего человека сайт остаётся одностраничным приложением, но у каждого тайтла есть HTML по своему адресу
@@ -27,8 +27,9 @@ import re
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from core.config.config import SITE_NAME
 from core.functions import crawlers, site_settings
-from core.modules import catalog_markup, page_heads, title_cache, title_links, title_render
+from core.modules import catalog_markup, genre_markup, page_heads, title_cache, title_links, title_render
 
 router = APIRouter()
 # Методы HTML-страниц: HEAD — тот же ответ без тела (его снимает сервер); им адрес проверяют роботы и сервисы ссылок
@@ -56,7 +57,7 @@ def _moved(target: str, request: Request) -> RedirectResponse:
 async def canonical_title(stub: str, request: Request):
     """Страница тайтла /anime/{mal_id}-{slug}/. Нет в кеше — из каталога, а заявленному краулеру — общая оболочка с 503
     без сети и загрузка в фоне (title_cache.opened); база или каталог недоступны — общая оболочка с 503 (подробность —
-    в журнале), нет в MAL — заглушка 404; запись устарела — из кеша, обновление в фоне; slug не тот — 301 на
+    в журнале), нет в MAL — заглушка 404 (ответ «нет» помнится сутки, и краулеру тоже); запись устарела — из кеша, обновление в фоне; slug не тот — 301 на
     канонический адрес со строкой запроса; скрыт панелью — 451 и noindex."""
     m = re.match(r"^(\d{1,9})(?:-([a-z0-9-]+))?$", stub)
     if not m:
@@ -70,6 +71,8 @@ async def canonical_title(stub: str, request: Request):
         return await asyncio.to_thread(_unavailable)
     if info is not None and title_cache.stale(info):
         title_cache.refresh_later(mal_id)
+    if info is None and title_cache.known_missing(mal_id):
+        return await asyncio.to_thread(title_render.render_missing_title, mal_id, incoming_slug)
     if info is None and crawlers.crawler_name(request.headers.get("user-agent")):
         title_cache.opened(mal_id)  # краулер придёт снова (Retry-After), запись к тому времени будет
         return await asyncio.to_thread(_unavailable)
@@ -119,14 +122,20 @@ def register_shell_routes(app) -> None:
 
     for kind in ("top", "season", "trending", "movies"):
         _attach_section(app, kind)
-    for path in ("/catalog", "/filter", "/random", "/login", "/search"):
+    for path in ("/filter", "/random", "/login", "/search"):
         _attach_shell(app, path)
+
+    @app.api_route("/catalog", methods=PAGE_METHODS, response_class=HTMLResponse, include_in_schema=False)
+    def _catalog_shell():
+        """Каталог и поиск — оболочка SPA со своим названием; в выдачу поисковиков не идёт, ссылки с неё — идут."""
+        return title_render.render_generic(title=f"Каталог аниме | {SITE_NAME}",
+                                           description="Поиск аниме по названию и жанрам.", robots="noindex, follow")
 
     @app.api_route("/genre/{genre_id}/{name:path}", methods=PAGE_METHODS, response_class=HTMLResponse,
                    include_in_schema=False)
-    def _genre_shell(genre_id: int, name: str):
-        """Жанр каталога — общая оболочка SPA."""
-        return title_render.render_generic()
+    async def _genre(genre_id: int, name: str, request: Request):
+        """Жанр каталога — оболочка SPA с его head и плитками (core/modules/genre_markup.py)."""
+        return await genre_markup.respond(genre_id, name, request.url.query)
 
     # Старые закладки — до /my/{tail:path}: иначе /my/watching и /my/history забрала бы оболочка
     for old, new in OLD_PATHS:
@@ -140,13 +149,20 @@ def register_shell_routes(app) -> None:
 
 
 def _attach_section(app, kind: str) -> None:
-    """Раздел каталога /kind: оболочка SPA с его head и разметкой; со строкой запроса (страница, фильтры) — общая."""
+    """Раздел каталога /kind и его страницы ?page=N: оболочка SPA с head и разметкой; с фильтрами и на странице без
+    готовых плиток — общая."""
     @app.api_route(f"/{kind}", methods=PAGE_METHODS, response_class=HTMLResponse, include_in_schema=False)
     async def _section(request: Request):
         """Раздел каталога."""
-        if request.url.query:
+        query = request.url.query
+        found = re.fullmatch(r"page=([2-9]|[1-9]\d{1,2})", query)
+        if query and not found:
             return await asyncio.to_thread(title_render.render_generic)
-        return await asyncio.to_thread(page_heads.respond, kind, await catalog_markup.section(kind))
+        page = int(found.group(1)) if found else 1
+        outlet = await catalog_markup.section(kind, page)
+        if page > 1 and "data-ssr-tiles" not in outlet:
+            return await asyncio.to_thread(title_render.render_generic)
+        return await asyncio.to_thread(page_heads.respond, kind, outlet, page)
 
 
 def _attach_shell(app, path: str) -> None:

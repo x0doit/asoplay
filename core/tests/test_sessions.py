@@ -1,7 +1,7 @@
 """
 Cookie сессии: снимается с теми же атрибутами, что ставится, — Secure, HttpOnly, SameSite и путь.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Starlette по умолчанию снимает cookie без Secure и HttpOnly, поэтому на сайте с https выход отвечал Set-Cookie без

@@ -6,7 +6,7 @@ bingbot, YandexBot и HeadlessChrome со ссылкой «+http…»; проп�
 проверки параметров. Журнал — строка на имя в час, у «other» — кусок UA до 80 печатных знаков. robots.txt закрывает
 эти пути, /season без «/» открыт. Каталог подробнее — test_crawler_refusal_catalog.py.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import ast

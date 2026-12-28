@@ -1,14 +1,14 @@
 /*
  * Путь и пейджер каталога, случайный тайтл и страница жанра — с живой сеткой (js/app/live-grids.js).
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
 import { BACKEND, $, esc, errorPage } from "./base.js";
-import { trGenre } from "./text.js";
+import { genreTitle } from "./text.js";
 import { fetchJson, renderCatalogFailure, api } from "./api.js";
-import { renderGrid, renderSkeletons } from "./cards.js";
+import { renderGrid, renderSkeletons, serverTiles, adoptTiles } from "./cards.js";
 import { setActiveNav } from "./home.js";
 import { liveCards } from "./live-grids.js";
 import { routeVersion, nav } from "./route.js";
@@ -103,15 +103,17 @@ export async function viewRandom() {
  *  живой сетки — показанное остаётся */
 export async function viewGenre(id, name) {
   setActiveNav(null);
+  const server = serverTiles(`genre:${id}`, "#g");
   $("#outlet").innerHTML = `
     <div class="page-stack">
-      <div class="page-head"><h1 class="page-head__title">Жанр: ${esc(trGenre(name))}</h1></div>
+      <div class="page-head"><h1 class="page-head__title">Жанр: ${esc(genreTitle(name))}</h1></div>
       <section class="ed-panel catalog-results"><div class="ed-panel__body"><div class="ed-grid av-grid catalog-grid" id="g"></div></div></section>
     </div>`;
-  const g = $("#g"); renderSkeletons(g, 18);
+  const g = $("#g");
+  adoptTiles(g, server) || renderSkeletons(g, 18);
   await liveCards(g, {
     read: fresh => api.byGenre(id, 24, fresh),
     draw: data => renderGrid(g, data),
-    fail: e => renderCatalogFailure(g, e),
+    fail: e => { if (!g.hasAttribute("data-ssr-tiles")) renderCatalogFailure(g, e); },  // плитки сервера остаются
   });
 }

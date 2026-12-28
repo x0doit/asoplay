@@ -21,7 +21,7 @@
 <span class="title-score"><i class="fas fa-star" aria-hidden="true"></i>8.62</span>
 <span>37 эп.</span>
 <span>23 мин / эп</span>
-<span class="title-stats__genres">Детектив, Сверхъестественное, Саспенс, Психология</span>
+<span class="title-stats__genres"><a class="genre-link" href="/genre/7/mystery">Детектив</a>, <a class="genre-link" href="/genre/37/supernatural">Сверхъестественное</a>, <a class="genre-link" href="/genre/41/suspense">Саспенс</a>, <a class="genre-link" href="/genre/40/psychological">Психология</a></span>
 </div>
 <p class="title-desc" id="avHeroDesc">Ягами Лайт находит «Тетрадь смерти» &amp; узнаёт её &quot;правила&quot;: кто записан — умрёт. It&#x27;s Ryuk&#x27;s.</p>
 </div>
@@ -67,33 +67,33 @@
 <div class="sp-head">
 <div class="sp-ep" id="avEpInfo"></div>
 <button class="ed-btn ed-btn--secondary ed-btn--sm sp-dub-trigger" id="avDubTrigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="avDubPop">
-<i class="fas fa-microphone" aria-hidden="true"></i><span class="sp-dub-label">Озвучка</span><i class="fas fa-chevron-down sp-dub-chev" aria-hidden="true"></i>
+<i class="fas fa-microphone" aria-hidden="true"></i><span class="sp-dub-label" data-text="Озвучка"></span><i class="fas fa-chevron-down sp-dub-chev" aria-hidden="true"></i>
 </button>
 </div>
 <div class="sp-video">
 <div id="artplayer"></div>
 <div class="sp-skips" id="avSkips">
 <button class="sp-skip sp-skip--op" id="avSkipOp" type="button" hidden>
-<i class="fas fa-forward" aria-hidden="true"></i><span>Пропустить опенинг</span></button>
+<i class="fas fa-forward" aria-hidden="true"></i><span data-text="Пропустить опенинг"></span></button>
 <button class="sp-skip sp-skip--next" id="avSkipNext" type="button" hidden>
-<span>Следующая серия</span><i class="fas fa-forward-step" aria-hidden="true"></i></button>
+<span data-text="Следующая серия"></span><i class="fas fa-forward-step" aria-hidden="true"></i></button>
 </div>
 <div class="player-overlay" id="avPlayerOverlay">
 <span class="ed-spinner spinner" aria-hidden="true"></span>
-<div id="avPlayerStatus">Ищем источники…</div>
+<div id="avPlayerStatus" data-text="Ищем источники…"></div>
 </div>
 </div>
 <div class="sp-foot">
 <div class="sp-prev-next">
-<button class="ed-btn ed-btn--ghost ed-btn--sm sp-nav" id="avPrevEp" type="button"><i class="fas fa-backward-step" aria-hidden="true"></i><span>Предыдущая</span></button>
-<button class="ed-btn ed-btn--ghost ed-btn--sm sp-nav" id="avNextEp" type="button"><span>Следующая</span><i class="fas fa-forward-step" aria-hidden="true"></i></button>
+<button class="ed-btn ed-btn--ghost ed-btn--sm sp-nav" id="avPrevEp" type="button"><i class="fas fa-backward-step" aria-hidden="true"></i><span data-text="Предыдущая"></span></button>
+<button class="ed-btn ed-btn--ghost ed-btn--sm sp-nav" id="avNextEp" type="button"><span data-text="Следующая"></span><i class="fas fa-forward-step" aria-hidden="true"></i></button>
 </div>
 <div class="sp-tools">
-<button class="ed-btn ed-btn--ghost ed-btn--sm sp-report" id="avReportBtn" type="button" title="Сообщить модераторам, что видео не работает"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Не работает</span></button>
+<button class="ed-btn ed-btn--ghost ed-btn--sm sp-report" id="avReportBtn" type="button" title="Сообщить модераторам, что видео не работает"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span data-text="Не работает"></span></button>
 <button class="ed-btn ed-btn--ghost ed-btn--sm sp-repost" id="avRepostEpBtn" type="button" hidden>
-<i class="fas fa-share" aria-hidden="true"></i><span>Поделиться</span></button>
+<i class="fas fa-share" aria-hidden="true"></i><span data-text="Поделиться"></span></button>
 </div>
-<label class="ed-switch sp-auto"><span>Автопереключение серий</span><input type="checkbox" role="switch" id="avAutoNext" /></label>
+<label class="ed-switch sp-auto"><span data-text="Автопереключение серий"></span><input type="checkbox" role="switch" id="avAutoNext" /></label>
 </div>
 </section>
 </div>
@@ -105,7 +105,7 @@
 <i class="ed-search__icon fas fa-search" aria-hidden="true"></i>
 <input type="search" class="ed-search__input ep-search" id="avEpSearch" placeholder="Номер или название" aria-label="Найти серию" />
 </div>
-<div class="episodes-list" id="avEpisodesList"><div class="ed-loading"><span class="ed-spinner" aria-hidden="true"></span>Ищем источник…</div></div>
+<div class="episodes-list" id="avEpisodesList"><div class="ed-loading" data-text="Ищем источник…"><span class="ed-spinner" aria-hidden="true"></span></div></div>
 </div>
 </section>
 </aside>
@@ -122,7 +122,7 @@
 <dt>Длительность</dt><dd>23 мин / эп</dd>
 <dt>Возрастной рейтинг</dt><dd>R - 17+ (violence &amp; profanity)</dd>
 <dt>Студии</dt><dd>Madhouse</dd>
-<dt>Жанры</dt><dd>Детектив, Сверхъестественное, Саспенс, Психология</dd>
+<dt>Жанры</dt><dd><a class="genre-link" href="/genre/7/mystery">Детектив</a>, <a class="genre-link" href="/genre/37/supernatural">Сверхъестественное</a>, <a class="genre-link" href="/genre/41/suspense">Саспенс</a>, <a class="genre-link" href="/genre/40/psychological">Психология</a></dd>
 <dt>Оценка MyAnimeList</dt><dd><span class="title-score"><i class="fas fa-star" aria-hidden="true"></i>8.62</span> <span class="muted">2 712 345 голосов</span></dd>
 <dt>Ваша оценка</dt><dd><span class="rate-block" id="avRate" role="group" aria-label="Ваша оценка" style="visibility:hidden"><button type="button" class="rate-star" title="Оценить на 1" aria-label="Оценить на 1 из 10" aria-pressed="false"><i class="fas fa-star" aria-hidden="true"></i></button><button type="button" class="rate-star" title="Оценить на 2" aria-label="Оценить на 2 из 10" aria-pressed="false"><i class="fas fa-star" aria-hidden="true"></i></button><button type="button" class="rate-star" title="Оценить на 3" aria-label="Оценить на 3 из 10" aria-pressed="false"><i class="fas fa-star" aria-hidden="true"></i></button><button type="button" class="rate-star" title="Оценить на 4" aria-label="Оценить на 4 из 10" aria-pressed="false"><i class="fas fa-star" aria-hidden="true"></i></button><button type="button" class="rate-star" title="Оценить на 5" aria-label="Оценить на 5 из 10" aria-pressed="false"><i class="fas fa-star" aria-hidden="true"></i></button><button type="button" class="rate-star" title="Оценить на 6" aria-label="Оценить на 6 из 10" aria-pressed="false"><i class="fas fa-star" aria-hidden="true"></i></button><button type="button" class="rate-star" title="Оценить на 7" aria-label="Оценить на 7 из 10" aria-pressed="false"><i class="fas fa-star" aria-hidden="true"></i></button><button type="button" class="rate-star" title="Оценить на 8" aria-label="Оценить на 8 из 10" aria-pressed="false"><i class="fas fa-star" aria-hidden="true"></i></button><button type="button" class="rate-star" title="Оценить на 9" aria-label="Оценить на 9 из 10" aria-pressed="false"><i class="fas fa-star" aria-hidden="true"></i></button><button type="button" class="rate-star" title="Оценить на 10" aria-label="Оценить на 10 из 10" aria-pressed="false"><i class="fas fa-star" aria-hidden="true"></i></button><span class="rate-label">Войдите, чтобы оценить</span></span></dd>
 </dl>

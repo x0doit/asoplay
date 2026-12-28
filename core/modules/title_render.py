@@ -1,7 +1,7 @@
 """
 HTML страниц тайтлов: оболочка SPA (design/EDDAS/index.html) с мета-тегами, превью Open Graph и JSON-LD.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Сайт — одностраничное приложение, но у каждого тайтла есть HTML по настоящему адресу: настоящие title, description
@@ -22,7 +22,7 @@ from urllib.parse import quote
 from fastapi.responses import HTMLResponse
 
 from core.config.config import AUTHOR_NAME, AUTHOR_URL, SITE_NAME, SITE_URL
-from core.functions import theme, title_text
+from core.functions import site_settings, theme, title_text
 from core.modules import title_cache, title_markup
 
 
@@ -39,8 +39,8 @@ def script_json(data: Any, *, compact: bool = False) -> str:
 
 def read_shell() -> str:
     """Оболочка SPA — design/EDDAS/index.html с подставленными наборами и версиями (core/functions/theme.py: тема
-    сверяется с диском не чаще раза в 2 секунды)."""
-    return theme.shell()
+    сверяется с диском не чаще раза в 2 секунды) и адресом сайта вместо {site_url} в разметке WebSite."""
+    return theme.shell().replace("{site_url}", SITE_URL)
 
 
 def override_head(shell: str, *, title: str | None = None,
@@ -78,6 +78,14 @@ def head_title(info: dict[str, Any]) -> str:
     return f"{title_name(info)} — смотреть онлайн | {SITE_NAME}"
 
 
+def adult_page(info: dict[str, Any]) -> bool:
+    """Страница 18+: пометка панели Anime Social, жанр «Хентай» или «Эротика» либо рейтинг Rx каталога. Метка для
+    SafeSearch поисковиков; людям страница открыта, как всем."""
+    rating = str((info.get("snapshot") or {}).get("rating") or "")
+    return (site_settings.adult(int(info["mal_id"])) or rating.startswith("Rx")
+            or bool({"Hentai", "Erotica"} & set(info.get("genres") or [])))
+
+
 def render_title_page(info: dict[str, Any], recs: str = "") -> HTMLResponse:
     """Страница тайтла: title, description и robots в head, canonical, Open Graph и JSON-LD; данные тайтла для SPA
     (av-preload, со снимком); у записи со снимком — каркас первой отрисовки (recs — плитки «Похожего»), без него —
@@ -86,7 +94,7 @@ def render_title_page(info: dict[str, Any], recs: str = "") -> HTMLResponse:
     title_en = info.get("title_en") or ""
     title_jp = info.get("title_jp") or ""
     main_title = title_name(info)
-    synopsis = (info.get("synopsis") or "").strip()
+    synopsis = title_text.without_kana_notes(info.get("synopsis") or "").strip()
     description = synopsis if title_text.has_cyrillic(synopsis) else title_text.facts_phrase(main_title, info)
     short_desc = title_text.head_text(description)
     poster = info.get("poster_url") or ""
@@ -123,7 +131,8 @@ def render_title_page(info: dict[str, Any], recs: str = "") -> HTMLResponse:
     head_extra = (
         f'<meta name="author" content="{html.escape(AUTHOR_NAME)} (x0doit)">\n'
         f'<link rel="canonical" href="{html.escape(canonical)}">\n'
-        f'<meta property="og:type" content="video.tv_show">\n'
+        + ('<meta name="rating" content="adult">\n' if adult_page(info) else '')
+        + f'<meta property="og:type" content="video.tv_show">\n'
         f'<meta property="og:site_name" content="{html.escape(SITE_NAME)}">\n'
         f'<meta property="og:title" content="{html.escape(main_title)}">\n'
         f'<meta property="og:description" content="{html.escape(short_desc)}">\n'
@@ -178,15 +187,16 @@ def render_title_page(info: dict[str, Any], recs: str = "") -> HTMLResponse:
     return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})
 
 
-def render_generic() -> HTMLResponse:
-    """Home / catalog shell — no title-specific meta, but we keep a conservative
-    `<title>` and a sitewide OG card."""
-    shell = read_shell()
+def render_generic(*, title: str | None = None, description: str | None = None,
+                   robots: str | None = None) -> HTMLResponse:
+    """Общая оболочка без тайтла, с карточкой сайта для превью ссылок; title, description и robots — свои у адреса
+    (каталог), без них — прежние из оболочки."""
+    shell = override_head(read_shell(), title=title, description=description, robots=robots)
     head_extra = (
         f'<meta name="author" content="{html.escape(AUTHOR_NAME)} (x0doit)">\n'
         f'<meta property="og:type" content="website">\n'
         f'<meta property="og:site_name" content="{html.escape(SITE_NAME)}">\n'
-        f'<meta property="og:title" content="{html.escape(SITE_NAME)} — смотреть аниме онлайн">\n'
+        f'<meta property="og:title" content="{html.escape(title or f"{SITE_NAME} — смотреть аниме онлайн")}">\n'
         f'<meta property="og:url" content="{SITE_URL}/">\n'
     )
     shell = shell.replace("<!--av:head-extra-->", head_extra, 1)

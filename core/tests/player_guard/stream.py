@@ -5,7 +5,7 @@ UpstreamBodyBroke, его запись снимает фильтр uvicorn (test
 (плейлист), — 502 player_upstream_failed, источник закрыт. Уход зрителя (поток закрыт посреди тела) в журнал
 не пишется.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/tests/player_guard: вход (core/tests/test_player_guard.py) собирает части по порядку.

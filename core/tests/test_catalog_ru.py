@@ -6,7 +6,7 @@
 пауза Shikimori после 429 — сразу yummy, без популярности. Порядок и отсечка — test_catalog_ru_order.py, ветка Jikan
 с верхом лет — test_catalog_start_to.py. Без сети.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import unittest
@@ -24,7 +24,8 @@ class Requests(Base):
                  ({"status": "upcoming"}, {"status": "anons"}),
                  ({"from_year": 2012, "to_year": 2017}, {"season": "2012_2017"}),
                  ({"from_year": 2012}, {"season": "2012_2100"}), ({"to_year": 2017}, {"season": "1900_2017"}),
-                 ({"genres": [1]}, {"genre": "1"}), ({"genres": [1, 4], "genres_all": True}, {"genre": "1,4"})]
+                 ({"genres": [1]}, {"genre": "1"}), ({"genres": [1, 4], "genres_all": True}, {"genre": "1,4"}),
+                 ({"genres": [49]}, {"genre": "539"})]  # Erotica — у Shikimori свой номер
         for filters, sent in cases:
             self.fake.calls.clear()
             await catalog_ru.search("Наруто", **filters)

@@ -3,7 +3,7 @@
 сортировка — как в ветке Jikan (маршрут /shiki/search в core/api/sections/catalog.py, фронтенд —
 design/EDDAS/js/app/catalog.js).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Shikimori ищет широко и при search параметр order не соблюдает (порядок — по совпадению), а фильтрует сам: тип и
@@ -49,8 +49,9 @@ TYPES = {"tv": "tv", "movie": "movie", "ova": "ova", "ona": "ona", "special": "s
 STATUSES = {"airing": "ongoing", "complete": "released", "upcoming": "anons"}
 # Жанры MAL → Shikimori. У этих 40 id совпадают (сверено 23.11.2026 по /api/genres: 32 — с тем же именем,
 # 8 переименованы с тем же смыслом: Avant Garde = Dementia, Suspense = Thriller, Racing = Cars, Mythology = Demons,
-# Detective = Police, Strategy Game = Game, Boys Love = Shounen Ai, Girls Love = Shoujo Ai); у 38 других тем пары нет
-GENRES = {mal: mal for mal in (*range(1, 16), *range(17, 33), *range(35, 44))}
+# Detective = Police, Strategy Game = Game, Boys Love = Shounen Ai, Girls Love = Shoujo Ai); Erotica — 49 → 539 (сверено
+# 28.12.2026 по /api/genres); у 37 других тем пары нет
+GENRES = {**{mal: mal for mal in (*range(1, 16), *range(17, 33), *range(35, 44))}, 49: 539}
 _KEYS = {
     "start_date": lambda x: x.get("aired_on") or "",
     "score": lambda x: _number(x.get("score")),

@@ -3,7 +3,7 @@
 соцсети и что пришло от неё — SocialLink; адрес, подключение и повторы — миксин LinkConnection
 (core/classes/as_realtime_connection.py).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Сервер AsoPlay держит один WebSocket к realtime.url соцсети: входит ключами клиента, при каждом подключении

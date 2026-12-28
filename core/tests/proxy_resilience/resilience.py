@@ -2,7 +2,7 @@
 Запросы наружу: свежий кеш, один общий запрос, пауза после сбоев и после 429 (по Retry-After) с отдачей старого
 кеша, сроки, восстановление.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/tests/proxy_resilience: вход (core/tests/test_proxy_resilience.py) собирает части по порядку.
@@ -59,6 +59,40 @@ class ProxyResilienceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_concurrent_identical_requests_share_one_upstream_call(self):
         await asyncio.gather(*[self.fetch() for _ in range(10)])
+        self.client.request.assert_awaited_once()
+
+    async def test_a_late_identical_request_joins_the_fetch_instead_of_passing_it(self):
+        # Порядок потоков задан событием: у второго вызова чтение устаревшего кеша кончается после первого целиком.
+        # Общий запрос, заведённый после чтения кеша, в этот миг уже снят — и второй пошёл бы наверх сам
+        first_done, reads = asyncio.Event(), []
+
+        async def read_any(key):
+            reads.append(key)
+            if len(reads) > 1:
+                await first_done.wait()
+
+        with patch.object(http_cache, "cache_read_any", read_any):
+            first, second = asyncio.create_task(self.fetch()), asyncio.create_task(self.fetch())
+            await first
+            first_done.set()
+            await second
+        self.client.request.assert_awaited_once()
+
+    async def test_a_caller_who_leaves_does_not_cancel_the_fetch_of_the_others(self):
+        asked, answer = asyncio.Event(), asyncio.Event()
+
+        async def held(*args, **kwargs):
+            asked.set()
+            await answer.wait()
+            return httpx.Response(200, json={"data": [1]})
+
+        self.client.request.side_effect = held
+        first, second = asyncio.create_task(self.fetch()), asyncio.create_task(self.fetch())
+        await asked.wait()
+        first.cancel()
+        await asyncio.gather(first, return_exceptions=True)
+        answer.set()
+        self.assertEqual((await second)[2], 200)
         self.client.request.assert_awaited_once()
 
     async def test_repeated_connect_failure_opens_cooldown_and_serves_cache(self):

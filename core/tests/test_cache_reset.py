@@ -5,7 +5,7 @@
 (pages._native, страница MAL подменена) и Shikimori (http_cache.cached_fetch, апстрим подменён). Кеш — во временной
 папке (config.CACHE_DIR). Без сети и базы.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import tempfile

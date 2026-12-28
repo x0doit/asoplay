@@ -7,7 +7,7 @@
  * кнопок вошедшего), метка разметки сервера (data-ssr), содержимое полосы сезонов, оценки и «Похожего» (сервер их
  * заполняет сразу, страница — потом) и меню страницы (выбор списка, озвучка).
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  * Код фронтенда — из design/EDDAS/js, путь — от папки проверок (__dirname/..). Настоящие: anime-shell.js,
@@ -121,10 +121,11 @@ function flat(node, out = []) {
     } else if (FILLED.has(child.attrs.id)) {
       out.push(`<${child.tag} id="${child.attrs.id}">`, `</${child.tag}>`);
     } else if (!PAGE_ONLY.has(child.attrs.id)) {
-      const attrs = Object.entries(child.attrs).filter(([name]) => !IGNORED.has(name)).map(([name, value]) =>
+      const attrs = Object.entries(child.attrs).filter(([name]) => !IGNORED.has(name) && name !== 'data-text').map(([name, value]) =>
         `${name}="${name === 'class' ? value.split(/\s+/).filter(Boolean).join(' ') : value}"`).sort();
       out.push(`<${[child.tag, ...attrs].join(' ')}>`);
       flat(child, out);
+      if (child.attrs['data-text']) out.push(child.attrs['data-text']);  // подпись, которую сервер отдаёт стилю
       out.push(`</${child.tag}>`);
     }
   }

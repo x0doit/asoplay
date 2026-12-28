@@ -2,7 +2,7 @@
 Тексты кадров плеера из design/EDDAS/player: шапка с автором срезается ровно одна, без неё или с двумя — ошибка при
 запуске, подстановка — за один проход, шаблоны собираются с ровно своими местами.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Шапка-комментарий нужна читателю файла, в ответ она не идёт. Загрузчик (core/modules/player/routes.py, _text) читает
@@ -16,7 +16,7 @@ from unittest.mock import patch
 from core.config import config
 from core.modules.player import frame as player_frame
 
-AUTHOR = "Автор: Чепела Даниил Максимович."
+AUTHOR = "Автор: Чепела Даниэль Максимович."
 JS_HEADER = f"/*\n * Часть кадра.\n *\n * {AUTHOR}\n */\n"
 HTML_HEADER = f"<!--\n  Страница кадра.\n\n  {AUTHOR}\n-->\n"
 

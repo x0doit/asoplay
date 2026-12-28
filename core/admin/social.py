@@ -1,7 +1,7 @@
 """
 Запросы соцсети к AsoPlay от её сервера (clients.md, раздел 17): блок «Аниме» в профиле — GET /api/social/lists/{user_id}.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Как админ-API (core/admin/auth.py): только напрямую на петлю (с X-Forwarded-For или X-Real-IP, с чужого адреса — 404),

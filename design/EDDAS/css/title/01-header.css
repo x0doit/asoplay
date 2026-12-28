@@ -1,7 +1,7 @@
 /*
  * Страница тайтла, шапка: постер слева на всю высоту, справа название, сведения, действия и ссылки.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 
@@ -137,6 +137,23 @@
 .title-stats__genres {
   flex-basis: 100%;
   font-weight: 400;
+}
+
+/* Жанры — ссылки с видом обычного текста строки; подчёркивание только под мышью и с клавиатуры, на телефоне нет */
+a.genre-link,
+a.genre-link:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.genre-link:focus-visible {
+  text-decoration: underline;
+}
+
+@media (hover: hover) {
+  a.genre-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .title-desc {

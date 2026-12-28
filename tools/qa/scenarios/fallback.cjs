@@ -8,7 +8,7 @@
  * страница сменила быстрее (2026-11-29: через 80 мс). Гостем; сервер — с 1a (иначе кадр ошибки молчит и сценарий
  * красный).
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
 const { SITE, check, shot, liveSocket, settle, watchConsole } = require("../lib.cjs");
 const { routeFetch } = require("../local-names.cjs");

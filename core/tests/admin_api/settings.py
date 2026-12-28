@@ -2,7 +2,7 @@
 Настройки сайта из панели: источники, способы входа, объявление, хосты картинок через прокси, выключенные виды
 плееров; сохраняется только изменённое, вкладки узнают сразу.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/tests/admin_api: вход (core/tests/test_admin_api.py) собирает части по порядку.
@@ -73,7 +73,7 @@ class SettingsTests(PanelCase):
                                              "selfcheck": True, "players": ["alloha", "kodik", "cvh", "vk"],
                                              "kodik_own": False})
         self.assertFalse(data["features"]["selfcheck"])  # автомат самопроверки сначала только наблюдает
-        self.assertFalse(data["features"]["kodik_own"])  # свой плеер для Kodik сначала выключен
+        self.assertFalse(data["features"]["kodik_own"])  # серии Kodik в AsoPlayer сначала выключены
         self.assertEqual(data["players_off"], ["alloha"])  # пока панель не сохранила: Alloha не пускает серверы
         self.assertEqual(data["notice"], {"text": "", "until": None})
         self.assertEqual(data["proxy_hosts"], [])

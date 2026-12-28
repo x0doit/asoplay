@@ -1,7 +1,7 @@
 """
 Клиент API v2 Anime Social (документация — socialnetwork.local/docs/api).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Адрес — сайт соцсети из animesocial.json плюс /api/v2, AV_AS_API_URL его заменяет.
