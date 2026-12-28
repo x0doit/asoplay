@@ -54,7 +54,8 @@ export const fullscreenMethods = {
     this.fs = on;
     const top = this.list.scrollTop;
     if (on) {
-      this._fsY = window.scrollY;
+      this._fsY = this._fsAsked ?? window.scrollY;
+      this._fsAsked = null;
       this._fsTheme = document.documentElement.getAttribute("data-theme");
       document.documentElement.setAttribute("data-theme", "dark");
       this.fsCol = this.open;
@@ -144,6 +145,13 @@ export const fullscreenMethods = {
   frameControls(shown) {
     this._fsShown = !!shown;
     this._fsIdle();
+  },
+
+  /** Карточку просят раскрыть (кнопкой кадра, js/player/frame-messages.js): страница запоминает, где стоит. Входя во
+   *  весь экран, браузер может сдвинуть её ещё до события (Chrome на ширине 1280 — на 3 px), и после выхода она
+   *  вставала бы туда, а не где стояла. */
+  screenAsked() {
+    this._fsAsked = window.scrollY;
   },
 
   /** Значок гаснет, когда панель кадра скрыта и мыши над ним нет. */
