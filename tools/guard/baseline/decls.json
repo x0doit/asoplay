@@ -5504,6 +5504,9 @@
  "adult": [
   "def(mal_id: Any) -> bool"
  ],
+ "adult_page": [
+  "def(info: dict[str, Any]) -> bool"
+ ],
  "advmss": [
   "def(sock: typing.Any) -> str"
  ],

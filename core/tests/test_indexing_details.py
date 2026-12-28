@@ -73,6 +73,14 @@ class IndexingDetails(unittest.TestCase):
         self.assertIn(f"<title>Каталог аниме | {SITE_NAME}</title>", page)
         self.assertIn('<meta name="robots" content="noindex, follow" />', page)
 
+    def test_only_adult_title_pages_carry_the_rating_mark(self):
+        mark = '<meta name="rating" content="adult">'
+        with patch.object(site_settings, "adult", side_effect=lambda mal_id: mal_id == 9):
+            for extra, marked in (({}, False), ({"mal_id": 9}, True), ({"genres": ["Hentai"]}, True),
+                                  ({"genres": ["Erotica"]}, True), ({"genres": ["Ecchi"]}, False)):
+                page = title_render.render_title_page({**INFO, **extra}).body.decode()
+                self.assertEqual(mark in page, marked, extra)
+
 
 class MissingTitle(unittest.IsolatedAsyncioTestCase):
     async def test_only_the_catalog_answer_no_makes_a_title_missing_for_a_day(self):

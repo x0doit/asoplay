@@ -22,7 +22,7 @@ from urllib.parse import quote
 from fastapi.responses import HTMLResponse
 
 from core.config.config import AUTHOR_NAME, AUTHOR_URL, SITE_NAME, SITE_URL
-from core.functions import theme, title_text
+from core.functions import site_settings, theme, title_text
 from core.modules import title_cache, title_markup
 
 
@@ -78,6 +78,14 @@ def head_title(info: dict[str, Any]) -> str:
     return f"{title_name(info)} — смотреть онлайн | {SITE_NAME}"
 
 
+def adult_page(info: dict[str, Any]) -> bool:
+    """Страница 18+: пометка панели Anime Social, жанр «Хентай» или «Эротика» либо рейтинг Rx каталога. Метка для
+    SafeSearch поисковиков; людям страница открыта, как всем."""
+    rating = str((info.get("snapshot") or {}).get("rating") or "")
+    return (site_settings.adult(int(info["mal_id"])) or rating.startswith("Rx")
+            or bool({"Hentai", "Erotica"} & set(info.get("genres") or [])))
+
+
 def render_title_page(info: dict[str, Any], recs: str = "") -> HTMLResponse:
     """Страница тайтла: title, description и robots в head, canonical, Open Graph и JSON-LD; данные тайтла для SPA
     (av-preload, со снимком); у записи со снимком — каркас первой отрисовки (recs — плитки «Похожего»), без него —
@@ -123,7 +131,8 @@ def render_title_page(info: dict[str, Any], recs: str = "") -> HTMLResponse:
     head_extra = (
         f'<meta name="author" content="{html.escape(AUTHOR_NAME)} (x0doit)">\n'
         f'<link rel="canonical" href="{html.escape(canonical)}">\n'
-        f'<meta property="og:type" content="video.tv_show">\n'
+        + ('<meta name="rating" content="adult">\n' if adult_page(info) else '')
+        + f'<meta property="og:type" content="video.tv_show">\n'
         f'<meta property="og:site_name" content="{html.escape(SITE_NAME)}">\n'
         f'<meta property="og:title" content="{html.escape(main_title)}">\n'
         f'<meta property="og:description" content="{html.escape(short_desc)}">\n'
