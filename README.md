@@ -9,7 +9,7 @@
 **Язык:** Русский | [English](#english)
 
 **AsoPlay** — сервис для просмотра аниме с каталогом тайтлов, поиском,
-SEO-страницами, AsoPlayer, личными списками, прогрессом просмотра,
+SEO-страницами, своим плеером AsoPlayer, личными списками, прогрессом просмотра,
 публичными профилями и интеграцией с AnimeSocial. Фронтенд написан на vanilla
 JavaScript, бэкенд работает на Python/FastAPI, а пользовательские данные
 хранятся в MySQL.
@@ -174,10 +174,13 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 
 ## AsoPlayer и Shield
 
-AsoPlayer — это не отдельная библиотека, а прикладной player-слой проекта:
-страница управляет выбором источника, прогрессом, автопереходом серий,
-контекстным меню и пользовательскими действиями, а iframe-bridge отвечает за
-безопасную связь с фактическим плеером.
+AsoPlayer, наш видеоплеер на обычном JavaScript без зависимостей, вынесен в
+отдельную библиотеку с публичным репозиторием
+[x0doit/asoplayer](https://github.com/x0doit/asoplayer): первый выпуск 0.1.0
+вышел 27.12.2026. AsoPlay переходит на неё по шагам, а пока в нём своя копия
+кода плеера. Страница AsoPlay управляет выбором источника, прогрессом,
+автопереходом серий, контекстным меню и действиями зрителя и безопасно
+связывается с кадром плеера через `postMessage`.
 
 Ключевые возможности:
 
@@ -211,7 +214,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
   зритель отмечает начало и конец опенинга и начало эндинга кнопкой «Сейчас» по ходу серии; своя поправка видна ему
   сразу, всем — когда двое зрителей сошлись в пределах 3 секунд. Над временем из панели «Неточно?» нет. На телефоне окно
   поправки — лист снизу. Часть кода
-  для Kodik хранится вне этого репозитория в целях защиты от копирования и продолжения работы способа.
+  для серий Kodik хранится вне этого репозитория в целях защиты от копирования и продолжения работы способа.
 - Наш кадр (VK, CVH): скорость 0,5–2× рядом с качеством, картинка в картинке там, где браузер умеет; F — во весь
   экран, M — звук, и в русской раскладке.
 - Наш кадр на телефоне: тап по видео — панель, двойной тап слева или справа — 10 с назад или вперёд. На iPhone Safari
@@ -221,7 +224,7 @@ AsoPlayer — это не отдельная библиотека, а прикл
   ползунка нет. Кадр Kodik раскрывается по-своему, как раньше.
 - Поток HLS, который браузер сам не играет (Firefox), играет hls.js 1.7.5 (Apache-2.0) с нашего адреса
   `/player/hls.js`: файл с версией в адресе кешируется на год, до первого пуска грузится один кусок видео.
-- Свой плеер для Kodik — выключатель в панели, по умолчанию выключен: серия Kodik играет в нашем кадре, качества от
+- Серии Kodik в AsoPlayer — выключатель в панели, по умолчанию выключен: серия играет в нашем кадре, качества от
   старшего, видео идёт с серверов Kodik, при сбое — через наш прокси с той же секунды; не вышло — кадр Kodik, как
   раньше. Кнопки пропуска — по разметке Kodik. Ссылки на поток даёт та же часть кода вне репозитория.
 - Свой поиск опенинга и эндинга по звуку соседних серий одной озвучки: сервер сам сравнивает звук начала и конца
@@ -351,8 +354,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │                           (зеркала Kodik), kodik_marks.py (разметка кнопок в документе Kodik),
 │   │                           kodik_foreign.py (/player/kodik-marks: разметка другой озвучки Kodik той же серии;
 │   │                           выбор — kodik_choice.py, вызов части кода вне репозитория — kodik_closed.py),
-│   │                           kodik_quality.py (качество Kodik по умолчанию), kodik_own.py (свой плеер для
-│   │                           Kodik: наш кадр с его потоком), fetch.py
+│   │                           kodik_quality.py (качество Kodik по умолчанию), kodik_own.py (серии Kodik в
+│   │                           AsoPlayer: наш кадр с его потоком), fetch.py
 │   │                           (запрос к источнику), cvh.py и hosts.py (CVH, VK), rewrite.py, rewrite_assets.py,
 │   │                           frame.py, client.py, headers.py, urls.py, content.py, ads.py, probes.py (пробы
 │   │                           самопроверки: Kodik, CVH, VK), breaks.py (обрыв источника посреди ответа — одна
@@ -924,9 +927,10 @@ Copyright © Чепела Даниэль Максимович (x0doit). Все �
 **Language:** [Русский](#asoplay) | English
 
 **AsoPlay** is an anime viewing service with a searchable title catalog,
-SEO-ready title pages, AsoPlayer, personal lists, watch progress, public
-profiles and AnimeSocial integration. The frontend is written in vanilla
-JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL.
+SEO-ready title pages, its own video player AsoPlayer, personal lists, watch
+progress, public profiles and AnimeSocial integration. The frontend is written
+in vanilla JavaScript, the backend runs on Python/FastAPI, and user data is
+stored in MySQL.
 
 > Copyright © Chepela Daniel Maximovich (x0doit). All rights reserved.
 > This repository is not open source. Any use requires direct written permission
@@ -1095,10 +1099,12 @@ network, so both services look like one family. The functionality is unchanged.
 
 ## AsoPlayer and Shield
 
-AsoPlayer is not a standalone library; it is the application-level player layer
-inside AsoPlay. The page owns source selection, progress, auto-next behavior,
-context-menu actions and user workflows, while the iframe bridge handles safe
-communication with the actual embedded player.
+AsoPlayer, our dependency-free web video player, now lives in its own library
+with a public repository, [x0doit/asoplayer](https://github.com/x0doit/asoplayer):
+its first release, 0.1.0, came out on Dec 27, 2026. AsoPlay is moving to it step
+by step and keeps its own copy of the player code until then. The AsoPlay page owns
+source selection, progress, auto-next, context-menu actions and viewer workflows,
+and talks to the player frame safely through `postMessage`.
 
 Key capabilities:
 
@@ -1133,8 +1139,9 @@ Key capabilities:
   screen near the episode's end "Следующая серия" stays. Above the button, "Неточно?": a signed-in viewer marks the
   opening's start and end and the ending's start with "Сейчас" as the episode plays; their own fix shows to them at
   once, and to everyone once two viewers agree within 3 seconds. There is no "Неточно?" over a time from the panel. On a
-  phone the fix window is a bottom sheet. Part of
-  the Kodik code is kept outside this repository to protect it from copying and to keep the method working.
+  phone the fix window is a bottom sheet.
+  Part of the code for Kodik episodes is kept outside this repository to protect it from copying and to keep the
+  method working.
 - Our frame (VK, CVH): speed 0.5–2× next to the quality, picture-in-picture where the browser supports it; F — full
   screen, M — sound, in any keyboard layout.
 - Our frame on a phone: a tap on the video shows the panel, a double tap on the left or right goes 10 s back or
@@ -1145,7 +1152,7 @@ Key capabilities:
 - An HLS stream the browser cannot play itself (Firefox) plays through hls.js 1.7.5 (Apache-2.0) from our own
   address `/player/hls.js`: the file has its version in the address and is cached for a year; before the first
   play only one piece of the video loads.
-- Our own player for Kodik — a panel switch, off by default: a Kodik episode plays in our frame, qualities from the
+- Kodik episodes in AsoPlayer — a panel switch, off by default: such an episode plays in our frame, qualities from the
   highest, the video comes from Kodik's servers and, on a failure, through our proxy from the same second; if that
   fails too, Kodik's frame as before. The skip buttons follow Kodik's markup. The stream links come from the same
   code kept outside the repository.
@@ -1281,7 +1288,7 @@ Key capabilities:
 │   │                           kodik_foreign.py (/player/kodik-marks: another Kodik dub's markup of the episode;
 │   │                           the choice in kodik_choice.py, the call to the code kept outside the repository
 │   │                           in kodik_closed.py), kodik_quality.py (Kodik's default quality), kodik_own.py
-│   │                           (our own player for Kodik: our frame with its stream),
+│   │                           (Kodik episodes in AsoPlayer: our frame with its stream),
 │   │                           fetch.py (the upstream request), cvh.py and hosts.py (CVH, VK), rewrite.py,
 │   │                           rewrite_assets.py, frame.py, client.py, headers.py, urls.py, content.py, ads.py,
 │   │                           probes.py (the self-check's probes: Kodik, CVH, VK), breaks.py (a source break
