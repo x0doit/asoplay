@@ -8,6 +8,7 @@
 Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
+import asyncio
 import contextlib
 import json
 import re
@@ -59,7 +60,7 @@ class IndexingDetails(unittest.TestCase):
         cursor = SimpleNamespace(execute=lambda *_: None, fetchall=lambda: rows)
         with patch.object(seo, "connect", lambda: contextlib.nullcontext(SimpleNamespace(cursor=lambda: cursor))), \
                 patch.object(site_settings, "hidden", lambda mal_id: mal_id == 52991):
-            xml = seo.sitemap().body.decode()
+            xml = asyncio.run(seo.sitemap()).body.decode()
         self.assertNotIn("lastmod", xml)
         self.assertIn(f"<loc>{title_cache.canonical_url(1535, 'death-note')}</loc>", xml)
         self.assertNotIn("frieren", xml)
@@ -80,6 +81,28 @@ class IndexingDetails(unittest.TestCase):
                                   ({"genres": ["Erotica"]}, True), ({"genres": ["Ecchi"]}, False)):
                 page = title_render.render_title_page({**INFO, **extra}).body.decode()
                 self.assertEqual(mark in page, marked, extra)
+
+    def test_genre_pages_and_further_section_pages_are_drawn_from_ready_answers(self):
+        app = FastAPI()
+        title_pages.register_shell_routes(app)
+        client = TestClient(app)
+        answers = {"genres/anime": {"data": [{"mal_id": 4, "name": "Comedy", "count": 2},
+                                             {"mal_id": 49, "name": "Erotica", "count": 1}]}}
+        listing = {"data": [], "pagination": {"last_visible_page": 3}}
+        with patch.object(jikan_catalog, "ready", AsyncMock(side_effect=lambda p, q=None: answers.get(p, listing))), \
+                patch.object(title_links, "catalog_tiles", AsyncMock(return_value='<a class="av-card">x</a>')):
+            comedy = client.get("/genre/4/comedy").text
+            self.assertIn("Жанр: Комедия</h1>", comedy)
+            self.assertIn(f'<link rel="canonical" href="{SITE_URL}/genre/4/comedy">', comedy)
+            self.assertNotIn('content="adult"', comedy)
+            self.assertIn('content="adult"', client.get("/genre/49/erotica").text)
+            moved = client.get("/genre/4/action", follow_redirects=False)
+            self.assertEqual((moved.status_code, moved.headers["location"]), (301, "/genre/4/comedy"))
+            second = client.get("/top?page=2").text
+            self.assertIn(f"<title>Лучшие аниме — страница 2 | {SITE_NAME}</title>", second)
+            self.assertIn('data-ssr="catalog:top:2"', second)
+            self.assertIn('href="/top?page=3">3</a>', second)
+            self.assertNotIn("data-ssr", client.get("/top?page=2&type=tv").text)
 
 
 class MissingTitle(unittest.IsolatedAsyncioTestCase):

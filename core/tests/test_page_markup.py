@@ -140,7 +140,7 @@ class PageMarkup(unittest.IsolatedAsyncioTestCase):
         title_pages.register_shell_routes(app)
         client = TestClient(app)
         with patch.object(title_links, "catalog_tiles", AsyncMock(return_value=TILE)):
-            home, top, paged = (client.get(path).text for path in ("/", "/top", "/top?page=2"))
+            home, top, filtered = (client.get(path).text for path in ("/", "/top", "/top?type=tv"))
         self.assertIn("<title>AsoPlay — смотреть аниме онлайн в русской озвучке</title>", home)
         self.assertIn(f'<link rel="canonical" href="{SITE_URL}/">', home)
         self.assertIn('data-ssr="home"', home)
@@ -151,7 +151,7 @@ class PageMarkup(unittest.IsolatedAsyncioTestCase):
                      f'<meta property="og:url" content="{SITE_URL}/top">',
                      f'id="g" data-ssr-tiles>{TILE}</div>'):
             self.assertIn(line, top)
-        self.assertNotIn("data-ssr", paged)
+        self.assertNotIn("data-ssr", filtered)
 
     async def test_a_crawler_gets_503_for_a_title_outside_the_cache_and_the_title_loads_in_the_background(self):
         bot = SimpleNamespace(url=SimpleNamespace(query=""), headers={

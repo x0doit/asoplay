@@ -11,6 +11,9 @@
  "ADBLOCK_CACHE_DIR": [
   "= ff8f2bf1b1a4"
  ],
+ "ADULT": [
+  "= 02b53df6fd92"
+ ],
  "AGREE": [
   "= 22d200f8670d",
   "= 70142f66475a"
@@ -3914,6 +3917,9 @@
  "_busy": [
   "= 97cdbdc7feff"
  ],
+ "_button": [
+  "def(kind: str, label: str, target: int, *, current: bool=False, disabled: bool=False, icon: str='') -> str"
+ ],
  "_by_genre": [
   "def(info: dict[str, Any]) -> list[tuple[int, str, str, str, float, frozenset[str]]]"
  ],
@@ -4207,6 +4213,9 @@
  "_generation": [
   "def() -> dict[str, Any]"
  ],
+ "_generic": [
+  "def(genre_id: int) -> HTMLResponse"
+ ],
  "_get_client": [
   "async def() -> httpx.AsyncClient"
  ],
@@ -4411,6 +4420,9 @@
  ],
  "_live_left": [
   "def(user_id: int, tokens: list[str]) -> None"
+ ],
+ "_live_titles": [
+  "def() -> list"
  ],
  "_load": [
   "async def() -> bool",
@@ -4891,7 +4903,7 @@
   "= 9aadf8ef192d"
  ],
  "_requests": [
-  "def(limit: int) -> dict[str, tuple[str, dict[str, str]]]"
+  "def(limit: int, page: int=1) -> dict[str, tuple[str, dict[str, str]]]"
  ],
  "_reread": [
   "def(mal_id: int) -> bool"
@@ -6028,6 +6040,7 @@
   "= f7f97c0caed3",
   "= f7f97c0caed3",
   "= f7f97c0caed3",
+  "= f7f97c0caed3",
   "= f7f97c0caed3"
  ],
  "evict": [
@@ -6226,6 +6239,9 @@
  "ftor_params": [
   "def(html: str) -> dict[str, str] | None"
  ],
+ "genres": [
+  "async def() -> dict[int, str]"
+ ],
  "get": [
   "async def(route: str, url: str, allowed: Callable[[httpx.URL], bool], timeout: httpx.Timeout=TIMEOUT) -> tuple[bytes, str]",
   "def(key: str) -> Any",
@@ -6276,7 +6292,7 @@
   "async def(iframe_url: str) -> bool"
  ],
  "head": [
-  "def(kind: str) -> tuple[str | None, str | None, str, str]"
+  "def(kind: str, page: int=1) -> tuple[str | None, str | None, str, str]"
  ],
  "head_text": [
   "def(text: str, limit: int=160) -> str"
@@ -6870,6 +6886,9 @@
  "page_url": [
   "def(info: dict[str, Any], ep: int) -> str"
  ],
+ "pager": [
+  "def(kind: str, page: int, last: int) -> str"
+ ],
  "pages": [
   "def() -> dict[int, Page]"
  ],
@@ -6895,6 +6914,9 @@
  "password_login": [
   "def(email: str, password: str, request: Request) -> tuple[str, dict[str, Any]] | None",
   "def(email: str, password: str, user_ip: str='', user_agent: str='') -> dict[str, Any]"
+ ],
+ "path": [
+  "def(genre_id: int, name: str) -> str"
  ],
  "path_for": [
   "def(key: str, **params: Any) -> str"
@@ -7284,7 +7306,8 @@
   "def(handle: str) -> dict[str, Any] | None"
  ],
  "respond": [
-  "def(kind: str, outlet: str) -> HTMLResponse"
+  "async def(genre_id: int, name: str, query: str) -> HTMLResponse | RedirectResponse",
+  "def(kind: str, outlet: str, page: int=1) -> HTMLResponse"
  ],
  "resync_watch_history_from_latest_progress": [
   "def(conn, user_id: int, mal_id: int) -> dict[str, Any] | None"
@@ -7433,7 +7456,7 @@
   "def(now: datetime, at: tuple[int, int]) -> float"
  ],
  "section": [
-  "async def(kind: str) -> str"
+  "async def(kind: str, page: int=1) -> str"
  ],
  "section_title": [
   "def(kind: str) -> str"
@@ -7570,7 +7593,7 @@
   "def() -> str"
  ],
  "sitemap": [
-  "@router.get('/sitemap.xml') def() -> Response"
+  "@router.get('/sitemap.xml') async def() -> Response"
  ],
  "size": [
   "async def(url: str, headers: dict[str, str]) -> int"
@@ -7598,6 +7621,9 @@
  ],
  "slots": [
   "= 6784d0834b7c"
+ ],
+ "slug": [
+  "def(name: str) -> str"
  ],
  "snapshot": [
   "= 1fb199fd06e5",

@@ -29,7 +29,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from core.config.config import SITE_NAME
 from core.functions import crawlers, site_settings
-from core.modules import catalog_markup, page_heads, title_cache, title_links, title_render
+from core.modules import catalog_markup, genre_markup, page_heads, title_cache, title_links, title_render
 
 router = APIRouter()
 # Методы HTML-страниц: HEAD — тот же ответ без тела (его снимает сервер); им адрес проверяют роботы и сервисы ссылок
@@ -133,9 +133,9 @@ def register_shell_routes(app) -> None:
 
     @app.api_route("/genre/{genre_id}/{name:path}", methods=PAGE_METHODS, response_class=HTMLResponse,
                    include_in_schema=False)
-    def _genre_shell(genre_id: int, name: str):
-        """Жанр каталога — общая оболочка SPA."""
-        return title_render.render_generic()
+    async def _genre(genre_id: int, name: str, request: Request):
+        """Жанр каталога — оболочка SPA с его head и плитками (core/modules/genre_markup.py)."""
+        return await genre_markup.respond(genre_id, name, request.url.query)
 
     # Старые закладки — до /my/{tail:path}: иначе /my/watching и /my/history забрала бы оболочка
     for old, new in OLD_PATHS:
@@ -149,13 +149,20 @@ def register_shell_routes(app) -> None:
 
 
 def _attach_section(app, kind: str) -> None:
-    """Раздел каталога /kind: оболочка SPA с его head и разметкой; со строкой запроса (страница, фильтры) — общая."""
+    """Раздел каталога /kind и его страницы ?page=N: оболочка SPA с head и разметкой; с фильтрами и на странице без
+    готовых плиток — общая."""
     @app.api_route(f"/{kind}", methods=PAGE_METHODS, response_class=HTMLResponse, include_in_schema=False)
     async def _section(request: Request):
         """Раздел каталога."""
-        if request.url.query:
+        query = request.url.query
+        found = re.fullmatch(r"page=([2-9]|[1-9]\d{1,2})", query)
+        if query and not found:
             return await asyncio.to_thread(title_render.render_generic)
-        return await asyncio.to_thread(page_heads.respond, kind, await catalog_markup.section(kind))
+        page = int(found.group(1)) if found else 1
+        outlet = await catalog_markup.section(kind, page)
+        if page > 1 and "data-ssr-tiles" not in outlet:
+            return await asyncio.to_thread(title_render.render_generic)
+        return await asyncio.to_thread(page_heads.respond, kind, outlet, page)
 
 
 def _attach_shell(app, path: str) -> None:

@@ -26,18 +26,21 @@ _TEXTS = {
 }
 
 
-def head(kind: str) -> tuple[str | None, str | None, str, str]:
+def head(kind: str, page: int = 1) -> tuple[str | None, str | None, str, str]:
     """title, description (None — прежние из оболочки), canonical и og:title страницы kind: home или раздел."""
     if kind == "home":
         return None, None, f"{SITE_URL}/", f"{SITE_NAME} — смотреть аниме онлайн"
     name, description = _TEXTS[kind]
-    title = f"{name or catalog_markup.section_title(kind)} | {SITE_NAME}"
-    return title, description, f"{SITE_URL}/{kind}", title
+    name = name or catalog_markup.section_title(kind)
+    if page > 1:
+        name, description = f"{name} — страница {page}", f"{description} Страница {page}."
+    title = f"{name} | {SITE_NAME}"
+    return title, description, f"{SITE_URL}/{kind}" + (f"?page={page}" if page > 1 else ""), title
 
 
-def respond(kind: str, outlet: str) -> HTMLResponse:
+def respond(kind: str, outlet: str, page: int = 1) -> HTMLResponse:
     """HTML главной или раздела kind: оболочка SPA, head страницы (head), разметка outlet на месте noscript."""
-    title, description, canonical, og_title = head(kind)
+    title, description, canonical, og_title = head(kind, page)
     shell = title_render.override_head(title_render.read_shell(), title=title, description=description)
     head_extra = (
         f'<meta name="author" content="{esc(AUTHOR_NAME)} (x0doit)">\n'
