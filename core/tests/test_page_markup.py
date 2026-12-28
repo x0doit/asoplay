@@ -142,7 +142,8 @@ class PageMarkup(unittest.IsolatedAsyncioTestCase):
         app = FastAPI()
         title_pages.register_shell_routes(app)
         client = TestClient(app)
-        with patch.object(title_links, "catalog_tiles", AsyncMock(return_value=TILE)):
+        with patch.object(title_links, "catalog_tiles", AsyncMock(return_value=TILE)), \
+                patch.object(jikan_catalog, "ready", AsyncMock(return_value=None)):
             home, top, filtered = (client.get(path).text for path in ("/", "/top", "/top?type=tv"))
         self.assertIn("<title>AsoPlay — смотреть аниме онлайн в русской озвучке</title>", home)
         self.assertIn(f'<link rel="canonical" href="{SITE_URL}/">', home)
