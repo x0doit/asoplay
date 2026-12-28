@@ -29,7 +29,8 @@ async function setup(answers = []) {
   const { bindFrameReload } = await reload;
   const iframe = frameElement(SRC), calls = [], timers = [], clock = { now: 0 };
   const p = { _iframeEl: iframe, _frameRecover: true, destroyed: false, episodes: [{ num: 5 }], currentEp: 0,
-    _setSeek() {}, _resumePlay(at, opts) { calls.push([at, opts.play]); } };
+    _setSeek() {}, _resumePlay(at, opts) { calls.push([at, opts.play]); },
+    _frameWindow() { return this._iframeEl?.contentWindow; } };
   let probes = 0;
   const gate = { open: null };
   const probe = () => {
@@ -156,7 +157,8 @@ test("without a deadline from the frame (and after a failed rebuild check) the p
 test("a stale check that fails after a newer one answered does not say «down»", async () => {
   const { bindFrameReload } = await reload;
   const iframe = frameElement(SRC), waiting = [];
-  const p = { _iframeEl: iframe, _frameRecover: true, destroyed: false, episodes: [], currentEp: 0 };
+  const p = { _iframeEl: iframe, _frameRecover: true, destroyed: false, episodes: [], currentEp: 0,
+    _frameWindow() { return this._iframeEl?.contentWindow; } };
   const binding = bindFrameReload(p, { probe: () => new Promise((resolve) => waiting.push(resolve)), later: () => {} });
   binding.message(CHECK, { source: iframe.contentWindow });
   binding.message(CHECK, { source: iframe.contentWindow });  // ▶: проверка сразу, первая ещё в пути

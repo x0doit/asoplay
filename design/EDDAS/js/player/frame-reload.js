@@ -116,7 +116,7 @@ export function bindFrameReload(player, { frameUrl = (src) => src, now = () => D
   return {
     message(data, event) {
       const type = data && data.type, iframe = player._iframeEl;
-      const ours = !!iframe && event.source === iframe.contentWindow && player._frameRecover === true;
+      const ours = !!iframe && event.source === player._frameWindow() && player._frameRecover === true;
       if (type === "asoplay:frame-check") {
         if (ours) watch(iframe, event.source, waitOf(data));
         return true;
@@ -130,7 +130,7 @@ export function bindFrameReload(player, { frameUrl = (src) => src, now = () => D
       }
       if (type !== "asoplay:frame-reload") return false;
       const key = keyOf(iframe);
-      const answer = decide(data, { fromOurFrame: !!iframe && event.source === iframe.contentWindow,
+      const answer = decide(data, { fromOurFrame: !!iframe && event.source === player._frameWindow(),
         recover: player._frameRecover === true, history: history.get(key) || [], now: now() });
       if (!answer) return true;
       // Пересоздание за 10 минут уже было — или вид плеера выключен (П18, js/player/kinds.js): тогда переход сразу

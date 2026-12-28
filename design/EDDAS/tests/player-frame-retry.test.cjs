@@ -60,7 +60,7 @@ for (const [name, page, prefix] of PAGES) {
     p._playing = true;
     p.createIframe(OTHER);
     assert.deepEqual([box.frame === frame, frame.sets], [true, 2]);
-    assert.equal(base(frame.src), prefix + encodeURIComponent(OTHER));
+    assert.equal(base(frame.src), `${prefix}${encodeURIComponent(OTHER)}&p=1`);  // p=1 — кадр библиотеки
     assert.deepEqual([p._playing, p._seekKind, forgot.length], [false, null, 0]);
   });
 
@@ -73,7 +73,7 @@ for (const [name, page, prefix] of PAGES) {
       p.createIframe(OTHER);  // другая озвучка в том же окне
       p.createIframe(CVH, { reload: true });  // «Повторить»: снова CVH, а в окне был другой адрес
       const shown = box.frame;
-      assert.equal(base(shown.src), prefix + encodeURIComponent(CVH));
+      assert.equal(base(shown.src), `${prefix}${encodeURIComponent(CVH)}&p=1`);
       await ask();
       assert.deepEqual([switches.length, box.frame !== shown], [0, true], 'a rebuild, as for the first request');
       await ask();
@@ -107,8 +107,8 @@ test('a manual reload is a new attempt: an error of the new window counts again 
   await p.playDub(0, { reload: true });  // «Повторить»: новое окно с тем же адресом
   p._handleFrameErrorMessage(ERROR);  // ошибка нового окна
   await settle();
-  assert.deepEqual([p.currentDubs[p.currentDubIdx].label, base(box.frame.src).endsWith(encodeURIComponent(OTHER))],
-    ['Озвучка B', true]);
+  const other = base(box.frame.src).endsWith(`${encodeURIComponent(OTHER)}&p=1`);
+  assert.deepEqual([p.currentDubs[p.currentDubIdx].label, other], ['Озвучка B', true]);
 });
 
 test('playDub and playEpisode with null or an event as the second argument: no reload and no crash', async () => {

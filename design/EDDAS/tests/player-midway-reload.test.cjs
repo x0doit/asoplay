@@ -28,6 +28,7 @@ function framePlayer(switches) {
   const calls = [];
   const p = { _iframeEl: element('https://asoplay.test/player/frame?url=x'), _frameRecover: true, destroyed: false,
     episodes: [{ num: 5 }], currentEp: 0, _setSeek() {}, _resumePlay() {},
+    _frameWindow() { return this._iframeEl?.contentWindow; },
     _midwaySwitch(at, play) { calls.push([at, play]); return switches.shift(); } };
   box.push(p._iframeEl);
   return { p, calls, box };

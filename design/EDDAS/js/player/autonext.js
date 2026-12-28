@@ -8,6 +8,7 @@
 
 import { bindPlayerKeys } from "./keys.js";
 import { armNextPlay } from "./next-play.js";
+import { remoteHello } from "./remote.js";
 import { syncSkips } from "./skip.js";
 import * as realtime from "../shared/realtime.js";
 import { screenElement } from "../shared/screen.js";
@@ -42,13 +43,15 @@ export const autoNextMethods = {
       if (this.destroyed) return;
       const iframe = this._iframeEl;
       if (!iframe) return;  // без кадра законных сообщений нет
-      const fromDirectFrame = e.source === iframe.contentWindow;
+      // Окно кадра или заместитель кадра библиотеки (js/player/remote.js): его события приходят сюда же
+      const fromDirectFrame = e.source === iframe.contentWindow || e.source === this._frameWindow();
       let fromFrameOrigin = false;
       try {
         fromFrameOrigin = !!e.origin && new URL(iframe.src).origin === e.origin;
       } catch (_) {}
       if (!fromDirectFrame && !fromFrameOrigin) return;
       const d = e.data;
+      if (e.source === iframe.contentWindow && remoteHello(this, iframe, d)) return;  // кадр библиотеки
       if (d && typeof d === "object" && this._frameReload.message(d, e)) return;
       if (d && typeof d === "object" && this._handlePlayerContextMenuMessage(d)) return;
       if (d && typeof d === "object" && this._handlePlayerScreenshotMessage(d)) return;
@@ -110,7 +113,7 @@ export const autoNextMethods = {
     // громкостью Kodik через его API, по правилу как у YouTube: играет, во весь экран или последним нажимали по блоку
     // плеера (сам плеер, его кнопки, выбор серии); другие плееры клавиш не получают
     this._unbindKeys = bindPlayerKeys(() => {
-      const win = this._iframeEl?.contentWindow;
+      const win = this._frameWindow();
       if (!win) return null;
       if (this._frameKeys && this._seekKind === "frame") return { frame: win, volumeKeys: this._frameVolumeKeys };
       return this._frameIsKodik ? { volume: dir => this._kodikVolumeStep(dir) } : null;

@@ -86,7 +86,7 @@ export const controlMethods = {
    *  перемотку теряет, и она ждёт его пуска: нашего {method:"play"} или ▶ зрителя, если браузер не дал запустить
    *  видео без нажатия; наш пуск (play) взводит часы тишины (js/player/silence.js). Нет кадра или перемотки — ничего */
   _resumePlay(at, { play = true } = {}) {
-    const target = this._iframeEl?.contentWindow;
+    const target = this._frameWindow();
     if (!target) return;
     if (this._seekKind === "frame") {
       target.postMessage({ type: "asoplay:seek", time: at }, "*");
@@ -124,7 +124,7 @@ export const controlMethods = {
   /** Перемотать плеер на t секунд (целых, не меньше 0): наш кадр — asoplay:seek, иначе — API Kodik (seek). Нет
    *  кадра или перемотки — ничего */
   _seekPlayer(t) {
-    const target = this._iframeEl?.contentWindow;
+    const target = this._frameWindow();
     if (!target || !this._seekKind) return;
     const time = Math.max(0, Math.floor(Number(t) || 0));
     if (this._seekKind === "frame") target.postMessage({ type: "asoplay:seek", time }, "*");

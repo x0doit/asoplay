@@ -11,9 +11,9 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 // Модули плеера по порядку: settings и части раньше ядра — player.js ставит методы частей на прототип Player
 const PLAYER_MODULES = ['settings', 'titles', 'dubs', 'dub-menu', 'sources', 'discovery', 'progress', 'episode-rows',
-  'episodes', 'frame-messages', 'context-menu', 'controls', 'autonext', 'gates', 'playback', 'frame', 'fallback',
-  'midway', 'next-play', 'kodik-marks', 'kodik-skips', 'skip-chain', 'skip-times', 'skip-fix', 'skip', 'silence',
-  'status-watch', 'kinds', 'player'];
+  'episodes', 'frame-messages', 'context-menu', 'controls', 'autonext', 'gates', 'playback', 'remote', 'frame',
+  'fallback', 'midway', 'next-play', 'kodik-marks', 'kodik-skips', 'skip-chain', 'skip-times', 'skip-fix', 'skip',
+  'silence', 'status-watch', 'kinds', 'player'];
 
 // Шапка модуля — от начала файла до первой строки, что не import, не комментарий и не пустая: imports у нас всегда
 // сверху. Import кончается строкой модуля (и «;», если есть), а не первой «;» — import без неё не проглотит код дальше
@@ -101,6 +101,8 @@ function harness(api = {}, globals = {}) {
     // Полный и свой экран (js/shared/screen.js): в песочнице ничего не раскрыто и раскрывать нечего
     screenElement: () => null, ownScreen: () => null, ownScreenOnly: () => false, onScreenChange: () => () => {},
     enterOwnScreen() {}, exitOwnScreen() {},
+    // Сборка библиотеки AsoPlayer (js/player/library.js) в песочнице не грузится: кадр библиотеки играет сам
+    asoPlayer: () => Promise.resolve(null),
     // Края своего поиска (js/player/skip-times.js, /src/skip): сети в песочнице нет — запрос не удаётся, и кнопки
     // идут по разметке Kodik, как при выключенном поиске
     fetchJson: () => Promise.reject(new Error('no network in the sandbox')), URLSearchParams,
@@ -112,9 +114,9 @@ function harness(api = {}, globals = {}) {
     site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [], players: () => ({}), ...globals.site },
   });
   vm.runInContext(playerSource + '\nglobalThis.Player = Player;\nglobalThis.playerVolume = playerVolume;', context);
-  // На прототипе — constructor и 135 методов: часть, которую ядро не поставило, здесь видна сразу
+  // На прототипе — constructor и 136 методов: часть, которую ядро не поставило, здесь видна сразу
   const names = Object.getOwnPropertyNames(context.Player.prototype).length;
-  if (names !== 136) throw new Error(`js/player: ${names} names on the Player prototype, expected 136`);
+  if (names !== 137) throw new Error(`js/player: ${names} names on the Player prototype, expected 137`);
   lastContext = context;
   const p = Object.create(context.Player.prototype);
   Object.assign(p, { sources: {}, episodes: [], currentEp: 0, _reqId: 1,
