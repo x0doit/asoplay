@@ -16,51 +16,43 @@ Chrome/118.0.0.0 YaBrowser/24.12.0.453 (lite) TV Safari/537.36
 
 ## Что ломалось
 
-Сначала iframe Alloha через наш `/player/frame` на телевизоре показывал черный экран.
+Сначала iframe провайдера A через наш `/player/frame` на телевизоре показывал черный экран.
 В клиентских логах и systemd-журнале были последовательные ошибки:
 
 ```text
 ReferenceError: fileList is not defined
 Cannot read properties of undefined (reading 'active')
-POST https://alloha.yani.tv/bnsi/movies/1378659 -> 404 Not Found
+POST <запрос файла у провайдера A> -> 404 Not Found
 ```
 
-После исправления загрузки JS Alloha плеер стал отрисовываться, но вместо видео показывал:
+После исправления загрузки JS плеер провайдера A стал отрисовываться, но вместо видео показывал:
 
 ```text
 Упс. Ошибка!
 ```
 
-Причина этой финальной ошибки была уже не в CSS или sandbox iframe. Alloha сам отдавал `404`
-на файл Dream Cast:
-
-```text
-/bnsi/movies/1378659
-```
+Причина этой финальной ошибки была уже не в CSS или sandbox iframe. Сам провайдер A отдавал `404`
+на файл Dream Cast.
 
 ## Почему так произошло
 
-У OldYummy для одной и той же озвучки `Dream Cast` было несколько iframe:
+У одного из источников для одной и той же озвучки `Dream Cast` было несколько iframe от разных провайдеров:
 
 ```text
-//alloha.yani.tv/?token_movie=...&translation=215&season=1&episode=1...
-//kodikplayer.com/season/...
-//ru.yummyani.me/iframeCVH.html?dubbing_code=Dream+Cast&anime_id=51553&episode=1...
+iframe провайдера A
+iframe провайдера B
+iframe провайдера C
 ```
 
-Серверная дедупликация озвучек брала первый iframe с таким названием. Первым оказался Alloha.
-Именно этот Alloha-вариант для 1 серии Dream Cast отдавал `404`.
+Серверная дедупликация озвучек брала первый iframe с таким названием. Первым оказался провайдер A.
+Именно его вариант для 1 серии Dream Cast отдавал `404`.
 
-CVH-вариант той же озвучки оказался рабочим. Он отдает прямой video source через:
-
-```text
-https://plapi.cdnvideohub.com/api/v1/player/sv/playlist
-https://plapi.cdnvideohub.com/api/v1/player/sv/video/<vkId>
-```
+Вариант той же озвучки у провайдера C оказался рабочим: он отдаёт прямой video source
+через запросы плейлиста и видео.
 
 ## Что исправили
 
-### 1. Alloha bootstrap
+### 1. Запуск плеера провайдера A
 
 Файл:
 
@@ -68,7 +60,7 @@ https://plapi.cdnvideohub.com/api/v1/player/sv/video/<vkId>
 server/player_proxy.py
 ```
 
-Для Alloha были добавлены совместимости:
+Для плеера провайдера A были добавлены совместимости:
 
 - `fileList` и `config` теперь поднимаются до загрузки `app.*.js`;
 - `fileList` кешируется по base URL;
@@ -89,16 +81,16 @@ server/main.py
 В `_native_dubs()` добавлен scoring iframe:
 
 ```text
-iframeCVH.html   -> 30
-kodikplayer.com  -> 20
-alloha.yani.tv   -> 10
-other            -> 0
+провайдер C -> 30
+провайдер B -> 20
+провайдер A -> 10
+остальные   -> 0
 ```
 
 Если у одной озвучки несколько iframe, сервер теперь выбирает более надежный вариант.
-Например в нашем тесте для Dream Cast это переключило источник с битого Alloha на рабочий CVH.
+Например в нашем тесте для Dream Cast это переключило плеер с неработающего провайдера A на рабочего провайдера C.
 
-### 3. Clean CVH player
+### 3. Clean player для провайдера C
 
 Файл:
 
@@ -106,9 +98,9 @@ other            -> 0
 server/player_proxy.py
 ```
 
-Для `ru.yummyani.me/iframeCVH.html` сделан отдельный server-side clean player:
+Для iframe провайдера C сделан отдельный server-side clean player:
 
-- сервер запрашивает CVH playlist;
+- сервер запрашивает плейлист провайдера;
 - находит нужную серию и озвучку;
 - запрашивает video metadata;
 - выбирает доступные качества;
@@ -163,10 +155,10 @@ journalctl -u asoplay -f --no-pager
 В рабочих логах для TV после исправления видно:
 
 ```text
-GET /player/frame?url=https%3A%2F%2Fru.yummyani.me%2FiframeCVH.html...
-GET https://plapi.cdnvideohub.com/api/v1/player/sv/playlist?...id=51553 -> 200 OK
-GET https://plapi.cdnvideohub.com/api/v1/player/sv/video/12960243931888 -> 200 OK
-GET /player/proxy?...ok6-2.vkuser.net...&pv=20260503-player44 -> 200 OK
+GET /player/frame?url=<адрес iframe провайдера C>
+GET <плейлист провайдера C>?...id=51553 -> 200 OK
+GET <видео провайдера C> -> 200 OK
+GET /player/proxy?...<хост видео>...&pv=20260503-player44 -> 200 OK
 ```
 
 ## Где исходники
@@ -179,12 +171,7 @@ server/main.py
 ```
 
 В этой папке `info` дополнительно сохранены референсные исходники нового clean-плеера:
-
-```text
-info/cvh-clean-player.html
-info/cvh-clean-player.css
-info/cvh-clean-player.js
-```
+страница, стили и скрипт.
 
 Эти файлы не подключаются приложением напрямую. Они нужны как документация и удобная копия логики,
 которая сейчас встроена на VDS в `_clean_video_frame()` внутри `server/player_proxy.py`.
