@@ -35,7 +35,8 @@ def setUpModule():
 
 
 def request(path='/player/frame'):
-    return Request({'type': 'http', 'method': 'GET', 'headers': [], 'path': path})
+    # query_string — как у настоящего запроса: выбор кадра (frame_lib.asked) читает метку p=1
+    return Request({'type': 'http', 'method': 'GET', 'headers': [], 'path': path, 'query_string': b''})
 
 
 class Selection(unittest.IsolatedAsyncioTestCase):

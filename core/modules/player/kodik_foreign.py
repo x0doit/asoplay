@@ -22,13 +22,13 @@ import math
 import re
 import time
 from typing import Any
-from urllib.parse import parse_qsl, urlencode, urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
 from fastapi import HTTPException
 
 from core.functions import player_hosts, sources
-from core.modules.player import client as player_client, kodik_closed, kodik_marks
+from core.modules.player import client as player_client, frame_lib, kodik_closed, kodik_marks
 from core.modules.player.content import _decode_text
 from core.modules.player.headers import upstream_headers
 from core.modules.player.kodik_choice import choose
@@ -107,14 +107,14 @@ def _length(text: str) -> float | None:
 
 def _inner(url: str) -> str:
     """Адрес кадра страницы без обёрток прокси: /player/frame?url=… — адрес внутри, /player/documents/<схема>/<хост>/…
-    — путь после хоста с параметрами; иначе как есть (у Kodik — путь документа на нашем сайте)."""
+    — путь после хоста с параметрами; иначе тот же адрес без метки p=1 (у Kodik — путь документа на нашем сайте)."""
     parts = urlsplit(url)
     if parts.path == "/player/frame":
         return dict(parse_qsl(parts.query)).get("url", "")
     if parts.path.startswith("/player/documents/"):
         rest = parts.path.split("/", 5)
         return "/" + (rest[5] if len(rest) > 5 else "") + ("?" + parts.query if parts.query else "")
-    return url
+    return urlunsplit(parts._replace(query=frame_lib.without_mark(parts.query)))  # p=1 — метка кадра (frame_lib)
 
 
 def _path_query(url: str) -> str:

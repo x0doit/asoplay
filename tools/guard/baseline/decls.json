@@ -1380,6 +1380,9 @@
  "MAL_TOP": [
   "= 9dfdd483be2b"
  ],
+ "MARK": [
+  "= 0e6cb4ba21c5"
+ ],
  "MAX_AGE": [
   "= e6c3dd630428"
  ],
@@ -3137,6 +3140,9 @@
  "_CHROME_UA": [
   "= d3a1bafa2196"
  ],
+ "_CONFIG_SLOT": [
+  "= f69fb06fa92b"
+ ],
  "_CONNECT_ATTEMPTS": [
   "= 1b6453892473"
  ],
@@ -3324,6 +3330,15 @@
  ],
  "_LEGACY_PATHS": [
   "= 5ba758654a48"
+ ],
+ "_LIB_FILE": [
+  "= 4d4747970ada"
+ ],
+ "_LIB_MODULE": [
+  "= a1776a1bcbcd"
+ ],
+ "_LIB_PAGE": [
+  "= b45b9c631f64"
  ],
  "_LINK": [
   "= deb36ff4356a"
@@ -3982,7 +3997,7 @@
   "def(days: int | None) -> int"
  ],
  "_clean_video_frame": [
-  "def(source_url: str, base_url: str, poster_url: str='', *, element_id: str='av-clean-video', sources: list[dict[str, str]] | None=None, page_origins: list[str] | None=None, direct: bool=False, expires_in: int=0, marks: dict | None=None) -> Response"
+  "def(source_url: str, base_url: str, poster_url: str='', *, element_id: str='av-clean-video', sources: list[dict[str, str]] | None=None, page_origins: list[str] | None=None, direct: bool=False, expires_in: int=0, marks: dict | None=None, library: bool=False) -> Response"
  ],
  "_client": [
   "= 6eef6648406c"
@@ -4582,6 +4597,9 @@
  ],
  "_number": [
   "def(value: Any) -> float"
+ ],
+ "_old_frame_body": [
+  "def(source_items: list[dict[str, str]], poster_url: str, base_url: str, *, element_id: str, page_origins: list[str] | None, hls_only: bool, direct: bool, expires_in: int, marks: dict | None) -> str"
  ],
  "_oldyummy": [
   "async def(key: str)"
@@ -5601,6 +5619,9 @@
  "ask": [
   "async def(source: str, gap: float, call: Any) -> Any"
  ],
+ "asked": [
+  "def(request) -> bool"
+ ],
  "asoplay_shield_js": [
   "@router.get('/asoplay-shield.js', include_in_schema=False) def()"
  ],
@@ -6536,6 +6557,9 @@
  ],
  "length": [
   "async def(address: str, html: str | None=None) -> float | None"
+ ],
+ "library_page": [
+  "def(sources: list[dict[str, str]], *, hls_only: bool, poster: str, origins: list[str], hls_url: str, expires_in: int=0, marks: dict | None=None, direct: bool=False) -> str"
  ],
  "limits": [
   "def(size: int) -> tuple[str, float]"
@@ -7994,6 +8018,9 @@
  ],
  "without_kana_notes": [
   "def(text: str) -> str"
+ ],
+ "without_mark": [
+  "def(query: str) -> str"
  ],
  "write": [
   "def(request: Request, session: str | None, method: str, path: str, body: dict[str, Any] | None=None) -> Any"

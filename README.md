@@ -188,11 +188,12 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 
 AsoPlayer, наш видеоплеер на обычном JavaScript без зависимостей, вынесен в
 отдельную библиотеку с публичным репозиторием
-[x0doit/asoplayer](https://github.com/x0doit/asoplayer): первый выпуск 0.1.0
-вышел 27.12.2026. AsoPlay переходит на неё по шагам, а пока в нём своя копия
-кода плеера. Страница AsoPlay управляет выбором источника, прогрессом,
-автопереходом серий, контекстным меню и действиями зрителя и безопасно
-связывается с кадром плеера через `postMessage`.
+[x0doit/asoplayer](https://github.com/x0doit/asoplayer): выпуск 0.1.2 вышел
+28.12.2026. AsoPlay переходит на неё по шагам. Сервер уже отдаёт кадр с плеером
+библиотеки, если адрес кадра просит его меткой `p=1`, а без метки отдаёт прежний
+кадр со своей копией кода плеера: его пока и просит страница. Страница AsoPlay
+управляет выбором источника, прогрессом, автопереходом серий, контекстным меню и
+действиями зрителя и безопасно связывается с кадром плеера через `postMessage`.
 
 Ключевые возможности:
 
@@ -265,6 +266,7 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   ├── app.js              вход: публичный router, каталог, тайтл, player
 │   │   ├── account.js          auth UI, личные разделы, store, профили
 │   │   ├── app/trailer.js      окно трейлера на странице тайтла
+│   │   ├── vendor/asoplayer/   модуль и стили библиотеки AsoPlayer 0.1.2 с LICENSE и SOURCE.txt (вне git, в выкладке)
 │   │   ├── player/             keys.js — клавиши ← →, пробел, F и M для нашего кадра; resume.js — «Продолжить с m:ss»;
 │   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек;
 │   │   │                       next-play.js — пуск следующей серии после автоперехода;
@@ -302,7 +304,8 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │                           читает core/modules/player, наружу они не отдаются; в bridge/: полный экран плеера
 │   │                           основного провайдера как наша карточка плеера с колонкой чата, разметка его кнопок и
 │   │                           видна ли его «Пропустить» (странице); vendor/hls/: hls.js 1.7.5 с
-│   │                           LICENSE (вне git, в выкладке; отдаёт /player/hls.js)
+│   │                           LICENSE (вне git, в выкладке; отдаёт /player/hls.js); vendor/asoplayer/: кадр
+│   │                           библиотеки AsoPlayer 0.1.2 с LICENSE и SOURCE.txt (вне git, в выкладке)
 │   └── tests/                  проверки фронтенда (Node): читают модули из design/EDDAS/js
 ├── core/                       бэкенд, пакет Python: запуск python -m core
 │   ├── __main__.py             родитель (classes/supervisor.py): держит адрес и порт и по SIGHUP меняет процесс
@@ -368,7 +371,8 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │                           провайдера (резервные адреса, разметка кнопок в его документе, разметка другой озвучки той же
 │   │                           серии и выбор из неё, вызов части кода вне репозитория, качество по умолчанию, его
 │   │                           серии в AsoPlayer в нашем кадре), fetch.py (запрос к источнику), файлы других
-│   │                           провайдеров, rewrite.py, rewrite_assets.py, frame.py, client.py,
+│   │                           провайдеров, rewrite.py, rewrite_assets.py, frame.py, frame_lib.py (кадр
+│   │                           библиотеки AsoPlayer по метке p=1), client.py,
 │   │                           headers.py, urls.py, content.py, ads.py, probes.py (пробы самопроверки),
 │   │                           breaks.py (обрыв источника посреди ответа: одна строка в журнале, без трассы)
 │   ├── functions/
@@ -1131,8 +1135,10 @@ network, so both services look like one family. The functionality is unchanged.
 
 AsoPlayer, our dependency-free web video player, now lives in its own library
 with a public repository, [x0doit/asoplayer](https://github.com/x0doit/asoplayer):
-its first release, 0.1.0, came out on Dec 27, 2026. AsoPlay is moving to it step
-by step and keeps its own copy of the player code until then. The AsoPlay page owns
+release 0.1.2 came out on Dec 28, 2026. AsoPlay is moving to it step by step. The
+server already serves a frame with the library's player when the frame address
+asks for it with the `p=1` mark; without the mark it serves the old frame with
+our own copy of the player code, which the page still asks for. The AsoPlay page owns
 source selection, progress, auto-next, context-menu actions and viewer workflows,
 and talks to the player frame safely through `postMessage`.
 
@@ -1211,6 +1217,7 @@ Key capabilities:
 │   │   ├── app.js              entry: public router, catalog, title page, player
 │   │   ├── account.js          auth UI, personal sections, store, profiles
 │   │   ├── app/trailer.js      the trailer dialog on the title page
+│   │   ├── vendor/asoplayer/   the AsoPlayer 0.1.2 library module and styles with LICENSE and SOURCE.txt (outside git, in the deploy)
 │   │   ├── player/             keys.js — ← →, Space, F and M for our frame; resume.js — "Продолжить с m:ss";
 │   │   │                       kinds.js — a switched-off player kind leaves the dub picker;
 │   │   │                       next-play.js — starts the next episode after auto-next;
@@ -1249,7 +1256,8 @@ Key capabilities:
 │   │                           in bridge/: the full screen of the primary provider's player as our player card with the
 │   │                           chat column, its button markup and whether its skip shows (to the page);
 │   │                           vendor/hls/ — hls.js 1.7.5 with its LICENSE (outside git, in the deploy; served at
-│   │                           /player/hls.js)
+│   │                           /player/hls.js); vendor/asoplayer/ — the AsoPlayer 0.1.2 library frame with its
+│   │                           LICENSE and SOURCE.txt (outside git, in the deploy)
 │   └── tests/                  frontend checks (Node): they read the modules from design/EDDAS/js
 ├── core/                       backend, a Python package: started with python -m core
 │   ├── __main__.py             the parent (classes/supervisor.py): holds the address and port and on SIGHUP replaces
@@ -1318,7 +1326,8 @@ Key capabilities:
 │   │                           the episode and the choice among them, the call to the code kept outside the
 │   │                           repository, the default quality, its episodes in AsoPlayer in our frame),
 │   │                           fetch.py (the upstream request), the other providers' files, rewrite.py,
-│   │                           rewrite_assets.py, frame.py, client.py, headers.py, urls.py, content.py, ads.py,
+│   │                           rewrite_assets.py, frame.py, frame_lib.py (the AsoPlayer library frame for the p=1
+│   │                           mark), client.py, headers.py, urls.py, content.py, ads.py,
 │   │                           probes.py (the self-check's probes), breaks.py (a source break
 │   │                           mid-answer is one log line, not an error trace)
 │   ├── functions/

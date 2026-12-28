@@ -5,7 +5,8 @@
 
 Тексты design/EDDAS/player читаются при запуске, шапка с автором срезается. Из них — чистый кадр с видео, кадр с
 сообщением об ошибке и мост, который встраивается в страницы кадра. Там же — hls.js (vendor/hls) для чистого кадра;
-его отдаёт /player/hls.js (routes.py).
+его отдаёт /player/hls.js (routes.py). Тот же чистый кадр с плеером библиотеки AsoPlayer — frame_lib.py: просят его
+меткой p=1, а прежний кадр без неё — байт в байт до шага C переноса.
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from fastapi.responses import Response
 
 from core.config import config
 from core.modules import title_render
+from core.modules.player import frame_lib
 from core.modules.player.headers import _FRAME_SANDBOX
 from core.modules.player.urls import _PROXY_VERSION, _is_alloha_base, _is_kodik_base, _proxy_url
 
@@ -104,6 +106,25 @@ def _cdn_source(url: str) -> str:
     return " https://" + ("*." + ".".join(labels[1:]) if len(labels) > 2 else host)
 
 
+def _old_frame_body(source_items: list[dict[str, str]], poster_url: str, base_url: str, *, element_id: str,
+                    page_origins: list[str] | None, hls_only: bool, direct: bool, expires_in: int,
+                    marks: dict | None) -> str:
+    """Документ прежнего кадра (frame.html и части frame/) — до шага C переноса на библиотеку (frame_lib.py)."""
+    proxied_src = html.escape(source_items[0]["url"] if source_items else "", quote=True)
+    safe_id = html.escape(element_id, quote=True)
+    proxied_poster = html.escape(_proxy_url(poster_url, base_url), quote=True) if poster_url else ""
+    poster_attr = f' poster="{proxied_poster}"' if proxied_poster else ""
+    # JSON внутри <script> — через title_render.script_json: < > & и U+2028/U+2029 экранами, тег изнутри не закрыть
+    sources_json = title_render.script_json(source_items, compact=True)
+    # Адреса страниц сайта: только от них кадр принимает перемотку и полный экран (чат серии)
+    origins_json = title_render.script_json(page_origins or [])
+    return _fill(_FRAME_PAGE, safe_id=safe_id, proxied_src=proxied_src, poster_attr=poster_attr,
+                 sources_json=sources_json, hls_only="true" if hls_only else "false",
+                 hls_src=title_render.script_json(_HLS_URL), page_origins=origins_json,
+                 direct_json=title_render.script_json({"expiresIn": expires_in, "marks": marks} if direct else None,
+                                                      compact=True))
+
+
 def _clean_video_frame(
     source_url: str,
     base_url: str,
@@ -115,11 +136,13 @@ def _clean_video_frame(
     direct: bool = False,
     expires_in: int = 0,
     marks: dict | None = None,
+    library: bool = False,
 ) -> Response:
     """Чистый кадр AsoPlay с видео: источники и постер через прокси, адреса страниц сайта для перемотки и полного
     экрана, своя CSP с песочницей. direct (Kodik в нашем кадре, kodik_own.py) — видео напрямую с CDN, у источника
     запасной адрес через прокси (proxy, пометка from=direct), CDN — в CSP; кадру — срок ссылок в секундах (expires_in,
-    0 — неизвестен) и своя разметка кнопок (marks — kodik_marks.find)."""
+    0 — неизвестен) и своя разметка кнопок (marks — kodik_marks.find). library — кадр библиотеки AsoPlayer с теми же
+    данными (frame_lib.py; просят его меткой p=1 — frame_lib.asked), иначе прежний кадр."""
     source_items: list[dict[str, str]] = []
     seen_urls: set[str] = set()
     for item in sources or []:
@@ -138,19 +161,13 @@ def _clean_video_frame(
     # молчать
     hls_only = bool(seen_urls) and all(urlsplit(url).path.lower().endswith(".m3u8") for url in seen_urls)
 
-    proxied_src = html.escape(source_items[0]["url"] if source_items else "", quote=True)
-    safe_id = html.escape(element_id, quote=True)
-    proxied_poster = html.escape(_proxy_url(poster_url, base_url), quote=True) if poster_url else ""
-    poster_attr = f' poster="{proxied_poster}"' if proxied_poster else ""
-    # JSON внутри <script> — через title_render.script_json: < > & и U+2028/U+2029 экранами, тег изнутри не закрыть
-    sources_json = title_render.script_json(source_items, compact=True)
-    # Адреса страниц сайта: только от них кадр принимает перемотку и полный экран (чат серии)
-    origins_json = title_render.script_json(page_origins or [])
-    body = _fill(_FRAME_PAGE, safe_id=safe_id, proxied_src=proxied_src, poster_attr=poster_attr,
-                 sources_json=sources_json, hls_only="true" if hls_only else "false",
-                 hls_src=title_render.script_json(_HLS_URL), page_origins=origins_json,
-                 direct_json=title_render.script_json({"expiresIn": expires_in, "marks": marks} if direct else None,
-                                                      compact=True))
+    if library:
+        poster = _proxy_url(poster_url, base_url) if poster_url else ""
+        body = frame_lib.library_page(source_items, hls_only=hls_only, poster=poster, origins=page_origins or [],
+                                      hls_url=_HLS_URL, expires_in=expires_in, marks=marks, direct=direct)
+    else:
+        body = _old_frame_body(source_items, poster_url, base_url, element_id=element_id, page_origins=page_origins,
+                               hls_only=hls_only, direct=direct, expires_in=expires_in, marks=marks)
     # Поток напрямую: CDN — с соседними серверами (CDN Kodik переводит на соседний pNN), у hls.js он ещё и в connect-src
     cdn = "".join(sorted({_cdn_source(url) for url in seen_urls})) if direct else ""
     # Скрипты нашего адреса — hls.js, worker-src blob: — его разбор потока (Web Worker из blob:). Origin кадра в
