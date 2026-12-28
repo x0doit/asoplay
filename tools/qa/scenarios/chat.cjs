@@ -28,7 +28,7 @@ module.exports = {
     });
     await check(page, "chat: the icon sits right after «Эпизод N», with the episode's count",
       place.row && place.gap >= 0 && place.gap <= 24 && (await page.textContent(".sp-chat__count")) === String(db.all().length), JSON.stringify(place));
-    await check(page, "chat: the tab watches the episode thread", live.frames.some(f => f.type === "comments.watch" && f.objects?.[0] === OBJECT));
+    await check(page, "chat: the tab watches the episode thread", live.frames.some(f => f.type === "comments.watch" && f.objects?.includes(OBJECT)));
     await page.click(".sp-chat__btn");
     await until(page, () => document.querySelectorAll(".chat-list .comments__item").length > 0);
     await check(page, "chat: the panel replaces «Эпизоды», the icon is pressed",
