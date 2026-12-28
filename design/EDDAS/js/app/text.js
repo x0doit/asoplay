@@ -59,6 +59,10 @@ const GENRE_RU = {
 export const tr = (m, v) => m[v] || v;
 // Имя жанра приходит и из адреса (/genre/{id}/{имя}): только свои ключи, «constructor» или «__proto__» — не жанр
 export const trGenre = v => (Object.prototype.hasOwnProperty.call(GENRE_RU, v) ? GENRE_RU[v] : v);
+// В адресе жанра — его имя строчными с дефисами: /genre/10/fantasy, /genre/24/sci-fi.
+export const genreSlug = v => String(v).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** Название жанра для заголовка по имени из адреса; незнакомое — как есть */
+export const genreTitle = part => trGenre(Object.keys(GENRE_RU).find(k => genreSlug(k) === genreSlug(part)) || part);
 export const hasCyrillic = s => /[\u0400-\u04FF]/.test(s || "");
 
 /** Размер заголовка тайтла по длине названия — в переменную --title-size: 38px после 45 знаков, 32 после 70, 26 после

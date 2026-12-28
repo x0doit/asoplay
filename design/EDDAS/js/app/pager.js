@@ -6,7 +6,7 @@
  */
 
 import { BACKEND, $, esc, errorPage } from "./base.js";
-import { trGenre } from "./text.js";
+import { genreTitle } from "./text.js";
 import { fetchJson, renderCatalogFailure, api } from "./api.js";
 import { renderGrid, renderSkeletons } from "./cards.js";
 import { setActiveNav } from "./home.js";
@@ -105,7 +105,7 @@ export async function viewGenre(id, name) {
   setActiveNav(null);
   $("#outlet").innerHTML = `
     <div class="page-stack">
-      <div class="page-head"><h1 class="page-head__title">Жанр: ${esc(trGenre(name))}</h1></div>
+      <div class="page-head"><h1 class="page-head__title">Жанр: ${esc(genreTitle(name))}</h1></div>
       <section class="ed-panel catalog-results"><div class="ed-panel__body"><div class="ed-grid av-grid catalog-grid" id="g"></div></div></section>
     </div>`;
   const g = $("#g"); renderSkeletons(g, 18);
