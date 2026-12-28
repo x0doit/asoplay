@@ -51,11 +51,18 @@ GENRES = {
 _BB = re.compile(r"\[/?(b|i|u|s|url[^\]]*|character[^\]]*|anime[^\]]*|manga[^\]]*|ranobe[^\]]*|person[^\]]*"
                  r"|studio[^\]]*|spoiler[^\]]*)\]", re.IGNORECASE)
 _CYRILLIC = re.compile("[\u0400-\u04ff]")
+# Японское написание имени в квадратных скобках внутри русского текста Shikimori: «Хокагэ [波風ミナト]»
+_KANA_NOTE = re.compile("[ \t]*\\[[\u3005\u3006\u3040-\u30ff\u3400-\u9fff\u3000 ]+\\]")
 
 
 def has_cyrillic(text: Any) -> bool:
     """Есть ли в строке кириллица (как hasCyrillic страницы); не строка — нет."""
     return isinstance(text, str) and bool(_CYRILLIC.search(text))
+
+
+def without_kana_notes(text: str) -> str:
+    """Текст без японского написания в квадратных скобках (как cleanBBCode страницы)."""
+    return _KANA_NOTE.sub("", text)
 
 
 def clean_shiki(raw: Any) -> str:
@@ -65,7 +72,7 @@ def clean_shiki(raw: Any) -> str:
         return ""
     text = re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]", r"\2", _BB.sub("", raw))
     text = re.sub(r"\[\[([^\]]+)\]\]", r"\1", text)
-    return re.sub(r"\[br\]", "\n", text, flags=re.IGNORECASE).strip()
+    return without_kana_notes(re.sub(r"\[br\]", "\n", text, flags=re.IGNORECASE)).strip()
 
 
 def russian_description(raw: Any) -> str:

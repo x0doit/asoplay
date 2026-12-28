@@ -20,6 +20,7 @@ from typing import Any
 from core.classes.http_cache import SHIKI_ORIGIN
 from core.functions import site_settings
 from core.functions.page_rules import img_url, js_cut, js_len, js_num, trim, uri_component
+from core.functions import title_text
 from core.functions.title_text import GENRES, KINDS, STATUSES
 from core.modules import title_markup_body
 
@@ -61,7 +62,7 @@ def facts(info: dict[str, Any]) -> dict[str, Any]:
     """Строки каркаса из записи и снимка — как их готовит renderAnimeShell."""
     snap = info["snapshot"]
     ru, en = info.get("title_ru") or "", info.get("title_en") or ""
-    synopsis = _synopsis(info.get("synopsis") or "")
+    synopsis = _synopsis(title_text.without_kana_notes(info.get("synopsis") or ""))
     status = info.get("airing_status") or ""
     status_ru = STATUSES.get(status, status)
     kind = info.get("kind") or ""
@@ -74,7 +75,7 @@ def facts(info: dict[str, Any]) -> dict[str, Any]:
         "trailer_button": ('<button class="ed-btn ed-btn--secondary cinema-trailer-action" type="button" '
                            'data-open-trailer aria-haspopup="dialog"><i class="fab fa-youtube" aria-hidden="true">'
                            '</i>Трейлер</button>') if trailer else "",
-        "duration": duration_text(snap.get("duration") or "") if snap.get("duration") else "",
+        "duration": duration_text(snap["duration"]) if snap.get("duration") not in (None, "", "Unknown") else "",
         "kind": kind, "kind_ru": KINDS.get(kind, kind), "status": status,
         "chip": f'<span class="ed-status {_TONES.get(status_ru, "")}">{esc(status_ru)}</span>' if status_ru else "",
         "year": info.get("year"), "episodes": info.get("episodes_total"), "score": snap.get("score"),

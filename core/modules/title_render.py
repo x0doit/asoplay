@@ -39,8 +39,8 @@ def script_json(data: Any, *, compact: bool = False) -> str:
 
 def read_shell() -> str:
     """Оболочка SPA — design/EDDAS/index.html с подставленными наборами и версиями (core/functions/theme.py: тема
-    сверяется с диском не чаще раза в 2 секунды)."""
-    return theme.shell()
+    сверяется с диском не чаще раза в 2 секунды) и адресом сайта вместо {site_url} в разметке WebSite."""
+    return theme.shell().replace("{site_url}", SITE_URL)
 
 
 def override_head(shell: str, *, title: str | None = None,
@@ -86,7 +86,7 @@ def render_title_page(info: dict[str, Any], recs: str = "") -> HTMLResponse:
     title_en = info.get("title_en") or ""
     title_jp = info.get("title_jp") or ""
     main_title = title_name(info)
-    synopsis = (info.get("synopsis") or "").strip()
+    synopsis = title_text.without_kana_notes(info.get("synopsis") or "").strip()
     description = synopsis if title_text.has_cyrillic(synopsis) else title_text.facts_phrase(main_title, info)
     short_desc = title_text.head_text(description)
     poster = info.get("poster_url") or ""
@@ -178,15 +178,16 @@ def render_title_page(info: dict[str, Any], recs: str = "") -> HTMLResponse:
     return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})
 
 
-def render_generic() -> HTMLResponse:
-    """Home / catalog shell — no title-specific meta, but we keep a conservative
-    `<title>` and a sitewide OG card."""
-    shell = read_shell()
+def render_generic(*, title: str | None = None, description: str | None = None,
+                   robots: str | None = None) -> HTMLResponse:
+    """Общая оболочка без тайтла, с карточкой сайта для превью ссылок; title, description и robots — свои у адреса
+    (каталог), без них — прежние из оболочки."""
+    shell = override_head(read_shell(), title=title, description=description, robots=robots)
     head_extra = (
         f'<meta name="author" content="{html.escape(AUTHOR_NAME)} (x0doit)">\n'
         f'<meta property="og:type" content="website">\n'
         f'<meta property="og:site_name" content="{html.escape(SITE_NAME)}">\n'
-        f'<meta property="og:title" content="{html.escape(SITE_NAME)} — смотреть аниме онлайн">\n'
+        f'<meta property="og:title" content="{html.escape(title or f"{SITE_NAME} — смотреть аниме онлайн")}">\n'
         f'<meta property="og:url" content="{SITE_URL}/">\n'
     )
     shell = shell.replace("<!--av:head-extra-->", head_extra, 1)

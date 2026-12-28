@@ -1,7 +1,9 @@
 """
 Мелочи индексации: HTML-страницы (тайтл, оболочка SPA, жанр, личные разделы, профиль, старые адреса) отвечают на HEAD
 тем же, что на GET, — тот же код, тип, длина и переход, но без тела; в JSON-LD страницы тайтла нет оценки каталога
-(aggregateRating), а оценка для приложения остаётся в #av-preload; в карте сайта нет lastmod. Без сети и без базы.
+(aggregateRating), а оценка для приложения остаётся в #av-preload; в карте сайта нет lastmod. В разметке WebSite — адрес
+сайта, /catalog закрыт от выдачи, несуществующий по ответу каталога тайтл отдаётся краулеру с 404, а сбой — с 503.
+Без сети и без базы.
 
 Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -13,9 +15,11 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
+from core.classes.jikan import catalog as jikan_catalog
+from core.config.config import SITE_NAME, SITE_URL
 from core.functions import site_settings
 from core.modules import profile_pages, seo, title_cache, title_links, title_pages, title_render
 
@@ -59,6 +63,30 @@ class IndexingDetails(unittest.TestCase):
         self.assertNotIn("lastmod", xml)
         self.assertIn(f"<loc>{title_cache.canonical_url(1535, 'death-note')}</loc>", xml)
         self.assertNotIn("frieren", xml)
+
+    def test_site_address_in_the_website_markup_and_the_catalog_stays_out_of_search(self):
+        app = FastAPI()
+        title_pages.register_shell_routes(app)
+        page = TestClient(app).get("/catalog").text
+        self.assertNotIn("example.com", page)
+        self.assertIn(f'"url": "{SITE_URL}/"', page)
+        self.assertIn(f"<title>Каталог аниме | {SITE_NAME}</title>", page)
+        self.assertIn('<meta name="robots" content="noindex, follow" />', page)
+
+
+class MissingTitle(unittest.IsolatedAsyncioTestCase):
+    async def test_only_the_catalog_answer_no_makes_a_title_missing_for_a_day(self):
+        title_cache._missing.clear()
+        self.addCleanup(title_cache._missing.clear)
+        with patch.object(jikan_catalog, "fetch", AsyncMock(return_value=(b"", "", 500))):
+            with self.assertRaises(HTTPException):
+                await title_cache.fetch_and_store(77)
+        self.assertFalse(title_cache.known_missing(77))
+        with patch.object(jikan_catalog, "fetch", AsyncMock(return_value=(b"", "", 404))):
+            self.assertIsNone(await title_cache.fetch_and_store(77))
+        self.assertTrue(title_cache.known_missing(77))
+        title_cache._missing[77] -= title_cache.MISSING_TTL
+        self.assertFalse(title_cache.known_missing(77))
 
 
 if __name__ == "__main__":

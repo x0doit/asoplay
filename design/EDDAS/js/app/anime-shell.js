@@ -24,7 +24,7 @@ export function renderAnimeShell({ a, banner, poster, titleMain, titleOrig, syno
   const genres = (a.genres || []).concat(a.themes || []).map(g => esc(trGenre(g.name))).join(", ");
   const trailerId = getTrailerId(a.trailer);
   const trailerButton = trailerId ? `<button class="ed-btn ed-btn--secondary cinema-trailer-action" type="button" data-open-trailer aria-haspopup="dialog"><i class="fab fa-youtube" aria-hidden="true"></i>Трейлер</button>` : "";
-  const duration = a.duration ? a.duration.replace("per ep", "/эп.").replace("min", "мин").replace(/\s*\/\s*/, " / ").replace(/\.$/, "") : "";
+  const duration = a.duration && a.duration !== "Unknown" ? a.duration.replace("per ep", "/эп.").replace("min", "мин").replace(/\s*\/\s*/, " / ").replace(/\.$/, "") : "";
   const externalLink = (href, label) => `<a href="${esc(href)}" target="_blank" rel="noopener" class="ed-btn ed-btn--ghost ed-btn--sm">${label}<i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`;
   const seasons = (a.relations || []).filter(r =>
     /Sequel|Prequel|Side story|Parent story|Alternative version|Summary/i.test(r.relation)

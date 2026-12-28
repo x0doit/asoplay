@@ -1444,6 +1444,12 @@
  "MIN_VOTES": [
   "= fe5dbbcea5ce"
  ],
+ "MISSING_LIMIT": [
+  "= 8a12a315082a"
+ ],
+ "MISSING_TTL": [
+  "= a032c7639cf6"
+ ],
  "MODES": [
   "= dcf91fe81d3c"
  ],
@@ -3175,7 +3181,7 @@
   "= c21e207699b4"
  ],
  "_EPISODES": [
-  "= da22f843c563"
+  "= 989727ade990"
  ],
  "_ERROR_PAGE": [
   "= 9fac1deccfb9"
@@ -3283,6 +3289,9 @@
  "_JS_SPACE": [
   "= f51e45758875"
  ],
+ "_KANA_NOTE": [
+  "= 37c78b717570"
+ ],
  "_KEY": [
   "= 2ee53ff05332",
   "= 400b6dc73092",
@@ -3389,8 +3398,8 @@
   "= a5e3780d657c"
  ],
  "_PLAYER": [
-  "= 2a60e0240262",
-  "= c48526fec7af"
+  "= 14e77301c993",
+  "= 2a60e0240262"
  ],
  "_PROFILE_ID": [
   "= 343b50cabe67"
@@ -4513,6 +4522,9 @@
  ],
  "_miss_budget": [
   "def(ip: str)"
+ ],
+ "_missing": [
+  "= bf21a9e8fbc5"
  ],
  "_module_proxy_url": [
   "def(url: str, base: str) -> str"
@@ -6434,6 +6446,9 @@
  "kind": [
   "def(error: object) -> str"
  ],
+ "known_missing": [
+  "def(mal_id: int) -> bool"
+ ],
  "kodik_cdn_check": [
   "@router.get('/cdn-check') async def(request: Request, url: str=Query(...), base: str=Query(...))"
  ],
@@ -7086,6 +7101,9 @@
  "quiet_http_logs": [
   "def() -> None"
  ],
+ "quiet_loading": [
+  "def(text: str) -> str"
+ ],
  "random_watchable": [
   "@router.get('/random/watchable') async def()"
  ],
@@ -7213,7 +7231,7 @@
   "def(info: dict[str, Any], recs: str='') -> str"
  ],
  "render_generic": [
-  "def() -> HTMLResponse"
+  "def(*, title: str | None=None, description: str | None=None, robots: str | None=None) -> HTMLResponse"
  ],
  "render_missing_title": [
   "def(mal_id: int, slug: str) -> HTMLResponse"
@@ -7938,6 +7956,9 @@
  "windows": [
   "def(moov: bytes, data_at: int, head: float=HEAD, tail: float=TAIL) -> Plan",
   "def(segs: list[Segment], head: float=HEAD, tail: float=TAIL) -> Windows"
+ ],
+ "without_kana_notes": [
+  "def(text: str) -> str"
  ],
  "write": [
   "def(request: Request, session: str | None, method: str, path: str, body: dict[str, Any] | None=None) -> Any"

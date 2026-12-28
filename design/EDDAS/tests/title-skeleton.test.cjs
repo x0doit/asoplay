@@ -121,10 +121,11 @@ function flat(node, out = []) {
     } else if (FILLED.has(child.attrs.id)) {
       out.push(`<${child.tag} id="${child.attrs.id}">`, `</${child.tag}>`);
     } else if (!PAGE_ONLY.has(child.attrs.id)) {
-      const attrs = Object.entries(child.attrs).filter(([name]) => !IGNORED.has(name)).map(([name, value]) =>
+      const attrs = Object.entries(child.attrs).filter(([name]) => !IGNORED.has(name) && name !== 'data-text').map(([name, value]) =>
         `${name}="${name === 'class' ? value.split(/\s+/).filter(Boolean).join(' ') : value}"`).sort();
       out.push(`<${[child.tag, ...attrs].join(' ')}>`);
       flat(child, out);
+      if (child.attrs['data-text']) out.push(child.attrs['data-text']);  // подпись, которую сервер отдаёт стилю
       out.push(`</${child.tag}>`);
     }
   }

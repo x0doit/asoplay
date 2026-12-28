@@ -164,3 +164,9 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* Подписи, которые разметка сервера держит в data-text, а не в тексте (core/modules/title_markup_body.py). */
+#avPlayerCard [data-text]::after,
+#avEpisodesList [data-text]::after {
+  content: attr(data-text);
+}

@@ -177,5 +177,7 @@ export function cleanBBCode(s) {
     // Shikimori wiki links: [[Синигами]] or [[Синигами|синигами]] read as plain words.
     .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2")
     .replace(/\[\[([^\]]+)\]\]/g, "$1")
-    .replace(/\[br\]/gi, "\n").trim();
+    .replace(/\[br\]/gi, "\n")
+    // Japanese spelling in square brackets inside the Russian text: «Хокагэ [波風ミナト]».
+    .replace(/[ \t]*\[[\u3005\u3006\u3040-\u30ff\u3400-\u9fff\u3000 ]+\]/g, "").trim();
 }

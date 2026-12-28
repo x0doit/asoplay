@@ -27,6 +27,7 @@ import re
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from core.config.config import SITE_NAME
 from core.functions import crawlers, site_settings
 from core.modules import catalog_markup, page_heads, title_cache, title_links, title_render
 
@@ -56,7 +57,7 @@ def _moved(target: str, request: Request) -> RedirectResponse:
 async def canonical_title(stub: str, request: Request):
     """Страница тайтла /anime/{mal_id}-{slug}/. Нет в кеше — из каталога, а заявленному краулеру — общая оболочка с 503
     без сети и загрузка в фоне (title_cache.opened); база или каталог недоступны — общая оболочка с 503 (подробность —
-    в журнале), нет в MAL — заглушка 404; запись устарела — из кеша, обновление в фоне; slug не тот — 301 на
+    в журнале), нет в MAL — заглушка 404 (ответ «нет» помнится сутки, и краулеру тоже); запись устарела — из кеша, обновление в фоне; slug не тот — 301 на
     канонический адрес со строкой запроса; скрыт панелью — 451 и noindex."""
     m = re.match(r"^(\d{1,9})(?:-([a-z0-9-]+))?$", stub)
     if not m:
@@ -70,6 +71,8 @@ async def canonical_title(stub: str, request: Request):
         return await asyncio.to_thread(_unavailable)
     if info is not None and title_cache.stale(info):
         title_cache.refresh_later(mal_id)
+    if info is None and title_cache.known_missing(mal_id):
+        return await asyncio.to_thread(title_render.render_missing_title, mal_id, incoming_slug)
     if info is None and crawlers.crawler_name(request.headers.get("user-agent")):
         title_cache.opened(mal_id)  # краулер придёт снова (Retry-After), запись к тому времени будет
         return await asyncio.to_thread(_unavailable)
@@ -119,8 +122,14 @@ def register_shell_routes(app) -> None:
 
     for kind in ("top", "season", "trending", "movies"):
         _attach_section(app, kind)
-    for path in ("/catalog", "/filter", "/random", "/login", "/search"):
+    for path in ("/filter", "/random", "/login", "/search"):
         _attach_shell(app, path)
+
+    @app.api_route("/catalog", methods=PAGE_METHODS, response_class=HTMLResponse, include_in_schema=False)
+    def _catalog_shell():
+        """Каталог и поиск — оболочка SPA со своим названием; в выдачу поисковиков не идёт, ссылки с неё — идут."""
+        return title_render.render_generic(title=f"Каталог аниме | {SITE_NAME}",
+                                           description="Поиск аниме по названию и жанрам.", robots="noindex, follow")
 
     @app.api_route("/genre/{genre_id}/{name:path}", methods=PAGE_METHODS, response_class=HTMLResponse,
                    include_in_schema=False)
