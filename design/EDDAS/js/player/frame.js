@@ -8,7 +8,7 @@
 
 import { BACKEND, $ } from "../app/base.js";
 import { playerVolume } from "./settings.js";
-import { syncSkips } from "./skip.js";
+import { dropSkips, syncSkips } from "./skip.js";
 import { closeSkipFix } from "./skip-fix.js";
 import { exitOwnScreen, ownScreen } from "../shared/screen.js";
 import { FRAME_MARK, dropRemote, frameWindow, warmRemote } from "./remote.js";
@@ -166,7 +166,7 @@ export const frameMethods = {
   _dropOwnScreen() { exitOwnScreen(); },
 
   /** Убрать кадр: слушатели правого клика и загрузки кадра сняты, место плеера очищено, связь с кадром библиотеки
-   *  снята */
+   *  и кнопки поверх видео сняты */
   destroyPlayer() {
     const c = $("#artplayer");
     if (c && this._onPlayerContextMenu) c.removeEventListener("contextmenu", this._onPlayerContextMenu);
@@ -175,6 +175,7 @@ export const frameMethods = {
     if (c) c.innerHTML = "";
     this._iframeEl = null;
     dropRemote(this);
+    dropSkips(this);
     closeSkipFix(this, false);  // окно «Неточно?» листом внизу страницы — тоже
   },
 };

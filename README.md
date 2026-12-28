@@ -190,11 +190,12 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 отдельную библиотеку с публичным репозиторием
 [x0doit/asoplayer](https://github.com/x0doit/asoplayer): выпуск 0.1.2 вышел
 28.12.2026. Страница AsoPlay просит кадр с плеером библиотеки (метка `p=1` в
-адресе кадра) и говорит с ним через `AsoPlayer.connect`. Сборка библиотеки лежит
-вне git: кадр в `design/EDDAS/player/vendor/asoplayer/`, модуль страницы в
-`design/EDDAS/js/vendor/asoplayer/`. Прежний кадр со своей копией кода плеера
-сервер отдаёт по адресу без метки (вкладкам, открытым до перехода) и тогда, когда
-сборки нет. Страница AsoPlay управляет выбором источника, прогрессом,
+адресе кадра) и говорит с ним через `AsoPlayer.connect`. Клавиши страницы и кнопки
+поверх видео тоже из библиотеки (`AsoPlayer.keys`, `AsoPlayer.skips`). Сборка
+библиотеки лежит вне git: кадр в `design/EDDAS/player/vendor/asoplayer/`, модуль
+страницы в `design/EDDAS/js/vendor/asoplayer/`. Прежний кадр со своей копией кода
+плеера сервер отдаёт по адресу без метки (вкладкам, открытым до перехода) и тогда,
+когда сборки нет. Страница AsoPlay управляет выбором источника, прогрессом,
 автопереходом серий, контекстным меню и действиями зрителя и безопасно связывается
 с кадром плеера через `postMessage` и свой `MessageChannel`.
 
@@ -274,10 +275,12 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   ├── player/             resume.js — «Продолжить с m:ss»;
 │   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек;
 │   │   │                       library.js — сборка библиотеки AsoPlayer: грузится лениво, одна на страницу;
-│   │   │                       клавиши страницы (← →, пробел, ↑ ↓, F и M) — AsoPlayer.keys;
+│   │   │                       клавиши страницы (← →, пробел, ↑ ↓, F и M) — AsoPlayer.keys, кнопки поверх
+│   │   │                       видео — AsoPlayer.skips;
 │   │   │                       remote.js — кадр библиотеки AsoPlayer: связь через AsoPlayer.connect;
 │   │   │                       next-play.js — пуск следующей серии после автоперехода;
-│   │   │                       skip.js — «Пропустить опенинг» и «Следующая серия» поверх видео; skip-chain.js —
+│   │   │                       skip.js — какие кнопки поверх видео и где («Пропустить опенинг», «Следующая
+│   │   │                       серия»); skip-chain.js —
 │   │   │                       их края по цепочке; skip-times.js — края своего поиска и поправок зрителей;
 │   │   │                       skip-fix.js — «Неточно?», поправка краёв зрителем;
 │   │   │                       файлы разметки основного провайдера для кнопок (своя и другой озвучки той же серии)
@@ -1142,15 +1145,16 @@ network, so both services look like one family. The functionality is unchanged.
 
 ## AsoPlayer and Shield
 
-AsoPlayer, our dependency-free web video player, now lives in its own library
-with a public repository, [x0doit/asoplayer](https://github.com/x0doit/asoplayer):
+AsoPlayer, our dependency-free web video player, now lives in its own library with
+a public repository, [x0doit/asoplayer](https://github.com/x0doit/asoplayer):
 release 0.1.2 came out on Dec 28, 2026. The AsoPlay page asks for a frame with the
 library's player (the `p=1` mark in the frame address) and talks to it through
-`AsoPlayer.connect`; the library build is kept outside git: the frame in
-`design/EDDAS/player/vendor/asoplayer/`, the page module in
-`design/EDDAS/js/vendor/asoplayer/`. The server serves the old frame with our own
-copy of the player code for an address without the mark (tabs opened before the
-move) and when the build is missing. The AsoPlay page owns source selection,
+`AsoPlayer.connect`; the page keys and the buttons over the video come from the
+library too (`AsoPlayer.keys`, `AsoPlayer.skips`). The library build is kept
+outside git: the frame in `design/EDDAS/player/vendor/asoplayer/`, the page module
+in `design/EDDAS/js/vendor/asoplayer/`. The server serves the old frame with our
+own copy of the player code for an address without the mark (tabs opened before
+the move) and when the build is missing. The AsoPlay page owns source selection,
 progress, auto-next, context-menu actions and viewer workflows, and talks to the
 player frame safely through `postMessage` and its own `MessageChannel`.
 
@@ -1234,10 +1238,12 @@ Key capabilities:
 │   │   ├── player/             resume.js — "Продолжить с m:ss";
 │   │   │                       kinds.js — a switched-off player kind leaves the dub picker;
 │   │   │                       library.js — the AsoPlayer library build, loaded lazily, once per page; the
-│   │   │                       page keys (← →, Space, ↑ ↓, F and M) through AsoPlayer.keys;
+│   │   │                       page keys (← →, Space, ↑ ↓, F and M) through AsoPlayer.keys, the buttons over
+│   │   │                       the video through AsoPlayer.skips;
 │   │   │                       remote.js — the AsoPlayer library frame, linked through AsoPlayer.connect;
 │   │   │                       next-play.js — starts the next episode after auto-next;
-│   │   │                       skip.js — "Пропустить опенинг" and "Следующая серия" over the video; skip-chain.js —
+│   │   │                       skip.js — which buttons over the video and where ("Пропустить опенинг",
+│   │   │                       "Следующая серия"); skip-chain.js —
 │   │   │                       their edges by the chain; skip-times.js — edges of our search and viewers' fixes;
 │   │   │                       skip-fix.js — "Неточно?", a viewer's fix of the edges;
 │   │   │                       files of the primary provider's markup for the buttons (its own or another dub's)

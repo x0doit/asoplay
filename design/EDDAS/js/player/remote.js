@@ -88,12 +88,17 @@ function feedOld(player, remote, message) {
   player._onMessage({ source: remote.shim, origin: "", data: message });
 }
 
-/** Событие кадра: ready и меню — свои, остальное — по таблице OLD_EVENTS. Меню: кадр шлёт точку в координатах страницы,
- *  разбор прежнего кадра ждёт её в координатах кадра */
+/** Событие кадра: ready, меню и панель — свои, остальное — по таблице OLD_EVENTS. Меню: кадр шлёт точку в
+ *  координатах страницы, разбор прежнего кадра ждёт её в координатах кадра. Панель (её замер — у связи) — кнопкам
+ *  поверх видео (onFramePanel), и на ready тоже */
 function hearFrame(player, remote, name, data) {
   const d = data && typeof data === "object" ? data : {};
   if (player.destroyed || player._remote !== remote) return;
   remote.live = true;  // кадр ответил через порт: окно кадра для страницы теперь заместитель (frameWindow)
+  if (name === "panelchange") {
+    player._onFramePanel?.();
+    return;
+  }
   let messages;
   if (name === "ready") messages = readyMessages(remote, d);
   else if (name === "contextmenu") {
@@ -102,6 +107,7 @@ function hearFrame(player, remote, name, data) {
       y: (Number(d.y) || 0) - box.top }];
   } else messages = OLD_EVENTS[name](d);
   messages.forEach((message) => feedOld(player, remote, message));
+  if (name === "ready") player._onFramePanel?.();  // панель кадра стала видна странице
 }
 
 /** Сообщение страницы прежнему кадру — команда кадра. Снимок: ответ прежнего вида (asoplay:screenshot или
@@ -136,7 +142,7 @@ export function remoteHello(player, iframe, data) {
     if (!AsoPlayer || player.destroyed || player._remote !== remote) return;
     remote.link = AsoPlayer.connect(iframe);
     remote.shim = { postMessage: (message) => frameCommand(player, remote, message) };
-    [...Object.keys(OLD_EVENTS), "ready", "contextmenu"].forEach((name) => {
+    [...Object.keys(OLD_EVENTS), "ready", "contextmenu", "panelchange"].forEach((name) => {
       remote.link.on(name, (d) => hearFrame(player, remote, name, d));
     });
   });
@@ -150,6 +156,18 @@ export function frameWindow(player) {
   const iframe = player._iframeEl, remote = player._remote;
   if (!iframe) return null;
   return remote?.live && remote.iframe === iframe && remote.src === iframe.src ? remote.shim : iframe.contentWindow;
+}
+
+/** Панель кадра библиотеки, над которой AsoPlayer.skips ставит кнопки ({ right, bottom, height }: px от правого и
+ *  нижнего края кадра), или null — прежний кадр, связи ещё нет, панели не видно */
+export function framePanel(player) {
+  const iframe = player._iframeEl, remote = player._remote;
+  return remote?.live && remote.iframe === iframe && remote.src === iframe?.src ? remote.link.panel : null;
+}
+
+/** Смена панели кадра библиотеки (ready, panelchange) — в fn(): одна на плеер, её ставит js/player/skip.js */
+export function onFramePanel(player, fn) {
+  player._onFramePanel = fn;
 }
 
 /** Снять связь с кадром: новый адрес или окно кадра, уход со страницы */

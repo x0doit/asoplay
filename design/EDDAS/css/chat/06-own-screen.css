@@ -42,21 +42,22 @@ html.own-screen-open body {
 	}
 }
 
-/* Панель кадра 50 px высотой, в 12 px от низа: кнопка — на 12 px выше, «Неточно?» — на 8 px над кнопкой */
+/* Прежний кадр (кадр библиотеки и Kodik — по замеру панели, js/player/skip.js): панель кадра 50 px высотой, в 12 px
+ * от низа — кнопка AsoPlayer.skips на 12 px выше, «Неточно?» — на 8 px над кнопкой */
 @container (max-width: 700px) {
-	.sp-player.is-own-screen .sp-skips:not(.is-kodik) :is(.sp-skip, .sp-skip-fix, .sp-fix) {
+	.sp-player.is-own-screen .sp-skips:not(.is-placed) :is(.ap-skip, .sp-skip-fix, .sp-fix) {
 		right: max(var(--space-3), env(safe-area-inset-right));
 	}
 
-	.sp-player.is-own-screen .sp-skips:not(.is-kodik) .sp-skip {
+	.sp-player.is-own-screen .sp-skips:not(.is-placed) .ap-skip {
 		bottom: 74px;
 	}
 
-	.sp-player.is-own-screen .sp-skips:not(.is-kodik) .sp-skip-fix {
+	.sp-player.is-own-screen .sp-skips:not(.is-placed) .sp-skip-fix {
 		bottom: 122px;
 	}
 
-	.sp-player.is-own-screen .sp-skips:not(.is-kodik) .sp-fix {
+	.sp-player.is-own-screen .sp-skips:not(.is-placed) .sp-fix {
 		bottom: 74px;
 		max-height: calc(100% - 74px - var(--space-3));
 	}
