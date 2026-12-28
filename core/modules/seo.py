@@ -40,8 +40,9 @@ def _live_titles() -> list:
 
 @router.get("/sitemap.xml")
 async def sitemap() -> Response:
-    """Карта сайта: главная, разделы каталога и до 5000 страниц тайтлов из кеша, кроме скрытых панелью. Без lastmod:
-    время записи кеша — не время правки страницы, а недостоверный lastmod поисковики не учитывают."""
+    """Карта сайта: главная, разделы каталога, жанры и до 5000 страниц тайтлов из кеша, кроме
+    скрытых панелью. Без lastmod: время записи кеша — не время правки страницы, а недостоверный lastmod поисковики не
+    учитывают."""
     rows, genres = await asyncio.to_thread(_live_titles), await genre_markup.genres()
     xml = ['<?xml version="1.0" encoding="UTF-8"?>']
     xml.append('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
