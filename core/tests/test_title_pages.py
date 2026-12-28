@@ -40,8 +40,8 @@ def page(fresh_until):
 
 
 def req(query=""):
-    """Запрос для canonical_title: маршрут читает из него только строку запроса."""
-    return SimpleNamespace(url=SimpleNamespace(query=query))
+    """Запрос для canonical_title: маршрут читает из него строку запроса и User-Agent (его нет — не краулер)."""
+    return SimpleNamespace(url=SimpleNamespace(query=query), headers={})
 
 
 class Fresh(unittest.IsolatedAsyncioTestCase):
@@ -51,7 +51,7 @@ class Fresh(unittest.IsolatedAsyncioTestCase):
         title_cache._opened_at.clear()
         title_cache._checking.clear()
         for p in (patch.object(title_store, "utc_now", return_value=NOW),
-                  patch.object(title_render, "render_title_page", side_effect=lambda info: HTMLResponse("page")),
+                  patch.object(title_render, "render_title_page", side_effect=lambda *a: HTMLResponse("page")),
                   patch.object(title_pages.site_settings, "hidden", return_value=False)):
             p.start()
             self.addCleanup(p.stop)

@@ -11,13 +11,13 @@ import json
 import re
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.functions import site_settings
-from core.modules import profile_pages, seo, title_cache, title_pages, title_render
+from core.modules import profile_pages, seo, title_cache, title_links, title_pages, title_render
 
 INFO = {"mal_id": 1535, "slug": "death-note", "title_ru": "Тетрадь смерти", "synopsis": "A notebook.", "year": 2006,
         "kind": "TV", "episodes_total": 37, "score": 8.62}
@@ -33,7 +33,8 @@ class IndexingDetails(unittest.TestCase):
         with patch.object(title_cache, "load_cached", return_value=dict(INFO)), \
                 patch.object(title_cache, "stale", return_value=False), \
                 patch.object(site_settings, "hidden", return_value=False), \
-                patch.object(profile_pages, "resolve_handle", return_value=None):
+                patch.object(profile_pages, "resolve_handle", return_value=None), \
+                patch.object(title_links, "catalog_tiles", AsyncMock(return_value="")):
             for path, status in (("/anime/1535-death-note/", 200), ("/anime/1535", 301), ("/", 200), ("/top", 200),
                                  ("/genre/1/action", 200), ("/my/favorites", 200), ("/watching?x=1", 301),
                                  ("/@nobody", 404)):

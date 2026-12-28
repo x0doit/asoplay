@@ -1,0 +1,104 @@
+{
+ "data": {
+  "mal_id": 1535,
+  "url": "https://myanimelist.net/anime/1535/Death_Note",
+  "images": {
+   "jpg": {
+    "image_url": "https://cdn.myanimelist.net/images/anime/9/9453.jpg",
+    "large_image_url": "https://cdn.myanimelist.net/images/anime/9/9453l.jpg"
+   }
+  },
+  "trailer": {
+   "youtube_id": "NlJZ-YgAt-c",
+   "url": "https://www.youtube.com/watch?v=NlJZ-YgAt-c"
+  },
+  "title": "Death Note",
+  "title_english": "Death Note",
+  "title_japanese": "デスノート",
+  "title_synonyms": [
+   "DN"
+  ],
+  "type": "TV",
+  "episodes": 37,
+  "status": "Finished Airing",
+  "duration": "23 min per ep",
+  "rating": "R - 17+ (violence & profanity)",
+  "score": 8.62,
+  "scored_by": 2712345,
+  "synopsis": "A shinigami drops a notebook. Light Yagami finds it & learns its \"rules\": it's Ryuk's.\n\n[Written by MAL Rewrite]",
+  "year": 2006,
+  "studios": [
+   {
+    "mal_id": 11,
+    "type": "anime",
+    "name": "Madhouse"
+   }
+  ],
+  "genres": [
+   {
+    "mal_id": 7,
+    "type": "anime",
+    "name": "Mystery"
+   },
+   {
+    "mal_id": 37,
+    "type": "anime",
+    "name": "Supernatural"
+   },
+   {
+    "mal_id": 41,
+    "type": "anime",
+    "name": "Suspense"
+   }
+  ],
+  "themes": [
+   {
+    "mal_id": 40,
+    "type": "anime",
+    "name": "Psychological"
+   }
+  ],
+  "relations": [
+   {
+    "relation": "Adaptation",
+    "entry": [
+     {
+      "mal_id": 21,
+      "type": "manga",
+      "name": "Death Note"
+     }
+    ]
+   },
+   {
+    "relation": "Side Story",
+    "entry": [
+     {
+      "mal_id": 2994,
+      "type": "anime",
+      "name": "Death Note: Rewrite"
+     }
+    ]
+   },
+   {
+    "relation": "Alternative Version",
+    "entry": [
+     {
+      "mal_id": 99001,
+      "type": "anime",
+      "name": "Death Note <Pilot>"
+     }
+    ]
+   },
+   {
+    "relation": "Character",
+    "entry": [
+     {
+      "mal_id": 99002,
+      "type": "anime",
+      "name": "Shinigami & Co"
+     }
+    ]
+   }
+  ]
+ }
+}

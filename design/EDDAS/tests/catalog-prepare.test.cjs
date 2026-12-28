@@ -2,8 +2,8 @@
  * Страница каталога (js/app/catalog.js), пока сервер собирает глубокую страницу: нет первого ответа 2 с или пришло 503
  * с Retry-After — заглушка остаётся, над сеткой строка «Готовим страницу»; ответ и сбой её снимают, строку о жанрах она
  * не затирает. Повтор сам и без предела, пока не придёт ответ; ушли со страницы — ни строки, ни повторов;
- * перечитывание показанной сетки — без строки; 503 без Retry-After — сразу блок сбоя. Часы двух последних проверок
- * подменены (mock.timers из node:test): 2 с не ждут.
+ * перечитывание показанной сетки — без строки; 503 без Retry-After — сразу блок сбоя, а плитки разметки сервера при
+ * сбое остаются. Часы двух последних проверок подменены (mock.timers из node:test): 2 с не ждут.
  *
  * Автор: Чепела Даниил Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -25,7 +25,9 @@ const IMPORTS = {
   './api.js': 'export const season = () => "winter"; export const SEASON_RU = {}; export const year = () => 2026;\n'
     + 'export const renderCatalogFailure = (g, e) => globalThis.stand.failures.push(e);',
   './cards.js': 'export const renderGrid = (g, data) => { g.drawn = data; };\n'
-    + 'export const renderSkeletons = g => { g.skeleton = true; };',
+    + 'export const renderSkeletons = g => { g.skeleton = true; };\n'
+    + 'export const serverTiles = () => globalThis.stand.server ?? [];\n'
+    + 'export const adoptTiles = (g, tiles) => tiles.length > 0 && (g.ssr = true);',
   './home.js': 'export const setActiveNav = () => {};',
   './genres.js': 'export const getGenres = async () => []; export const CATALOG_TITLES = { search: "Каталог" };',
   './catalog-html.js': 'export const catalogHtml = () => "";',
@@ -48,7 +50,8 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 function stand(answers, leaveAt = 0) {
   const els = {};
   const el = s => (els[s] ??= { textContent: '', hidden: true, innerHTML: '', isConnected: true,
-    addEventListener() {}, setAttribute() {}, querySelector: () => null });
+    addEventListener() {}, setAttribute() {}, querySelector: () => null,
+    hasAttribute(name) { return name === 'data-ssr-tiles' && this.ssr === true; } });
   const s = globalThis.stand = { el, failures: [], calls: 0, seen: [], current: true, answer: async () => {
     const [grid, note] = [el('#g'), el('#catalogNote')];
     s.seen.push([grid.skeleton === true && !grid.drawn, note.hidden ? '' : note.textContent]);
@@ -80,6 +83,15 @@ test('leaving the page during the pause ends the repeats', async () => {
   await pause(150);
   assert.equal(s.calls, 3);
   assert.deepEqual(s.failures, []);
+});
+
+test('the server tiles of a section stay when its answer fails', async () => {
+  const { viewCatalog } = await catalog;
+  const broken = failure(500, 0);
+  const s = stand([broken]);
+  s.server = [{}];
+  await viewCatalog('top', '');
+  assert.deepEqual([s.el('#g').ssr, s.el('#g').skeleton, s.failures], [true, undefined, []]);
 });
 
 test('a 503 without Retry-After fails at once', async () => {

@@ -16,6 +16,7 @@ import asyncio
 import json
 import re
 import time
+from contextvars import ContextVar
 from urllib.parse import urlparse
 
 import httpx
@@ -30,9 +31,16 @@ TOO_LARGE = "Catalog response too large"  # 502: страница MAL больш
 # а глубокая страница каталога читает список с первой страницы MAL (core/classes/jikan/catalog.py)
 DEEP_PAGE = 3
 DEEP_TTL = 6 * 3600
+STALE_TTL = 86400 * 7  # устаревший кеш: запасной ответ при сбое MAL и ответ «только из кеша»
 _pending: dict[str, asyncio.Task] = {}
 _network = asyncio.Semaphore(2)
 _retry_after = 0.0
+# Только кеш на диске (catalog.ready — разметка HTML-страниц): ни сети, ни ожидания чужих запросов, ни новых задач
+CACHE_ONLY: ContextVar[bool] = ContextVar("jikan_cache_only", default=False)
+
+
+class NotCached(Exception):
+    """Страницы MAL нет в кеше на диске (режим CACHE_ONLY)."""
 
 
 async def shutdown() -> None:
@@ -80,8 +88,13 @@ async def _fetch_native(path: str, params: dict) -> dict:
 async def _native(path: str, params: dict) -> dict:
     """Разобранная страница MAL из кеша на диске или новым запросом. Кеш: карточка — час, жанры — сутки, страницы
     списков тайтлов с DEEP_PAGE-й — 6 часов, остальное — 15 минут. Одинаковые запросы ждут одну задачу (не больше 64
-    сразу); при сбое 5xx — устаревший кеш до 7 дней."""
+    сразу); при сбое 5xx — устаревший кеш до 7 дней. В режиме CACHE_ONLY — только кеш до 7 дней, нет — NotCached."""
     key = http_cache.cache_key("PARSE", f"{_VERSION}/{path}", params)
+    if CACHE_ONLY.get():
+        kept = await http_cache.cache_read(key, STALE_TTL)
+        if not kept:
+            raise NotCached(path)
+        return json.loads(kept[0])
     ttl = 3600 if re.fullmatch(r"anime/\d+(?:/full)?", path) else 900
     if path == "genres/anime":
         ttl = 86400
@@ -104,7 +117,7 @@ async def _native(path: str, params: dict) -> dict:
                 await http_cache.cache_write(key, json.dumps(result).encode(), "application/json")
                 return result
             except HTTPException as exc:
-                stale = await http_cache.cache_read(key, 86400 * 7)
+                stale = await http_cache.cache_read(key, STALE_TTL)
                 if stale and exc.status_code >= 500:
                     return json.loads(stale[0])
                 raise

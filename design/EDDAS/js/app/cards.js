@@ -31,6 +31,18 @@ function posterTile({ href, mal, poster, title, meta = "", score = null, flag = 
     </a>`;
 }
 
+/** При наведении на карточку link (и касании) — заранее запрос /anime/{malId}/full, один раз */
+function warmOnHover(link, malId) {
+  let prefetched = false;
+  const warm = () => {
+    if (prefetched) return;
+    prefetched = true;
+    fetch(`${JIKAN()}/anime/${malId}/full`).catch(() => {});
+  };
+  link.addEventListener("mouseenter", warm, { once: true });
+  link.addEventListener("touchstart", warm, { once: true, passive: true });
+}
+
 /** Карточка тайтла из ответа Jikan: постер, название (русское, английское или исходное), тип, серии, год, оценка и
  *  флажок «Онгоинг» или «Анонс»; при наведении — заранее запрос /anime/{id}/full */
 export function makeCard(a) {
@@ -48,14 +60,7 @@ export function makeCard(a) {
     flag: statusRu === "Онгоинг" || statusRu === "Анонс" ? statusRu : "",
   });
   const link = holder.firstElementChild;
-  let prefetched = false;
-  const warm = () => {
-    if (prefetched) return;
-    prefetched = true;
-    fetch(`${JIKAN()}/anime/${a.mal_id}/full`).catch(() => {});
-  };
-  link.addEventListener("mouseenter", warm, { once: true });
-  link.addEventListener("touchstart", warm, { once: true, passive: true });
+  warmOnHover(link, a.mal_id);
   return link;
 }
 
@@ -119,16 +124,35 @@ function _isRealAnime(a, ctx = "") {
 /** Карточки items в контейнере el по порядку: те же id в том же порядке — контейнер не трогается; карточка с тем же
  *  mal_id остаётся вместе с русским названием, новым — makeCard и названия Shikimori: в первой отрисовке сразу, а
  *  добранным в сетку с карточками — после паузы 0,3–3 с и только пока сетка на странице (кадр панели приходит во все
- *  вкладки разом) */
+ *  вкладки разом). Плитки сервера (data-ssr-tiles, adoptTiles) — первая отрисовка: названия Shikimori для всех */
 export function placeCards(el, items) {
   const before = [...el.querySelectorAll(".av-card")];
-  if (before.length === items.length && before.every((card, i) => card.dataset.mal === String(items[i].mal_id))) return;
+  const first = !before.length || el.hasAttribute("data-ssr-tiles");
+  if (el.hasAttribute("data-ssr-tiles")) before.forEach(card => warmOnHover(card, card.dataset.mal));
+  el.removeAttribute("data-ssr-tiles");
+  if (before.length === items.length && before.every((card, i) => card.dataset.mal === String(items[i].mal_id))) {
+    if (first) enrichWithShiki(el, items);
+    return;
+  }
   const kept = new Map(before.map(card => [card.dataset.mal, card]));
   el.replaceChildren(...items.map(a => kept.get(String(a.mal_id)) || makeCard(a)));
   el.removeAttribute("data-empty");
   const added = items.filter(a => !kept.has(String(a.mal_id)));
-  if (!before.length) enrichWithShiki(el, added);
+  if (first) enrichWithShiki(el, items);
   else if (added.length) setTimeout(() => el.isConnected && enrichWithShiki(el, added), 300 + Math.random() * 2700);
+}
+
+/** Плитки сервера в сетке sel его разметки key (#outlet > [data-ssr=key]) — пока вид не перестроил страницу; нет —
+ *  [] (core/modules/title_links.py) */
+export function serverTiles(key, sel) {
+  return [...document.querySelectorAll(`#outlet > [data-ssr="${key}"] ${sel} > .av-card`)];
+}
+/** Плитки сервера tiles — в новую сетку el вместо заглушек, с пометкой для placeCards; плиток нет — false */
+export function adoptTiles(el, tiles) {
+  if (!tiles.length) return false;
+  el.replaceChildren(...tiles);
+  el.setAttribute("data-ssr-tiles", "");
+  return true;
 }
 
 /** Сетка карточек в контейнере: только настоящие тайтлы с mal_id и не скрытые в панели, без повторов по mal_id и по

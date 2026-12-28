@@ -7,11 +7,12 @@ SPA, петли нет; API личных разделов не задеты; HEA
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import unittest
+from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
 from core import core as main
-from core.modules import title_pages
+from core.modules import title_links, title_pages
 
 EXPECTED = {"/favorites": "/my/favorites", "/watching": "/my/continue", "/history": "/my/continue",
             "/my/watching": "/my/continue", "/my/history": "/my/continue"}
@@ -51,7 +52,8 @@ class OldPaths(unittest.TestCase):
 
     def test_head_and_a_trailing_slash_answer_like_every_other_page_path(self):
         for path in ("/favorites", "/top"):  # HEAD — тот же ответ, что на GET (core/modules/title_pages.py)
-            get, head = (self.client.request(method, path, follow_redirects=False) for method in ("GET", "HEAD"))
+            with patch.object(title_links, "catalog_tiles", AsyncMock(return_value="")):  # без диска и базы
+                get, head = (self.client.request(method, path, follow_redirects=False) for method in ("GET", "HEAD"))
             self.assertEqual((head.status_code, head.headers.get("location")),
                              (get.status_code, get.headers.get("location")), path)
         r = self.client.get("/favorites/", follow_redirects=False)

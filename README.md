@@ -42,9 +42,13 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   Jikan не используется; AniList дополняет баннеры, Shikimori даёт русские названия
   и описания.
 - **Страницы тайтлов** `/anime/{mal_id}-{slug}/` с мета-тегами на стороне
-  сервера, Open Graph, JSON-LD, canonical URL, sitemap и `<noscript>`
-  fallback для просмотра без JavaScript. Описание в них только русское:
-  с Shikimori, а без него — фраза из фактов тайтла.
+  сервера, Open Graph, JSON-LD, canonical URL и sitemap. Сервер рисует ту же
+  разметку, что и первая отрисовка страницы: шапку, плеер, сведения и
+  «Похожее»; у записи без снимка — `<noscript>` для просмотра без JavaScript.
+  Описание в них только русское: с Shikimori, а без него — фраза из фактов
+  тайтла. Главная и разделы `/top`, `/season`, `/trending` и `/movies` — со
+  своими title, description и canonical и с плитками из готового ответа
+  каталога.
 - **AsoPlayer** с несколькими источниками, резервным поиском по доступным
   провайдерам, быстрыми скриншотами, фирменным контекстным меню и безопасной
   обработкой iframe `postMessage`. Kodik начинает с самого высокого качества,
@@ -325,8 +329,15 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │                           панели; skip.py — края администратора для поиска опенинга;
 │   │                           health.py — самопроверка в обзоре и «Включить снова»
 │   ├── modules/
-│   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла, маршруты оболочки SPA; HTML-страницы — и на HEAD
-│   │   ├── title_render.py     HTML страницы тайтла: мета-теги, Open Graph, JSON-LD; общая оболочка и заглушка 404
+│   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла (краулеру вне кеша — 503), маршруты оболочки SPA,
+│   │   │                       главная и разделы со своей разметкой; HTML-страницы — и на HEAD
+│   │   ├── title_render.py     HTML страницы тайтла: мета-теги, Open Graph, JSON-LD, каркас по снимку; общая оболочка
+│   │   │                       и заглушка 404
+│   │   ├── title_markup.py     каркас страницы тайтла по снимку записи — разметка первой отрисовки страницы; плеер,
+│   │   │                       серии, сведения и «Похожее» — title_markup_body.py, снимок /full — title_snapshot.py
+│   │   ├── title_links.py      плитки тайтлов и сетки, как у страницы; «Похожее»: рекомендации MAL из кеша, без них —
+│   │   │                       записи live с общими жанрами
+│   │   ├── catalog_markup.py   разметка главной и разделов /top, /season, /trending, /movies; их head — page_heads.py
 │   │   ├── share_card.py       карточка «Поделиться»: кадр тайтла или постер, название, метки, кнопка, описание
 │   │   ├── error_pages.py      страницы ошибок для браузера: оболочка «Страница не найдена», тёмная 500
 │   │   ├── title_cache.py      кеш страниц тайтлов (aviev_title_pages): пишет только сервер из каталога,
@@ -406,6 +417,8 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── dub_names.py        реестр имён озвучек из /src/dubs для выбора любимой: вставка раз в минуту, до 5000
 │   │   ├── title_text.py       русские тексты тайтла на сервере: вид, жанры, «N серий», описание Shikimori без
 │   │   │                       BB-кодов и фраза из фактов — описание для поисковиков, когда русского нет
+│   │   ├── page_rules.py       правила страницы на сервере: обрезка и длина как у JS, числа, адреса /proxy/img,
+│   │   │                       отбор выдачи и повторы по названиям — для разметки сервера
 │   │   └── player_hosts.py     политика плееров: белый список хостов прокси, VK, неиграющие плееры
 │   ├── classes/
 │   │   ├── db.py               подключение к базе AnimeSocial: настройки, соединение из пула, проверка для /health
@@ -436,9 +449,9 @@ AsoPlayer — это не отдельная библиотека, а прикл
 │   │   ├── image_fetch.py      картинка одним путём: перенаправления с проверкой, только картинки без сжатия
 │   │   ├── image_store.py      хранилище картинок на диске: файл на адрес, тип по байтам, объём
 │   │   ├── image_limits.py     места выборок картинок (всего, на посетителя, на хост) и пауза хоста после сбоев
-│   │   ├── jikan/              каталог MAL: catalog.py (ответы Jikan, фильтры), scans.py (фоновые сборки списков),
-│   │   │                       pages.py (страницы MAL: кеш, лимит, очередь), params.py (проверка запроса),
-│   │   │                       php_bridge.py (запуск PHP)
+│   │   ├── jikan/              каталог MAL: catalog.py (ответы Jikan, фильтры; ready — только кеш, для разметки),
+│   │   │                       scans.py (фоновые сборки списков), pages.py (страницы MAL: кеш, лимит, очередь),
+│   │   │                       params.py (проверка запроса), php_bridge.py (запуск PHP)
 │   │   ├── jikan/php/          PHP-мост, Composer manifest и lockfile
 │   │   ├── adblock/            блокировщик плеера: rules.py (разбор фильтров AdGuard), lists.py (загрузка списков), engine.py (проверка адреса)
 │   │   ├── vpn/                VPN-мост: xray.py (конфиг и процесс xray), bridge.py (жизненный цикл, сторож)
@@ -942,9 +955,13 @@ JavaScript, the backend runs on Python/FastAPI, and user data is stored in MySQL
   Jikan API. AniList supplies banners; Shikimori supplies Russian titles and
   descriptions.
 - **Title pages** at `/anime/{mal_id}-{slug}/` with server-rendered
-  metadata, Open Graph tags, JSON-LD, canonical URLs, sitemap support and
-  `<noscript>` fallbacks. Their description is always Russian: from
-  Shikimori, or a phrase built from the title's facts.
+  metadata, Open Graph tags, JSON-LD, canonical URLs and sitemap support. The
+  server draws the same markup as the page's first render: the header, the
+  player, the facts and «Похожее»; a record without a snapshot gets a
+  `<noscript>` fallback. Their description is always Russian: from
+  Shikimori, or a phrase built from the title's facts. The home page and the
+  `/top`, `/season`, `/trending` and `/movies` sections have their own title,
+  description and canonical URL and tiles from the catalog's ready answer.
 - **AsoPlayer** with multiple sources, fallback search across supported video
   providers, quick screenshots, branded context menu and safe iframe
   `postMessage` handling. Kodik starts at the highest quality, then at the one
@@ -1239,8 +1256,16 @@ Key capabilities:
 │   │                           sections; skip.py — the admin's edges for the opening search;
 │   │                           health.py — the self-check in the overview and «Включить снова»
 │   ├── modules/
-│   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page, the SPA shell routes; HTML pages answer HEAD too
-│   │   ├── title_render.py     title page HTML: meta tags, Open Graph, JSON-LD; the generic shell and the 404 stub
+│   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page (503 to a crawler when not cached), the SPA shell
+│   │   │                       routes, home and sections with their markup; HTML pages answer HEAD too
+│   │   ├── title_render.py     title page HTML: meta tags, Open Graph, JSON-LD, the skeleton from the snapshot; the
+│   │   │                       generic shell and the 404 stub
+│   │   ├── title_markup.py     the title page skeleton from the record's snapshot, the markup of the page's first
+│   │   │                       render; player, episodes, facts and «Похожее» — title_markup_body.py, the /full
+│   │   │                       snapshot — title_snapshot.py
+│   │   ├── title_links.py      title tiles and grids as the page draws them; «Похожее»: MAL recommendations from the
+│   │   │                       cache, without them live records sharing genres
+│   │   ├── catalog_markup.py   home and section markup (/top, /season, /trending, /movies); their head — page_heads.py
 │   │   ├── share_card.py       the «Поделиться» card: a frame of the title or the poster, name, labels, button, text
 │   │   ├── error_pages.py      error pages for the browser: the «Страница не найдена» shell, the dark 500
 │   │   ├── title_cache.py      the title page cache (aviev_title_pages): written only by the server from
@@ -1322,6 +1347,8 @@ Key capabilities:
 │   │   ├── dub_names.py        dub names from /src/dubs to pick a favourite from: one insert a minute, up to 5000
 │   │   ├── title_text.py       Russian texts of a title on the server: kind, genres, «N серий», the Shikimori
 │   │   │                       description without BB codes, and a phrase from the facts when there is no Russian one
+│   │   ├── page_rules.py       the page's rules on the server: trim and length as in JS, numbers, /proxy/img
+│   │   │                       addresses, grid picks and title repeats — for the server markup
 │   │   └── player_hosts.py     player policy: the proxy host list, VK, players that do not play
 │   ├── classes/
 │   │   ├── db.py               AnimeSocial DB connection: settings, a connection from the pool, the /health probe
@@ -1352,9 +1379,9 @@ Key capabilities:
 │   │   ├── image_fetch.py      one image over one path: checked redirects, images only, no compression
 │   │   ├── image_store.py      the image store on disk: a file per address, the type from the bytes, the size
 │   │   ├── image_limits.py     image fetch places (in all, per visitor, per host) and a host's rest after failures
-│   │   ├── jikan/              MAL catalog: catalog.py (Jikan answers, filters), scans.py (background list builds),
-│   │   │                       pages.py (MAL pages: cache, rate limit, queue), params.py (request checks),
-│   │   │                       php_bridge.py (PHP runs)
+│   │   ├── jikan/              MAL catalog: catalog.py (Jikan answers, filters; ready — cache only, for the markup),
+│   │   │                       scans.py (background list builds), pages.py (MAL pages: cache, rate limit, queue),
+│   │   │                       params.py (request checks), php_bridge.py (PHP runs)
 │   │   ├── jikan/php/          PHP bridge, Composer manifest and lockfile
 │   │   ├── adblock/            player ad-block: rules.py (AdGuard filter parsing), lists.py (loading the lists), engine.py (URL checks)
 │   │   ├── vpn/                VPN bridge: xray.py (xray config and process), bridge.py (lifecycle, watchdog)

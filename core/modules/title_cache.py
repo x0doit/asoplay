@@ -30,6 +30,7 @@ from core.classes import http_cache
 from core.classes.http_cache import SHIKI_HEADERS, SHIKI_ORIGIN
 from core.classes.jikan import catalog as jikan_catalog
 from core.functions.title_text import has_cyrillic, russian_description
+from core.modules import title_snapshot
 from core.modules.title_store import (  # noqa: F401 — хранилище; снаружи его имена берут через title_cache
     TTL_FRESH, canonical_path, canonical_url, forget, load_cached, stale, store_title)
 
@@ -59,8 +60,8 @@ async def _russian(mal_id: int) -> tuple[str, str] | None:
 
 async def fetch_and_store(mal_id: int, *, sweep: bool = True) -> dict[str, Any] | None:
     """Взять тайтл из каталога Jikan (русские название и описание — с Shikimori; русского описания нет — описание
-    Jikan) и записать в кеш (sweep — как у store_title). None — такого тайтла в MAL нет (404); каталог недоступен —
-    HTTPException 503, ответил не тем — 502."""
+    Jikan) и записать в кеш со снимком для каркаса страницы (sweep — как у store_title). None — такого тайтла в MAL нет
+    (404); каталог недоступен — HTTPException 503, ответил не тем — 502."""
     content, _, status = await jikan_catalog.fetch(f"anime/{mal_id}/full", timeout=10)
     if status == 404:
         return None
@@ -92,6 +93,7 @@ async def fetch_and_store(mal_id: int, *, sweep: bool = True) -> dict[str, Any] 
         "score": data.get("score"),
         "genres": [g.get("name") for g in (data.get("genres") or []) if g.get("name")],
         "studios": ", ".join(s.get("name") for s in (data.get("studios") or []) if s.get("name")),
+        "snapshot": title_snapshot.from_full(data),  # для каркаса страницы — из того же ответа
     }
     return await asyncio.to_thread(store_title, payload, sweep=sweep, fresh_for=fresh_for)
 

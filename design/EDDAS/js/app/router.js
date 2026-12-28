@@ -41,7 +41,7 @@ const GRIDS = [
  *  убирается (destroy у state.current: плеер тайтла, подписки страницы друзей), и друзьям сразу уходит, что больше
  *  не смотрит; карусель главной перестаёт листаться; прокрутка — наверх, без анимации; окно входа для гостя
  *  закрывается. Пока идёт личное вошедшего (первый вход страницы), адрес не из сеток (GRIDS) ждёт его под
- *  «Загружаем…», а ушли, пока ждали, — ничего. Затем путь: «/» — главная; /top, /season, /trending и /movies —
+ *  «Загружаем…» (тайтл с каркасом сервера — под каркасом), а ушли, пока ждали, — ничего. Затем путь: «/» — главная; /top, /season, /trending и /movies —
  *  каталог этого вида, /catalog,
  *  /filter и /search — поиск, все со строкой запроса; /random — случайный тайтл; /login — вход; старый /favorites
  *  ведёт на /my/favorites, а /watching, /history, /my/watching и /my/history — на /my/continue, заменой записи
@@ -65,7 +65,9 @@ export async function router() {
   const params = new URLSearchParams(location.search);
 
   if (account.personalPending && !GRIDS.some((re) => re.test(path))) {
-    $("#outlet").innerHTML = loadingBlock();
+    // Каркас сервера этого тайтла (data-ssr) ждёт личное сам: «Загружаем…» его не стирает
+    const id = path.match(/^\/anime\/(\d+)/)?.[1];
+    if (!(id && $(`#outlet > [data-ssr="anime:${Number(id)}"]`))) $("#outlet").innerHTML = loadingBlock();
     const route = routeVersion;
     await account.personalReady;
     if (route !== routeVersion) return;

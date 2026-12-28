@@ -14,11 +14,13 @@ import { api } from "./api.js";
 import { setActiveNav } from "./home.js";
 import { renderAnimeShell } from "./anime-shell.js";
 import { applyShiki, applyAnilist, renderCharacters, renderRecommendations } from "./anime-extras.js";
+import { serverTiles, adoptTiles } from "./cards.js";
 import { hasCyrillic } from "./text.js";
 import { routeVersion } from "./route.js";
 import { Player } from "../player/player.js";
 
-/** Страница тайтла malId: строка загрузки; данные тайтла, которые сервер вписал в страницу (#av-preload), берутся,
+/** Страница тайтла malId: строка загрузки (каркас сервера этого тайтла, data-ssr, остаётся без неё, а его плитки
+ *  «Похожего» переходят в новый каркас); данные тайтла, которые сервер вписал в страницу (#av-preload), берутся,
  *  а элемент убирается (_consumeSSRPreload); сведения Jikan, данные Shikimori и AniList, персонажи и похожие
  *  запрашиваются разом. Сведения не пришли: не 404, а данные сервера есть — тайтл из них (_animeFromSSR), как ниже;
  *  404 — «Этот идентификатор удалён в MyAnimeList», а если в адресе был slug — поиск по нему и предложение перейти
@@ -32,7 +34,7 @@ import { Player } from "../player/player.js";
 export async function viewAnime(malId) {
   const route = routeVersion;
   setActiveNav(null);
-  $("#outlet").innerHTML = loadingBlock("Загружаем аниме…");
+  if (!$(`#outlet > [data-ssr="anime:${malId}"]`)) $("#outlet").innerHTML = loadingBlock("Загружаем аниме…");
 
   const ssr = _consumeSSRPreload(malId);
   const jikanP = api.details(malId);
@@ -102,7 +104,9 @@ export async function viewAnime(malId) {
   const titleRu = ssr?.title_ru || "";
   const synopsis = hasCyrillic(ssr?.synopsis) ? ssr.synopsis.trim() : (a.synopsis || "").replace(/\[.*?\]/g, "").trim();
 
+  const tiles = serverTiles(`anime:${malId}`, "#avRecs");
   const shellCleanup = renderAnimeShell({ a, banner: poster, poster, titleMain: titleRu || titleEn, titleOrig: titleRu ? titleEn : "", synopsis });
+  adoptTiles($("#avRecs"), tiles);
 
   const initialTitles = uniq([
     titleEn, a.title, a.title_english, a.title_japanese,
@@ -129,17 +133,24 @@ export async function viewAnime(malId) {
 }
 
 /** Сведения тайтла в форме Jikan, какую ждут каркас страницы и плеер, из данных сервера (#av-preload): названия,
- *  описание, постер, год, тип, статус, число серий, оценка, жанры и адрес в MyAnimeList; остального нет */
+ *  описание, постер, год, тип, статус, число серий, оценка, жанры и адрес в MyAnimeList, а со снимком сервера
+ *  (core/modules/title_snapshot.py) — и голоса, темы, длительность, рейтинг, трейлер, студии и связи для полосы
+ *  сезонов, как в каркасе сервера; остального нет */
 function _animeFromSSR(d) {
   const id = Number(d.mal_id);
   const poster = d.poster_url || "";
+  const s = d.snapshot || {};
+  const named = list => (list || []).map(name => ({ name }));
   return {
-    mal_id: id, url: `https://myanimelist.net/anime/${id}`,
+    mal_id: id, url: s.url || `https://myanimelist.net/anime/${id}`,
     title: d.title_en || "", title_english: d.title_en || "", title_japanese: d.title_jp || "",
     synopsis: d.synopsis || "", images: { jpg: { large_image_url: poster, image_url: poster } },
     year: d.year || null, type: d.kind || "", status: d.airing_status || "",
-    episodes: d.episodes_total || null, score: d.score || null,
-    genres: (d.genres || []).map(name => ({ name })),
+    episodes: d.episodes_total || null, score: s.score || d.score || null, scored_by: s.scored_by || null,
+    genres: named(d.genres), themes: named(s.themes), studios: named(s.studios),
+    duration: s.duration || "", rating: s.rating || "", trailer: { youtube_id: s.trailer || "" },
+    relations: (s.relations || []).map(r =>
+      ({ relation: r.relation, entry: [{ mal_id: r.mal_id, type: "anime", name: r.name }] })),
   };
 }
 
