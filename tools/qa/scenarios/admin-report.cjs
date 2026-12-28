@@ -1,7 +1,7 @@
 /*
  * Сценарий QA «admin-report» — жалоба «Не работает»: причины, лимит, отправка, закрытие окна.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
 const { SITE, accountMocks, check, shot, overflowing, settle } = require("../lib.cjs");
 

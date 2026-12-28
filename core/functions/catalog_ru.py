@@ -3,7 +3,7 @@
 сортировка — как в ветке Jikan (маршрут /shiki/search в core/api/sections/catalog.py, фронтенд —
 design/EDDAS/js/app/catalog.js).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Shikimori ищет широко и при search параметр order не соблюдает (порядок — по совпадению), а фильтрует сам: тип и

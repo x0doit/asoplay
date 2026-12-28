@@ -2,7 +2,7 @@
 Паузы апстримов cached_fetch: после 429 — любого, сколько просит Retry-After (без него — RATE_LIMIT_WAIT); после двух
 сбоев соединения — 10 секунд, только у апстримов каталога (AniList, API Shikimori, поиск old.yummyani).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Паузы ставит и снимает core/classes/http_cache.py (_fetch_uncached), сбрасывает — его shutdown; словари общие: их

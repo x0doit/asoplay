@@ -3,7 +3,7 @@
  * (account/personal.js), страницы «Продолжить просмотр» (account/continue.js), ответа «не смотрел»
  * (account/store-watch.js) и кадра «personal» со своим прогрессом (account/live-personal.js).
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 

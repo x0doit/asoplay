@@ -4,7 +4,7 @@
 обработчика; /proxy/img (core/api/sections/images.py) — без отказа, краулер получает картинку. В журнале — раздел /proxy
 или /shiki. Отказ на всех путях сразу и robots.txt — test_crawler_refusal.py. Без сети и без базы.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import unittest

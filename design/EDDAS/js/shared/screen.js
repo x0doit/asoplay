@@ -5,7 +5,7 @@
  * css/chat/06-own-screen.css); родной экран видео — запасной, кнопкой кадра «Плеер iPhone». Части страницы
  * спрашивают не document.fullscreenElement, а screenElement(), и слушают onScreenChange — оба пути.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 

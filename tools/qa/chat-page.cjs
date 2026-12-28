@@ -2,7 +2,7 @@
  * QA чата серии, страница: открыть тайтл с подменами /comments и /ws, найти кадр плеера с <video>, играть и
  * перематывать настоящее видео, ждать условие, поставить колонки вровень для снимка.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
 const { SITE, USER, accountMocks, settle, liveSocket } = require("./lib.cjs");
 const { chatRoute, CHAT_ROUTE } = require("./chat-mock.cjs");

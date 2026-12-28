@@ -4,7 +4,7 @@
  * громкостью, качеством и скоростью после #; перемотка после его frame-ready, а пуск — только если зритель хотел показ.
  * Подключение в плеере (js/player/) — player-frame-reload.test.cjs.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  *   node --test design/EDDAS/tests/*.test.cjs

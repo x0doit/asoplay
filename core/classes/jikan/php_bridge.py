@@ -1,7 +1,7 @@
 """
 Запуск встроенного Jikan: bridge.php в отдельном процессе PHP — проверка, адрес страницы MAL, разбор HTML.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Нужен PHP >= 8.4.4 (AV_JIKAN_PHP или OSPanel) и зависимости Composer в core/classes/jikan/php/vendor. Задание

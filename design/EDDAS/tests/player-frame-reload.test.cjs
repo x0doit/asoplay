@@ -4,7 +4,7 @@
  * frame-ready перематывает, а asoplay:play шлёт, только если зритель хотел показ (_resumePlay). Модуль — настоящий
  * js/player/frame-reload.js, сервер отвечает подменой.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  *   node --test design/EDDAS/tests/*.test.cjs

@@ -4,7 +4,7 @@ CORS для плееров в песочнице (core/modules/player/cors.py): 
 маршрута несёт Allow-Origin null, Allow-Credentials и Vary: Origin. Соседний /player/frame, /account/… и /auth/… с
 Origin: null разрешения не получают, без Origin: null слой ничего не добавляет. Без сети и без базы.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import unittest

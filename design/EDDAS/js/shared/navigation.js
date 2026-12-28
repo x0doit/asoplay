@@ -3,7 +3,7 @@
  * как в каркасе EDDAS у AnimeSocial (index.tpl, core.js). Тема — js/shared/color-theme.js, лист снизу —
  * js/shared/sheet-drag.js.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 

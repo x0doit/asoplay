@@ -6,7 +6,7 @@
  * и «Озвучка AniLibria» (Kodik) — одно имя для _dubKey, и вернувшаяся не подменяет оставшуюся (стенд, тайтл 21).
  * Первая просьба кадра при выключенном виде — player-midway-reload.test.cjs.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  *
  *   node --test design/EDDAS/tests/*.test.cjs

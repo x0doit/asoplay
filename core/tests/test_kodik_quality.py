@@ -2,7 +2,7 @@
 Качество Kodik по умолчанию (core/modules/player/kodik_quality.py): в ответе /ftor Kodik default — самое высокое
 качество из ключей links, прочие ответы идут как есть.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import json

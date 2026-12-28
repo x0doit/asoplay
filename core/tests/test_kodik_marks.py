@@ -3,7 +3,7 @@
 Kodik (core/modules/player/rewrite.py, frame.py); отрезки без вида find отдаёт только с флагом skips — для нашей
 кнопки «Пропустить» у Kodik в нашем кадре (kodik_own.py, решение (Б) 25.12).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import unittest

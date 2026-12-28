@@ -2,7 +2,7 @@
 Сторож стирания: у каждой таблицы aviev_* и у каждого её столбца человека есть ровно одно решение
 (core/functions/erasure_rules.py) — стереть, оставить без автора или не трогать.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 
 Человек — столбцы uid, *_uid, *user_id, *_by и *_id ролей людей (ROLES: author, owner, viewer, reporter, reviewer,
 member, peer, friend, account, person, moderator, admin, editor, creator, sender, recipient, follower, subscriber,

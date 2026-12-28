@@ -1,7 +1,7 @@
 /*
  * Мост плеера, часть 4: HTML-свойства, наблюдатель за новыми узлами и чистка рекламы.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
   if (window.HTMLIFrameElement) patchHtmlProp(HTMLIFrameElement.prototype, "srcdoc", rewriteSrcdoc);
   const nativeInsertAdjacentHTML = Element.prototype.insertAdjacentHTML;

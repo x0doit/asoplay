@@ -13,7 +13,7 @@
  * - минута паузы → ни одного запроса прогресса (событие и позиция);
  * - пауза дольше полутора минут и пуск → watching с тайтлом на первом сигнале времени, часы не двигались.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
 const { SITE, USER, accountMocks, check, liveSocket, watchConsole } = require("../lib.cjs");
 const { chatDb, chatRoute, CHAT_ROUTE } = require("../chat-mock.cjs");

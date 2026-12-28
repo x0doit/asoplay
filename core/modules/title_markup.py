@@ -2,7 +2,7 @@
 Каркас страницы тайтла на сервере: та же разметка, что первая отрисовка страницы (animeShellHtml и renderAnimeShell,
 js/app/anime-shell-html.js и anime-shell.js), — у записи кеша со снимком (core/modules/title_snapshot.py).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Здесь шапка: постер, метки, названия (размер h1 — как fitHeroTitle), оценка, серии, длительность, жанры с темами,

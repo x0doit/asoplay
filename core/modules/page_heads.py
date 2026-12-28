@@ -2,7 +2,7 @@
 Head главной и разделов каталога (/top, /season, /trending, /movies) и их HTML: оболочка SPA с разметкой из
 core/modules/catalog_markup.py.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 У главной title и description прежние (design/EDDAS/index.html), добавляется canonical «/». У разделов — свои title

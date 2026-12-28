@@ -2,7 +2,7 @@
 Разметка другой озвучки Kodik (жалоба #25 (ii)): выбор (core/modules/player/kodik_choice.py) и ответ
 /player/kodik-marks (core/modules/player/kodik_foreign.py) с подменённым чтением документов.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import asyncio

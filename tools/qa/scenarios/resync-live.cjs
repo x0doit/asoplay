@@ -8,7 +8,7 @@
  * кадр friendship — блок перечитан один раз; friend_lists меняет статус друга в блоке, hidden его снимает — без
  * запросов. Затем «Друзья»: второй обрыв, новый друг — его строка появилась, GET /account/friends — один раз.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
 const { SITE, USER, STATUS, accountMocks, check, shot, settle } = require("../lib.cjs");
 const { routeFetch } = require("../local-names.cjs");

@@ -2,7 +2,7 @@
  * Сценарий QA «friends» — друзья из AnimeSocial: /my/friends с присутствием, фильтры и пустые состояния, заявки, «Написать»,
  * переключатели приватности и блок «Друзья» на странице тайтла — компьютер и телефон.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
 const { SITE, USER, accountMocks, check, liveSocket, overflowing, seenTexts, settle, shot, watchConsole } = require("../lib.cjs");
 const { routeFetch } = require("../local-names.cjs");

@@ -1,7 +1,7 @@
 /*
  * Сценарий QA «phone» — телефон в обеих темах: шапка, свайпы, поиск, меню, плеер и списки.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
 const { SITE, accountMocks, check, shot, overflowing, settle, watchConsole } = require("../lib.cjs");
 

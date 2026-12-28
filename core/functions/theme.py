@@ -1,7 +1,7 @@
 """
 Тема EDDAS: версии файлов по содержимому, поколения сборок, наборы CSS и оболочка SPA с подстановками.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Как у Anime Social (core/functions/assets.functions.php): наборы — в манифесте темы design/EDDAS/assets.json, оболочка

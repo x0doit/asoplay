@@ -4,7 +4,7 @@
 исключения, чужие классы и смешанные группы проходят. Ставит его core/worker.py до uvicorn.Config, один раз и только на
 «uvicorn.error»; настройка журнала uvicorn его не снимает.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/tests/player_breaks: вход (core/tests/test_player_breaks.py) собирает части по порядку.

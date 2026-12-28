@@ -7,7 +7,7 @@
 и websocket проходят слой нетронутыми — те же scope, receive и send; настоящее приложение держит NullOriginCors
 внешним, BaseHTTPMiddleware в нём нет.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import asyncio

@@ -1,7 +1,7 @@
 /*
  * Сценарий QA «as-login» — «Войти через AnimeSocial»: выключено, вошедший в соцсеть, форма почты, «это вы?», окно для гостя.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
 const { SITE, check, shot, settle } = require("../lib.cjs");
 const { routeFetch } = require("../local-names.cjs");

@@ -2,7 +2,7 @@
 Разметка главной и разделов каталога (/top, /season, /trending, /movies) на сервере — как первая отрисовка страницы
 (viewHome и renderHeroCarousel, viewCatalog и catalogHtml) с плитками из готовых ответов каталога.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Запросы — те же, что у страницы (js/app/api.js, genres.js _catalogDefaults): ответ уже в кеше на диске — плитки

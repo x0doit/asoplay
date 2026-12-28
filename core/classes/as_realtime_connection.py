@@ -2,7 +2,7 @@
 Соединение сервер–сервер с realtime Anime Social: адрес, подключение и вход, отправка из очереди, повторы и журнал
 простоя — LinkConnection, миксин SocialLink (core/classes/as_realtime.py).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Адрес realtime — из /system/config соцсети (realtime.url), в своём потоке; помнится URL_TTL или до URL_STALE_AFTER

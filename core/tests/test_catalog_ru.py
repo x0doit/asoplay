@@ -6,7 +6,7 @@
 пауза Shikimori после 429 — сразу yummy, без популярности. Порядок и отсечка — test_catalog_ru_order.py, ветка Jikan
 с верхом лет — test_catalog_start_to.py. Без сети.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import unittest

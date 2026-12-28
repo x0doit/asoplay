@@ -3,7 +3,7 @@
 encodeURIComponent, адрес картинки (js/shared/images.js), длительность серии, «настоящий тайтл» и повторы по
 названиям Jikan (js/app/text.js, js/app/cards.js).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Разметку сервера (core/modules/title_markup.py, core/modules/title_links.py) страница потом перенимает: те же тексты и

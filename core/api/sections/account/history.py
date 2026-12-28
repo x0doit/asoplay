@@ -3,7 +3,7 @@
 кадр «personal» во все вкладки человека (core/functions/personal_live.py): часть watch со строкой тайтла, как в этой
 ленте, или watch_cleared.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/api/sections/account: вход (__init__.py) подключает части по порядку.

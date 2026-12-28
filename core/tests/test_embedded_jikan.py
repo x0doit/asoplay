@@ -3,7 +3,7 @@
 Живую базу и историю просмотров не трогают, наружу не ходят. Нужны PHP и
 core/classes/jikan/php/vendor (composer install).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import asyncio

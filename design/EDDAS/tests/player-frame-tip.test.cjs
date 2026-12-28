@@ -4,7 +4,7 @@
  * — склейка из player-frame-harness.cjs (состав и порядок частей — из core/modules/player/frame.py), выполняется на
  * подделанных DOM и video.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 const { test } = require("node:test");

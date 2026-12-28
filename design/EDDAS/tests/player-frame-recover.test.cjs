@@ -6,7 +6,7 @@
  * Firefox, где load() шлёт время 0). Зависание — player-frame-stall, зритель — player-frame-viewer, отказ —
  * player-frame-refusal.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 const { test } = require("node:test");

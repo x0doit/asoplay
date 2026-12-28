@@ -1,7 +1,7 @@
 """
 Свой источник — old.yummyani.me (oldyummy): поиск, серии, озвучки и видео в том же виде, что у anicli-api.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Клиент — core/classes/sources/oldyummy.py; маршрут (напрямую или через мост VPN) — core/functions/source_routing.py,

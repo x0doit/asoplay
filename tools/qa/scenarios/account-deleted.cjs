@@ -5,7 +5,7 @@
  * hello после пропущенного 4001; свой выход — без мелькания /login) — компьютер и телефон. Вход удалённого —
  * account-deleted-login.cjs. Ответы AsoPlay и соцсети подменены: без входа и без базы.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  */
 const { SITE, USER, accountMocks, check, liveSocket, overflowing, settle, shot, watchConsole } = require("../lib.cjs");
 const { routeFetch } = require("../local-names.cjs");

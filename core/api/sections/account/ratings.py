@@ -2,7 +2,7 @@
 Разделы /account/ratings и /account/dub-prefs: оценки тайтлов и любимые озвучки. После записи — кадр «personal» во все
 вкладки человека (core/functions/personal_live.py).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Часть core/api/sections/account: вход (__init__.py) подключает части по порядку.

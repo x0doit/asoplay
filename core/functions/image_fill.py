@@ -2,7 +2,7 @@
 Наполнение хранилища картинок заранее: тайтл целиком — постер, баннер AniList и персонажи (адреса —
 core/functions/image_titles.py) — лежит на диске до первого зрителя.
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Тайтлы ставит расписание (core/functions/image_schedule.py) в очередь (core/functions/image_queue.py). Отметка

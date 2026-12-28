@@ -2,7 +2,7 @@
 Кадр CVH без видео серии уступает следующему плееру озвучки: выбор плеера в /src/dubs у yummy_anime и oldyummy и
 видео по ключу озвучки в /src/videos (core/api/sections/sources/media.py, source_filters.choose_players).
 
-Автор: Чепела Даниил Максимович.
+Автор: Чепела Даниэль Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Источник и фильтр рекламы подменены; ответы API CVH — в player_client._send (cvh_harness).

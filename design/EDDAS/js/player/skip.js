@@ -12,7 +12,7 @@
  * (js/player/autonext.js: на паузе он шлёт только её), смене серии (js/player/episodes.js), новом кадре
  * (js/player/frame.js), сообщениях моста (js/player/frame-messages.js) и ответах на запросы краёв.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 

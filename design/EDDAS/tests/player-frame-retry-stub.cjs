@@ -3,7 +3,7 @@
  * в браузере (полный src, cloneNode, replaceWith), плеер с местом кадра и одной озвучкой в кэше серии, настоящее
  * пересоздание кадра (js/player/frame-reload.js) и просьба окна плеера пересоздать его.
  *
- * Автор: Чепела Даниил Максимович.
+ * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
  */
 const { browserModule, harness } = require('./player-harness.cjs');
