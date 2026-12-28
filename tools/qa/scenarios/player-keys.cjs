@@ -89,7 +89,7 @@ module.exports = {
       button.chatClosed && button.paused && modal && behind === 0, JSON.stringify({ ...button, modal, behind }));
 
     // Во весь экран страницы — карточка плеера (видео и колонка чата); клавиши с фокусом на странице
-    await frame.click("#av-fullscreen");
+    await frame.click(".ap-fullscreen");
     await page.waitForTimeout(1200);
     const box = await page.evaluate(() => document.fullscreenElement?.id || null);
     await toPage(page);

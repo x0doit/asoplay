@@ -18,12 +18,12 @@ const fmt = (v) => {
   return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 };
 const state = (frame) => frame.evaluate(() => {
-  const v = document.querySelector("video"), tip = document.getElementById("av-tip");
-  const level = document.getElementById("av-level"), r = tip.getBoundingClientRect();
+  const v = document.querySelector("video"), tip = document.querySelector(".ap-tip");
+  const level = document.querySelector(".ap-level"), r = tip.getBoundingClientRect();
   return { volume: Math.round(v.volume * 100) / 100, muted: v.muted, duration: v.duration,
     tip: tip.hidden ? null : tip.textContent,
     inside: r.left >= 0 && r.right <= innerWidth, level: level.hidden ? null : level.textContent,
-    spoken: document.getElementById("av-seek").getAttribute("aria-valuetext") || "" };
+    spoken: document.querySelector(".ap-seek").getAttribute("aria-valuetext") || "" };
 });
 // Точка полосы с долей f в координатах страницы (середина ползунка ходит от края до края минус 8 px)
 const at = (box, f) => ({ x: box.x + 8 + f * (box.width - 16), y: box.y + box.height / 2 });
@@ -47,7 +47,7 @@ async function desktopTip(browser, scale = 1) {
   if (!frame) { await check(page, `${tag}: the title has our player frame`, false); await ctx.close(); return; }
   await playAt(frame, 100, false);
   await inView(page);
-  const box = await frame.locator("#av-seek").boundingBox();
+  const box = await frame.locator(".ap-seek").boundingBox();
   // Мышь — на пикселе экрана, как настоящая (при масштабе 125 % — шаг 0,8 px): кадр плеера может стоять на дробном, и
   // доля 0.8 точно не попадает. Подсказка — время, куда ляжет нажатие в этой точке: сверяем с ползунком после нажатия
   const p = at(box, 0.8);
@@ -57,7 +57,7 @@ async function desktopTip(browser, scale = 1) {
   const hover = await state(frame);
   if (scale === 1) await shot(page, "player-tip-hover");
   await page.mouse.down();
-  const pressed = await frame.evaluate(() => Number(document.getElementById("av-seek").value) / 1000);
+  const pressed = await frame.evaluate(() => Number(document.querySelector(".ap-seek").value) / 1000);
   await page.mouse.up();
   await check(page, `${tag}: the mouse over the bar shows the time where a press there lands, inside the frame`,
     hover.tip === expected(hover.duration, pressed) && Math.abs(pressed - 0.8) < 0.01 && hover.inside,
@@ -68,7 +68,7 @@ async function desktopTip(browser, scale = 1) {
   await page.mouse.move(to.x, to.y, { steps: 6 });
   await page.waitForTimeout(250);
   const drag = await state(frame);
-  const thumb = await frame.evaluate(() => Number(document.getElementById("av-seek").value) / 1000);
+  const thumb = await frame.evaluate(() => Number(document.querySelector(".ap-seek").value) / 1000);
   if (scale === 1) await shot(page, "player-tip-drag");
   await page.mouse.up();
   await page.mouse.move(box.x + box.width / 2, box.y - 120);
@@ -86,9 +86,9 @@ async function phoneTip(browser) {
   const { ctx, page, frame } = await openTitle(browser, opts);
   if (!frame) { await check(page, "tip phone: the title has our player frame", false); await ctx.close(); return; }
   await playAt(frame, 100, false);
-  await frame.evaluate(() => document.body.classList.remove("controls-hidden"));
+  await frame.evaluate(() => document.body.classList.remove("is-controls-hidden"));
   await inView(page);
-  const box = await frame.locator("#av-seek").boundingBox();
+  const box = await frame.locator(".ap-seek").boundingBox();
   const cdp = await ctx.newCDPSession(page);
   const touch = (type, p) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p.x, y: p.y }] : [] });
   const a = at(box, 0.2), b = at(box, 0.6);
@@ -116,9 +116,9 @@ async function volume(browser) {
   await page.keyboard.press("ArrowUp");
   await page.waitForTimeout(150);
   const up = await state(frame);
-  const plate = await frame.locator("#av-level").boundingBox(), vp = page.viewportSize();
+  const plate = await frame.locator(".ap-level").boundingBox(), vp = page.viewportSize();
   await shot(page, "player-volume-level");
-  const kept = await frame.evaluate(() => !document.getElementById("av-level").hidden);
+  const kept = await frame.evaluate(() => !document.querySelector(".ap-level").hidden);
   await check(page, "volume: the level plate is inside the window on the owner's picture",
     !!plate && kept && plate.x >= 0 && plate.y >= 0 && plate.x + plate.width <= vp.width
       && plate.y + plate.height <= vp.height, JSON.stringify({ plate, kept }));
@@ -161,7 +161,7 @@ async function volume(browser) {
     playing.volume === 0.55 && !playing.scrolled && pausedPage.volume === 0.55 && pausedPage.scrolled
       && pausedPlayer.volume === 0.5 && !pausedPlayer.scrolled, JSON.stringify({ playing, pausedPage, pausedPlayer }));
   // Ползунок полосы в фокусе: ↑ — громкость (не его родной шаг), → — перемотка на 5 с, как раньше
-  await frame.focus("#av-seek");
+  await frame.focus(".ap-seek");
   const t0 = await frame.evaluate(() => document.querySelector("video").currentTime);
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowRight");

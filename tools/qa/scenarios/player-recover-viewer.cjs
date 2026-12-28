@@ -28,9 +28,10 @@ module.exports = {
       const proxy = await holdProxy(t.page);
       proxy.hold();
       await seek(t.frame, SEEK);
-      // После перемотки кадр ждёт первые данные 45 с (frame/04-recover.js, START_MS) — плашка позже, ждём до 60 с
+      // После перемотки кадр ждёт первые данные 45 с (AsoPlayer, instance/13-recover.js: START_MS) — плашка позже,
+      // ждём до 60 с
       await check(t.page, "viewer pause: the plate shows", await plateShows(t.page, t.frame, PLATE, 60000));
-      await t.frame.evaluate(() => document.getElementById("av-toggle").click());  // панель могла спрятаться
+      await t.frame.evaluate(() => document.querySelector(".ap-toggle").click());  // панель могла спрятаться
       await proxy.release();
       const s = await resumedNear(t.page, SEEK, 60000, true);
       await check(t.page, "viewer pause: back at 11:40 and paused, ▶ shown", !!s.frame && s.start, detail(s));
@@ -71,7 +72,7 @@ module.exports = {
       await t.page.unroute(LIVE, refuse);
       await seekBar(t.frame, 1000, duration);
       let clicked = true;
-      await t.frame.locator("#av-start").click({ timeout: 5000 }).catch(() => { clicked = false; });
+      await t.frame.locator(".ap-start").click({ timeout: 5000 }).catch(() => { clicked = false; });
       await check(t.page, "viewer refusal: «Продолжить» takes a real click", clicked);
       const s = await resumedNear(t.page, 1000, 40000);
       await check(t.page, "viewer refusal: the show goes on from 16:40", !!s.frame, detail(s));

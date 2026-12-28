@@ -79,7 +79,7 @@ const frames = page => page.evaluate(() => new Promise(done => {
 // Точка отсчёта — scrollY и верх списка чата перед кликом; события fullscreenchange — в журнал (вошли ли)
 async function beforeFullscreen({ page, frame }) {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  const inFrame = await frame.$eval("#av-fullscreen", b => b.getBoundingClientRect().bottom);
+  const inFrame = await frame.$eval(".ap-fullscreen", b => b.getBoundingClientRect().bottom);
   await page.evaluate(inFrame => {
     const f = document.querySelector(".player-frame").getBoundingClientRect();
     window.scrollTo({ top: Math.max(0, f.top + inFrame - innerHeight + 24), behavior: "instant" });
@@ -95,7 +95,7 @@ async function beforeFullscreen({ page, frame }) {
 // Вход — клик по кнопке кадра и само событие входа: выйти раньше, чем страница его получит, — значит, оба события
 // придут уже после выхода
 async function enterFullscreen({ page, frame }) {
-  await frame.click("#av-fullscreen");
+  await frame.click(".ap-fullscreen");
   await until(page, () => window.__chatFs.includes(true));
 }
 

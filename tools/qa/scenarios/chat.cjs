@@ -143,12 +143,16 @@ module.exports = {
     await page.waitForTimeout(800);
     const jumped = await videoTime(frame);
     await check(page, "chat: a minute button seeks our player there", Math.abs(jumped - 72) < 2, `video at ${jumped}`);
-    // Другой кадр на той же странице (не родитель плеера) шлёт asoplay:seek — кадр плеера его не слушает
+    // Другой кадр страницы (не родитель плеера, адрес тот же) даёт кадру плеера свой порт и шлёт в него seek —
+    // кадр библиотеки берёт порт только от окна родителя
     await page.evaluate(() => {
       const spy = document.createElement("iframe");
       spy.setAttribute("sandbox", "allow-scripts allow-same-origin");
       spy.hidden = true;
-      spy.srcdoc = '<script>parent.document.querySelector(".player-frame").contentWindow.postMessage({ type: "asoplay:seek", time: 300 }, "*");<\/script>';
+      spy.srcdoc = '<script>const c = new MessageChannel(), m = { asoplayer: 1, type: "command" };'
+        + 'parent.document.querySelector(".player-frame").contentWindow'
+        + '.postMessage({ ...m, name: "hello", data: [] }, "*", [c.port2]);'
+        + 'c.port1.postMessage({ ...m, name: "seek", data: [300] });<\/script>';
       document.body.append(spy);
     });
     await page.waitForTimeout(1000);
@@ -173,11 +177,11 @@ module.exports = {
     await shot(page, "chat-dense");
     await page.locator(".sp-video").screenshot({ path: await shot(page, "chat-strip-cut") });
 
-    await frame.click("#av-fullscreen");
+    await frame.click(".ap-fullscreen");
     await page.waitForTimeout(1200);
     const full = await fullscreenOf(page);
     await shot(page, "chat-fullscreen");
-    await frame.click("#av-fullscreen");
+    await frame.click(".ap-fullscreen");
     await page.waitForTimeout(1000);
     const left = await fullscreenOf(page);
     // Двойной щелчок — по видео, в стороне от кнопки «Смотреть» и панели
