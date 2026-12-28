@@ -62,7 +62,7 @@ async def frame(request: Request, url: str) -> Response | None:
     sources = [{"label": f"{height}p", "url": qualities[height]} for height in sorted(qualities, reverse=True)]
     left = int(found["expires_at"] - time.time()) if found["expires_at"] else 0
     selfcheck_window.document(url, True)
-    return _clean_video_frame(sources[0]["url"], sources[0]["url"], element_id="av-kodik-video", sources=sources,
+    return _clean_video_frame(sources[0]["url"], sources[0]["url"], sources=sources,
                               page_origins=_page_origins(request), direct=True, expires_in=max(left, 0),
                               marks=kodik_marks.find(text, skips=True), library=frame_lib.asked(request))
 

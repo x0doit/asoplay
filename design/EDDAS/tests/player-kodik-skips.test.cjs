@@ -11,7 +11,7 @@
  */
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { harness, last, skipsDouble } = require('./player-harness.cjs');
+const { harness, last, skipsDouble, viaLink } = require('./player-harness.cjs');
 
 const DURATION = 1556;
 
@@ -45,7 +45,10 @@ function opened({ kodik = false } = {}) {
     episodes: [{ num: 1 }, { num: 2 }, { num: 3 }], currentEp: 0, anime: { episodes: 3, images: {} },
     _iframeEl: iframe, _playStartedAt: Date.now() - 30_000, _frameIsKodik: kodik, _seekKind: kodik ? 'kodik' : null,
   });
-  const send = data => listeners.forEach(fn => fn({ source: frame, origin: 'null', data }));
+  const send = data => {  // из окна кадра — через связь с кадром библиотеки (viaLink)
+    viaLink(p, iframe);
+    listeners.forEach(fn => fn({ source: frame, origin: 'null', data }));
+  };
   const at = t => {
     send({ key: 'kodik_player_duration_update', value: DURATION });
     send({ key: 'kodik_player_time_update', value: t });

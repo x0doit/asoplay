@@ -14,7 +14,7 @@
  */
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { harness, last, skipsDouble } = require('./player-harness.cjs');
+const { harness, last, skipsDouble, viaLink } = require('./player-harness.cjs');
 
 const DURATION = 1420;
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -56,7 +56,10 @@ function opened({ kodik = false, api = {} } = {}) {
       return Promise.resolve();
     },
   });
-  const send = data => listeners.forEach(fn => fn({ source: frame, origin: 'null', data }));
+  const send = data => {  // из окна кадра — через связь с кадром библиотеки (viaLink)
+    viaLink(p, iframe);
+    listeners.forEach(fn => fn({ source: frame, origin: 'null', data }));
+  };
   const at = t => {
     send({ key: 'kodik_player_duration_update', value: DURATION });
     send({ key: 'kodik_player_time_update', value: t });

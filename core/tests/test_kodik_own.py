@@ -18,16 +18,20 @@ import httpx
 from starlette.requests import Request
 
 from core.functions import site_settings
-from core.modules.player import client as player_client, fetch as player_fetch, kodik, kodik_closed, kodik_own
+from core.modules.player import client as player_client, fetch as player_fetch, frame_lib
+from core.modules.player import kodik, kodik_closed, kodik_own
 
 DOC = "https://kodikplayer.com/seria/1/abc/720p?only_episode=true"
 CDN = "https://p12.solodcdn.com/s/m/abc/{}.mp4:hls:manifest.m3u8"
 HTML = '<script>parseSkipButton("0:42-2:14,22:22-24:10", "anime")</script>'
+# Сборка кадра библиотеки — своя: настоящая лежит вне git (design/EDDAS/player/vendor/asoplayer)
+LIB_PAGE = '<html><script type="application/json" id="asoplayer-config">{}</script></html>'
 
 
 def _request() -> Request:
-    """GET документа зеркала /seria/… с query, как его просит страница тайтла."""
-    return Request({"type": "http", "method": "GET", "path": "/seria/1/abc/720p", "query_string": b"only_episode=true",
+    """GET документа зеркала /seria/… с query и меткой p=1, как его просит страница тайтла."""
+    return Request({"type": "http", "method": "GET", "path": "/seria/1/abc/720p",
+                    "query_string": b"only_episode=true&p=1",
                     "headers": [(b"host", b"play.example")], "scheme": "https", "server": ("play.example", 443)})
 
 
@@ -41,7 +45,8 @@ class KodikOwn(unittest.TestCase):
                 patch.object(kodik_closed, "ready", return_value=True), \
                 patch.object(kodik_closed, "stream", stream or AsyncMock(return_value=found)), \
                 patch.object(player_client, "_send", AsyncMock(return_value=document)), \
-                patch.object(player_fetch, "_fetch", old):
+                patch.object(player_fetch, "_fetch", old), \
+                patch.object(frame_lib, "_LIB_PAGE", LIB_PAGE):
             return asyncio.run(kodik._kodik_mirror(_request(), "seria", "1/abc/720p")), old
 
     def test_own_frame_goes_direct_with_proxy_fallback_and_falls_back_to_kodik_without_links(self):
@@ -49,15 +54,16 @@ class KodikOwn(unittest.TestCase):
         response, old = self.mirror(on=True, found=found)
         old.assert_not_called()
         body, csp = response.body.decode("utf-8"), response.headers["content-security-policy"]
-        sources = json.loads(re.search(r"const sources = (.*?);\n", body).group(1))
+        settings = json.loads(re.search(r'id="asoplayer-config">(.*?)</script>', body).group(1))
+        sources = settings["sources"]
         self.assertEqual([item["label"] for item in sources], ["720p", "480p"])
         self.assertEqual(sources[0]["url"], CDN.format(720))
-        self.assertRegex(sources[0]["proxy"], r"^/player/proxy\?.*&from=direct$")
+        self.assertRegex(sources[0]["backup"], r"^/player/proxy\?.*&from=direct$")
         self.assertIn("media-src 'self' data: blob: https://*.solodcdn.com;", csp)
         self.assertIn("connect-src 'self' https://*.solodcdn.com;", csp)
-        direct = json.loads(re.search(r"const direct = (.*?);\n", body).group(1))
-        self.assertTrue(7100 <= direct["expiresIn"] <= 7200)
-        self.assertEqual(direct["marks"], {"own": True, "opening": [42, 134], "ending": [1342, 1450], "skips": []})
+        self.assertTrue(7100 <= settings["expiresIn"] <= 7200)
+        self.assertEqual(settings["hostData"]["marks"],
+                         {"own": True, "opening": [42, 134], "ending": [1342, 1450], "skips": []})
         # Выключено в панели или ссылок нет — кадр Kodik, как раньше
         for on, links in ((False, found), (True, None)):
             response, old = self.mirror(on=on, found=links)

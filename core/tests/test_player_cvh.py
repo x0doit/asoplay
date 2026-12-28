@@ -48,7 +48,8 @@ class CvhFrame(unittest.IsolatedAsyncioTestCase):
             self.enterContext(patch.object(player_cvh, name, self.limits[name]))
 
     def request(self):
-        return Request({"type": "http", "method": "GET", "headers": [], "path": "/player/frame", "query_string": b""})
+        return Request({"type": "http", "method": "GET", "headers": [], "path": "/player/frame",
+                        "query_string": b"p=1"})  # метка страницы: без неё кадр с просьбой обновить страницу
 
     async def frame(self, video_status=200, playlist=None, video=None):
         """Кадр CVH на подставных ответах API; вызовы _send — списком (адрес, заголовки). playlist и video — исключение

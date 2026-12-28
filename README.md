@@ -203,15 +203,17 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 AsoPlayer, наш видеоплеер на обычном JavaScript без зависимостей, вынесен в
 отдельную библиотеку с публичным репозиторием
 [x0doit/asoplayer](https://github.com/x0doit/asoplayer): выпуск 0.1.3 вышел
-29.12.2026. Страница AsoPlay просит кадр с плеером библиотеки (метка `p=1` в
-адресе кадра) и говорит с ним через `AsoPlayer.connect`. Клавиши страницы и кнопки
-поверх видео тоже из библиотеки (`AsoPlayer.keys`, `AsoPlayer.skips`). Сборка
-библиотеки лежит вне git: кадр в `design/EDDAS/player/vendor/asoplayer/`, модуль
-страницы в `design/EDDAS/js/vendor/asoplayer/`. Прежний кадр со своей копией кода
-плеера сервер отдаёт по адресу без метки (вкладкам, открытым до перехода) и тогда,
-когда сборки нет. Страница AsoPlay управляет выбором источника, прогрессом,
-автопереходом серий, контекстным меню и действиями зрителя и безопасно связывается
-с кадром плеера через `postMessage` и свой `MessageChannel`.
+29.12.2026. Наш кадр плеера стал кадром библиотеки: страница AsoPlay говорит с ним
+через `AsoPlayer.connect`, клавиши страницы и кнопки поверх видео тоже из
+библиотеки (`AsoPlayer.keys`, `AsoPlayer.skips`). Сборка библиотеки лежит вне git:
+кадр в `design/EDDAS/player/vendor/asoplayer/`, модуль страницы в
+`design/EDDAS/js/vendor/asoplayer/`. Без сборки на сервере наш кадр отвечает
+кадром ошибки, и страница переходит к другому плееру. Вкладке, открытой до
+перехода на библиотеку (в адресе кадра нет метки `p=1`), наш кадр отвечает
+просьбой обновить страницу. Страница AsoPlay управляет выбором источника,
+прогрессом, автопереходом серий, контекстным меню и действиями зрителя и
+безопасно связывается с кадром плеера через `postMessage` и свой
+`MessageChannel`.
 
 Ключевые возможности:
 
@@ -328,12 +330,13 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
 │   ├── img/                    logo.png; pages/ — рисунки страниц сайта и экраны для «О сайте» (webp и запасные
 │   │                           PNG и jpg); icons/ — значки сайта (копии вне git)
-│   ├── player/                 тексты кадров плеера: страница кадра, мост, ошибка, щит, скин основного провайдера; их
+│   ├── player/                 тексты кадров плеера: мост, ошибка, щит, скин основного провайдера; их
 │   │                           читает core/modules/player, наружу они не отдаются; в bridge/: полный экран плеера
 │   │                           основного провайдера как наша карточка плеера с колонкой чата, разметка его кнопок и
 │   │                           видна ли его «Пропустить» (странице); vendor/hls/: hls.js 1.7.5 с
 │   │                           LICENSE (вне git, в выкладке; отдаёт /player/hls.js); vendor/asoplayer/: кадр
-│   │                           библиотеки AsoPlayer 0.1.3 с LICENSE и SOURCE.txt (вне git, в выкладке)
+│   │                           библиотеки AsoPlayer 0.1.3 с LICENSE и SOURCE.txt (вне git, в выкладке);
+│   │                           reload.html — просьба обновить страницу вкладке, открытой до перехода на библиотеку
 │   └── tests/                  проверки фронтенда (Node): читают модули из design/EDDAS/js
 ├── core/                       бэкенд, пакет Python: запуск python -m core
 │   ├── __main__.py             родитель (classes/supervisor.py): держит адрес и порт и по SIGHUP меняет процесс
@@ -405,8 +408,8 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │                           провайдера (резервные адреса, разметка кнопок в его документе, разметка другой озвучки той же
 │   │                           серии и выбор из неё, вызов части кода вне репозитория, качество по умолчанию, его
 │   │                           серии в AsoPlayer в нашем кадре), fetch.py (запрос к источнику), файлы других
-│   │                           провайдеров, rewrite.py, rewrite_assets.py, frame.py, frame_lib.py (кадр
-│   │                           библиотеки AsoPlayer по метке p=1), client.py,
+│   │                           провайдеров, rewrite.py, rewrite_assets.py, frame.py, frame_lib.py (наш кадр
+│   │                           с видео — кадр библиотеки AsoPlayer), client.py,
 │   │                           headers.py, urls.py, content.py, ads.py, probes.py (пробы самопроверки),
 │   │                           breaks.py (обрыв источника посреди ответа: одна строка в журнале, без трассы)
 │   ├── functions/
@@ -1187,14 +1190,15 @@ network, so both services look like one family. The functionality is unchanged.
 
 AsoPlayer, our dependency-free web video player, now lives in its own library with
 a public repository, [x0doit/asoplayer](https://github.com/x0doit/asoplayer):
-release 0.1.3 came out on Dec 29, 2026. The AsoPlay page asks for a frame with the
-library's player (the `p=1` mark in the frame address) and talks to it through
-`AsoPlayer.connect`; the page keys and the buttons over the video come from the
-library too (`AsoPlayer.keys`, `AsoPlayer.skips`). The library build is kept
-outside git: the frame in `design/EDDAS/player/vendor/asoplayer/`, the page module
-in `design/EDDAS/js/vendor/asoplayer/`. The server serves the old frame with our
-own copy of the player code for an address without the mark (tabs opened before
-the move) and when the build is missing. The AsoPlay page owns source selection,
+release 0.1.3 came out on Dec 29, 2026. Our player frame is the library's frame,
+and the AsoPlay page talks to it through `AsoPlayer.connect`; the page keys and
+the buttons over the video come from the library too (`AsoPlayer.keys`,
+`AsoPlayer.skips`). The library build is kept outside git: the frame in
+`design/EDDAS/player/vendor/asoplayer/`, the page module in
+`design/EDDAS/js/vendor/asoplayer/`. Without the build on the server our frame
+answers with the error frame, and the page moves on to another player. A tab
+opened before the switch to the library (its frame address has no `p=1` mark)
+gets a frame asking to reload the page. The AsoPlay page owns source selection,
 progress, auto-next, context-menu actions and viewer workflows, and talks to the
 player frame safely through `postMessage` and its own `MessageChannel`.
 
@@ -1317,13 +1321,14 @@ Key capabilities:
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
 │   ├── img/                    logo.png; pages/ — the site pages' pictures and the about screens (webp with PNG and
 │   │                           jpg fallbacks); icons/ — site icons (copies outside git)
-│   ├── player/                 player frame texts: the frame page, the bridge, the error page, the shield, the primary
+│   ├── player/                 player frame texts: the bridge, the error page, the shield, the primary
 │   │                           provider's skin; core/modules/player reads them, they are not served directly;
 │   │                           in bridge/: the full screen of the primary provider's player as our player card with the
 │   │                           chat column, its button markup and whether its skip shows (to the page);
 │   │                           vendor/hls/ — hls.js 1.7.5 with its LICENSE (outside git, in the deploy; served at
 │   │                           /player/hls.js); vendor/asoplayer/ — the AsoPlayer 0.1.3 library frame with its
-│   │                           LICENSE and SOURCE.txt (outside git, in the deploy)
+│   │                           LICENSE and SOURCE.txt (outside git, in the deploy); reload.html asks a tab opened
+│   │                           before the switch to the library to reload the page
 │   └── tests/                  frontend checks (Node): they read the modules from design/EDDAS/js
 ├── core/                       backend, a Python package: started with python -m core
 │   ├── __main__.py             the parent (classes/supervisor.py): holds the address and port and on SIGHUP replaces
@@ -1398,8 +1403,8 @@ Key capabilities:
 │   │                           the episode and the choice among them, the call to the code kept outside the
 │   │                           repository, the default quality, its episodes in AsoPlayer in our frame),
 │   │                           fetch.py (the upstream request), the other providers' files, rewrite.py,
-│   │                           rewrite_assets.py, frame.py, frame_lib.py (the AsoPlayer library frame for the p=1
-│   │                           mark), client.py, headers.py, urls.py, content.py, ads.py,
+│   │                           rewrite_assets.py, frame.py, frame_lib.py (our video frame, the AsoPlayer library
+│   │                           frame), client.py, headers.py, urls.py, content.py, ads.py,
 │   │                           probes.py (the self-check's probes), breaks.py (a source break
 │   │                           mid-answer is one log line, not an error trace)
 │   ├── functions/

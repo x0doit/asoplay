@@ -37,7 +37,7 @@ function player() {
   box.push(iframe);
   const calls = [];
   const p = { _iframeEl: iframe, _frameRecover: true, _playing: true, destroyed: false,
-    _frameWindow() { return this._iframeEl?.contentWindow; },  // прежний кадр: его окно (js/player/remote.js)
+    _frameWindow() { return this._iframeEl?.contentWindow; },  // окно кадра (frameWindow, js/player/remote.js)
     episodes: [{ num: 5 }, { num: 6 }], currentEp: 0,
     _setSeek(kind) { calls.push(["seek", kind]); this._frameRecover = false; },
     _resumePlay(at, opts) { calls.push(["resume", at, opts]); } };

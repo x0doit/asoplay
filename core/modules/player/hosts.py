@@ -155,5 +155,5 @@ async def _vk_frame(request: Request, ref: dict[str, str]) -> Response:
             sources += _hls_quality_sources(master, _decode_text(playlist))
     except httpx.HTTPError:
         pass  # Auto всё равно играет адаптивный master-плейлист
-    return _clean_video_frame(master, master, element_id="av-vk-video", sources=sources,
-                              page_origins=_page_origins(request), library=frame_lib.asked(request))
+    return _clean_video_frame(master, master, sources=sources, page_origins=_page_origins(request),
+                              library=frame_lib.asked(request))

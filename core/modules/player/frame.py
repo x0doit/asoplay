@@ -3,10 +3,9 @@
 
 Автор: Чепела Даниэль Максимович.
 
-Тексты design/EDDAS/player читаются при запуске, шапка с автором срезается. Из них — чистый кадр с видео, кадр с
-сообщением об ошибке и мост, который встраивается в страницы кадра. Там же — hls.js (vendor/hls) для чистого кадра;
-его отдаёт /player/hls.js (routes.py). Тот же чистый кадр с плеером библиотеки AsoPlayer — frame_lib.py: просят его
-меткой p=1, а прежний кадр без неё — байт в байт до шага C переноса.
+Тексты design/EDDAS/player читаются при запуске, шапка с автором срезается. Из них — кадр с сообщением об ошибке,
+кадр с просьбой обновить страницу и мост, который встраивается в страницы кадра. Чистый кадр с видео — кадр
+библиотеки AsoPlayer (frame_lib.py), для него же hls.js (vendor/hls): его отдаёт /player/hls.js (routes.py).
 """
 from __future__ import annotations
 
@@ -66,11 +65,6 @@ def _fill(template: str, **values: str) -> str:
     return _SLOT.sub(lambda m: values[m.group(1)], template)
 
 
-_FRAME_PAGE = _template("frame.html", {"safe_id", "proxied_src", "poster_attr", "sources_json", "hls_only",
-                                      "hls_src", "direct_json", "page_origins"},
-                        frame_js=("frame/01-player.js", "frame/02-controls.js", "frame/02-events.js",
-                                  "frame/03-tip.js", "frame/03-speed.js", "frame/03-phone.js", "frame/04-recover.js",
-                                  "frame/04-hls.js", "frame/04-direct.js", "frame/05-page.js"))
 _BRIDGE_PAGE = _template("bridge.html", {"kodik_skin", "base_js", "is_kodik_js", "is_alloha_js", "proxy_version",
                                         "skips_js"},
                          bridge_js=("bridge/01-shield.js", "bridge/02-urls.js", "bridge/03-network.js",
@@ -80,6 +74,7 @@ _ERROR_PAGE = _template("error.html", {"message", "reason"})
 # поддерживается, вид плеера выключен (в панели или автоматом самопроверки). Страница по ней идёт к следующей озвучке
 # или источнику
 _ERROR_REASONS = ("not_found", "load_failed", "unsupported", "player_off")
+_RELOAD_PAGE = _template("reload.html", set())
 _SHIELD_LOGGER_JS = _text("shield.js")
 
 
@@ -98,6 +93,13 @@ def _player_off_frame() -> Response:
     return _cvh_error_frame("Плеер выключен", "player_off", status_code=403)
 
 
+def _reload_frame() -> Response:
+    """Кадр вкладки, открытой до перехода на библиотеку (адрес без метки p=1): просьба обновить страницу, без кеша и
+    без сообщений странице — asoplay:frame-error повёл бы её по другим озвучкам и источникам, а asoplay:frame-ready
+    оставил бы на iPhone свой экран."""
+    return Response(_RELOAD_PAGE, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
 def _cdn_source(url: str) -> str:
     """Источник CSP для потока напрямую: соседние серверы того же CDN (p12.cdn.example — *.cdn.example), у хоста из двух
     частей — он сам."""
@@ -106,43 +108,28 @@ def _cdn_source(url: str) -> str:
     return " https://" + ("*." + ".".join(labels[1:]) if len(labels) > 2 else host)
 
 
-def _old_frame_body(source_items: list[dict[str, str]], poster_url: str, base_url: str, *, element_id: str,
-                    page_origins: list[str] | None, hls_only: bool, direct: bool, expires_in: int,
-                    marks: dict | None) -> str:
-    """Документ прежнего кадра (frame.html и части frame/) — до шага C переноса на библиотеку (frame_lib.py)."""
-    proxied_src = html.escape(source_items[0]["url"] if source_items else "", quote=True)
-    safe_id = html.escape(element_id, quote=True)
-    proxied_poster = html.escape(_proxy_url(poster_url, base_url), quote=True) if poster_url else ""
-    poster_attr = f' poster="{proxied_poster}"' if proxied_poster else ""
-    # JSON внутри <script> — через title_render.script_json: < > & и U+2028/U+2029 экранами, тег изнутри не закрыть
-    sources_json = title_render.script_json(source_items, compact=True)
-    # Адреса страниц сайта: только от них кадр принимает перемотку и полный экран (чат серии)
-    origins_json = title_render.script_json(page_origins or [])
-    return _fill(_FRAME_PAGE, safe_id=safe_id, proxied_src=proxied_src, poster_attr=poster_attr,
-                 sources_json=sources_json, hls_only="true" if hls_only else "false",
-                 hls_src=title_render.script_json(_HLS_URL), page_origins=origins_json,
-                 direct_json=title_render.script_json({"expiresIn": expires_in, "marks": marks} if direct else None,
-                                                      compact=True))
-
-
 def _clean_video_frame(
     source_url: str,
     base_url: str,
     poster_url: str = "",
     *,
-    element_id: str = "av-clean-video",
     sources: list[dict[str, str]] | None = None,
     page_origins: list[str] | None = None,
     direct: bool = False,
     expires_in: int = 0,
     marks: dict | None = None,
-    library: bool = False,
+    library: bool = True,
 ) -> Response:
     """Чистый кадр AsoPlay с видео: источники и постер через прокси, адреса страниц сайта для перемотки и полного
     экрана, своя CSP с песочницей. direct (Kodik в нашем кадре, kodik_own.py) — видео напрямую с CDN, у источника
     запасной адрес через прокси (proxy, пометка from=direct), CDN — в CSP; кадру — срок ссылок в секундах (expires_in,
-    0 — неизвестен) и своя разметка кнопок (marks — kodik_marks.find). library — кадр библиотеки AsoPlayer с теми же
-    данными (frame_lib.py; просят его меткой p=1 — frame_lib.asked), иначе прежний кадр."""
+    0 — неизвестен) и своя разметка кнопок (marks — kodik_marks.find). Плеер — кадр библиотеки AsoPlayer
+    (frame_lib.py); её сборки на сервере нет — кадр ошибки load_failed: страница пойдёт дальше. library — страница
+    знает кадр библиотеки (метка p=1, frame_lib.asked); нет — кадр с просьбой обновить страницу (_reload_frame)."""
+    if not library:
+        return _reload_frame()
+    if not frame_lib.available():
+        return _cvh_error_frame("Плеер недоступен", "load_failed")
     source_items: list[dict[str, str]] = []
     seen_urls: set[str] = set()
     for item in sources or []:
@@ -161,13 +148,9 @@ def _clean_video_frame(
     # молчать
     hls_only = bool(seen_urls) and all(urlsplit(url).path.lower().endswith(".m3u8") for url in seen_urls)
 
-    if library:
-        poster = _proxy_url(poster_url, base_url) if poster_url else ""
-        body = frame_lib.library_page(source_items, hls_only=hls_only, poster=poster, origins=page_origins or [],
-                                      hls_url=_HLS_URL, expires_in=expires_in, marks=marks, direct=direct)
-    else:
-        body = _old_frame_body(source_items, poster_url, base_url, element_id=element_id, page_origins=page_origins,
-                               hls_only=hls_only, direct=direct, expires_in=expires_in, marks=marks)
+    poster = _proxy_url(poster_url, base_url) if poster_url else ""
+    body = frame_lib.library_page(source_items, hls_only=hls_only, poster=poster, origins=page_origins or [],
+                                  hls_url=_HLS_URL, expires_in=expires_in, marks=marks, direct=direct)
     # Поток напрямую: CDN — с соседними серверами (CDN Kodik переводит на соседний pNN), у hls.js он ещё и в connect-src
     cdn = "".join(sorted({_cdn_source(url) for url in seen_urls})) if direct else ""
     # Скрипты нашего адреса — hls.js, worker-src blob: — его разбор потока (Web Worker из blob:). Origin кадра в

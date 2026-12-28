@@ -18,12 +18,14 @@ from core.functions import native_sources, source_filters
 from core.functions import sources as source_registry  # у проверки есть своя переменная sources
 from core.functions.player_hosts import is_disabled_player_url, iframe_preference_score, vk_video_ref
 from core.modules.player import client as player_client, cvh_check, fetch as player_fetch, frame as player_frame
-from core.modules.player import routes as player_proxy
+from core.modules.player import frame_lib, routes as player_proxy
 
 VK = 'https://ru.yummyani.me/iframeVK.html?id=-1_2'
 VK_BROKEN = 'https://vk.com/video_ext.php?id=1'
 CVH = 'https://ru.yummyani.me/iframeCVH.html?anime_id=123&episode=1'
 KODIK = 'https://kodikplayer.com/serial/123/abc/720p'
+# Сборка кадра библиотеки — своя: настоящая лежит вне git (design/EDDAS/player/vendor/asoplayer)
+LIB_PAGE = '<html><script type="application/json" id="asoplayer-config">{}</script></html>'
 
 
 def setUpModule():
@@ -35,8 +37,9 @@ def setUpModule():
 
 
 def request(path='/player/frame'):
-    # query_string — как у настоящего запроса: выбор кадра (frame_lib.asked) читает метку p=1
-    return Request({'type': 'http', 'method': 'GET', 'headers': [], 'path': path, 'query_string': b''})
+    # query_string — как у настоящего запроса: параметры адреса Starlette читает из него; метка p=1 — как у
+    # страницы (без неё кадр с просьбой обновить страницу)
+    return Request({'type': 'http', 'method': 'GET', 'headers': [], 'path': path, 'query_string': b'p=1'})
 
 
 class Selection(unittest.IsolatedAsyncioTestCase):
@@ -171,6 +174,11 @@ def api_answer(data):
 
 
 class VkFrame(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        stub = patch.object(frame_lib, '_LIB_PAGE', LIB_PAGE)
+        stub.start()
+        self.addCleanup(stub.stop)
+
     async def render(self, *responses):
         """Кадр VK на подставном транспорте: ответы — по очереди, исключение в списке — сбой сети; seen — запросы."""
         answers, seen = iter(responses), []
@@ -192,13 +200,13 @@ class VkFrame(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(str(seen[0].url.copy_with(query=None)), 'https://vk.com/video_ext.php')
         self.assertEqual(dict(seen[0].url.params), {'oid': '-1', 'id': '2', 'hd': '2'})
         self.assertEqual(str(seen[1].url), 'https://vkvd1.okcdn.ru/srcIp/1/master.m3u8?x=1&y=2')
-        self.assertIn('id="av-vk-video"', body)
+        self.assertIn('id="asoplayer-config"', body)
         self.assertIn('"label":"Auto"', body)
         self.assertLess(body.index('"label":"720p"'), body.index('"label":"360p"'))
         self.assertIn('/player/proxy?url=https%3A%2F%2Fvkvd1.okcdn.ru%2FsrcIp%2F1%2Fmaster.m3u8', body)
         self.assertNotIn('high-duplicate', body)
         self.assertNotIn('evil.example.test', body)
-        self.assertIn('if (true && !video.canPlayType', body)
+        self.assertIn('"type":"hls"', body)
 
     async def test_master_failure_still_plays_auto(self):
         # Не соединилось — запрос повторяется (client._send_once): мастер не дался ни с одной попытки
@@ -236,7 +244,7 @@ class VkFrame(unittest.IsolatedAsyncioTestCase):
                          {'owner_id': '-1', 'video_id': '2', 'hash': 'ab12', 'access_token': 'anonym.t0k.s1g'})
         self.assertEqual([k for k in call.headers if k.lower() in ('origin', 'referer', 'cookie')], [])
         self.assertEqual((str(seen[2].url), seen[2].headers['referer']), (SPA_MASTER, SPA_MASTER))
-        self.assertIn('id="av-vk-video"', body)
+        self.assertIn('id="asoplayer-config"', body)
         self.assertIn('"label":"720p"', body)
 
     async def test_spa_embed_without_a_vk_stream_is_unavailable(self):
@@ -256,9 +264,10 @@ class VkFrame(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(caught.exception.status_code, 403)
             client.assert_not_awaited()
 
-    def test_mp4_clean_frames_do_not_require_native_hls(self):
+    def test_mp4_clean_frames_are_not_hls(self):
         body = player_frame._clean_video_frame('https://vkvd1.okcdn.ru/video.mp4', 'https://vk.com/').body.decode()
-        self.assertIn('if (false && !video.canPlayType', body)
+        self.assertIn('"url":"/player/proxy?', body)
+        self.assertNotIn('"type":"hls"', body)
 
 
 if __name__ == '__main__':

@@ -3266,9 +3266,6 @@
  "_FOLDER": [
   "= 5e2c4eef4eea"
  ],
- "_FRAME_PAGE": [
-  "= fcfdaa8bd0ac"
- ],
  "_FRAME_SANDBOX": [
   "= 708cdc188489"
  ],
@@ -3504,6 +3501,9 @@
  "_REFUSALS": [
   "= 6077341a95f1",
   "= ee2a67f6cef3"
+ ],
+ "_RELOAD_PAGE": [
+  "= 35a84e7dbc8f"
  ],
  "_REPORT_COLUMNS": [
   "= 8d9115176837"
@@ -4050,7 +4050,7 @@
   "def(days: int | None) -> int"
  ],
  "_clean_video_frame": [
-  "def(source_url: str, base_url: str, poster_url: str='', *, element_id: str='av-clean-video', sources: list[dict[str, str]] | None=None, page_origins: list[str] | None=None, direct: bool=False, expires_in: int=0, marks: dict | None=None, library: bool=False) -> Response"
+  "def(source_url: str, base_url: str, poster_url: str='', *, sources: list[dict[str, str]] | None=None, page_origins: list[str] | None=None, direct: bool=False, expires_in: int=0, marks: dict | None=None, library: bool=True) -> Response"
  ],
  "_client": [
   "= 6eef6648406c"
@@ -4661,9 +4661,6 @@
  "_number": [
   "def(value: Any) -> float"
  ],
- "_old_frame_body": [
-  "def(source_items: list[dict[str, str]], poster_url: str, base_url: str, *, element_id: str, page_origins: list[str] | None, hls_only: bool, direct: bool, expires_in: int, marks: dict | None) -> str"
- ],
  "_oldyummy": [
   "async def(key: str)"
  ],
@@ -4964,6 +4961,9 @@
  ],
  "_relevant": [
   "def(items: list[dict[str, Any]], q: str) -> tuple[list[dict[str, Any]], bool]"
+ ],
+ "_reload_frame": [
+  "def() -> Response"
  ],
  "_remember": [
   "def(anime_id: str, items: list[dict] | None) -> None",
@@ -5735,6 +5735,7 @@
   "def(seconds: int, duration: int) -> bool"
  ],
  "available": [
+  "def() -> bool",
   "def() -> bool"
  ],
  "available_sources": [
@@ -6781,6 +6782,7 @@
   "= d4a1c99740de",
   "= d4a1c99740de",
   "= d4a1c99740de",
+  "= ea77bb90f150",
   "= ea77bb90f150",
   "= ea77bb90f150",
   "= ea77bb90f150",

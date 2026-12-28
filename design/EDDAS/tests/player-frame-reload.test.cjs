@@ -11,7 +11,7 @@
  */
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { browserModule, harness, last } = require("./player-harness.cjs");
+const { browserModule, harness, last, viaLink } = require("./player-harness.cjs");
 
 const { bindFrameReload } = browserModule("js/player/frame-reload.js");
 const BASE = "http://127.0.0.1:8787/player/frame?url=x";
@@ -38,7 +38,10 @@ function opened() {
     _iframeEl: frameElement(BASE + "#asoplay=old") });
   p._frameReload = bindFrameReload(p, { frameUrl: (src, extra) => p._frameReloadUrl(src, extra),
     probe: () => Promise.resolve(true) });
-  const send = (frame, data) => listeners.forEach((fn) => fn({ source: frame.contentWindow, origin: "null", data }));
+  const send = (frame, data) => {  // из окна кадра — через связь с кадром библиотеки (viaLink)
+    viaLink(p, frame);
+    listeners.forEach((fn) => fn({ source: frame.contentWindow, origin: "null", data }));
+  };
   return { p, send };
 }
 
