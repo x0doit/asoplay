@@ -51,8 +51,8 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   каталога.
 - **AsoPlayer** с несколькими источниками, резервным поиском по доступным
   провайдерам, быстрыми скриншотами, фирменным контекстным меню и безопасной
-  обработкой iframe `postMessage`. Kodik начинает с самого высокого качества,
-  потом — с выбранного зрителем. В нашем кадре — скорость 0,5–2× и картинка в картинке, на телефоне двойной тап —
+  обработкой iframe `postMessage`. У основного провайдера серия начинается с самого высокого качества,
+  потом с выбранного зрителем. В нашем кадре: скорость 0,5–2× и картинка в картинке, на телефоне двойной тап переносит на
   10 с назад или вперёд, на iPhone — свой полный экран с чатом серии.
 - **AsoPlay Shield**: same-origin player proxy, request-level filtering,
   runtime AdGuard-backed правила, popup/navigation hardening и аккуратная
@@ -86,7 +86,7 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   «Обзор» (здоровье источников, самопроверка плееров и источников, люди, просмотры, топ недели, как идут
   картинки) и журнал действий.
   Правка из панели сразу видна на открытых страницах, в том числе в сетках тайтлов и карусели главной.
-- **Самопроверка плееров и источников**: раз в 5 минут сервер сам пробует Kodik, CVH, VK и четыре источника
+- **Самопроверка плееров и источников**: раз в 5 минут сервер сам пробует плееры трёх внешних видеопровайдеров и четыре источника
   видео, каждый на двух тайтлах, теми же шагами, что и зритель. Сломанное выключает, починенное включает обратно,
   сначала пробно; последний работающий в группе не выключается, выключенное в панели автомат не трогает. Цель,
   которую за сутки выключали трижды, ждёт «Включить снова» в панели. Источник, который даёт только потоки m3u8,
@@ -167,7 +167,7 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   листается пальцем.
 - **Профиль**: сверху активность с графиком, под ней списки и история действий в
   две колонки (на узком экране одна под другой).
-- **Плеер**: AsoPlayer и обложка Kodik используют тёмную палитру EDDAS. Документ
+- **Плеер**: AsoPlayer и обложка плеера основного провайдера используют тёмную палитру EDDAS. Документ
   плеера не видит токены сайта, поэтому значения тёмной темы записаны в нём явно.
 
 ---
@@ -188,10 +188,10 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
   `Копировать ссылку на аниме`, `Открыть AnimeSocial`.
 - Быстрые PNG-скриншоты текущего кадра с чистыми именами файлов:
   `AsoPlay-{mal_id}-ep{episode}-{hh}-{mm}-{ss}.png`.
-- Отдельный Kodik skin в `design/EDDAS/player/kodik-skin.css` с акцентом тёмной
+- Отдельный skin плеера основного провайдера в `design/EDDAS/player/` с акцентом тёмной
   темы EDDAS `#9db3cc`.
 - Чат серии во весь экран: раскрывается карточка плеера — видео и колонка чата справа (телефон вертикально —
-  лист под видео); полный экран Kodik открывает ту же карточку.
+  лист под видео); полный экран плеера основного провайдера открывает ту же карточку.
 - Выключенный вид плеера (в панели или самопроверкой) уходит из выбора озвучек; вместо его кадра сервер отдаёт
   кадр ошибки `player_off`, и плеер переходит к другой озвучке.
 - Источник серий: из ответивших с сериями — тот, у кого их число ближе к числу на MAL, при равенстве — раньше по
@@ -203,30 +203,30 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 - Автопереход серий: следующая серия идёт сама, с начала; если браузер не даёт пустить видео без нажатия, на кадре
   остаётся ▶.
 - Кнопки поверх видео: «Пропустить опенинг» — только по точному времени опенинга; «Следующая серия» — во весь
-  экран в последние 2,5 минуты, серия отмечается досмотренной. Обе — у нашего кадра и у Kodik; свою «Пропустить
-  опенинг» Kodik показывает сам, где знает время опенинга, и пока его кнопка видна, нашей нет. В нашем кадре первым
-  берётся время, заданное администратором в панели, — даже поверх разметки Kodik. Где у озвучки своей
-  разметки опенинга нет, время берётся из поправок зрителей, потом из разметки другой озвучки Kodik той же серии,
-  если она подходит к этой серии, потом из своего поиска по звуку; нет ничего — кнопки нет. Где эндинг известен,
-  «Следующая серия» появляется с его начала. На отрезках разметки Kodik без названия (не опенинг и не эндинг) у Kodik
-  в нашем кадре — «Пропустить», как у самого Kodik: кнопка видна весь отрезок и ведёт к его концу, нашей «Пропустить
+  экран в последние 2,5 минуты, серия отмечается досмотренной. Обе есть у нашего кадра и у плеера основного провайдера; свою «Пропустить
+  опенинг» он показывает сам, где знает время опенинга, и пока его кнопка видна, нашей нет. В нашем кадре первым
+  берётся время, заданное администратором в панели, даже поверх разметки основного провайдера. Где у озвучки своей
+  разметки опенинга нет, время берётся из поправок зрителей, потом из разметки другой озвучки той же серии у основного провайдера,
+  если она подходит к этой серии, потом из своего поиска по звуку; если нет ничего, кнопки нет. Где эндинг известен,
+  «Следующая серия» появляется с его начала. На отрезках разметки основного провайдера без названия (не опенинг и не эндинг)
+  в нашем кадре есть «Пропустить», как в его плеере: кнопка видна весь отрезок и ведёт к его концу, нашей «Пропустить
   опенинг» на нём нет, а во весь экран у конца серии остаётся «Следующая серия». Над кнопкой — «Неточно?»: вошедший
   зритель отмечает начало и конец опенинга и начало эндинга кнопкой «Сейчас» по ходу серии; своя поправка видна ему
   сразу, всем — когда двое зрителей сошлись в пределах 3 секунд. Над временем из панели «Неточно?» нет. На телефоне окно
-  поправки — лист снизу. Часть кода
-  для серий Kodik хранится вне этого репозитория в целях защиты от копирования и продолжения работы способа.
-- Наш кадр (VK, CVH): скорость 0,5–2× рядом с качеством, картинка в картинке там, где браузер умеет; F — во весь
-  экран, M — звук, и в русской раскладке.
+  поправки: лист снизу.
+  Часть кода, необходимая для воспроизведения видео основного провайдера в AsoPlayer, хранится вне этого репозитория для защиты от копирования.
+- Наш кадр (другие провайдеры): скорость 0,5–2× рядом с качеством, картинка в картинке там, где браузер умеет; F: во весь
+  экран, M: звук, и в русской раскладке.
 - Наш кадр на телефоне: тап по видео — панель, двойной тап слева или справа — 10 с назад или вперёд. На iPhone Safari
   раскрывает на весь экран только само видео, поэтому «Во весь экран» ставит карточку плеера поверх страницы во всё
   окно — с нашими кнопками, полосками и чатом серии, как во весь экран: вертикально чат — листом снизу, боком —
   колонкой справа. «Плеер iPhone» открывает системный экран видео, он запасной. Громкость — кнопками телефона,
-  ползунка нет. Кадр Kodik раскрывается по-своему, как раньше.
+  ползунка нет. Кадр плеера основного провайдера раскрывается по-своему, как раньше.
 - Поток HLS, который браузер сам не играет (Firefox), играет hls.js 1.7.5 (Apache-2.0) с нашего адреса
   `/player/hls.js`: файл с версией в адресе кешируется на год, до первого пуска грузится один кусок видео.
-- Серии Kodik в AsoPlayer — выключатель в панели, по умолчанию выключен: серия играет в нашем кадре, качества от
-  старшего, видео идёт с серверов Kodik, при сбое — через наш прокси с той же секунды; не вышло — кадр Kodik, как
-  раньше. Кнопки пропуска — по разметке Kodik. Ссылки на поток даёт та же часть кода вне репозитория.
+- Серии основного провайдера в AsoPlayer: выключатель в панели, по умолчанию выключен. Серия играет в нашем кадре, качества от
+  старшего, видео идёт с его серверов, при сбое через наш прокси с той же секунды; если не вышло, кадр его
+  плеера, как раньше. Кнопки пропуска работают по его разметке.
 - Свой поиск опенинга и эндинга по звуку соседних серий одной озвучки: сервер сам сравнивает звук начала и конца
   серий и находит общие куски (подробно — в «Модели данных»). Включается в панели: выключен (по умолчанию), только
   выбранные тайтлы или все. Найденное ведёт кнопки поверх видео, когда точнее времени нет.
@@ -235,8 +235,8 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 - AsoPlay Shield для фильтрации рекламных URL, блокировки popup/navigation
   сценариев и защиты от шумных third-party scripts внутри sandbox.
 - Отдельные служебные player-ресурсы: `/player/asoplay-shield.js`,
-  `/player/kodik-skin.css`, `/player/hls.js`, `/player/frame`, `/player/proxy`,
-  `/player/cvh-api/*`.
+  `/player/hls.js`, `/player/frame`, `/player/proxy` и ресурсы плееров
+  провайдеров.
 
 ---
 
@@ -259,8 +259,8 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   │                       skip.js — «Пропустить опенинг» и «Следующая серия» поверх видео; skip-chain.js —
 │   │   │                       их края по цепочке; skip-times.js — края своего поиска и поправок зрителей;
 │   │   │                       skip-fix.js — «Неточно?», поправка краёв зрителем;
-│   │   │                       kodik-marks.js — разметка Kodik для кнопок: своя и другой озвучки той же серии;
-│   │   │                       kodik-skips.js — «Пропустить» на отрезках Kodik без названия
+│   │   │                       файлы разметки основного провайдера для кнопок (своя и другой озвучки той же серии)
+│   │   │                       и «Пропустить» на его отрезках без названия
 │   │   ├── account/            fav-dub-settings.js — выбор любимой озвучки; profile-activity.js — группировка
 │   │   │                       дневника и календарь активности; social-bell.js — колокольчик Anime Social в шапке;
 │   │   │                       repost.js — окно «Поделиться» (разметка и тексты — repost-html.js)
@@ -286,10 +286,10 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │                           наружу файлом она не отдаётся
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
 │   ├── img/                    logo.png; icons/ — значки сайта (копии вне git)
-│   ├── player/                 тексты кадров плеера: страница кадра, мост, ошибка, щит, скин Kodik; их читает
-│   │                           core/modules/player, наружу они не отдаются; bridge/05-kodik.js — полный экран
-│   │                           Kodik как наша карточка плеера с колонкой чата; bridge/06-marks.js — разметка
-│   │                           кнопок Kodik и видна ли его «Пропустить» — странице; vendor/hls/ — hls.js 1.7.5 с
+│   ├── player/                 тексты кадров плеера: страница кадра, мост, ошибка, щит, скин основного провайдера; их
+│   │                           читает core/modules/player, наружу они не отдаются; в bridge/: полный экран плеера
+│   │                           основного провайдера как наша карточка плеера с колонкой чата, разметка его кнопок и
+│   │                           видна ли его «Пропустить» (странице); vendor/hls/: hls.js 1.7.5 с
 │   │                           LICENSE (вне git, в выкладке; отдаёт /player/hls.js)
 │   └── tests/                  проверки фронтенда (Node): читают модули из design/EDDAS/js
 ├── core/                       бэкенд, пакет Python: запуск python -m core
@@ -348,18 +348,15 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   ├── seo.py              /sitemap.xml (без lastmod) и /robots.txt
 │   │   ├── profile_pages.py    /@handle: страница профиля для поисковиков и превью ссылок (SSR)
 │   │   ├── skip/               свой поиск опенинга, фоновая задача: job.py (круг очереди), episode.py (серия),
-│   │   │                       titles.py (видео тайтла), net.py (закачка с пределами), cvh_audio.py и
-│   │   │                       kodik_audio.py (звук окон), audio.py (ffmpeg → отпечаток)
-│   │   └── player/             прокси плеера /player/…, Shield, мост в кадр: routes.py (маршруты), kodik.py
-│   │                           (зеркала Kodik), kodik_marks.py (разметка кнопок в документе Kodik),
-│   │                           kodik_foreign.py (/player/kodik-marks: разметка другой озвучки Kodik той же серии;
-│   │                           выбор — kodik_choice.py, вызов части кода вне репозитория — kodik_closed.py),
-│   │                           kodik_quality.py (качество Kodik по умолчанию), kodik_own.py (серии Kodik в
-│   │                           AsoPlayer: наш кадр с его потоком), fetch.py
-│   │                           (запрос к источнику), cvh.py и hosts.py (CVH, VK), rewrite.py, rewrite_assets.py,
-│   │                           frame.py, client.py, headers.py, urls.py, content.py, ads.py, probes.py (пробы
-│   │                           самопроверки: Kodik, CVH, VK), breaks.py (обрыв источника посреди ответа — одна
-│   │                           строка в журнале, без трассы)
+│   │   │                       titles.py (видео тайтла), net.py (закачка с пределами), файлы звука окон по
+│   │   │                       провайдерам, audio.py (ffmpeg → отпечаток)
+│   │   └── player/             прокси плеера /player/…, Shield, мост в кадр: routes.py (маршруты); файлы основного
+│   │                           провайдера (резервные адреса, разметка кнопок в его документе, разметка другой озвучки той же
+│   │                           серии и выбор из неё, вызов части кода вне репозитория, качество по умолчанию, его
+│   │                           серии в AsoPlayer в нашем кадре), fetch.py (запрос к источнику), файлы других
+│   │                           провайдеров, rewrite.py, rewrite_assets.py, frame.py, client.py,
+│   │                           headers.py, urls.py, content.py, ads.py, probes.py (пробы самопроверки),
+│   │                           breaks.py (обрыв источника посреди ответа: одна строка в журнале, без трассы)
 │   ├── functions/
 │   │   ├── social_login.py     вход через AnimeSocial: PKCE, сессия AsoPlay со связью с соцсетью, вход паролем
 │   │   ├── sessions.py         сессии AsoPlay: создать, проверить, закрыть; имя cookie, состояние сессии
@@ -416,13 +413,15 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   ├── episode_lists.py    общий список видео тайтла для /src/episodes: один запрос на всех, 2 минуты
 │   │   ├── title_parts.py      части одного тайтла MAL у источника — одним списком серий (/src/search, /src/episodes)
 │   │   ├── part_videos.py      правило склейки частей: сумма серий, видео частей по длине первой озвучки
-│   │   ├── source_filters.py   фильтры найденного: год, имена озвучек, неиграбельные и VK-плееры, реклама
+│   │   ├── source_filters.py   фильтры найденного: год, имена озвучек, неиграбельные плееры и плееры одного из
+│   │   │                       видеопровайдеров, реклама
 │   │   ├── dub_names.py        реестр имён озвучек из /src/dubs для выбора любимой: вставка раз в минуту, до 5000
 │   │   ├── title_text.py       русские тексты тайтла на сервере: вид, жанры, «N серий», описание Shikimori без
 │   │   │                       BB-кодов и фраза из фактов — описание для поисковиков, когда русского нет
 │   │   ├── page_rules.py       правила страницы на сервере: обрезка и длина как у JS, числа, адреса /proxy/img,
 │   │   │                       отбор выдачи и повторы по названиям — для разметки сервера
-│   │   └── player_hosts.py     политика плееров: белый список хостов прокси, VK, неиграющие плееры
+│   │   └── player_hosts.py     политика плееров: белый список хостов прокси, правила одного из видеопровайдеров,
+│   │                           неиграющие плееры
 │   ├── classes/
 │   │   ├── db.py               подключение к базе AnimeSocial: настройки, соединение из пула, проверка для /health
 │   │   ├── db_pool.py          пул соединений работающего сервера; без сервера (проверки, tools/) — соединение на вызов
@@ -594,7 +593,7 @@ http://127.0.0.1:8787
 
 Приложение слушает только 127.0.0.1; наружу его отдаёт обратный прокси (nginx, на проде — aaPanel). Он ставит
 `X-Real-IP` сам и работает с AsoPlay только без своего кеша. aaPanel включает `proxy_cache cache_one` для всех
-сайтов в своём `proxy.conf`, а с кешем nginx не передаёт приложению `Range`: большой MP4 из VK не перематывается,
+сайтов в своём `proxy.conf`, а с кешем nginx не передаёт приложению `Range`: большой MP4 от одного из видеопровайдеров не перематывается,
 серия не доигрывает до конца, и автопереключение серий не срабатывает. Кеш выключается для сайта отдельным
 файлом, который aaPanel не перезаписывает при правке сайта:
 
@@ -818,8 +817,8 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 и не больше 4 за круг, — по ней засчитывается досмотр. Работает, когда включён вход через AnimeSocial.
 
 Свой поиск опенинга (`core/modules/skip/`; сравнение без сети и базы — `core/functions/skip/`). Фоновая задача под
-замком базы берёт серию озвучки CVH или Kodik и качает её начало (12 минут) и конец (5 минут) в самом малом
-качестве, где можно — только байты звука, не больше 128 МБ на серию; серии Kodik — только при части кода вне этого
+замком базы берёт серию озвучки основного или дополнительного провайдера и качает её начало (12 минут) и конец (5 минут) в самом малом
+качестве, где можно, только байты звука, не больше 128 МБ на серию; серии основного провайдера только при части кода вне этого
 репозитория. ffmpeg с chromaprint делает отпечатки, края опенинга и эндинга считаются по соседним сериям той же
 озвучки, без сети. Отпечатки хранит `aviev_skip_prints` (90 дней без спроса — уходят), края — `aviev_skip_times`
 вместе с длиной файла, по которой они посчитаны. `GET /src/skip?key=&episode=&d=` отдаёт края, только если длина
@@ -836,7 +835,7 @@ python -m core.api.tools.as_events_backfill --since 2026-10-30 --apply
 
 Поправки зрителей («Неточно?», `POST /src/skip/fix`) — только от вошедших, не больше 30 в час; файл другой длины,
 чем у краёв серии, и тайтл, для которого поиск выключен, — отказ. Своя поправка возвращается зрителю в `mine`
-ответа `/src/skip` и важнее всего, кроме края администратора и разметки Kodik этой озвучки; когда двое разных зрителей
+ответа `/src/skip` и важнее всего, кроме края администратора и разметки основного провайдера у этой озвучки; когда двое разных зрителей
 сошлись в пределах
 3 секунд, их среднее становится краем серии для всех (`aviev_skip_fixes` → `aviev_skip_times`), а открытые вкладки
 получают кадр `skips`. Опенинг общим становится только парой не длиннее 150 секунд в первой половине серии. Когда
@@ -970,7 +969,7 @@ stored in MySQL.
   description and canonical URL and tiles from the catalog's ready answer.
 - **AsoPlayer** with multiple sources, fallback search across supported video
   providers, quick screenshots, branded context menu and safe iframe
-  `postMessage` handling. Kodik starts at the highest quality, then at the one
+  `postMessage` handling. With the primary provider, an episode starts at the highest quality, then at the one
   the viewer picked. Our frame has speed 0.5–2× and picture-in-picture, a double tap on a phone goes 10 s back or
   forward, and on iPhone it has its own full screen with the episode chat.
 - **AsoPlay Shield:** same-origin player proxy, request-level filtering,
@@ -1008,7 +1007,7 @@ stored in MySQL.
   proxy (directly or through the VPN bridge), an overview (source health, the self-check of players and sources,
   people, watching, the week's top, how images get through) and an audit log. A change in the panel shows on open
   pages at once, the title grids and the home carousel included.
-- **Self-check of players and sources**: every 5 minutes the server itself probes Kodik, CVH, VK and four video
+- **Self-check of players and sources**: every 5 minutes the server itself probes the players of three external video providers and four video
   sources, each on two titles, with the same steps a viewer takes. It switches off what is broken and back on what
   is fixed, first on trial; the last working one in a group is never switched off, and what the panel switched
   off is left alone. A target switched off three times in a day waits for «Включить снова» in the panel. A source
@@ -1093,7 +1092,7 @@ network, so both services look like one family. The functionality is unchanged.
   them with a finger.
 - **Profile:** activity with the graph on top, then the lists and the action
   history in two columns (stacked on narrow screens).
-- **Player:** AsoPlayer and the Kodik skin use the EDDAS dark palette. The player
+- **Player:** AsoPlayer and the primary provider's player skin use the EDDAS dark palette. The player
   document cannot see the site tokens, so the dark-theme values are written in it
   explicitly.
 
@@ -1114,10 +1113,10 @@ Key capabilities:
   `Открыть AnimeSocial`.
 - Quick PNG screenshots of the current frame with clean filenames:
   `AsoPlay-{mal_id}-ep{episode}-{hh}-{mm}-{ss}.png`.
-- Dedicated Kodik skin in `design/EDDAS/player/kodik-skin.css` with the EDDAS
+- Dedicated skin for the primary provider's player in `design/EDDAS/player/` with the EDDAS
   dark-theme accent `#9db3cc`.
 - The episode chat in full screen: the player card opens with the video and the chat column on the right (a
-  portrait phone gets a sheet under the video); Kodik's full screen opens the same card.
+  portrait phone gets a sheet under the video); the full screen of the primary provider's player opens the same card.
 - A player kind switched off (in the panel or by the self-check) leaves the dub picker; instead of its frame the
   server sends the `player_off` error frame, and the player moves on to another dub.
 - The episode source: of the sources that answered with episodes, the one whose count is closest to the MAL
@@ -1131,33 +1130,31 @@ Key capabilities:
   without a click, the frame keeps its ▶.
 - Buttons over the video: "Пропустить опенинг" shows only when the exact opening time is known;
   "Следующая серия" shows in full screen in the last 2.5 minutes and marks the episode as watched. Both are on our
-  frame and on Kodik; Kodik shows its own opening skip where it knows the opening time, and ours hides while its
-  button is visible. In our frame the time set by the admin in the panel comes first, even over Kodik's markup. Where a
+  frame and on the primary provider's player; that player shows its own opening skip where it knows the opening time, and ours hides while its
+  button is visible. In our frame the time set by the admin in the panel comes first, even over the primary provider's markup. Where a
   dub has no opening markup of its own, the time comes from viewers' fixes, then from the
-  markup of another Kodik dub of the same episode if it fits this episode, then from our own sound search; with
-  none, there is no button. Where the ending is known, "Следующая серия" appears from its start. On Kodik's markup
-  segments without a name (neither the opening nor the ending), Kodik in our frame shows "Пропустить" as Kodik itself
+  markup of another dub of the same episode from the primary provider, if it fits this episode, then from our own sound search; with
+  none, there is no button. Where the ending is known, "Следующая серия" appears from its start. On the primary provider's markup
+  segments without a name (neither the opening nor the ending), our frame shows "Пропустить" as that provider's player
   does: the button stays for the whole segment and leads to its end, our "Пропустить опенинг" hides on it, and in full
   screen near the episode's end "Следующая серия" stays. Above the button, "Неточно?": a signed-in viewer marks the
   opening's start and end and the ending's start with "Сейчас" as the episode plays; their own fix shows to them at
   once, and to everyone once two viewers agree within 3 seconds. There is no "Неточно?" over a time from the panel. On a
   phone the fix window is a bottom sheet.
-  Part of the code for Kodik episodes is kept outside this repository to protect it from copying and to keep the
-  method working.
-- Our frame (VK, CVH): speed 0.5–2× next to the quality, picture-in-picture where the browser supports it; F — full
-  screen, M — sound, in any keyboard layout.
+  The part of the code required to play the primary provider's video in AsoPlayer is kept outside this repository to protect it from copying.
+- Our frame (the other providers): speed 0.5–2× next to the quality, picture-in-picture where the browser supports it; F: full
+  screen, M: sound, in any keyboard layout.
 - Our frame on a phone: a tap on the video shows the panel, a double tap on the left or right goes 10 s back or
   forward. On iPhone, Safari puts only the video itself in full screen, so "Во весь экран" lays the player card over
   the page in the whole window — with our buttons, strips and the episode chat, as in full screen: upright, the chat
   is a bottom sheet; sideways, a column on the right. "Плеер iPhone" opens the system video screen as a fallback.
-  Volume is set with the phone's buttons, there is no slider. Kodik's frame opens its own way, as before.
+  Volume is set with the phone's buttons, there is no slider. The frame of the primary provider's player opens its own way, as before.
 - An HLS stream the browser cannot play itself (Firefox) plays through hls.js 1.7.5 (Apache-2.0) from our own
   address `/player/hls.js`: the file has its version in the address and is cached for a year; before the first
   play only one piece of the video loads.
-- Kodik episodes in AsoPlayer — a panel switch, off by default: such an episode plays in our frame, qualities from the
-  highest, the video comes from Kodik's servers and, on a failure, through our proxy from the same second; if that
-  fails too, Kodik's frame as before. The skip buttons follow Kodik's markup. The stream links come from the same
-  code kept outside the repository.
+- The primary provider's episodes in AsoPlayer: a panel switch, off by default. Such an episode plays in our frame, qualities
+  from the highest, the video comes from that provider's servers and, on a failure, through our proxy from the same
+  second; if that fails too, its player's frame as before. The skip buttons follow its markup.
 - Our own opening and ending search by the sound of neighbouring episodes of one dub: the server compares the
   sound of the episodes' beginnings and ends and finds the shared parts (details under «Data Model»). The panel
   switches it: off (the default), chosen titles only, or all. What it finds drives the buttons over the video
@@ -1167,8 +1164,8 @@ Key capabilities:
 - AsoPlay Shield for filtering ad URLs, blocking popup/navigation flows and
   reducing noisy third-party behavior inside sandboxed players.
 - Dedicated internal player resources: `/player/asoplay-shield.js`,
-  `/player/kodik-skin.css`, `/player/hls.js`, `/player/frame`, `/player/proxy`,
-  `/player/cvh-api/*`.
+  `/player/hls.js`, `/player/frame`, `/player/proxy` and the resources of the
+  providers' players.
 
 ---
 
@@ -1191,8 +1188,8 @@ Key capabilities:
 │   │   │                       skip.js — "Пропустить опенинг" and "Следующая серия" over the video; skip-chain.js —
 │   │   │                       their edges by the chain; skip-times.js — edges of our search and viewers' fixes;
 │   │   │                       skip-fix.js — "Неточно?", a viewer's fix of the edges;
-│   │   │                       kodik-marks.js — Kodik's markup for the buttons, its own or another dub's;
-│   │   │                       kodik-skips.js — "Пропустить" on Kodik's unnamed segments
+│   │   │                       files of the primary provider's markup for the buttons (its own or another dub's)
+│   │   │                       and "Пропустить" on its unnamed segments
 │   │   ├── account/            fav-dub-settings.js — the favourite dub picker; profile-activity.js — diary
 │   │   │                       grouping and activity calendar; social-bell.js — the Anime Social bell in the header;
 │   │   │                       repost.js — the «Поделиться» window (markup and texts in repost-html.js)
@@ -1218,10 +1215,10 @@ Key capabilities:
 │   │                           it is not served directly
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
 │   ├── img/                    logo.png; icons/ — site icons (copies outside git)
-│   ├── player/                 player frame texts: the frame page, the bridge, the error page, the shield, the
-│   │                           Kodik skin; core/modules/player reads them, they are not served directly;
-│   │                           bridge/05-kodik.js — Kodik's full screen as our player card with the chat column;
-│   │                           bridge/06-marks.js — Kodik's button markup and whether its skip shows, to the page;
+│   ├── player/                 player frame texts: the frame page, the bridge, the error page, the shield, the primary
+│   │                           provider's skin; core/modules/player reads them, they are not served directly;
+│   │                           in bridge/: the full screen of the primary provider's player as our player card with the
+│   │                           chat column, its button markup and whether its skip shows (to the page);
 │   │                           vendor/hls/ — hls.js 1.7.5 with its LICENSE (outside git, in the deploy; served at
 │   │                           /player/hls.js)
 │   └── tests/                  frontend checks (Node): they read the modules from design/EDDAS/js
@@ -1284,16 +1281,14 @@ Key capabilities:
 │   │   ├── profile_pages.py    /@handle: the profile page for crawlers and link previews (SSR)
 │   │   ├── skip/               our opening search, the background task: job.py (the queue round), episode.py (one
 │   │   │                       episode), titles.py (the title's videos), net.py (downloads with limits),
-│   │   │                       cvh_audio.py and kodik_audio.py (the windows' sound), audio.py (ffmpeg → print)
-│   │   └── player/             the player proxy /player/…, Shield, the frame bridge: routes.py (the routes),
-│   │                           kodik.py (Kodik mirrors), kodik_marks.py (the button markup in Kodik's document),
-│   │                           kodik_foreign.py (/player/kodik-marks: another Kodik dub's markup of the episode;
-│   │                           the choice in kodik_choice.py, the call to the code kept outside the repository
-│   │                           in kodik_closed.py), kodik_quality.py (Kodik's default quality), kodik_own.py
-│   │                           (Kodik episodes in AsoPlayer: our frame with its stream),
-│   │                           fetch.py (the upstream request), cvh.py and hosts.py (CVH, VK), rewrite.py,
+│   │   │                       the windows' sound files per provider, audio.py (ffmpeg → print)
+│   │   └── player/             the player proxy /player/…, Shield, the frame bridge: routes.py (the routes); the primary
+│   │                           provider's files (backup addresses, the button markup in its document, another dub's markup of
+│   │                           the episode and the choice among them, the call to the code kept outside the
+│   │                           repository, the default quality, its episodes in AsoPlayer in our frame),
+│   │                           fetch.py (the upstream request), the other providers' files, rewrite.py,
 │   │                           rewrite_assets.py, frame.py, client.py, headers.py, urls.py, content.py, ads.py,
-│   │                           probes.py (the self-check's probes: Kodik, CVH, VK), breaks.py (a source break
+│   │                           probes.py (the self-check's probes), breaks.py (a source break
 │   │                           mid-answer is one log line, not an error trace)
 │   ├── functions/
 │   │   ├── social_login.py     sign-in with AnimeSocial: PKCE, the AsoPlay session linked to it, password sign-in
@@ -1352,13 +1347,15 @@ Key capabilities:
 │   │   ├── episode_lists.py    the shared title video list for /src/episodes: one request for all, 2 minutes
 │   │   ├── title_parts.py      parts of one MAL title at a source as one episode list (/src/search, /src/episodes)
 │   │   ├── part_videos.py      the rule for joining parts: episode sum, part videos by the first dub's length
-│   │   ├── source_filters.py   filters for found objects: year, dub names, unplayable and VK players, ads
+│   │   ├── source_filters.py   filters for found objects: year, dub names, unplayable players and the players of one
+│   │   │                       of the video providers, ads
 │   │   ├── dub_names.py        dub names from /src/dubs to pick a favourite from: one insert a minute, up to 5000
 │   │   ├── title_text.py       Russian texts of a title on the server: kind, genres, «N серий», the Shikimori
 │   │   │                       description without BB codes, and a phrase from the facts when there is no Russian one
 │   │   ├── page_rules.py       the page's rules on the server: trim and length as in JS, numbers, /proxy/img
 │   │   │                       addresses, grid picks and title repeats — for the server markup
-│   │   └── player_hosts.py     player policy: the proxy host list, VK, players that do not play
+│   │   └── player_hosts.py     player policy: the proxy host list, the rules of one of the video providers, players
+│   │                           that do not play
 │   ├── classes/
 │   │   ├── db.py               AnimeSocial DB connection: settings, a connection from the pool, the /health probe
 │   │   ├── db_pool.py          the running server's connection pool; without a server (checks, tools/), one per call
@@ -1533,7 +1530,7 @@ http://127.0.0.1:8787
 
 The app listens on 127.0.0.1 only; a reverse proxy (nginx, aaPanel on prod) serves it outside. The proxy sets
 `X-Real-IP` itself and must run without its own cache. aaPanel turns on `proxy_cache cache_one` for every site in
-its `proxy.conf`, and with a cache on nginx does not pass `Range` to the app: a big VK MP4 cannot be seeked, an
+its `proxy.conf`, and with a cache on nginx does not pass `Range` to the app: a big MP4 from one of the video providers cannot be seeked, an
 episode does not play to its end, and auto-next never fires. Turn the cache off for the site in a separate file
 that aaPanel does not rewrite when the site is edited:
 
@@ -1768,9 +1765,9 @@ episode count, the page record is reread from the catalog, at most every 6 hours
 round: finished titles are counted by it. It works when sign-in with AnimeSocial is on.
 
 Our own opening search (`core/modules/skip/`; the comparison without network or database is in
-`core/functions/skip/`). Under a database lock, the background task takes an episode of a CVH or Kodik dub and
+`core/functions/skip/`). Under a database lock, the background task takes an episode of a dub from the primary or the secondary provider and
 downloads its beginning (12 minutes) and end (5 minutes) in the lowest quality, only the sound bytes where it can,
-at most 128 MB per episode; Kodik episodes only with the code kept outside this repository. ffmpeg with
+at most 128 MB per episode; the primary provider's episodes only with the code kept outside this repository. ffmpeg with
 chromaprint makes the prints, and the opening and ending edges come from the neighbouring episodes of the same dub,
 without the network. `aviev_skip_prints` keeps the prints (they go after 90 days unused), `aviev_skip_times` the
 edges together with the file length they were found for. `GET /src/skip?key=&episode=&d=` gives the edges only
@@ -1789,7 +1786,7 @@ every state change and, while the search runs, fresh numbers at most once a minu
 
 Viewers' fixes ("Неточно?", `POST /src/skip/fix`) come only from signed-in viewers, at most 30 an hour; a file of
 another length than the episode's edges is refused, and so is a title the search is off for. A viewer's own fix
-comes back to them in `mine` of the `/src/skip` answer and beats everything but the admin's edge and this dub's Kodik
+comes back to them in `mine` of the `/src/skip` answer and beats everything but the admin's edge and this dub's primary-provider
 markup; once two
 different viewers agree within 3 seconds, their average becomes the episode's edge for everyone (`aviev_skip_fixes`
 → `aviev_skip_times`), and open tabs get a `skips` frame. An opening becomes shared only as a pair no longer than
