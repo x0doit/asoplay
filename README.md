@@ -40,7 +40,12 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 
 - **Каталог MAL** через встроенную PHP-библиотеку Jikan 5. Публичный API
   Jikan не используется; AniList дополняет баннеры, Shikimori даёт русские названия
-  и описания.
+  и описания. Поиск, страницы жанров и каталог показывают все тайтлы, с жанрами
+  «Хентай» и «Эротика». На главной, в подборках (топ, сезон, «Сейчас смотрят», фильмы)
+  и в случайном тайтле тайтлы с рейтингом R+ и Rx скрыты; если в фильтре подборки
+  выбран «Хентай» или «Эротика», запрос идёт без этого правила. Поиск по-русски берёт
+  данные у Shikimori, а тот гостям хентай почти не отдаёт: такие тайтлы находятся
+  по латинскому названию.
 - **Страницы тайтлов** `/anime/{mal_id}-{slug}/` с мета-тегами на стороне
   сервера, Open Graph, JSON-LD, canonical URL и sitemap. Сервер рисует ту же
   разметку, что и первая отрисовка страницы: шапку, плеер, сведения и
@@ -958,7 +963,11 @@ stored in MySQL.
 
 - **MAL catalog** through the embedded Jikan 5 PHP library, without the public
   Jikan API. AniList supplies banners; Shikimori supplies Russian titles and
-  descriptions.
+  descriptions. Search, genre pages and the catalog show every title, Hentai and
+  Erotica included. The home page, the collections (top, season, trending, movies)
+  and the random title hide titles rated R+ and Rx; picking Hentai or Erotica in a
+  collection's filter drops that rule. A Russian search reads Shikimori, which
+  hardly ever gives hentai to guests, so such titles are found by their Latin names.
 - **Title pages** at `/anime/{mal_id}-{slug}/` with server-rendered
   metadata, Open Graph tags, JSON-LD, canonical URLs and sitemap support. The
   server draws the same markup as the page's first render: the header, the
