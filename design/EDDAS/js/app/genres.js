@@ -18,7 +18,7 @@ export function getGenres() {
 }
 
 export const CATALOG_TITLES = {
-  top: "Топ по популярности",
+  top: "Лучшие аниме",
   season: null,
   trending: "Сейчас смотрят",
   movies: "Фильмы",
