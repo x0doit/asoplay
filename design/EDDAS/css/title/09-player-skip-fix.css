@@ -2,8 +2,9 @@
  * «Неточно?» (js/player/skip-fix.js, вариант А макета 25.12): ссылка над кнопкой поверх видео — правый край общий,
  * зазор 8 px, низ — над верхом кнопки (кнопка 40 px, её место — css/title/08-player-skip.css; у «Следующей серии» —
  * только во весь экран, как у самой кнопки); окно поправки — на месте ссылки и кнопки, над панелью кадра: перемотка
- * остаётся под рукой, а не влезет по высоте — прокрутка внутри. Поверх видео — палитра кнопок (--slate-900, в обеих
- * темах); лист телефона не во весь экран — css/title/10-player-skip-sheet.css. Анимаций появления нет.
+ * остаётся под рукой, а не влезет по высоте — прокрутка внутри. Место — по панели кадра (is-placed, низ кнопки —
+ * --sp-skip-bottom; js/player/skip.js), у прежнего кадра — числа виджета. Поверх видео — палитра кнопок (--slate-900,
+ * в обеих темах); лист телефона не во весь экран — css/title/10-player-skip-sheet.css. Анимаций появления нет.
  *
  * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -57,33 +58,33 @@
 }
 
 @container (max-width: 700px) {
-  .sp-skips:not(.is-kodik) .sp-skip-fix,
-  .sp-skips:not(.is-kodik) .sp-fix {
+  .sp-skips:not(.is-placed) .sp-skip-fix,
+  .sp-skips:not(.is-placed) .sp-fix {
     right: max(var(--space-2), env(safe-area-inset-right));
   }
 
-  .sp-skips:not(.is-kodik) .sp-skip-fix {
+  .sp-skips:not(.is-placed) .sp-skip-fix {
     bottom: 118px;
   }
 
-  .sp-skips:not(.is-kodik) .sp-fix {
+  .sp-skips:not(.is-placed) .sp-fix {
     bottom: 70px;
     max-height: calc(100% - 70px - var(--space-2));
   }
 }
 
-.sp-skips.is-kodik .sp-skip-fix,
-.sp-skips.is-kodik .sp-fix {
-  right: max(9px, env(safe-area-inset-right));
+.sp-skips.is-placed .sp-skip-fix,
+.sp-skips.is-placed .sp-fix {
+  right: max(var(--sp-skip-right), env(safe-area-inset-right));
 }
 
-.sp-skips.is-kodik .sp-skip-fix {
-  bottom: 179px;
+.sp-skips.is-placed .sp-skip-fix {
+  bottom: calc(var(--sp-skip-bottom) + 48px);
 }
 
-.sp-skips.is-kodik .sp-fix {
-  bottom: 131px;
-  max-height: calc(100% - 131px - var(--space-2));
+.sp-skips.is-placed .sp-fix {
+  bottom: var(--sp-skip-bottom);
+  max-height: calc(100% - var(--sp-skip-bottom) - var(--space-2));
 }
 
 .sp-fix__top {

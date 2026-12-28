@@ -2,7 +2,8 @@
  * QA перехода к другому плееру посреди серии (js/player/midway.js), общее для сценариев midway и midway-retry: тайтл
  * «Фрирен» гостем (подмены ответов сервера — до загрузки страницы), перемотки каждого документа (__qaSeeks), адрес
  * кадра в окне плеера и плашка поверх плеера, документ кадра по адресу, ожидание условия, просьба нашего кадра
- * пересоздать его и первое пересоздание.
+ * пересоздать его и первое пересоздание. Наш кадр — кадр библиотеки AsoPlayer: команды страницы и события кадра идут
+ * через порт MessageChannel, который страница отдаёт кадру с hello.
  *
  * Автор: Чепела Даниэль Максимович.
  */
@@ -16,13 +17,20 @@ const base = url => String(url || "").split("#")[0];
 // Тайтл гостем; routes(page) — подмены ответов сервера до загрузки страницы, tag — сценарий в отчёте о чужих iframe
 async function open(browser, { viewport, colorScheme, routes = null, tag = "midway" }) {
   const ctx = await browser.newContext({ viewport, colorScheme, locale: "ru-RU" });
-  // В каждом документе: на какие секунды его перематывали — наш кадр asoplay:seek, Kodik — его API (controls.js)
+  // В каждом документе: на какие секунды его перематывали — наш кадр командой seek через свой порт, Kodik — его API
+  // (controls.js). Порт — из hello окна родителя, тот же, что берёт кадр; он же — __qaPort для ask()
   await ctx.addInitScript(() => {
     window.__qaSeeks = [];
     addEventListener("message", e => {
-      const d = e.data;
+      const d = e.data, port = e.ports && e.ports[0];
       if (!d || typeof d !== "object") return;
-      if (d.type === "asoplay:seek") window.__qaSeeks.push(d.time);
+      if (port && e.source === parent && d.asoplayer === 1 && d.type === "command" && d.name === "hello") {
+        window.__qaPort = port;
+        port.addEventListener("message", m => {
+          const c = m.data;
+          if (c?.asoplayer === 1 && c.type === "command" && c.name === "seek") window.__qaSeeks.push(c.data?.[0]);
+        });
+      }
       if (d.key === "kodik_player_api" && d.value?.method === "seek") window.__qaSeeks.push(d.value.seconds);
     });
   });
@@ -54,12 +62,15 @@ async function until(page, cond, ms) {
   }
   return now;
 }
-// Просьба пересоздать кадр — из документа нашего кадра, как её шлёт player/frame/05-page.js
+// Просьба пересоздать кадр — событие refresh из документа нашего кадра через его порт, как его шлёт кадр библиотеки;
+// порта за 10 с нет (кадр не библиотеки или страница не связалась с ним) — false
 async function ask(page, src, extra = {}) {
   const fr = frameOf(page, src);
-  if (!fr) return false;
-  await fr.evaluate(d => parent.postMessage(d, "*"),
-    { type: "asoplay:frame-reload", time: 600, why: "retries", play: true, ...extra }).catch(() => {});
+  const port = fr && await fr.waitForFunction(() => !!window.__qaPort, null, { timeout: 10000, polling: 250 })
+    .then(() => true, () => false);
+  if (!port) return false;
+  await fr.evaluate(data => window.__qaPort.postMessage({ asoplayer: 1, type: "event", name: "refresh", data }),
+    { time: 600, reason: "retries", play: true, ...extra }).catch(() => {});
   return true;
 }
 
@@ -73,7 +84,10 @@ async function rebuilt(t, name) {
   }
   await settle(t.page, 2500);
   const old = await t.page.$("#artplayer iframe");
-  await ask(t.page, first.src);
+  if (!await ask(t.page, first.src)) {
+    await check(t.page, `midway ${name}: our frame is the AsoPlayer frame`, false, "no port from the page in 10 s");
+    return null;
+  }
   let gone = false;
   for (let i = 0; i < 40 && !gone; i++) {  // до 10 с: окно заменено
     await t.page.waitForTimeout(250);

@@ -7,7 +7,7 @@
  * лист снизу, без затемнения, смахивается вниз (SheetDrag); во весь экран — то же окно, что на компьютере. Гостю —
  * «Войдите, чтобы поправить» и «Войти». Своя поправка видна сразу (mine ответа /src/skip), для всех — когда сошлись
  * двое: тогда сервер шлёт кадр skips. Строки — только краёв не из своей разметки Kodik озвучки (fix цепочки,
- * js/player/skip-chain.js). Пока окно открыто, ссылка и кнопки скрыты; новый кадр и уход со страницы окно закрывают.
+ * js/player/skip-chain.js). Пока окно открыто, ссылки и кнопок нет; новый кадр и уход со страницы окно закрывают.
  * Вид — css/title/09-player-skip-fix.css.
  *
  * Автор: Чепела Даниэль Максимович.
@@ -50,19 +50,24 @@ function link() {
   return el || null;
 }
 
-/** Ссылка и окно по сверке кнопок (js/player/skip.js): edges — края цепочки или null, again — сверить заново. Кадр
- *  сменился — окно закрывается; окно открыто — ссылка и кнопки скрыты; иначе ссылка — над видимой кнопкой, если её
- *  края можно поправить (у «Следующей серии» — только во весь экран, правило CSS) */
-export function syncSkipFix(player, edges, again) {
-  const el = link(), op = $("#avSkipOp"), next = $("#avSkipNext");
+/** Открыто ли окно (до сверки кнопок, js/player/skip.js); кадр сменился — закрывается без новой сверки */
+export function skipFixOpen(player) {
+  if (player._skipFix && player._skipFix.doc !== player._frameSrc()) closeSkipFix(player, false);
+  return !!player._skipFix;
+}
+
+/** Ссылка по сверке кнопок (js/player/skip.js): edges — края цепочки или null, again — сверить заново, shown — какие
+ *  кнопки видны ({ op — «Пропустить опенинг», next — «Следующая серия» }). Окно открыто — ссылки нет; иначе она — над
+ *  видимой кнопкой, если её края можно поправить (у «Следующей серии» — только во весь экран, правило CSS) */
+export function syncSkipFix(player, edges, again, shown) {
+  const el = link();
   if (!el) return;
   player._skipEdges = edges;
-  if (player._skipFix && player._skipFix.doc !== player._frameSrc()) closeSkipFix(player, false);
   if (player._skipFix) {
-    op.hidden = next.hidden = el.hidden = true;
+    el.hidden = true;
     return;
   }
-  const onOp = !op.hidden && !!edges?.fix.op, onNext = !next.hidden && !!edges?.fix.ed;
+  const onOp = shown.op && !!edges?.fix.op, onNext = shown.next && !!edges?.fix.ed;
   el.hidden = !(onOp || onNext);
   el.classList.toggle("is-next", !onOp && onNext);
   el.onclick = () => openSkipFix(player, again);

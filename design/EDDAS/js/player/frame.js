@@ -8,9 +8,10 @@
 
 import { BACKEND, $ } from "../app/base.js";
 import { playerVolume } from "./settings.js";
-import { syncSkips } from "./skip.js";
+import { dropSkips, syncSkips } from "./skip.js";
 import { closeSkipFix } from "./skip-fix.js";
 import { exitOwnScreen, ownScreen } from "../shared/screen.js";
+import { FRAME_MARK, dropRemote, frameWindow, warmRemote } from "./remote.js";
 
 // Столько свой экран ждёт asoplay:frame-ready после загрузки документа кадра: в WebKit load приходит раньше сообщения
 // кадра (до 43 мс, замер в js/player/fallback.js)
@@ -19,9 +20,10 @@ const READY_MS = 1000;
 export const frameMethods = {
   /** Кадр плеера для адреса url; нет места плеера — ничего. Правый клик по месту плеера — наше меню, загрузка документа
    *  кадра — проверка своего экрана (_guardOwnScreen; слушатели ставятся один раз). Кадр идёт через прокси плеера
-   *  (/player/frame); Kodik с адресом серии — напрямую по его пути с нашего хоста. Прокси на другом адресе, чем
-   *  страница (локально 127.0.0.1 и localhost меняются местами), — кадру разрешён свой источник (allow-same-origin). К
-   *  адресу — громкость и хранилище кадра (playerVolume.fragment). Кадр защищён: autoplay, fullscreen,
+   *  (/player/frame); Kodik с адресом серии — напрямую по его пути с нашего хоста; в адресе кадра — метка p=1 (кадр
+   *  библиотеки AsoPlayer, js/player/remote.js). Прокси на другом адресе, чем страница (локально 127.0.0.1 и
+   *  localhost меняются местами), — кадру разрешён свой источник (allow-same-origin). К адресу — громкость и
+   *  хранилище кадра (playerVolume.fragment). Кадр защищён: autoplay, fullscreen,
    *  picture-in-picture и encrypted-media — для всех, без allowfullscreen, без referrer, песочница со скриптами и
    *  presentation. Кадр уже есть — сравниваются полные адреса до # (свойство src всегда полное, а адрес прокси на проде
    *  относительный: BACKEND пуст). Другой — кадру новый адрес; тот же — ничего, а с opts.reload === true
@@ -59,7 +61,7 @@ export const frameMethods = {
       try { return new URL(playerProxyBase, location.origin).origin !== location.origin; }
       catch (_) { return false; }
     })();
-    let playerUrl = `${playerProxyBase}/player/frame?url=${encodeURIComponent(url)}`;
+    let playerUrl = `${playerProxyBase}/player/frame?url=${encodeURIComponent(url)}&${FRAME_MARK}`;
     let allowSameOrigin = proxiedOrigin;
     let frameHost = "";
     try {
@@ -67,7 +69,8 @@ export const frameMethods = {
       frameHost = u.hostname.toLowerCase();
       if (/(\.|^)kodikplayer\.com$/i.test(u.hostname)
           && /^\/(uv|video|seria|episode|season|serial)\//i.test(u.pathname)) {
-        playerUrl = new URL(u.pathname + u.search, playerProxyBase || location.origin).href;
+        const query = u.search ? `${u.search}&${FRAME_MARK}` : `?${FRAME_MARK}`;  // к Kodik метка не уйдёт
+        playerUrl = new URL(u.pathname + query, playerProxyBase || location.origin).href;
         try { allowSameOrigin = new URL(playerUrl).origin !== location.origin; }
         catch (_) { allowSameOrigin = false; }
       }
@@ -97,6 +100,8 @@ export const frameMethods = {
         return;
       }
     }
+    dropRemote(this);  // связь с кадром библиотеки была у прежнего документа
+    warmRemote();  // библиотека — заранее, пока грузится кадр
     this._kodikVolumeSent = false;
     this._kodikStarted = false;
     this._kodikPendingSeek = null;
@@ -136,6 +141,12 @@ export const frameMethods = {
     }
   },
 
+  /** Окно нашего кадра для сообщений страницы (js/player/remote.js): у кадра библиотеки — заместитель, иначе окно
+   *  iframe; кадра нет — null */
+  _frameWindow() {
+    return frameWindow(this);
+  },
+
   /** Свой экран держится, пока в карточке наш кадр: «Свернуть» есть только в нём, а системного выхода (Esc, «назад»)
    *  у своего экрана нет. Документ кадра загрузился, а за READY_MS asoplay:frame-ready от этого окна с этим адресом
    *  (_readyFrame, js/player/frame-messages.js) не пришло — Kodik без своего плеера, кадр ошибки сервера, другой плеер
@@ -154,7 +165,8 @@ export const frameMethods = {
    *  «Свернуть» нашего кадра под ним не видно (renderUnavailable в js/player/gates.js, status в player.js) */
   _dropOwnScreen() { exitOwnScreen(); },
 
-  /** Убрать кадр: слушатели правого клика и загрузки кадра сняты, место плеера очищено */
+  /** Убрать кадр: слушатели правого клика и загрузки кадра сняты, место плеера очищено, связь с кадром библиотеки
+   *  и кнопки поверх видео сняты */
   destroyPlayer() {
     const c = $("#artplayer");
     if (c && this._onPlayerContextMenu) c.removeEventListener("contextmenu", this._onPlayerContextMenu);
@@ -162,6 +174,8 @@ export const frameMethods = {
     this._onPlayerContextMenu = this._onFrameLoad = null;
     if (c) c.innerHTML = "";
     this._iframeEl = null;
+    dropRemote(this);
+    dropSkips(this);
     closeSkipFix(this, false);  // окно «Неточно?» листом внизу страницы — тоже
   },
 };

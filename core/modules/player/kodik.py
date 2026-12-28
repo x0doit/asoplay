@@ -13,7 +13,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from core.functions import crawlers
-from core.modules.player import aksor as player_aksor, fetch as player_fetch, kodik_own
+from core.modules.player import aksor as player_aksor, fetch as player_fetch, frame_lib, kodik_own
 
 kodik_router = APIRouter(dependencies=[Depends(crawlers.refuse)])
 
@@ -22,7 +22,7 @@ async def _kodik_mirror(request: Request, kind: str, rest: str):
     """Страница Kodik /kind/rest с query — через прокси как кадр; документ (GET) при своём плеере — наш кадр."""
     if not rest:
         raise HTTPException(404)
-    query = request.url.query
+    query = frame_lib.without_mark(request.url.query)  # p=1 — метка кадра библиотеки: к Kodik не уходит
     original = f"https://kodikplayer.com/{kind}/{rest}"
     if query:
         original += f"?{query}"

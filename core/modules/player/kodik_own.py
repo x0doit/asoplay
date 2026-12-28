@@ -26,7 +26,7 @@ from fastapi import Request, Response
 from core.classes import http_public
 from core.functions import player_hosts, site_settings
 from core.functions.selfcheck import window as selfcheck_window
-from core.modules.player import client as player_client, kodik_closed, kodik_marks
+from core.modules.player import client as player_client, frame_lib, kodik_closed, kodik_marks
 from core.modules.player.content import _decode_text
 from core.modules.player.frame import _clean_video_frame
 from core.modules.player.headers import _headers_for_upstream, _page_origins
@@ -64,7 +64,7 @@ async def frame(request: Request, url: str) -> Response | None:
     selfcheck_window.document(url, True)
     return _clean_video_frame(sources[0]["url"], sources[0]["url"], element_id="av-kodik-video", sources=sources,
                               page_origins=_page_origins(request), direct=True, expires_in=max(left, 0),
-                              marks=kodik_marks.find(text, skips=True))
+                              marks=kodik_marks.find(text, skips=True), library=frame_lib.asked(request))
 
 
 def fallback_seen(request: Request, url: str) -> None:

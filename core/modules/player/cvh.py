@@ -25,7 +25,7 @@ from core.classes import http
 from core.config.config import SITE_URL
 from core.functions import source_episodes
 from core.functions.selfcheck import window as selfcheck_window
-from core.modules.player import client as player_client
+from core.modules.player import client as player_client, frame_lib
 from core.modules.player.ads import _strip_cvh_ads
 from core.modules.player.frame import _clean_video_frame, _cvh_error_frame
 from core.modules.player.headers import _page_origins
@@ -206,4 +206,5 @@ async def _cvh_frame(request: Request, iframe_url: str) -> Response:
         element_id="av-cvh-video",
         sources=source_items,
         page_origins=_page_origins(request),
+        library=frame_lib.asked(request),
     )

@@ -16,6 +16,7 @@
       "css/title/05-player-menus.css",
       "css/title/06-episodes.css",
       "css/title/07-about.css",
+      {"file": "js/vendor/asoplayer/asoplayer.css", "optional": true},
       "css/title/08-player-skip.css",
       "css/title/09-player-skip-fix.css",
       "css/title/10-player-skip-sheet.css",

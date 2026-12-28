@@ -129,7 +129,7 @@ test('each new frame carries the saved volume; a fragment-only change keeps the 
   assert.equal(frames[0].src, first);
   p.createIframe(kodik);
   assert.equal(frames.length, 1);
-  assert.ok(frames[0].src.startsWith('http://localhost:8787/seria/1/abc/720p#asoplay='));
+  assert.ok(frames[0].src.startsWith('http://localhost:8787/seria/1/abc/720p?p=1#asoplay='));  // p=1 — кадр библиотеки
   assert.deepEqual(handoffOf(frames[0].src), { volume: 0.5, muted: false, storage: {} });
   assert.equal(p._frameIsKodik, true);
   assert.equal(p._kodikVolumeSent, false);

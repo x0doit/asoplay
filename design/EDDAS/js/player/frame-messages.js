@@ -150,7 +150,7 @@ export const frameMessageMethods = {
     const box = $("#avPlayerCard");
     // failed — страница не смогла (браузер не передал ей нажатие): кадр раскрывается сам, без полосок; own — у
     // страницы свой экран вместо полного
-    const reply = (on, failed = false) => this._iframeEl?.contentWindow?.postMessage(
+    const reply = (on, failed = false) => this._frameWindow()?.postMessage(
       { type: "asoplay:fullscreen-state", on, failed, own: ownScreenOnly() }, "*");
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     else if (ownScreen()) { exitOwnScreen(); reply(false); }
@@ -168,15 +168,16 @@ export const frameMessageMethods = {
   _sendScreen() {
     const card = $("#avPlayerCard");
     const on = !!card && screenElement() === card;
-    this._iframeEl?.contentWindow?.postMessage({ type: "asoplay:fullscreen-state", on, own: ownScreenOnly() }, "*");
+    this._frameWindow()?.postMessage({ type: "asoplay:fullscreen-state", on, own: ownScreenOnly() }, "*");
   },
 
   /** Попросить кадр снять снимок (asoplay:capture-screenshot); кадра нет или сбой — плашка «Скриншот недоступен
    *  для этого плеера» */
   _requestPlayerScreenshot() {
     try {
-      if (!this._iframeEl?.contentWindow) throw new Error("iframe unavailable");
-      this._iframeEl.contentWindow.postMessage({ type: "asoplay:capture-screenshot" }, "*");
+      const target = this._frameWindow();
+      if (!target) throw new Error("iframe unavailable");
+      target.postMessage({ type: "asoplay:capture-screenshot" }, "*");
     } catch (_) {
       this._flashPlayerNotice("Скриншот недоступен для этого плеера", true);
     }

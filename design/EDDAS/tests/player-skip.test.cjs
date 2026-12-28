@@ -14,20 +14,21 @@
  */
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { harness, last } = require('./player-harness.cjs');
+const { harness, last, skipsDouble } = require('./player-harness.cjs');
 
 const DURATION = 1420;
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-// Плеер на 1-й серии из трёх, открытой полминуты назад, кадр — подставка (как в player-next-play.test.cjs). Разметка
-// кнопок — узлы с hidden, onclick и классами; сначала они видны, чтобы пропущенная сверка не сошла за скрытие.
-// saved — записи точки просмотра, at(t) — длина серии и позиция от кадра
+// Плеер на 1-й серии из трёх, открытой полминуты назад, кадр — подставка (как в player-next-play.test.cjs). Кнопки —
+// подставка AsoPlayer.skips (skipsDouble) в узлах с hidden, onclick и классами; сначала они видны, чтобы пропущенная
+// сверка не сошла за скрытие. saved — записи точки просмотра, at(t) — длина серии и позиция от кадра
 function opened({ kodik = false, api = {} } = {}) {
   const listeners = [], posted = [], saved = [], nodes = new Map();
   const $ = selector => {
     if (!nodes.has(selector)) {
       const classes = new Set();
-      nodes.set(selector, { hidden: false, onclick: null, classes, querySelector: () => null, appendChild() {},
+      nodes.set(selector, { hidden: false, onclick: null, classes, querySelector: inner => $(inner), appendChild() {},
+        style: { setProperty() {} },
         classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) } });
     }
     return nodes.get(selector);
@@ -35,7 +36,7 @@ function opened({ kodik = false, api = {} } = {}) {
   const frame = { postMessage: data => posted.push(data) };
   const iframe = { contentWindow: frame, src: 'http://127.0.0.1:8787/player/frame?url=ep1', addEventListener() {} };
   const p = harness(api, {
-    $, state: { autoNext: true, user: null, backendSources: [] },
+    $, librarySkips: skipsDouble, state: { autoNext: true, user: null, backendSources: [] },
     window: { addEventListener: (type, fn) => { if (type === 'message') listeners.push(fn); } },
     realtime: { refreshWatching() {} },
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},  // часы тишины Kodik
@@ -60,7 +61,7 @@ function opened({ kodik = false, api = {} } = {}) {
     send({ key: 'kodik_player_duration_update', value: DURATION });
     send({ key: 'kodik_player_time_update', value: t });
   };
-  return { p, send, posted, saved, at, layer: $('#avSkips'), op: $('#avSkipOp'), next: $('#avSkipNext') };
+  return { p, send, posted, saved, at, layer: $('#avSkips'), op: $('.ap-skip-part'), next: $('.ap-skip-next') };
 }
 
 const ready = send => send({ type: 'asoplay:frame-ready', seek: true });
@@ -95,7 +96,7 @@ test('«Следующая серия»: the episode is watched 2.5 minutes befo
   kodik.send({ key: 'kodik_player_duration_update', value: DURATION });
   kodik.p._playStartedAt = Date.now() - 30_000;
   kodik.send({ key: 'kodik_player_time_update', value: DURATION - 100 });
-  assert.deepEqual([kodik.next.hidden, kodik.layer.classes.has('is-kodik')], [false, true]);
+  assert.deepEqual([kodik.next.hidden, kodik.layer.classes.has('is-placed')], [false, true]);  // над кнопками Kodik
 });
 
 test('Kodik on pause: a manual seek alone shows and hides «Следующая серия» at once, and its click works', () => {

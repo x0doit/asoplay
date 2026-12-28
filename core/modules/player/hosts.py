@@ -19,7 +19,7 @@ from fastapi import Request
 from fastapi.responses import Response
 
 from core.functions.selfcheck import window as selfcheck_window
-from core.modules.player import client as player_client
+from core.modules.player import client as player_client, frame_lib
 from core.modules.player.content import _decode_text
 from core.modules.player.frame import _clean_video_frame, _cvh_error_frame
 from core.modules.player.headers import _CHROME_UA, _headers_for_upstream, _page_origins
@@ -156,4 +156,4 @@ async def _vk_frame(request: Request, ref: dict[str, str]) -> Response:
     except httpx.HTTPError:
         pass  # Auto всё равно играет адаптивный master-плейлист
     return _clean_video_frame(master, master, element_id="av-vk-video", sources=sources,
-                              page_origins=_page_origins(request))
+                              page_origins=_page_origins(request), library=frame_lib.asked(request))

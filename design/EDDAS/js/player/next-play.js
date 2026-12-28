@@ -36,7 +36,7 @@ export function nextPlayReady(player, kind = "frame") {
   if (!want?.frame || player.destroyed || player._reqId !== want.reqId || player._iframeEl !== want.frame
       || player._frameSrc() !== want.src || player._seekKind !== kind) return;
   player._nextPlay = null;
-  const target = want.frame.contentWindow;
+  const target = player._frameWindow();  // окно кадра или заместитель кадра библиотеки (js/player/remote.js)
   if (kind === "frame") target?.postMessage({ type: "asoplay:play" }, "*");
   else target?.postMessage({ key: "kodik_player_api", value: { method: "play" } }, "*");
 }

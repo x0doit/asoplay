@@ -11,9 +11,9 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 // Модули плеера по порядку: settings и части раньше ядра — player.js ставит методы частей на прототип Player
 const PLAYER_MODULES = ['settings', 'titles', 'dubs', 'dub-menu', 'sources', 'discovery', 'progress', 'episode-rows',
-  'episodes', 'frame-messages', 'context-menu', 'controls', 'autonext', 'gates', 'playback', 'frame', 'fallback',
-  'midway', 'next-play', 'kodik-marks', 'kodik-skips', 'skip-chain', 'skip-times', 'skip-fix', 'skip', 'silence',
-  'status-watch', 'kinds', 'player'];
+  'episodes', 'frame-messages', 'context-menu', 'controls', 'autonext', 'gates', 'playback', 'remote', 'frame',
+  'fallback', 'midway', 'next-play', 'kodik-marks', 'kodik-skips', 'skip-chain', 'skip-times', 'skip-fix', 'skip',
+  'silence', 'status-watch', 'kinds', 'player'];
 
 // Шапка модуля — от начала файла до первой строки, что не import, не комментарий и не пустая: imports у нас всегда
 // сверху. Import кончается строкой модуля (и «;», если есть), а не первой «;» — import без неё не проглотит код дальше
@@ -79,15 +79,14 @@ function harness(api = {}, globals = {}) {
     titleSimilarity: () => 1,
     $: selector => {
       if (!nodes.has(selector)) {
-        nodes.set(selector, { classList: { toggle() {} }, querySelector: () => null, appendChild() {} });
+        nodes.set(selector, { classList: { toggle() {} }, querySelector: () => null, appendChild() {},
+          style: { setProperty() {} } });
       }
       return nodes.get(selector);
     },
     $$: () => [],
     // Чат серии (js/chat/episode-chat.js) создаётся при показе серии — в песочнице он пустой
     EpisodeChat: class { setSeek() {} setEpisode() {} show() {} time() {} setPlaying() {} destroy() {} },
-    // Клавиши плеера (js/player/keys.js) слушают страницу — в песочнице слушать нечего
-    bindPlayerKeys: () => () => {},
     // «Продолжить с» (js/player/resume.js) рисует кнопку в шапке — в песочнице её нет
     ResumeButton: class { set() {} setCan() {} episode() {} time() {} destroy() {} },
     resumePoint: () => null,
@@ -101,6 +100,10 @@ function harness(api = {}, globals = {}) {
     // Полный и свой экран (js/shared/screen.js): в песочнице ничего не раскрыто и раскрывать нечего
     screenElement: () => null, ownScreen: () => null, ownScreenOnly: () => false, onScreenChange: () => () => {},
     enterOwnScreen() {}, exitOwnScreen() {},
+    // Сборка библиотеки AsoPlayer (js/player/library.js) в песочнице не грузится: кадр библиотеки играет сам, клавиш
+    // страницы и кнопок поверх видео нет (кнопки — подставкой skipsDouble, где проверка их ждёт)
+    asoPlayer: () => Promise.resolve(null), libraryKeys: () => () => {},
+    librarySkips: () => ({ set() {}, destroy() {} }),
     // Края своего поиска (js/player/skip-times.js, /src/skip): сети в песочнице нет — запрос не удаётся, и кнопки
     // идут по разметке Kodik, как при выключенном поиске
     fetchJson: () => Promise.reject(new Error('no network in the sandbox')), URLSearchParams,
@@ -112,9 +115,9 @@ function harness(api = {}, globals = {}) {
     site: { isHidden: () => false, isAdult: () => false, sourceOrder: () => [], players: () => ({}), ...globals.site },
   });
   vm.runInContext(playerSource + '\nglobalThis.Player = Player;\nglobalThis.playerVolume = playerVolume;', context);
-  // На прототипе — constructor и 135 методов: часть, которую ядро не поставило, здесь видна сразу
+  // На прототипе — constructor и 136 методов: часть, которую ядро не поставило, здесь видна сразу
   const names = Object.getOwnPropertyNames(context.Player.prototype).length;
-  if (names !== 136) throw new Error(`js/player: ${names} names on the Player prototype, expected 136`);
+  if (names !== 137) throw new Error(`js/player: ${names} names on the Player prototype, expected 137`);
   lastContext = context;
   const p = Object.create(context.Player.prototype);
   Object.assign(p, { sources: {}, episodes: [], currentEp: 0, _reqId: 1,
@@ -131,4 +134,22 @@ function harness(api = {}, globals = {}) {
 /** Песочница последнего вызова harness: в ней playerVolume и остальное окружение плеера. */
 const last = () => lastContext;
 
-module.exports = { browserModule, harness, last, playerModules };
+/** Подставка AsoPlayer.skips (librarySkips, js/player/library.js) по договору библиотеки: кнопка отрезка видна на
+ *  [from, to) и перематывает на его конец, «Следующая серия» — с секунды at, пока позиция и длина серии известны, и
+ *  зовёт onNext. Кнопки — узлы слоя box по классам виджета: .ap-skip-part (kind — вид видимого отрезка) и
+ *  .ap-skip-next; по ним же js/player/skip.js ставит «Неточно?». Удержание нажатой кнопки и место — дело библиотеки,
+ *  здесь их нет. */
+function skipsDouble(box, source, options) {
+  const part = box.querySelector('.ap-skip-part'), next = box.querySelector('.ap-skip-next');
+  let data = { segments: [], next: null };
+  const draw = () => {
+    const t = source.time, shown = data.segments.find(s => t >= s.from && t < s.to) || null;
+    const on = !!data.next && source.duration > 0 && t > 0 && t >= data.next.at;
+    Object.assign(part, { hidden: !shown, kind: shown?.kind, onclick: () => shown && source.seek(shown.to) });
+    Object.assign(next, { hidden: !on, onclick: () => on && options.onNext() });
+  };
+  source.on('timeupdate', draw);
+  return { set(given) { data = given; draw(); }, destroy() {} };
+}
+
+module.exports = { browserModule, harness, last, playerModules, skipsDouble };
