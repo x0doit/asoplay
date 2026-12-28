@@ -102,7 +102,7 @@ async def banners(mal_ids: list[int]) -> dict[int, str]:
 
 async def characters(mal_id: int) -> list[str]:
     """Картинки первых CHARACTERS персонажей тайтла, как на его странице; у тайтла их нет (404) или их страница больше
-    предела каталога (One Piece: HTML за 10 МБ — так каждую ночь) — []. Каталог не ответил — SourceDown."""
+    предела каталога (у персонажей — HTML за 20 МБ) — []. Каталог не ответил — SourceDown."""
     try:
         content, _, status = await jikan_catalog.fetch(f"anime/{mal_id}/characters", timeout=20)
     except Exception as exc:  # noqa: BLE001 — срок запроса (504) или сбой каталога

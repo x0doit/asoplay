@@ -128,6 +128,7 @@
   "= f83a383c0fa8"
  ],
  "BIG": [
+  "= 7a33762dde8f",
   "= a129261ef1c8"
  ],
  "BOXES": [
@@ -237,6 +238,12 @@
  ],
  "CHARACTERS": [
   "= 7b52009b64fd"
+ ],
+ "CHARACTERS_LIMIT": [
+  "= 481cf200a59b"
+ ],
+ "CHARACTERS_LOAD": [
+  "= 7401a344c284"
  ],
  "CHECK_TIMEOUT": [
   "= bdc1408a91f1"
@@ -1274,6 +1281,7 @@
  "LIMIT": [
   "= 5b137062d2b0",
   "= 71159e8fb208",
+  "= 9dfdd483be2b",
   "= a4ac914c09d7",
   "= b1d5781111d8",
   "= c66c65175fec",
@@ -1297,6 +1305,7 @@
   "= 0908bc9bf03f"
  ],
  "LOAD": [
+  "= 22d200f8670d",
   "= a33beb1398d6"
  ],
  "LOADERS": [
@@ -1651,6 +1660,9 @@
  "PAUSE_MAX": [
   "= 8a12a315082a"
  ],
+ "PEAK_PER_BYTE": [
+  "= 2e4b893ed0d7"
+ ],
  "PENDING_MAX": [
   "= e3cbba8883fe"
  ],
@@ -1974,7 +1986,11 @@
   "= 77de68daecd8"
  ],
  "REFUSAL_TTL": [
+  "= a032c7639cf6",
   "= f73e84166931"
+ ],
+ "REFUSED": [
+  "= aef439e517fb"
  ],
  "RELEASE_WAIT": [
   "= c23f7da70705"
@@ -3852,6 +3868,9 @@
  "_batch": [
   "async def(rows: list[tuple[int, str]]) -> None"
  ],
+ "_big": [
+  "= 376380dab479"
+ ],
  "_blank": [
   "def(path: Path, total: int, boxes: list[tuple[int, bytes]]) -> None"
  ],
@@ -5699,7 +5718,7 @@
  "call": [
   "async def(coro: Any) -> Any",
   "async def(fn, *args, **kwargs)",
-  "async def(payload: dict) -> dict",
+  "async def(payload: dict, *, size: int=0) -> dict",
   "def(method: str, path: str, *, token: str | None=None, body: dict[str, Any] | None=None, user_ip: str='', user_agent: str='', timeout: httpx.Timeout | None=None) -> Any"
  ],
  "canonical": [
@@ -6474,6 +6493,9 @@
  ],
  "length": [
   "async def(address: str, html: str | None=None) -> float | None"
+ ],
+ "limits": [
+  "def(size: int) -> tuple[str, float]"
  ],
  "link": [
   "def(href: str, label: str) -> str",

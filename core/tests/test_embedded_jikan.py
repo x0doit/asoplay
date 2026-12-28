@@ -146,7 +146,8 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_stale_same_mal_data_survives_temporary_failure(self):
         cached = (b'{"data":[1]}', "application/json", 200)
-        with patch.object(http_cache, "cache_get", side_effect=[None, cached]), patch.object(http_cache, "cache_put") as put, \
+        stale_only = lambda key, ttl: cached if ttl == pages.STALE_TTL else None  # есть только устаревший
+        with patch.object(http_cache, "cache_get", side_effect=stale_only), patch.object(http_cache, "cache_put") as put, \
              patch.object(pages, "_fetch_native", new=AsyncMock(side_effect=HTTPException(503))):
             self.assertEqual(await pages._native("anime", {}), {"data": [1]})
         put.assert_not_called()

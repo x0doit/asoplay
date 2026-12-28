@@ -549,7 +549,9 @@ MongoDB и поисковый сервер не нужны. Бэкенд пол�
 начала списка требует всех страниц MAL до неё, поэтому страницы списков тайтлов
 MAL с третьей хранятся 6 часов, а список, не собранный за 25 секунд,
 дособирается в фоне: ответ — 503 с `Retry-After`, и страница каталога
-повторяет запрос сама. Доступ к MAL всё ещё необходим: это встроенный парсер,
+повторяет запрос сама. Персонажи тайтла хранятся сутки. Страница MAL больше
+предела (персонажи — 20 МБ, остальное — 10 МБ) не разбирается, и сутки её
+не запрашивают снова. Доступ к MAL всё ещё необходим: это встроенный парсер,
 а не локальная копия всей базы MAL. `/health` показывает версию и готовность
 движка в поле `catalog`; это не гарантия доступности MAL.
 
@@ -1486,9 +1488,11 @@ one per second per AsoPlay process. A catalog page far down a list needs every
 MAL page before it, so MAL title list pages from the third one are kept for
 6 hours, and a list not built within 25 seconds keeps building in the
 background: the answer is 503 with `Retry-After`, and the catalog page repeats
-the request itself. MAL must remain reachable: this is an embedded parser, not
-an offline copy of its database. `/health.catalog` reports the parser version
-and runtime readiness, not MAL availability.
+the request itself. A title's characters are kept for a day. A MAL page over
+the size limit (20 MB for characters, 10 MB for anything else) is not parsed
+and is not requested again for a day. MAL must remain reachable: this is an
+embedded parser, not an offline copy of its database. `/health.catalog`
+reports the parser version and runtime readiness, not MAL availability.
 
 Create runtime configuration:
 
