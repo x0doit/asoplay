@@ -9,10 +9,16 @@
 import * as account from "../account.js";
 import { getTrailerId, bindTrailer } from "./trailer.js";
 import { $, esc } from "./base.js";
-import { STATUS_RU, TYPE_RU, tr, trGenre, fitHeroTitle } from "./text.js";
+import { STATUS_RU, TYPE_RU, tr, trGenre, genreSlug, GENRE_IDS, fitHeroTitle } from "./text.js";
 import { state, favs, lightbox } from "./state.js";
 import { animeShellHtml } from "./anime-shell-html.js";
 import { renderRatingStars, renderSeasonsBar } from "./anime-extras.js";
+
+/** Жанр в каркасе: ссылка на его страницу, а без номера — текст (как genre_link сервера) */
+function genreLink(name) {
+  const id = Object.prototype.hasOwnProperty.call(GENRE_IDS, name) ? GENRE_IDS[name] : 0, text = esc(trGenre(name));
+  return id ? `<a class="genre-link" href="/genre/${id}/${genreSlug(name)}">${text}</a>` : text;
+}
 
 /** Каркас страницы тайтла: шапка (постер, названия, описание, трейлер, «Смотреть», «В избранное», «Поделиться»,
  *  выбор списка), место блока друзей, каркас плеера (озвучка, видео, «Предыдущая» и «Следующая», «Не работает»,
@@ -21,7 +27,7 @@ import { renderRatingStars, renderSeasonsBar } from "./anime-extras.js";
 export function renderAnimeShell({ a, banner, poster, titleMain, titleOrig, synopsis }) {
   const cleanup = [];
   const shortDesc = synopsis.slice(0, 260) + (synopsis.length > 260 ? "…" : "");
-  const genres = (a.genres || []).concat(a.themes || []).map(g => esc(trGenre(g.name))).join(", ");
+  const genres = (a.genres || []).concat(a.themes || []).map(g => genreLink(g.name)).join(", ");
   const trailerId = getTrailerId(a.trailer);
   const trailerButton = trailerId ? `<button class="ed-btn ed-btn--secondary cinema-trailer-action" type="button" data-open-trailer aria-haspopup="dialog"><i class="fab fa-youtube" aria-hidden="true"></i>Трейлер</button>` : "";
   const duration = a.duration && a.duration !== "Unknown" ? a.duration.replace("per ep", "/эп.").replace("min", "мин").replace(/\s*\/\s*/, " / ").replace(/\.$/, "") : "";

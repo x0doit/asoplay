@@ -59,7 +59,8 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   общая оболочка. Страница жанра `/genre/{id}/{имя}` — с заголовком по-русски,
   своими title, description и canonical и с плитками из готового ответа; у
   «Хентая» и «Эротики» — meta rating=adult. Адреса жанров — в sitemap, каталог
-  `/catalog` — noindex, follow.
+  `/catalog` — noindex, follow. Жанры на странице тайтла — ссылки на эти страницы
+  (подчёркиваются только под мышью).
 - **AsoPlayer** с несколькими источниками, резервным поиском по доступным
   провайдерам, быстрыми скриншотами, фирменным контекстным меню и безопасной
   обработкой iframe `postMessage`. У основного провайдера серия начинается с самого высокого качества,
@@ -993,7 +994,8 @@ stored in MySQL.
   they get the plain shell. A genre page `/genre/{id}/{name}` has a Russian
   heading, its own title, description and canonical URL and tiles from the ready
   answer; Hentai and Erotica carry meta rating=adult. Genre addresses are in the
-  sitemap; the `/catalog` page is noindex, follow.
+  sitemap; the `/catalog` page is noindex, follow. The genres on a title page
+  link to these pages (underlined only under the mouse).
 - **AsoPlayer** with multiple sources, fallback search across supported video
   providers, quick screenshots, branded context menu and safe iframe
   `postMessage` handling. With the primary provider, an episode starts at the highest quality, then at the one

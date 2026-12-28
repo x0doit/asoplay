@@ -21,7 +21,7 @@ from core.classes.http_cache import SHIKI_ORIGIN
 from core.functions import site_settings
 from core.functions.page_rules import img_url, js_cut, js_len, js_num, trim, uri_component
 from core.functions import title_text
-from core.functions.title_text import GENRES, KINDS, STATUSES
+from core.functions.title_text import GENRE_IDS, GENRES, KINDS, STATUSES, genre_slug
 from core.modules import title_markup_body
 
 esc = html.escape
@@ -58,6 +58,12 @@ def link(href: str, label: str) -> str:
             '<i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>')
 
 
+def genre_link(name: str) -> str:
+    """Жанр в каркасе: ссылка на его страницу, а без номера — текст (как genreLink страницы)."""
+    text, number = esc(GENRES.get(name, name)), GENRE_IDS.get(name)
+    return f'<a class="genre-link" href="/genre/{number}/{genre_slug(name)}">{text}</a>' if number else text
+
+
 def facts(info: dict[str, Any]) -> dict[str, Any]:
     """Строки каркаса из записи и снимка — как их готовит renderAnimeShell."""
     snap = info["snapshot"]
@@ -70,7 +76,7 @@ def facts(info: dict[str, Any]) -> dict[str, Any]:
     return {
         "mal_id": int(info["mal_id"]), "main": ru or en, "orig": en if ru else "", "jp": info.get("title_jp") or "",
         "synopsis": synopsis, "short": js_cut(synopsis, 260) + ("…" if js_len(synopsis) > 260 else ""),
-        "genres": ", ".join(esc(GENRES.get(g, g)) for g in [*(info.get("genres") or []), *snap.get("themes", [])]),
+        "genres": ", ".join(genre_link(g) for g in [*(info.get("genres") or []), *snap.get("themes", [])]),
         "trailer": trailer,
         "trailer_button": ('<button class="ed-btn ed-btn--secondary cinema-trailer-action" type="button" '
                            'data-open-trailer aria-haspopup="dialog"><i class="fab fa-youtube" aria-hidden="true">'

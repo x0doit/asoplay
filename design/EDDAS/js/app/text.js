@@ -56,6 +56,19 @@ const GENRE_RU = {
   "Strategy Game": "Стратегические игры", "Urban Fantasy": "Городское фэнтези", "Villainess": "Злодейка",
   "Erotica": "Эротика", "Hentai": "Хентай",
 };
+export const GENRE_IDS = {  // номера MAL для ссылок (копия — core/functions/title_text.py); без номера не ссылка
+  Action: 1, Adventure: 2, Racing: 3, Comedy: 4, "Avant Garde": 5, Mythology: 6, Mystery: 7, Drama: 8, Ecchi: 9, Fantasy: 10,
+  "Strategy Game": 11, Hentai: 12, Historical: 13, Horror: 14, Kids: 15, "Martial Arts": 17, Mecha: 18, Music: 19, Parody: 20,
+  Samurai: 21, Romance: 22, School: 23, "Sci-Fi": 24, Shoujo: 25, "Girls Love": 26, Shounen: 27, "Boys Love": 28, Space: 29,
+  Sports: 30, "Super Power": 31, Vampire: 32, Harem: 35, "Slice of Life": 36, Supernatural: 37, Military: 38, Detective: 39,
+  Psychological: 40, Suspense: 41, Seinen: 42, Josei: 43, "Award Winning": 46, Gourmet: 47, Workplace: 48, Erotica: 49,
+  "Adult Cast": 50, Anthropomorphic: 51, CGDCT: 52, Childcare: 53, "Combat Sports": 54, Delinquents: 55, Educational: 56,
+  "Gag Humor": 57, Gore: 58, "High Stakes Game": 59, "Idols (Female)": 60, "Idols (Male)": 61, Isekai: 62, Iyashikei: 63,
+  "Love Polygon": 64, "Magical Sex Shift": 65, "Mahou Shoujo": 66, Medical: 67, "Organized Crime": 68, "Otaku Culture": 69,
+  "Performing Arts": 70, Pets: 71, Reincarnation: 72, "Reverse Harem": 73, "Love Status Quo": 74, Showbiz: 75, Survival: 76,
+  "Team Sports": 77, "Time Travel": 78, "Video Game": 79, "Visual Arts": 80, Crossdressing: 81, "Urban Fantasy": 82,
+  Villainess: 83,
+};
 export const tr = (m, v) => m[v] || v;
 // Имя жанра приходит и из адреса (/genre/{id}/{имя}): только свои ключи, «constructor» или «__proto__» — не жанр
 export const trGenre = v => (Object.prototype.hasOwnProperty.call(GENRE_RU, v) ? GENRE_RU[v] : v);

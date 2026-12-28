@@ -13,22 +13,16 @@ rating=adult.
 from __future__ import annotations
 
 import html
-import re
 
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from core.classes.jikan import catalog as jikan_catalog
 from core.config.config import AUTHOR_NAME, SITE_NAME, SITE_URL
-from core.functions.title_text import GENRES
+from core.functions.title_text import GENRES, genre_slug as slug
 from core.modules import title_links, title_render
 
 esc = html.escape
 ADULT = frozenset({12, 49})  # «Хентай» и «Эротика» в MAL
-
-
-def slug(name: str) -> str:
-    """Имя жанра в адресе (как genreSlug страницы): строчными, всё прочее — дефисами."""
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
 async def genres() -> dict[int, str]:

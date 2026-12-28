@@ -68,6 +68,9 @@ class PageMarkup(unittest.IsolatedAsyncioTestCase):
                              ("GENRE_RU", title_text.GENRES)):
             block = re.search(rf"const {name} = {{(.*?)\n}};", text, re.S).group(1)
             self.assertEqual(dict(re.findall(r'"([^"]+)": "([^"]*)"', block)), labels, name)
+        block = re.search(r"const GENRE_IDS = {(.*?)\n};", text, re.S).group(1)
+        numbers = {quoted or plain: int(n) for quoted, plain, n in re.findall(r'(?:"([^"]+)"|(\w+)): (\d+)', block)}
+        self.assertEqual(numbers, title_text.GENRE_IDS)
 
     def test_a_snapshot_gives_the_skeleton_in_the_page_and_no_snapshot_keeps_the_noscript(self):
         page = title_render.render_title_page(dict(RECORD), TILE).body.decode()

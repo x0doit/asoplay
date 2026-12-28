@@ -878,6 +878,9 @@
   "= 1ebe6bd52b6f",
   "= 86e9085294de"
  ],
+ "GENRE_IDS": [
+  "= 3907db980aa0"
+ ],
  "GIRLS_OF_THE_DAY": [
   "= 5eaee8c5021c"
  ],
@@ -6239,6 +6242,12 @@
  "ftor_params": [
   "def(html: str) -> dict[str, str] | None"
  ],
+ "genre_link": [
+  "def(name: str) -> str"
+ ],
+ "genre_slug": [
+  "def(name: str) -> str"
+ ],
  "genres": [
   "async def() -> dict[int, str]"
  ],
@@ -7621,9 +7630,6 @@
  ],
  "slots": [
   "= 6784d0834b7c"
- ],
- "slug": [
-  "def(name: str) -> str"
  ],
  "snapshot": [
   "= 1fb199fd06e5",
