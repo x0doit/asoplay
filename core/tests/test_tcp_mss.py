@@ -1,8 +1,8 @@
 """
-MSS в SYN прокси плеера к хостам Kodik и к iv.okcdn.ru (core/classes/tcp_mss.py): слой (core/classes/http_public.py)
-ведёт их своим сокетом с TCP_MAXSEG до connect, прочие (и видео okcdn.ru) — прежним слоем, строка MSS — одна на
-процесс на домен; настоящее подключение даёт поток httpcore, который передаёт байты и отдаёт сырой сокет (на нём
-держатся строки «tls stall at» и строка MSS).
+MSS в SYN прокси плеера к хостам Kodik, к iv.okcdn.ru, vk.com и api.vk.ru (core/classes/tcp_mss.py): слой
+(core/classes/http_public.py) ведёт их своим сокетом с TCP_MAXSEG до connect, прочие (видео okcdn.ru, поддомены и
+соседи VK) — прежним слоем, строка MSS — одна на процесс на домен; настоящее подключение даёт поток httpcore,
+который передаёт байты и отдаёт сырой сокет (на нём держатся строки «tls stall at» и строка MSS).
 
 Автор: Чепела Даниил Максимович.
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -61,7 +61,7 @@ class FakeSockets:
 
 
 class TcpMss(unittest.IsolatedAsyncioTestCase):
-    async def test_kodik_and_iv_okcdn_get_maxseg_before_connect_others_keep_the_old_layer_one_line_per_domain(self):
+    async def test_kodik_iv_okcdn_and_vk_get_maxseg_before_connect_others_keep_the_old_layer_one_line_per_domain(self):
         inner, sockets = Recorder([b""]), FakeSockets()
         layer = http_public.PublicOnlyBackend(inner, mss_for=player_hosts.syn_mss)
         loop = asyncio.get_running_loop()
@@ -81,16 +81,19 @@ class TcpMss(unittest.IsolatedAsyncioTestCase):
                 ("connect", ("93.184.216.34", 443))])
             self.assertEqual(inner.hosts, [])
             await layer.connect_tcp("iv.okcdn.ru", 443)
-            await layer.connect_tcp("p2.kodikplayer.com", 443)
-            self.assertEqual(sockets.order[5:], sockets.order[:5] * 2)
-            for host in ("example.com", "vd1.okcdn.ru", "vkuser.net"):
+            for host in ("p2.kodikplayer.com", "vk.com", "api.vk.ru"):
                 await layer.connect_tcp(host, 443)
-        self.assertEqual(inner.hosts, ["93.184.216.34"] * 3)
-        self.assertEqual(len(sockets.order), 15)
+            self.assertEqual(sockets.order[5:], sockets.order[:5] * 4)
+            for host in ("example.com", "vd1.okcdn.ru", "vkuser.net", "m.vk.com", "vk.ru", "vkvideo.ru"):
+                await layer.connect_tcp(host, 443)
+        self.assertEqual(inner.hosts, ["93.184.216.34"] * 6)
+        self.assertEqual(len(sockets.order), 25)
         # Строка MSS — одна на домен: у p2.kodikplayer.com её нет, она уже была у kodikplayer.com
         self.assertEqual([line.split(": asked")[0] for line in logs.output], [
             "INFO:asoplay.player_proxy:player proxy tcp mss for kodikplayer.com",
-            "INFO:asoplay.player_proxy:player proxy tcp mss for iv.okcdn.ru"])
+            "INFO:asoplay.player_proxy:player proxy tcp mss for iv.okcdn.ru",
+            "INFO:asoplay.player_proxy:player proxy tcp mss for vk.com",
+            "INFO:asoplay.player_proxy:player proxy tcp mss for api.vk.ru"])
         self.assertEqual(player_hosts.SYN_MSS, 1400)
 
     async def test_a_real_connection_passes_bytes_and_gives_the_raw_socket(self):

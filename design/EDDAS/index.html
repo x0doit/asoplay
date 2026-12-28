@@ -81,6 +81,10 @@
       <div class="app-header__account" id="avAccountSlot">
         <div class="app-header__actions app-header__actions--guest">
           <a class="ed-btn ed-btn--ghost" href="/login" data-nav="login">Войти</a>
+          <!-- место «Создать аккаунт» до шапки гостя (js/account/header.js): «Войти» не сдвигается -->
+          <span class="ed-btn ed-btn--primary app-guest-register" aria-hidden="true" style="visibility:hidden">
+            <span class="app-guest-register__full">Создать аккаунт</span><span class="app-guest-register__short">Регистрация</span>
+          </span>
         </div>
       </div>
     </div>

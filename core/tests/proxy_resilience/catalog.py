@@ -11,7 +11,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
@@ -43,7 +43,7 @@ class TitleCatalogTests(unittest.IsolatedAsyncioTestCase):
     async def test_provider_outage_returns_503_not_false_404(self):
         with patch.object(title_cache, "load_cached", return_value=None), \
              patch.object(title_cache, "fetch_and_store", new=AsyncMock(side_effect=HTTPException(503))):
-            result = await title_pages.canonical_title("1535", None)  # 503 — раньше перехода 301, запрос не нужен
+            result = await title_pages.canonical_title("1535", Mock(headers={}))  # 503 — раньше перехода 301; UA нет
         self.assertEqual(result.status_code, 503)
         self.assertEqual(result.headers["X-Robots-Tag"], "noindex")
 

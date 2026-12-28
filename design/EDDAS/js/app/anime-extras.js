@@ -164,18 +164,25 @@ export function renderCharacters(chars) {
     box.appendChild(el);
   });
 }
-/** Похожие тайтлы MyAnimeList — до 12, кроме скрытых в панели, с названиями Shikimori; нет — пустое состояние. Правка
- *  скрытых в панели перерисовывает их из того же ответа, MyAnimeList заново не спрашивается (js/app/live-grids.js) */
+/** Похожие тайтлы MyAnimeList — до 12, кроме скрытых в панели, с названиями Shikimori; нет — пустое состояние, а
+ *  плитки сервера (data-ssr-tiles) остаются, кроме скрытых. Правка скрытых в панели перерисовывает их из того же
+ *  ответа, MyAnimeList заново не спрашивается (js/app/live-grids.js) */
 export function renderRecommendations(recs) {
   const box = $("#avRecs"); if (!box) return;
+  const server = box.hasAttribute("data-ssr-tiles") ? $$(".av-card", box) : [];
   const draw = () => {
     const shown = (recs || []).filter(r => !site.isHidden(r.entry?.mal_id));
+    const kept = server.filter(card => !site.isHidden(card.dataset.mal));
     if (shown.length) {
       placeCards(box, shown.slice(0, 12).map(r => r.entry).filter(entry => entry?.mal_id).map(entry => ({
         mal_id: entry.mal_id,
         title: entry.title,
         images: { jpg: { large_image_url: entry.images?.jpg?.large_image_url || entry.images?.jpg?.image_url } },
       })));
+    } else if (kept.length) {
+      box.replaceChildren(...kept);
+      box.removeAttribute("data-empty");
+      placeCards(box, kept.map(card => ({ mal_id: Number(card.dataset.mal) })));
     } else if (!box.hasAttribute("data-empty")) {
       box.innerHTML = errorPage({ title: "Похожих тайтлов пока нет", message: "Рекомендации появятся, когда их добавят пользователи MyAnimeList.", icon: "fas fa-shapes" });
       box.setAttribute("data-empty", "");

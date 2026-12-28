@@ -128,6 +128,7 @@
   "= f83a383c0fa8"
  ],
  "BIG": [
+  "= 7a33762dde8f",
   "= a129261ef1c8"
  ],
  "BOXES": [
@@ -214,6 +215,9 @@
   "= 8a12a315082a",
   "= 8a12a315082a"
  ],
+ "CACHE_ONLY": [
+  "= 19b082da934f"
+ ],
  "CANDIDATES": [
   "= c1dfd96eea8c"
  ],
@@ -234,6 +238,12 @@
  ],
  "CHARACTERS": [
   "= 7b52009b64fd"
+ ],
+ "CHARACTERS_LIMIT": [
+  "= 481cf200a59b"
+ ],
+ "CHARACTERS_LOAD": [
+  "= 7401a344c284"
  ],
  "CHECK_TIMEOUT": [
   "= bdc1408a91f1"
@@ -912,6 +922,10 @@
  "HEAD": [
   "= ca8546628702"
  ],
+ "HIDDEN": [
+  "= 1bd1b2ed70ae",
+  "= 4064e6e6cfa9"
+ ],
  "HISTORY": [
   "= e1822db470e6"
  ],
@@ -1137,6 +1151,9 @@
  "IMMUTABLE": [
   "= cdef7c7f1f33"
  ],
+ "INDEX_TTL": [
+  "= afea213dc1b7"
+ ],
  "IN_USE_MAX": [
   "= 1574bddb75c7"
  ],
@@ -1264,6 +1281,7 @@
  "LIMIT": [
   "= 5b137062d2b0",
   "= 71159e8fb208",
+  "= 9dfdd483be2b",
   "= a4ac914c09d7",
   "= b1d5781111d8",
   "= c66c65175fec",
@@ -1287,6 +1305,7 @@
   "= 0908bc9bf03f"
  ],
  "LOAD": [
+  "= 22d200f8670d",
   "= a33beb1398d6"
  ],
  "LOADERS": [
@@ -1410,11 +1429,17 @@
  "MID": [
   "= c23f7da70705"
  ],
+ "MIN_EPISODE_DURATION": [
+  "= fe5dbbcea5ce"
+ ],
  "MIN_FIT": [
   "= fbccebab4a05"
  ],
  "MIN_LEN": [
   "= b8fc90fd7ade"
+ ],
+ "MIN_MOVIE_DURATION": [
+  "= af3e133428b9"
  ],
  "MIN_VOTES": [
   "= fe5dbbcea5ce"
@@ -1458,6 +1483,9 @@
  "NAMES": [
   "= 5fea1fe5f091"
  ],
+ "NAMES_TTL": [
+  "= aea5b14bc5bf"
+ ],
  "NAME_MAX": [
   "= 9f9af029585b"
  ],
@@ -1484,6 +1512,9 @@
  "NIGHT": [
   "= d4ae30ec8577"
  ],
+ "NON_ANIME_TYPES": [
+  "= 843ec6d3c85c"
+ ],
  "NORM_MAX": [
   "= b4182bff4b3c"
  ],
@@ -1491,6 +1522,9 @@
   "= f83a383c0fa8"
  ],
  "NoFfmpeg": [
+  "class(Exception)"
+ ],
+ "NotCached": [
   "class(Exception)"
  ],
  "NotFlapping": [
@@ -1625,6 +1659,9 @@
  ],
  "PAUSE_MAX": [
   "= 8a12a315082a"
+ ],
+ "PEAK_PER_BYTE": [
+  "= 2e4b893ed0d7"
  ],
  "PENDING_MAX": [
   "= e3cbba8883fe"
@@ -1949,7 +1986,11 @@
   "= 77de68daecd8"
  ],
  "REFUSAL_TTL": [
+  "= a032c7639cf6",
   "= f73e84166931"
+ ],
+ "REFUSED": [
+  "= aef439e517fb"
  ],
  "RELEASE_WAIT": [
   "= c23f7da70705"
@@ -2151,6 +2192,9 @@
  "SHOWN_MAX": [
   "= 409e9519c662"
  ],
+ "SIMILAR": [
+  "= 7b52009b64fd"
+ ],
  "SITE_NAME": [
   "= e3a2dd69c18e"
  ],
@@ -2186,6 +2230,9 @@
  "STALE_ROUNDS": [
   "= 7b52009b64fd"
  ],
+ "STALE_TTL": [
+  "= aea5b14bc5bf"
+ ],
  "STARTED_AT": [
   "= f553d16f1e93"
  ],
@@ -2200,6 +2247,7 @@
  ],
  "STATUSES": [
   "= 0c8df4bb6485",
+  "= 3e37f92bee1c",
   "= 8a034f3bdb46",
   "= 9b8eb52e273f",
   "= bbc6f0539231",
@@ -2640,6 +2688,9 @@
   "= b8fc90fd7ade",
   "= db63fca62705"
  ],
+ "TITLES": [
+  "= 4cc7ffbf6da0"
+ ],
  "TITLES_MAX": [
   "= 9f9af029585b"
  ],
@@ -3062,8 +3113,14 @@
  "_CALL": [
   "= e2814ae62131"
  ],
+ "_CAROUSEL": [
+  "= 1a59bbd0ba3b"
+ ],
  "_CATALOG": [
   "= 447a6b447985"
+ ],
+ "_CHARS": [
+  "= ad4ef60d5b4a"
  ],
  "_CHROME_UA": [
   "= d3a1bafa2196"
@@ -3116,6 +3173,9 @@
  ],
  "_DYNAMIC": [
   "= c21e207699b4"
+ ],
+ "_EPISODES": [
+  "= da22f843c563"
  ],
  "_ERROR_PAGE": [
   "= 9fac1deccfb9"
@@ -3244,6 +3304,9 @@
  "_LABEL": [
   "= c216f104f5e9"
  ],
+ "_LABELS": [
+  "= 085061e1bfee"
+ ],
  "_LEGACY_PATHS": [
   "= 5ba758654a48"
  ],
@@ -3326,7 +3389,8 @@
   "= a5e3780d657c"
  ],
  "_PLAYER": [
-  "= 2a60e0240262"
+  "= 2a60e0240262",
+  "= c48526fec7af"
  ],
  "_PROFILE_ID": [
   "= 343b50cabe67"
@@ -3459,6 +3523,12 @@
  "_SCRIPT_SAFE": [
   "= ba311c6c08f8"
  ],
+ "_SEASON_RELATIONS": [
+  "= 93050a6dd1eb"
+ ],
+ "_SEASON_RU": [
+  "= 83c37914d445"
+ ],
  "_SESSION": [
   "= d5e00b34696d",
   "= ed8cf32f5b53"
@@ -3486,6 +3556,9 @@
  ],
  "_SPACE": [
   "= 82f2caef2539"
+ ],
+ "_SPACES": [
+  "= e19e03357927"
  ],
  "_SPACES_PAREN": [
   "= f0493138c205"
@@ -3518,7 +3591,7 @@
   "= 49042793d37c"
  ],
  "_SYN_MSS_HOSTS": [
-  "= 99eb28b2914f"
+  "= 745f74c3c8a4"
  ],
  "_Seen": [
   "class()"
@@ -3549,6 +3622,9 @@
  "_TAIL_END": [
   "= 3a5167d2a301"
  ],
+ "_TEXTS": [
+  "= 193e52a545c0"
+ ],
  "_TEXT_TYPES": [
   "= e5953ddec187"
  ],
@@ -3575,6 +3651,12 @@
  ],
  "_TOLD": [
   "= 19926abc1672"
+ ],
+ "_TONES": [
+  "= 6eba254d5f30"
+ ],
+ "_TRAILER": [
+  "= 3aca3857dad3"
  ],
  "_TRIES": [
   "= da4b9237bacc"
@@ -3684,11 +3766,17 @@
  "_VOICE_PREFIX": [
   "= 0d6049f660fe"
  ],
+ "_WS": [
+  "= b66b4e77b459"
+ ],
  "_XRAY_CANDIDATES": [
   "= e1b809fa00ec"
  ],
  "__all__": [
   "= 642f2e190378"
+ ],
+ "_about": [
+  "def(info: dict[str, Any], f: dict[str, Any]) -> str"
  ],
  "_absolute_urls": [
   "def(css: str, base: str) -> str"
@@ -3750,6 +3838,9 @@
  "_attach_redirect": [
   "def(app, path: str, target: str) -> None"
  ],
+ "_attach_section": [
+  "def(app, kind: str) -> None"
+ ],
  "_attach_shell": [
   "def(app, path: str) -> None"
  ],
@@ -3776,6 +3867,9 @@
  ],
  "_batch": [
   "async def(rows: list[tuple[int, str]]) -> None"
+ ],
+ "_big": [
+  "= 376380dab479"
  ],
  "_blank": [
   "def(path: Path, total: int, boxes: list[tuple[int, bytes]]) -> None"
@@ -3811,6 +3905,9 @@
  "_busy": [
   "= 97cdbdc7feff"
  ],
+ "_by_genre": [
+  "def(info: dict[str, Any]) -> list[tuple[int, str, str, str, float, frozenset[str]]]"
+ ],
  "_cache_file": [
   "def(url: str)"
  ],
@@ -3822,6 +3919,9 @@
  ],
  "_cached_matches": [
   "def(q: str) -> dict[int, str]"
+ ],
+ "_cached_ru": [
+  "def(ids: list[int]) -> dict[int, dict[str, Any]]"
  ],
  "_cancel": [
   "def(user_id: int) -> None"
@@ -4104,6 +4204,9 @@
  "_give_up": [
   "async def(item: Item, now: datetime, why: str) -> None"
  ],
+ "_grid": [
+  "def(classes: str, grid_id: str, tiles: str, empty: int) -> str"
+ ],
  "_group": [
   "def(key: str) -> Group | None",
   "def(mal_id: int, kind: str, dub: str) -> Group"
@@ -4141,6 +4244,9 @@
  "_hls_quality_sources": [
   "def(master_url: str, playlist: str) -> list[dict[str, str]]"
  ],
+ "_host": [
+  "def(url: str) -> str"
+ ],
  "_hour_started": [
   "= 6eef6648406c"
  ],
@@ -4174,6 +4280,9 @@
  ],
  "_in_years": [
   "def(item: dict[str, Any], from_year: int | None, to_year: int | None) -> bool"
+ ],
+ "_index": [
+  "= 6eef6648406c"
  ],
  "_inner": [
   "def(url: str) -> str",
@@ -4287,6 +4396,9 @@
  ],
  "_lists_url": [
   "def(user_id: int) -> str"
+ ],
+ "_live_index": [
+  "def() -> list[tuple[int, str, str, str, float, frozenset[str]]]"
  ],
  "_live_left": [
   "def(user_id: int, tokens: list[str]) -> None"
@@ -4409,7 +4521,8 @@
   "def(target: str, request: Request) -> RedirectResponse"
  ],
  "_names": [
-  "= bf21a9e8fbc5"
+  "= bf21a9e8fbc5",
+  "def(items: Any) -> list[str]"
  ],
  "_names_for": [
   "def(cur: Any, ids: list[int]) -> dict[int, str]"
@@ -4732,6 +4845,9 @@
  "_register_url": [
   "def() -> str"
  ],
+ "_relations": [
+  "def(groups: Any) -> list[dict[str, Any]]"
+ ],
  "_release": [
   "def(conn: Any) -> None",
   "def(conn: Any) -> None",
@@ -4761,6 +4877,9 @@
  ],
  "_reported": [
   "= 9aadf8ef192d"
+ ],
+ "_requests": [
+  "def(limit: int) -> dict[str, tuple[str, dict[str, str]]]"
  ],
  "_reread": [
   "def(mal_id: int) -> bool"
@@ -5020,6 +5139,9 @@
  "_sweep_select": [
   "def(user_id: int | None, after: tuple[int, int] | None) -> str"
  ],
+ "_synopsis": [
+  "def(text: str) -> str"
+ ],
  "_table": [
   "def(m: bytes, stbl: tuple[int, int], scale: int) -> tuple[list[float], list[int], list[int], float]"
  ],
@@ -5081,6 +5203,9 @@
  ],
  "_title_name": [
   "async def(mal_id: int) -> str | None"
+ ],
+ "_title_size": [
+  "def(text: str) -> str"
  ],
  "_titles": [
   "= 9aadf8ef192d",
@@ -5593,7 +5718,7 @@
  "call": [
   "async def(coro: Any) -> Any",
   "async def(fn, *args, **kwargs)",
-  "async def(payload: dict) -> dict",
+  "async def(payload: dict, *, size: int=0) -> dict",
   "def(method: str, path: str, *, token: str | None=None, body: dict[str, Any] | None=None, user_ip: str='', user_agent: str='', timeout: httpx.Timeout | None=None) -> Any"
  ],
  "canonical": [
@@ -5614,6 +5739,9 @@
  ],
  "catalog": [
   "async def(path: str, params: dict | None=None) -> dict"
+ ],
+ "catalog_tiles": [
+  "async def(path: str, params: dict[str, Any], limit: int, ctx: str='') -> str"
  ],
  "catch_up": [
   "def(hub: Any) -> None"
@@ -5800,6 +5928,9 @@
  "drop_session": [
   "def(session: str, reason: str='') -> None"
  ],
+ "drop_title_repeats": [
+  "def(items: list[dict[str, Any]]) -> list[dict[str, Any]]"
+ ],
  "dropped": [
   "def(cur: Any, group: tuple[int, str, str], episode: int, old: tuple, was: int, now: int) -> bool"
  ],
@@ -5817,6 +5948,9 @@
  ],
  "dubs_for_episode": [
   "@router.get('/src/dubs') async def(key: str, source: str='anilibria')"
+ ],
+ "duration_text": [
+  "def(raw: str) -> str"
  ],
  "enabled": [
   "def() -> bool",
@@ -5850,6 +5984,9 @@
  "episode_has_video": [
   "def(items: list[dict], episode: int, voice_code: str) -> bool"
  ],
+ "episode_minutes": [
+  "def(duration: Any) -> int | None"
+ ],
  "episode_number": [
   "def(raw: Any) -> int | None"
  ],
@@ -5871,6 +6008,13 @@
  "error_response": [
   "def(_request: Request, exc: AdminError) -> JSONResponse"
  ],
+ "esc": [
+  "= f7f97c0caed3",
+  "= f7f97c0caed3",
+  "= f7f97c0caed3",
+  "= f7f97c0caed3",
+  "= f7f97c0caed3"
+ ],
  "evict": [
   "def(target: int=image_store.LOW) -> int"
  ],
@@ -5891,6 +6035,9 @@
  ],
  "extractor": [
   "def(source: str, route: str)"
+ ],
+ "facts": [
+  "def(info: dict[str, Any]) -> dict[str, Any]"
  ],
  "facts_phrase": [
   "def(name: str, info: dict[str, Any]) -> str"
@@ -6052,6 +6199,9 @@
  "friends_on_title": [
   "@router.get('/friends/title/{mal_id}') def(mal_id: int, request: Request, user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
  ],
+ "from_full": [
+  "def(data: dict[str, Any]) -> dict[str, Any]"
+ ],
  "from_local_proxy": [
   "def(request: Request) -> bool"
  ],
@@ -6088,6 +6238,9 @@
  "greet": [
   "async def(hub: Any, conn: Any) -> None"
  ],
+ "grid": [
+  "def(rows: Any, limit: int, ctx: str='') -> list[dict[str, Any]]"
+ ],
  "group_of": [
   "def(mal_id: int, url: str, name: Any) -> Group | None"
  ],
@@ -6106,6 +6259,9 @@
  ],
  "has_video": [
   "async def(iframe_url: str) -> bool"
+ ],
+ "head": [
+  "def(kind: str) -> tuple[str | None, str | None, str, str]"
  ],
  "head_text": [
   "def(text: str, limit: int=160) -> str"
@@ -6153,6 +6309,9 @@
  "hls_js": [
   "@router.get('/hls.js', include_in_schema=False) def(v: str='')"
  ],
+ "home": [
+  "async def() -> str"
+ ],
  "host": [
   "def() -> str"
  ],
@@ -6182,6 +6341,9 @@
  ],
  "img_hosts": [
   "def() -> list[str]"
+ ],
+ "img_url": [
+  "def(url: str) -> str"
  ],
  "import_localstorage": [
   "@router.post('/import-localstorage') def(blob: ImportBlob=Body(...), force: bool=Query(default=False), user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
@@ -6250,6 +6412,15 @@
  "joined": [
   "async def(source: str, results: list[dict], mal_id: int | None, year: int | None, started: float) -> dict | None",
   "def(hub: Any, conn: Any) -> None"
+ ],
+ "js_cut": [
+  "def(text: str, limit: int) -> str"
+ ],
+ "js_len": [
+  "def(text: str) -> int"
+ ],
+ "js_num": [
+  "def(value: Any) -> str"
  ],
  "judge": [
   "def(status: int) -> None"
@@ -6323,7 +6494,11 @@
  "length": [
   "async def(address: str, html: str | None=None) -> float | None"
  ],
+ "limits": [
+  "def(size: int) -> tuple[str, float]"
+ ],
  "link": [
+  "def(href: str, label: str) -> str",
   "def(session: str, uid: int, tokens: dict[str, Any], user_ip: str='', user_agent: str='') -> None"
  ],
  "link_and_tasks": [
@@ -6397,6 +6572,9 @@
  "loaded_sources": [
   "= 42186eaf8b75"
  ],
+ "loading": [
+  "def(text: str='Загружаем…') -> str"
+ ],
  "lock": [
   "= 53a46f7fb836"
  ],
@@ -6419,6 +6597,7 @@
   "= 331c30afefaa",
   "= 3b50242b957a",
   "= 3b50242b957a",
+  "= 42a47dd157c1",
   "= 48bd8c61a38f",
   "= 48bd8c61a38f",
   "= 6cddf65a201a",
@@ -6570,6 +6749,9 @@
  "name_of": [
   "def(mal_id: int) -> str"
  ],
+ "names": [
+  "async def(ids: list[int]) -> dict[int, dict[str, Any]]"
+ ],
  "native": [
   "def(source: str, route: str)"
  ],
@@ -6593,6 +6775,9 @@
  ],
  "norm_dub_name": [
   "def(name: str) -> str"
+ ],
+ "norm_title": [
+  "def(text: Any) -> str"
  ],
  "normalize_host": [
   "def(raw: Any) -> str"
@@ -6904,6 +7089,9 @@
  "random_watchable": [
   "@router.get('/random/watchable') async def()"
  ],
+ "rate_block": [
+  "def() -> str"
+ ],
  "rating_clear": [
   "@router.delete('/ratings/{mal_id}') def(mal_id: int, user: dict[str, Any]=Depends(current_user_required)) -> dict[str, Any]"
  ],
@@ -6933,8 +7121,12 @@
   "def() -> bool"
  ],
  "ready": [
+  "async def(path: str, params: dict | None=None) -> dict | None",
   "def() -> bool",
   "def(source: str) -> None"
+ ],
+ "real_anime": [
+  "def(item: dict[str, Any], ctx: str='') -> bool"
  ],
  "realtime_social.status_provider": [
   "= e66f0e1b8e59"
@@ -7016,6 +7208,10 @@
  "remove_entry": [
   "def(conn, user_id: int, mal_id: int) -> None"
  ],
+ "render": [
+  "def(info: dict[str, Any], f: dict[str, Any], recs: str) -> str",
+  "def(info: dict[str, Any], recs: str='') -> str"
+ ],
  "render_generic": [
   "def() -> HTMLResponse"
  ],
@@ -7023,7 +7219,7 @@
   "def(mal_id: int, slug: str) -> HTMLResponse"
  ],
  "render_title_page": [
-  "def(info: dict[str, Any]) -> HTMLResponse"
+  "def(info: dict[str, Any], recs: str='') -> HTMLResponse"
  ],
  "replace_file": [
   "def(path: Path, data: bytes) -> None"
@@ -7065,6 +7261,9 @@
  ],
  "resolve_handle": [
   "def(handle: str) -> dict[str, Any] | None"
+ ],
+ "respond": [
+  "def(kind: str, outlet: str) -> HTMLResponse"
  ],
  "resync_watch_history_from_latest_progress": [
   "def(conn, user_id: int, mal_id: int) -> dict[str, Any] | None"
@@ -7144,6 +7343,9 @@
  "rows": [
   "def() -> dict[int, Row]"
  ],
+ "ru_int": [
+  "def(value: Any) -> str"
+ ],
  "run": [
   "async def(item: Item, videos: list, firsts: dict[tuple[str, str], int]) -> bool",
   "async def(what: str, log: logging.Logger, attempt: Callable[[datetime], Awaitable[Any]], last_slot: Callable[[datetime], datetime], seconds_to_next: Callable[[datetime], float], clock: Callable[[], datetime], sleep: Callable[[float], Awaitable[Any]] | None=None) -> None",
@@ -7198,10 +7400,22 @@
  "search_titles": [
   "async def(q: str, limit: int=10) -> list[dict]"
  ],
+ "season_now": [
+  "def() -> tuple[int, str]"
+ ],
+ "seasons_bar": [
+  "def(info: dict[str, Any]) -> str"
+ ],
  "seconds_to_next": [
   "def(now: datetime) -> float",
   "def(now: datetime) -> float",
   "def(now: datetime, at: tuple[int, int]) -> float"
+ ],
+ "section": [
+  "async def(kind: str) -> str"
+ ],
+ "section_title": [
+  "def(kind: str) -> str"
  ],
  "seen": [
   "def(address: str, html: str) -> str"
@@ -7226,6 +7440,9 @@
  ],
  "send_message": [
   "@router.post('/messages/{peer_id}') def(peer_id: int, payload: MessageIn, request: Request, user: dict[str, Any]=Depends(current_user_required), session: str | None=Cookie(default=None, alias=sessions.COOKIE_NAME)) -> dict[str, Any]"
+ ],
+ "series_key": [
+  "def(text: Any) -> str"
  ],
  "server_error": [
   "def() -> Response"
@@ -7318,6 +7535,9 @@
   "def(secret: bytes, ts: str, method: str, path_with_query: str, admin_user: str, body: bytes) -> str",
   "def(secret: bytes, ts: str, method: str, path_with_query: str, body: bytes) -> str"
  ],
+ "similar": [
+  "async def(info: dict[str, Any]) -> str"
+ ],
  "since_utc": [
   "def(day: str) -> datetime"
  ],
@@ -7333,6 +7553,9 @@
  ],
  "size": [
   "async def(url: str, headers: dict[str, str]) -> int"
+ ],
+ "skeletons": [
+  "def(n: int) -> str"
  ],
  "skip": [
   "@router.get('/src/skip') async def(request: Request, key: str, episode: int, d: float, user: dict[str, Any] | None=Depends(current_user_optional)) -> dict[str, Any]"
@@ -7528,6 +7751,9 @@
  "text": [
   "def(name: str, first: int, last: int) -> str"
  ],
+ "tile": [
+  "def(item: dict[str, Any], ru: dict[str, Any] | None=None) -> str"
+ ],
  "times": [
   "def(group: Group, episode: int) -> Times | None"
  ],
@@ -7580,10 +7806,16 @@
  "touch_session": [
   "def(token: str, user_ip: str='', user_agent: str='', *, force: bool=False) -> dict[str, Any] | None"
  ],
+ "trailer_id": [
+  "def(trailer: Any) -> str"
+ ],
  "transport": [
   "def(**kwargs: typing.Any) -> httpx.AsyncHTTPTransport",
   "def(*, tls_in_connect: bool=False, mss_for: typing.Callable[[str], int | None] | None=None, **kwargs: typing.Any) -> httpx.AsyncHTTPTransport",
   "def(exc: as_api.ASApiError) -> bool"
+ ],
+ "trim": [
+  "def(text: str) -> str"
  ],
  "trouble": [
   "def(source: str, refused: bool) -> Wait"
@@ -7612,6 +7844,9 @@
  ],
  "upstream_headers": [
   "def(client_headers: Iterable[tuple[str, str]], url: str, base: str | None, referer: str | None=None, *, document: bool=False) -> dict[str, str]"
+ ],
+ "uri_component": [
+  "def(text: str) -> str"
  ],
  "url_host": [
   "def(url: httpx.URL | str) -> str"

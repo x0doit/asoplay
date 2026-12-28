@@ -11,6 +11,7 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 import json
 import re
 import sqlite3
+import time
 from datetime import datetime, timezone
 from unittest import mock
 
@@ -23,7 +24,8 @@ from core.tests.test_skip_fix import TABLES, Sqlite
 
 BASE = "/api/admin/skip/titles/52991"
 GROUP = {"kind": "kodik", "dub": "anilibria"}
-STAMP = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
+# Время строк — строкой SQLite; запись маршрута кладёт str(datetime), с микросекундами
+STAMP = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d{1,6})?")
 NOON = int(datetime(2026, 12, 25, 12, tzinfo=timezone.utc).timestamp())  # updated_at строк ROWS — Unix в ответе
 # Серия 5 — край своего поиска: в details края до запаса, зрителю — с запасом (опенинг +5 / −1 с, эндинг +5 с).
 # Серия 6 — строку завела поправка зрителя: своего поиска нет, на начале эндинга сошлись двое (1330 и 1332 с).
@@ -70,9 +72,9 @@ class SkipEdgeTests(PanelCase):
             patch.start()
             self.addCleanup(patch.stop)
 
-    def put(self, episode, duration=1440.0, op_start=None, op_end=None, ed_start=None):
+    def put(self, episode, duration=1440.0, op_start=None, op_end=None, ed_start=None, ts=None):
         body = {**GROUP, "duration": duration, "op_start": op_start, "op_end": op_end, "ed_start": ed_start}
-        return self.panel.call("PUT", f"{BASE}/episodes/{episode}", body)
+        return self.panel.call("PUT", f"{BASE}/episodes/{episode}", body, ts=ts)
 
     def audit(self):
         rows = self.db.db.execute("SELECT user_id, action, target, details FROM aviev_admin_audit ORDER BY id")
@@ -96,12 +98,16 @@ class SkipEdgeTests(PanelCase):
         self.assertEqual((bad.status_code, bad.json()["error"]["message"]), (422, "Неверное поле: kind"))
 
     def test_admin_edges_set_and_dropped_back_to_search_and_viewers(self):
-        answer = self.put(5, op_start=85.0, op_end=175.0)
+        now = int(time.time())
+        answer = self.put(5, op_start=85.0, op_end=175.0, ts=now)
         self.assertEqual(answer.status_code, 200)
         self.assertEqual({k: answer.json()["data"][k] for k in ("op", "op_from", "ed", "ed_from")},
                          {"op": [85.0, 175.0], "op_from": "admin", "ed": 1305.0, "ed_from": "audio"})
         self.frame.assert_awaited_once_with(52991, 5, "kodik", "anilibria")
-        self.put(5, op_start=85.0, op_end=175.0)  # то же — без журнала и кадра
+        # то же другой подписью (тот же ts — та же подпись, повтор, 401): 200, прежнее время, без журнала и кадра
+        same = self.put(5, op_start=85.0, op_end=175.0, ts=now - 1)
+        self.assertEqual((same.status_code, same.json()["data"]["updated_at"]),
+                         (200, answer.json()["data"]["updated_at"]))
         self.assertEqual(self.frame.await_count, 1)
         dropped = self.put(5).json()["data"]  # снят — опять край своего поиска по details
         self.assertEqual((dropped["op"], dropped["op_from"]), ([95.0, 179.0], "audio"))

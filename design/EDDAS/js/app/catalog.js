@@ -12,7 +12,7 @@
 import { $, $$ } from "./base.js";
 import { tr, trGenre, hasCyrillic } from "./text.js";
 import { season, SEASON_RU, year, renderCatalogFailure } from "./api.js";
-import { renderGrid, renderSkeletons } from "./cards.js";
+import { renderGrid, renderSkeletons, serverTiles, adoptTiles } from "./cards.js";
 import { setActiveNav } from "./home.js";
 import { getGenres, CATALOG_TITLES } from "./genres.js";
 import { catalogHtml } from "./catalog-html.js";
@@ -32,8 +32,9 @@ const PREPARE_MS = 2000;
  *  Jikan — кириллический запрос только в поиске идёт через Shikimori, в остальных видах q уходит в Jikan; «любой из»
  *  жанров — запрос на жанр, не больше трёх, выдача сливается без повторов; строки «Показаны лучшие совпадения» и
  *  «Учтены / не учтены», пейджер и сбой каталога; собираемую сервером страницу ждёт с заглушкой и строкой «Готовим
- *  страницу» над сеткой (нет первого ответа за PREPARE_MS или пришло 503 с Retry-After). Перечитывание живой сетки —
- *  та же загрузка без заглушек и без строки: тот же ответ не трогает страницу, сбой оставляет показанное */
+ *  страницу» над сеткой (нет первого ответа за PREPARE_MS или пришло 503 с Retry-After). Плитки разметки сервера
+ *  (раздел без строки запроса) встают вместо заглушек и при сбое остаются. Перечитывание живой сетки — та же загрузка
+ *  без заглушек и без строки: тот же ответ не трогает страницу, сбой оставляет показанное */
 export async function viewCatalog(kind, queryStr) {
   setActiveNav(kind);
   const p = new URLSearchParams(queryStr || "");
@@ -52,6 +53,7 @@ export async function viewCatalog(kind, queryStr) {
   const title = kind === "season" ? `Сезон: ${tr(SEASON_RU, season()).toLowerCase()} ${year()}`
     : isSearch && q ? `Поиск: «${q}»` : CATALOG_TITLES[kind];
   const typeFixed = kind === "movies";
+  const server = queryStr ? [] : serverTiles(`catalog:${kind}`, "#g");
 
   $("#outlet").innerHTML = catalogHtml({
     q, type, status, fromYear, toYear, genresAll, order, sort, isSearch, title, typeFixed,
@@ -135,7 +137,7 @@ export async function viewCatalog(kind, queryStr) {
   };
   const filters = { kind, page, q, type, status, fromYear, toYear, genres, genresAll, order, sort, typeFixed,
     russianSearch };
-  renderSkeletons(g, 24);
+  adoptTiles(g, server) || renderSkeletons(g, 24);
   await liveGrid(g, { redraw: draw, load: async (fresh, isCurrent) => {
     // Строка с начала ожидания, а не после первого 503; ушли со страницы или открыли другие фильтры — не пишется.
     // Над сеткой, на месте строки о жанрах: переход открывает страницу сверху, а под 24 заглушками строки не видно
@@ -176,7 +178,7 @@ export async function viewCatalog(kind, queryStr) {
     } catch (e) {
       if (!isCurrent() || (fresh && shown)) return;
       line(note, "");
-      renderCatalogFailure(g, e, russianSearch);
+      if (!g.hasAttribute("data-ssr-tiles")) renderCatalogFailure(g, e, russianSearch);  // плитки сервера остаются
     }
   } });
 }

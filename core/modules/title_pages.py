@@ -7,14 +7,17 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Для вошедшего человека сайт остаётся одностраничным приложением, но у каждого тайтла есть HTML по своему адресу
 (core/modules/title_render.py): его читают поисковики и превью ссылок. Данные — из кеша страниц
 (core/modules/title_cache.py), его заполняет только сервер из своего каталога: тайтла нет в кеше — загрузка при
-заходе, запись устарела — страница из кеша, обновление в фоне. Адрес без slug или с чужим slug ведёт 301 на
-канонический, строка запроса — как есть (ссылки на серию ?ep=N и ?ep=N&chat=0 её не теряют); тайтл, скрытый
-панелью Anime Social, отдаётся с 451 и noindex. Чтение кеша страниц и рендер идут в потоке: цикл событий не ждёт
-ни базу, ни сверку темы с диском. Карта сайта и robots.txt — core/modules/seo.py.
+заходе (заявленному краулеру — 503 и загрузка в фоне), запись устарела — страница из кеша, обновление в фоне. У
+записи со снимком HTML — каркас первой отрисовки с плитками «Похожего» (core/modules/title_links.py). Адрес без slug
+или с чужим slug ведёт 301 на канонический, строка запроса — как есть (ссылки на серию ?ep=N и ?ep=N&chat=0 её не
+теряют); тайтл, скрытый панелью Anime Social, отдаётся с 451 и noindex. Чтение кеша страниц и рендер идут в потоке:
+цикл событий не ждёт ни базу, ни сверку темы с диском. Карта сайта и robots.txt — core/modules/seo.py.
 
 Маршруты оболочки SPA (главная, каталог, личные разделы) и постоянные переходы со старых адресов личных разделов
 (/favorites, /watching, /history, /my/watching, /my/history) — register_shell_routes; core/static.py ставит их
-последними, после всех API. Все они отвечают и на HEAD (PAGE_METHODS): тот же ответ, тело снимает сервер.
+последними, после всех API. Главная и разделы /top, /season, /trending, /movies без строки запроса — со своими head и
+разметкой (core/modules/page_heads.py, catalog_markup.py). Все они отвечают и на HEAD (PAGE_METHODS): тот же ответ,
+тело снимает сервер.
 """
 from __future__ import annotations
 
@@ -24,8 +27,8 @@ import re
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from core.functions import site_settings
-from core.modules import title_cache, title_render
+from core.functions import crawlers, site_settings
+from core.modules import catalog_markup, page_heads, title_cache, title_links, title_render
 
 router = APIRouter()
 # Методы HTML-страниц: HEAD — тот же ответ без тела (его снимает сервер); им адрес проверяют роботы и сервисы ссылок
@@ -51,9 +54,10 @@ def _moved(target: str, request: Request) -> RedirectResponse:
 @router.api_route("/anime/{stub}/", methods=PAGE_METHODS, response_class=HTMLResponse)
 @router.api_route("/anime/{stub}", methods=PAGE_METHODS, response_class=HTMLResponse)
 async def canonical_title(stub: str, request: Request):
-    """Страница тайтла /anime/{mal_id}-{slug}/. Нет в кеше — из каталога; база или каталог недоступны — общая
-    оболочка с 503 (подробность — в журнале), нет в MAL — заглушка 404; запись устарела — из кеша, обновление в фоне;
-    slug не тот — 301 на канонический адрес со строкой запроса; скрыт панелью — 451 и noindex."""
+    """Страница тайтла /anime/{mal_id}-{slug}/. Нет в кеше — из каталога, а заявленному краулеру — общая оболочка с 503
+    без сети и загрузка в фоне (title_cache.opened); база или каталог недоступны — общая оболочка с 503 (подробность —
+    в журнале), нет в MAL — заглушка 404; запись устарела — из кеша, обновление в фоне; slug не тот — 301 на
+    канонический адрес со строкой запроса; скрыт панелью — 451 и noindex."""
     m = re.match(r"^(\d{1,9})(?:-([a-z0-9-]+))?$", stub)
     if not m:
         raise HTTPException(404, "bad anime path")
@@ -66,6 +70,9 @@ async def canonical_title(stub: str, request: Request):
         return await asyncio.to_thread(_unavailable)
     if info is not None and title_cache.stale(info):
         title_cache.refresh_later(mal_id)
+    if info is None and crawlers.crawler_name(request.headers.get("user-agent")):
+        title_cache.opened(mal_id)  # краулер придёт снова (Retry-After), запись к тому времени будет
+        return await asyncio.to_thread(_unavailable)
     if info is None:
         try:
             info = await title_cache.fetch_and_store(mal_id)
@@ -85,7 +92,8 @@ async def canonical_title(stub: str, request: Request):
     if incoming_slug != canonical_slug:
         return _moved(title_cache.canonical_path(mal_id, canonical_slug), request)
 
-    page = await asyncio.to_thread(title_render.render_title_page, info)
+    recs = await title_links.similar(info) if info.get("snapshot") else ""
+    page = await asyncio.to_thread(title_render.render_title_page, info, recs)
     if site_settings.hidden(mal_id):
         # Скрыт из панели Anime Social по жалобе правообладателя: страница остаётся (SPA покажет, что видео
         # недоступно), но для поисковиков — 451 и noindex
@@ -103,12 +111,15 @@ def register_shell_routes(app) -> None:
     /episodes… must already be bound to win over these shell responders."""
 
     @app.api_route("/", methods=PAGE_METHODS, response_class=HTMLResponse, include_in_schema=False)
-    def _home():
-        """Главная — общая оболочка SPA."""
-        return title_render.render_generic()
+    async def _home(request: Request):
+        """Главная — оболочка SPA с разметкой главной; со строкой запроса — общая оболочка."""
+        if request.url.query:
+            return await asyncio.to_thread(title_render.render_generic)
+        return await asyncio.to_thread(page_heads.respond, "home", await catalog_markup.home())
 
-    for path in ("/top", "/season", "/trending", "/movies",
-                 "/catalog", "/filter", "/random", "/login", "/search"):
+    for kind in ("top", "season", "trending", "movies"):
+        _attach_section(app, kind)
+    for path in ("/catalog", "/filter", "/random", "/login", "/search"):
         _attach_shell(app, path)
 
     @app.api_route("/genre/{genre_id}/{name:path}", methods=PAGE_METHODS, response_class=HTMLResponse,
@@ -126,6 +137,16 @@ def register_shell_routes(app) -> None:
     def _personal_shell(tail: str):
         """Личные разделы (/my/…) — общая оболочка SPA."""
         return title_render.render_generic()
+
+
+def _attach_section(app, kind: str) -> None:
+    """Раздел каталога /kind: оболочка SPA с его head и разметкой; со строкой запроса (страница, фильтры) — общая."""
+    @app.api_route(f"/{kind}", methods=PAGE_METHODS, response_class=HTMLResponse, include_in_schema=False)
+    async def _section(request: Request):
+        """Раздел каталога."""
+        if request.url.query:
+            return await asyncio.to_thread(title_render.render_generic)
+        return await asyncio.to_thread(page_heads.respond, kind, await catalog_markup.section(kind))
 
 
 def _attach_shell(app, path: str) -> None:

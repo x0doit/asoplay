@@ -57,16 +57,22 @@ def canonical_url(mal_id: int, slug: str) -> str:
 
 # ---------- cache read/write ----------
 def _row_to_dict(row: tuple) -> dict[str, Any]:
-    """Строка aviev_title_pages → словарь: genres_json — в список genres, score — в float."""
+    """Строка aviev_title_pages → словарь: genres_json — в список genres, snapshot_json — в словарь snapshot (нет —
+    None), score — в float."""
     keys = ["mal_id", "slug", "title_ru", "title_en", "title_jp", "synopsis", "poster_url", "banner_url", "year",
             "kind", "airing_status", "episodes_total", "score", "genres_json", "studios", "cached_at", "fresh_until",
-            "publish_state"]
+            "publish_state", "snapshot_json"]
     data: dict[str, Any] = dict(zip(keys, row))
     try:
         genres = json.loads(data["genres_json"]) if data.get("genres_json") else []
     except (TypeError, json.JSONDecodeError):
         genres = []
     data["genres"] = genres if isinstance(genres, list) else []
+    try:  # снимок для каркаса страницы (core/modules/title_snapshot.py); нет его или не словарь — None
+        snapshot = json.loads(data.pop("snapshot_json", None) or "null")
+    except (TypeError, json.JSONDecodeError):
+        snapshot = None
+    data["snapshot"] = snapshot if isinstance(snapshot, dict) else None
     if data.get("score") is not None:
         data["score"] = float(data["score"])
     return data
@@ -80,7 +86,7 @@ def load_cached(mal_id: int) -> dict[str, Any] | None:
             """SELECT mal_id, slug, title_ru, title_en, title_jp, synopsis,
                       poster_url, banner_url, year, kind, airing_status,
                       episodes_total, score, genres_json, studios,
-                      cached_at, fresh_until, publish_state
+                      cached_at, fresh_until, publish_state, snapshot_json
                 FROM aviev_title_pages WHERE mal_id=%s LIMIT 1""",
             (mal_id,),
         )

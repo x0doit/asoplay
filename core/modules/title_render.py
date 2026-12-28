@@ -23,7 +23,7 @@ from fastapi.responses import HTMLResponse
 
 from core.config.config import AUTHOR_NAME, AUTHOR_URL, SITE_NAME, SITE_URL
 from core.functions import theme, title_text
-from core.modules import title_cache
+from core.modules import title_cache, title_markup
 
 
 # ---------- HTML rendering ----------
@@ -78,9 +78,10 @@ def head_title(info: dict[str, Any]) -> str:
     return f"{title_name(info)} — смотреть онлайн | {SITE_NAME}"
 
 
-def render_title_page(info: dict[str, Any]) -> HTMLResponse:
+def render_title_page(info: dict[str, Any], recs: str = "") -> HTMLResponse:
     """Страница тайтла: title, description и robots в head, canonical, Open Graph и JSON-LD; данные тайтла для SPA
-    (av-preload) и noscript для поисковиков без JS."""
+    (av-preload, со снимком); у записи со снимком — каркас первой отрисовки (recs — плитки «Похожего»), без него —
+    noscript для поисковиков без JS."""
     title_ru = info.get("title_ru") or ""
     title_en = info.get("title_en") or ""
     title_jp = info.get("title_jp") or ""
@@ -150,12 +151,14 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
         "episodes_total": info.get("episodes_total"),
         "score": score,
         "genres": info.get("genres") or [],
+        "snapshot": info.get("snapshot"),
     }
     # <script type="application/json"> — RAWTEXT: сущности HTML внутри не раскрываются, а закрыть тег не даёт script_json
     preload_script = '<script id="av-preload" type="application/json">' + script_json(preload_json) + "</script>"
 
-    # Для поисковиков без JS — <noscript> в <body>: название, другие названия и то же описание, что в head
-    noscript_fallback = (
+    # Запись со снимком — каркас первой отрисовки (core/modules/title_markup.py); без снимка для поисковиков без JS —
+    # <noscript>: название, другие названия и то же описание, что в head
+    body = title_markup.render(info, recs) if info.get("snapshot") else (
         f'<noscript><h1>{html.escape(main_title)}</h1>'
         + (f'<p>{html.escape(alt_titles)}</p>' if alt_titles else '')
         + f'<p>{html.escape(description)}</p>'
@@ -168,7 +171,7 @@ def render_title_page(info: dict[str, Any]) -> HTMLResponse:
                           robots="index, follow, max-image-preview:large")
     shell = shell.replace("<!--av:head-extra-->", head_extra, 1)
     shell = shell.replace("<!--av:preload-->", preload_script, 1)
-    shell = shell.replace("<!--av:noscript-->", noscript_fallback, 1)
+    shell = shell.replace("<!--av:noscript-->", body, 1)
     # no-cache (не max-age=300): адреса файлов темы в оболочке несут версию по содержимому (?v=), и новый
     # выпуск доходит до человека сразу, а не через 5 минут кеша самой HTML-оболочки. Тело shell'а маленькое,
     # revalidate дёшев.
@@ -189,10 +192,7 @@ def render_generic() -> HTMLResponse:
     shell = shell.replace("<!--av:head-extra-->", head_extra, 1)
     shell = shell.replace("<!--av:preload-->", "", 1)
     shell = shell.replace("<!--av:noscript-->", "", 1)
-    # no-cache (не max-age=300): адреса файлов темы в оболочке несут версию по содержимому (?v=), и новый
-    # выпуск доходит до человека сразу, а не через 5 минут кеша самой HTML-оболочки. Тело shell'а маленькое,
-    # revalidate дёшев.
-    return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})
+    return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})  # no-cache — как у страницы тайтла
 
 
 def render_missing_title(mal_id: int, slug: str) -> HTMLResponse:

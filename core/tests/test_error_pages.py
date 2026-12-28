@@ -8,12 +8,12 @@ JSON; Vary: Accept — у обоих ответов на неизвестный 
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 """
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
 from core import core as main
-from core.modules import title_render
+from core.modules import catalog_markup
 
 PAGE = {"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"}
 FETCH = {"Accept": "*/*"}
@@ -79,7 +79,7 @@ class ErrorPagesTests(unittest.TestCase):
 
     def test_server_error_page(self):
         """Сбой на «/» с text/html — тёмная страница 500 без текста исключения, трассы и скриптов."""
-        with patch.object(title_render, "render_generic", side_effect=RuntimeError(SECRET)):
+        with patch.object(catalog_markup, "home", AsyncMock(side_effect=RuntimeError(SECRET))):
             r = self.client.get("/", headers=PAGE)
         self.assertEqual(r.status_code, 500)
         self.assertTrue(r.headers["content-type"].startswith("text/html"))
@@ -90,7 +90,7 @@ class ErrorPagesTests(unittest.TestCase):
 
     def test_server_error_text(self):
         """Тот же сбой с Accept */* — прежний текст «Internal Server Error»."""
-        with patch.object(title_render, "render_generic", side_effect=RuntimeError(SECRET)):
+        with patch.object(catalog_markup, "home", AsyncMock(side_effect=RuntimeError(SECRET))):
             r = self.client.get("/", headers=FETCH)
         self.assertEqual(r.status_code, 500)
         self.assertEqual(r.text, "Internal Server Error")

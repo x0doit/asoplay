@@ -121,6 +121,9 @@ try {
                 if (!$document->filter('#content')->count()) {
                     throw new UnexpectedValueException('Expected a MyAnimeList content page, not a challenge or error page');
                 }
+                // Free the check's DOM before Jikan builds its own: libxml memory is outside memory_limit, and a big
+                // page would be held twice.
+                unset($document);
             }
             // Exactly one supplied HTML response; no HTTP transport or arbitrary URL execution.
             $http = new MockHttpClient([new MockResponse($input['html'], [

@@ -1,8 +1,8 @@
 """
 Персонажи тайтла для наполнения хранилища (core/functions/image_titles.py characters): первые CHARACTERS картинок;
-нет персонажей (404) или их страница больше предела каталога (One Piece — HTML за 10 МБ) — окончательный ответ «без
+нет персонажей (404) или их страница больше предела каталога (у персонажей — HTML за 20 МБ) — окончательный ответ «без
 персонажей», а не сбой каталога: иначе тайтл бросался бы каждую ночь после трёх попыток. Предел проверяется настоящим
-путём каталога (jikan_catalog.fetch — страница MAL больше 10 МБ), так что смена текста отказа не пройдёт молча. Прочие
+путём каталога (jikan_catalog.fetch — страница MAL больше 20 МБ), так что смена текста отказа не пройдёт молча. Прочие
 отказы каталога, и временные «Catalog …» (очередь, срок) тоже, — SourceDown. Без сети: каталог или MAL подменены.
 
 Автор: Чепела Даниил Максимович.
@@ -32,7 +32,7 @@ class Characters(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(urls, [f"https://cdn.myanimelist.net/c/{n}.jpg" for n in range(image_titles.CHARACTERS)])
 
     async def test_a_page_over_the_catalog_s_size_limit_is_a_title_without_characters(self):
-        page = SimpleNamespace(status_code=200, content=b"<" * 10_000_001, text="")  # One Piece: HTML за 10 МБ
+        page = SimpleNamespace(status_code=200, content=b"<" * 20_000_001, text="")  # персонажи: HTML за 20 МБ
         describe = {"url": "https://myanimelist.net/anime/21/One_Piece/characters", "page_size": 0}
         with patch.object(php_bridge, "call", AsyncMock(return_value=describe)) as bridge, \
                 patch.object(http, "request", AsyncMock(return_value=page)), \
@@ -42,7 +42,7 @@ class Characters(unittest.IsolatedAsyncioTestCase):
                 self.assertLogs("asoplay.images", "INFO"):
             self.assertEqual(await image_titles.characters(21), [])
         self.assertEqual([c.args[0]["mode"] for c in bridge.await_args_list], ["describe"])  # разбирать не стали
-        put.assert_not_called()
+        self.assertEqual([c.args[1:] for c in put.call_args_list], [(b"", "text/plain", 502)])  # только отказ на сутки
         with self.catalog(return_value=(b"", "text/plain", 404)):
             self.assertEqual(await image_titles.characters(9), [])
 

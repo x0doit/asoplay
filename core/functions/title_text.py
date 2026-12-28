@@ -17,6 +17,9 @@ from typing import Any
 # Вид тайтла по-русски — TYPE_RU страницы
 KINDS = {"TV": "ТВ-сериал", "Movie": "Фильм", "OVA": "OVA", "ONA": "ONA", "Special": "Спешл", "Music": "Клип",
          "TV Special": "ТВ-спешл", "PV": "Промо", "CM": "Реклама"}
+# Статус показа по-русски — STATUS_RU страницы (js/app/text.js)
+STATUSES = {"Finished Airing": "Вышло", "Currently Airing": "Онгоинг", "Not yet aired": "Анонс",
+            "On Hiatus": "На паузе", "Discontinued": "Прекращён"}
 # Жанры Jikan по-русски — копия GENRE_RU страницы (js/app/text.js); источник там, правится вместе
 GENRES = {
     "Action": "Экшен", "Adventure": "Приключения", "Cars": "Гонки", "Comedy": "Комедия", "Dementia": "Безумие",

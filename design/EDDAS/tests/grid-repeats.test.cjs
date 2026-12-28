@@ -50,7 +50,7 @@ globalThis.document = {
   }),
 };
 const grid = () => ({
-  innerHTML: '', tiles: [], removeAttribute() {}, querySelectorAll() { return this.tiles; },
+  innerHTML: '', tiles: [], hasAttribute: () => false, removeAttribute() {}, querySelectorAll() { return this.tiles; },
   replaceChildren(...tiles) { this.tiles = tiles; },
 });
 const drawn = el => el.tiles.map(tile => tile.mal);

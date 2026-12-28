@@ -6,9 +6,10 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 Запрос проверяется до PHP и сети (core/classes/jikan/params.py). Страницы MAL — их запрос под общим лимитом MAL,
 разбор PHP-парсером, кеш на диске и одна задача на одинаковые запросы — core/classes/jikan/pages.py; здесь ответы
-в формате Jikan: карточка, сезон, случайный тайтл, списки с фильтрами и нарезкой на страницы. Скрытые по жалобе
-правообладателя тайтлы уходят из списков через фильтр, который регистрирует core.py (register_title_filter):
-site_settings выше по слоям. Список тайтлов, не уложившийся в ответ, дособирается в фоне (core/classes/jikan/scans.py).
+в формате Jikan: карточка, сезон, случайный тайтл, списки с фильтрами и нарезкой на страницы; ready — тот же ответ
+только из кеша на диске (разметка HTML-страниц). Скрытые по жалобе правообладателя тайтлы уходят из списков через
+фильтр, который регистрирует core.py (register_title_filter): site_settings выше по слоям. Список тайтлов, не
+уложившийся в ответ, дособирается в фоне (core/classes/jikan/scans.py).
 Имена страниц (TOO_LARGE, forget_title) берут через этот модуль; shutdown здесь гасит и фоновые сборки, и запросы к MAL.
 """
 from __future__ import annotations
@@ -136,6 +137,19 @@ async def catalog(path: str, params: dict | None = None) -> dict:
         rows += extra  # добор не видит начавшиеся до верха и кончившиеся позже (или идущие) — «не всё» всегда
         return {**_page(rows[need - limit:need], page, limit, len(rows) > need), "truncated": True}
     return _page(rows[need - limit:need], page, limit, len(rows) > need or more)
+
+
+async def ready(path: str, params: dict | None = None) -> dict | None:
+    """Готовый ответ каталога — как catalog (фильтры, срезы, sfw и скрытые), но страницы MAL только из кеша на диске,
+    до 7 дней (pages.CACHE_ONLY), — для разметки HTML-страниц: без сети и без ожидания чужих запросов. Страницы нет в
+    кеше или запрос неверен — None."""
+    token = pages.CACHE_ONLY.set(True)
+    try:
+        return await catalog(path, params)
+    except (pages.NotCached, HTTPException):
+        return None
+    finally:
+        pages.CACHE_ONLY.reset(token)
 
 
 async def _scan(path: str, params: dict, keep: Callable[[dict], bool], need: int, pages: int = 0,

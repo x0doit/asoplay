@@ -9,7 +9,7 @@
 import { setActiveSection } from "../shared/navigation.js";
 import { $, esc, errorPage } from "./base.js";
 import { api } from "./api.js";
-import { renderGrid, renderSkeletons } from "./cards.js";
+import { renderGrid, renderSkeletons, serverTiles, adoptTiles } from "./cards.js";
 import { heroTimer, renderHeroCarousel } from "./hero.js";
 import { liveCards } from "./live-grids.js";
 
@@ -34,10 +34,13 @@ function homeSection(id, title, href, linkLabel) {
 }
 
 /** Главная: карусель тренда и три подборки — топ по популярности, текущий сезон и «Сейчас смотрят», по 12 карточек;
- *  сбой подборки — её пустое состояние, сбой перечитывания — показанное остаётся */
+ *  плитки разметки сервера (data-ssr="home") встают в подборки вместо заглушек и при сбое остаются; сбой подборки —
+ *  её пустое состояние, сбой перечитывания — показанное остаётся */
 export async function viewHome() {
   setActiveNav("home");
   clearInterval(heroTimer);
+  const grids = ["topGrid", "seasonGrid", "trendGrid"];
+  const server = grids.map(id => serverTiles("home", `#${id}`));
   $("#outlet").innerHTML = `
     <div class="page-stack home">
       <h1 class="visually-hidden">AsoPlay — аниме онлайн</h1>
@@ -47,7 +50,7 @@ export async function viewHome() {
       ${homeSection("trendGrid", "Сейчас смотрят", "/trending", "Все онгоинги")}
     </div>`;
   renderHeroCarousel($("#avCarousel"));
-  ["topGrid", "seasonGrid", "trendGrid"].forEach(id => renderSkeletons($(`#${id}`), 12));
+  grids.forEach((id, i) => adoptTiles($(`#${id}`), server[i]) || renderSkeletons($(`#${id}`), 12));
   const sections = [
     [$("#topGrid"), fresh => api.top(18, fresh)],
     [$("#seasonGrid"), fresh => api.season(18, fresh)],
@@ -58,6 +61,7 @@ export async function viewHome() {
     draw: data => renderGrid(container, data, 12),
     fail: () => {
       container.removeAttribute("aria-busy");
+      if (container.hasAttribute("data-ssr-tiles")) return;  // плитки сервера остаются
       container.innerHTML = errorPage({
         title: "Подборка временно недоступна",
         message: "Источник каталога не ответил. Обновите страницу чуть позже.",

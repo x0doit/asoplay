@@ -1,0 +1,46 @@
+{
+ "mal_id": 1535,
+ "slug": "death-note",
+ "title_ru": "Тетрадь смерти",
+ "title_en": "Death Note",
+ "title_jp": "デスノート",
+ "synopsis": "  Ягами Лайт находит «Тетрадь смерти» & узнаёт её \"правила\": кто записан — умрёт. It's Ryuk's.  ",
+ "poster_url": "https://cdn.myanimelist.net/images/anime/9/9453l.jpg",
+ "year": 2006,
+ "kind": "TV",
+ "airing_status": "Finished Airing",
+ "episodes_total": 37,
+ "score": 8.62,
+ "genres": [
+  "Mystery",
+  "Supernatural",
+  "Suspense"
+ ],
+ "studios": "Madhouse",
+ "snapshot": {
+  "score": 8.62,
+  "scored_by": 2712345,
+  "duration": "23 min per ep",
+  "rating": "R - 17+ (violence & profanity)",
+  "trailer": "NlJZ-YgAt-c",
+  "themes": [
+   "Psychological"
+  ],
+  "url": "https://myanimelist.net/anime/1535/Death_Note",
+  "studios": [
+   "Madhouse"
+  ],
+  "relations": [
+   {
+    "mal_id": 2994,
+    "name": "Death Note: Rewrite",
+    "relation": "Side Story"
+   },
+   {
+    "mal_id": 99001,
+    "name": "Death Note <Pilot>",
+    "relation": "Alternative Version"
+   }
+  ]
+ }
+}
