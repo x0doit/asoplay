@@ -48,7 +48,7 @@ let cleanupHeader = () => {};
 
 /** Шапка #avAccountSlot, пункты #avNavPersonal и #avSheetPersonal, вкладка #avTabAccount по входу:
  *  гость — «Войти» и «Создать аккаунт»; вошедший — меню профиля с выходом, колокольчик при as_login.
- *  Слушатели document снимаются cleanupHeader при перерисовке; [data-social-link] ведут на соцсеть. */
+ *  Слушатели document снимаются cleanupHeader при перерисовке. */
 export function renderHeader() {
   const slot = document.querySelector("#avAccountSlot");
   if (!slot) return;
@@ -57,7 +57,6 @@ export function renderHeader() {
   const navPersonal = document.querySelector("#avNavPersonal");
   const sheetPersonal = document.querySelector("#avSheetPersonal");
   const tab = document.querySelector("#avTabAccount");
-  document.querySelectorAll("[data-social-link]").forEach(a => { a.href = socialSiteUrl(); });
 
   if (!user) {
     slot.innerHTML = `

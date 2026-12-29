@@ -17,9 +17,10 @@ import { heroTimer } from "./hero.js";
 import { viewHome } from "./home.js";
 import { viewCatalog } from "./catalog.js";
 import { viewRandom, viewGenre } from "./pager.js";
-import { nextRoute, nav, routeVersion } from "./route.js";
+import { nextRoute, nav, onHistory, routeVersion } from "./route.js";
 import { viewAnime } from "./anime-view.js";
 import { SITE_PATH, viewSitePage } from "./site-page.js";
+import { anchorClick } from "./anchor.js";
 
 // ---------- router ----------
 // Сетки и страницы сайта: адрес рисует сетку или текст сервера и личное вошедшего (шесть /account/*) не читает — ни
@@ -147,9 +148,9 @@ let closeMobileMenu = () => {};
  *  каталог. Каркас — лист «Ещё», поиск в шапке, Esc, тема, ряды вбок (setupNavigation); его уборку при смене
  *  страницы получает closeMobileMenu, зовёт её роутер. «Наверх» виден, когда прокрутка больше 400 px и кнопка не
  *  лежит поверх открытого чата серии (заново — при прокрутке, смене размера и av:chat); нажатие — плавно наверх.
- *  «Назад» и «вперёд» браузера — роутер. Ссылка на путь приложения (href с «/») — переход без перезагрузки (nav),
- *  «#/путь» — на путь; браузеру остаются внешние, mailto:, tel:, якоря «#…», относительные, target=_blank и
- *  нажатия с Ctrl, ⌘, Shift или Alt */
+ *  «Назад» и «вперёд» — роутер, если сменился не только «#…» (onHistory). Ссылка на путь приложения (href с «/») —
+ *  без перезагрузки (nav), «#/путь» — на путь, «#…» этой страницы — к разделу под шапкой (anchorClick); браузеру
+ *  остаются внешние, mailto:, tel:, относительные, target=_blank и нажатия с Ctrl, ⌘, Shift или Alt */
 export function bind() {
   document.addEventListener("keydown", e => {
     if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k") return;
@@ -177,7 +178,7 @@ export function bind() {
   document.addEventListener("av:chat", syncToTop);
   toTop?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
-  window.addEventListener("popstate", () => router());
+  window.addEventListener("popstate", onHistory);
 
   // SPA link interceptor — intercept same-origin navigations except when the
   // link is external, has target=_blank, or the user is holding a modifier.
@@ -188,7 +189,7 @@ export function bind() {
     if (!href) return;
     if (a.target === "_blank" || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (/^(https?:)?\/\//i.test(href) || href.startsWith("mailto:") || href.startsWith("tel:")) return;
-    if (href.startsWith("#") && !href.startsWith("#/")) return;
+    if (href.startsWith("#") && !href.startsWith("#/")) return anchorClick(e, href);
     let target = href;
     if (href.startsWith("#/")) target = href.slice(1);
     if (!target.startsWith("/")) return;

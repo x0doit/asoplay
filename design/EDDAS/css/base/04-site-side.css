@@ -1,0 +1,192 @@
+/*
+ * Страницы сайта (core/modules/site_side.py): текст колонкой, справа рисунок страницы, карточка с главными кнопками
+ * и оглавление, которое остаётся на месте при прокрутке, а длинное прокручивается внутри себя; экраны сайта на
+ * «О сайте». До 1023 px — одна колонка: рисунок, текст, карточка, без оглавления. Без aspect-ratio, :has(), inset и
+ * gap у flex: их нет в Safari 14.
+ *
+ * Автор: Чепела Даниэль Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+.site-page__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--layout-side);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    "text art"
+    "text card"
+    "text toc";
+  gap: var(--space-4) var(--space-6);
+  align-items: start;
+}
+
+.site-page__text {
+  grid-area: text;
+  min-width: 0;
+}
+
+.site-card {
+  grid-area: card;
+}
+
+/* Рисунок: рамка 4:3 (высота — от ширины через padding), картинка целиком внутри неё */
+.site-art {
+  grid-area: art;
+  padding: var(--space-4);
+}
+
+.site-art__frame {
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.site-art__box {
+  position: relative;
+  height: 0;
+  padding-top: 75%;
+}
+
+.site-art__box img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Заголовок карточки и оглавления — как у заголовка панели EDDAS */
+.site-card__title {
+  margin: 0 0 var(--space-3);
+  font: 600 16px/1.35 var(--font-sans);
+  color: var(--text-strong);
+}
+
+.site-card__text {
+  margin: 0 0 var(--space-4);
+  font: 400 14px/1.5 var(--font-sans);
+  color: var(--text);
+}
+
+/* Почта на «Правообладателям» — крупно, длинная переносится */
+.site-card__mail {
+  display: block;
+  margin: 0 0 var(--space-4);
+  font: 600 18px/1.35 var(--font-sans);
+  color: var(--brand);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.site-card__buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-2);
+}
+
+.site-toc {
+  grid-area: toc;
+  position: -webkit-sticky;
+  position: sticky;
+  top: calc(var(--header-h) + var(--space-6));
+  max-height: calc(100vh - var(--header-h) - 2 * var(--space-6));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.site-toc__list {
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.site-toc__list:last-child {
+  margin-bottom: 0;
+}
+
+.site-toc__list a {
+  display: block;
+  padding: 6px 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  font: 400 14px/1.35 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.site-toc__list a:hover {
+  background: var(--hover);
+  color: var(--text-strong);
+}
+
+/* Раздел, который сейчас читают (js/app/site-page.js) */
+.site-toc__list a.is-current {
+  border-left-color: var(--brand);
+  background: var(--hover);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+/* Экраны «О сайте»: первый во всю ширину, другие по два в ряд; по нажатию — крупно */
+.site-shots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.site-shot {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: zoom-in;
+}
+
+.site-shot--wide {
+  grid-column: 1 / -1;
+}
+
+.site-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.site-shot:hover img {
+  border-color: var(--border-strong);
+}
+
+.site-shot__caption {
+  display: block;
+  margin-top: var(--space-2);
+  font: 400 13px/1.4 var(--font-sans);
+  color: var(--text-muted);
+}
+
+@media (max-width: 1023px) {
+  .site-page__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "art"
+      "text"
+      "card";
+  }
+
+  .site-toc {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .site-shots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

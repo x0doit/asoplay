@@ -68,7 +68,13 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   в `core/config/animesocial.json`, почта для правообладателей на `/copyright` — из ключа `abuse_email` там же
   (нет ключа — адрес по умолчанию из `core/config/animesocial.py`). На странице «О сайте» — команда из
   `core/config/team.json`: имя и подписи из файла, аватар — из сети по id через API v2 (только https; человека нет
-  или сеть не ответила — буква), ссылка — на профиль по id.
+  или сеть не ответила — буква), ссылка — на профиль по id. Текст — колонкой; справа — рисунок страницы, карточка
+  с главными кнопками и оглавление «На этой странице» со ссылками на другие страницы сайта, на компьютере оно
+  остаётся на месте при прокрутке. Кнопки: на «О сайте» — каталог и топ-100, на «Правилах» — правила и
+  соглашение Anime Social, на «Политике» — настройки конфиденциальности и политика Anime Social, на
+  «Правообладателям» — почта крупно и письмо на неё. На телефоне — рисунок, текст и карточка друг под другом.
+  Пункт оглавления, прямой адрес с «#…» и «Назад» ставят раздел под шапку. На «О сайте» — экраны AsoPlay
+  (страница тайтла, главная, каталог), по нажатию — крупно.
 - **AsoPlayer** с несколькими источниками, резервным поиском по доступным
   провайдерам, быстрыми скриншотами, фирменным контекстным меню и безопасной
   обработкой iframe `postMessage`. У основного провайдера серия начинается с самого высокого качества,
@@ -278,7 +284,9 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   ├── app.js              вход: публичный router, каталог, тайтл, player
 │   │   ├── account.js          auth UI, личные разделы, store, профили
 │   │   ├── app/trailer.js      окно трейлера на странице тайтла
-│   │   ├── app/site-page.js    страницы сайта: разметка сервера, в SPA — из ответа сервера на тот же адрес
+│   │   ├── app/site-page.js    страницы сайта: разметка сервера, в SPA — из ответа сервера на тот же адрес;
+│   │   │                       подсветка раздела в оглавлении, экраны «О сайте» крупно
+│   │   ├── app/anchor.js       якоря «#…»: раздел под шапкой по ссылке, по прямому адресу и после «Назад»
 │   │   ├── vendor/asoplayer/   модуль и стили библиотеки AsoPlayer 0.1.3 с LICENSE и SOURCE.txt
 │   │   │                       (вне git, в выкладке)
 │   │   ├── player/             resume.js — «Продолжить с m:ss»;
@@ -318,7 +326,8 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   ├── errors/                 500.html — тёмная страница сбоя сервера: её читает core/modules/error_pages.py,
 │   │                           наружу файлом она не отдаётся
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
-│   ├── img/                    logo.png; icons/ — значки сайта (копии вне git)
+│   ├── img/                    logo.png; pages/ — рисунки страниц сайта и экраны для «О сайте» (webp и запасные
+│   │                           PNG и jpg); icons/ — значки сайта (копии вне git)
 │   ├── player/                 тексты кадров плеера: страница кадра, мост, ошибка, щит, скин основного провайдера; их
 │   │                           читает core/modules/player, наружу они не отдаются; в bridge/: полный экран плеера
 │   │                           основного провайдера как наша карточка плеера с колонкой чата, разметка его кнопок и
@@ -370,7 +379,10 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   │                       главная и разделы со своей разметкой; HTML-страницы — и на HEAD
 │   │   ├── site_pages.py       страницы сайта /about, /rules, /privacy, /copyright: head, текст из site_texts/,
 │   │   │                       команда на «О сайте» (team.json, аватар из сети по id)
-│   │   ├── site_texts/         тексты страниц сайта: HTML с подстановками адресов Anime Social
+│   │   ├── site_side.py        страница сайта целиком: текст и колонка справа (рисунок, карточка, оглавление),
+│   │   │                       экраны для «О сайте»
+│   │   ├── site_texts/         тексты страниц сайта: HTML с подстановками адресов Anime Social; {страница}.card.html —
+│   │   │                       карточка справа
 │   │   ├── title_render.py     HTML страницы тайтла: мета-теги, Open Graph, JSON-LD, каркас по снимку; общая оболочка
 │   │   │                       и заглушка 404
 │   │   ├── title_markup.py     каркас страницы тайтла по снимку записи — разметка первой отрисовки страницы; плеер,
@@ -1032,7 +1044,14 @@ stored in MySQL.
   `core/config/animesocial.json`, and the address for right holders on `/copyright` from its `abuse_email` key (no
   key gives the default address from `core/config/animesocial.py`). The about page shows the team from
   `core/config/team.json`: the name and the captions come from the file, the avatar from the network by id through
-  API v2 (https only; no such person or no answer gives a letter), the link goes to the profile by id.
+  API v2 (https only; no such person or no answer gives a letter), the link goes to the profile by id. The text is
+  one column; on the right there are the page picture, a card with the main buttons and the table of contents with
+  links to the other site pages, which stays in place on a computer while the page scrolls. The buttons: the
+  catalog and the top 100 on the about page, the Anime Social rules and terms on the rules page, the privacy
+  settings and the Anime Social privacy policy on the privacy page, and for right holders the address in large type
+  with a button that writes to it. On a phone the picture, the text and the card go one under another. A table of
+  contents entry, a direct address with «#…» and «Back» put the section under the header. The about page shows
+  screens of AsoPlay (a title page, the home page, the catalog) that open large on a click.
 - **AsoPlayer** with multiple sources, fallback search across supported video
   providers, quick screenshots, branded context menu and safe iframe
   `postMessage` handling. With the primary provider, an episode starts at the highest quality, then at the one
@@ -1254,7 +1273,9 @@ Key capabilities:
 │   │   ├── app.js              entry: public router, catalog, title page, player
 │   │   ├── account.js          auth UI, personal sections, store, profiles
 │   │   ├── app/trailer.js      the trailer dialog on the title page
-│   │   ├── app/site-page.js    the site pages: the server's markup, in the SPA taken from the server's answer
+│   │   ├── app/site-page.js    the site pages: the server's markup, in the SPA taken from the server's answer;
+│   │   │                       the section being read marked in the table of contents, the about screens large
+│   │   ├── app/anchor.js       «#…» anchors: the section under the header from a link, a direct address and «Back»
 │   │   ├── vendor/asoplayer/   the AsoPlayer 0.1.3 library module and styles with LICENSE and SOURCE.txt
 │   │   │                       (outside git, in the deploy)
 │   │   ├── player/             resume.js — "Продолжить с m:ss";
@@ -1294,7 +1315,8 @@ Key capabilities:
 │   ├── errors/                 500.html — the dark server failure page: core/modules/error_pages.py reads it,
 │   │                           it is not served directly
 │   ├── fonts/                  Onest, Unbounded, Font Awesome
-│   ├── img/                    logo.png; icons/ — site icons (copies outside git)
+│   ├── img/                    logo.png; pages/ — the site pages' pictures and the about screens (webp with PNG and
+│   │                           jpg fallbacks); icons/ — site icons (copies outside git)
 │   ├── player/                 player frame texts: the frame page, the bridge, the error page, the shield, the primary
 │   │                           provider's skin; core/modules/player reads them, they are not served directly;
 │   │                           in bridge/: the full screen of the primary provider's player as our player card with the
@@ -1347,7 +1369,10 @@ Key capabilities:
 │   │   │                       routes, home and sections with their markup; HTML pages answer HEAD too
 │   │   ├── site_pages.py       the site pages /about, /rules, /privacy, /copyright: head, the text from site_texts/,
 │   │   │                       the team on the about page (team.json, the avatar from the network by id)
-│   │   ├── site_texts/         the site pages' texts: HTML with the Anime Social addresses filled in
+│   │   ├── site_side.py        a whole site page: the text and the right column (picture, card, table of contents),
+│   │   │                       the screens for the about page
+│   │   ├── site_texts/         the site pages' texts: HTML with the Anime Social addresses filled in;
+│   │   │                       {page}.card.html is the card on the right
 │   │   ├── title_render.py     title page HTML: meta tags, Open Graph, JSON-LD, the skeleton from the snapshot; the
 │   │   │                       generic shell and the 404 stub
 │   │   ├── title_markup.py     the title page skeleton from the record's snapshot, the markup of the page's first
