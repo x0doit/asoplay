@@ -22,7 +22,7 @@ from typing import Any
 from core.config import config
 
 log = logging.getLogger("asoplay.animesocial_config")
-
+ABUSE_EMAIL = "abuse@animesocial.online"  # почта для правообладателей (/copyright), если в файле её нет
 
 
 def _load_raw() -> dict[str, Any]:
@@ -70,6 +70,8 @@ def get_config() -> dict[str, Any]:
     # владельца, выкладка его не везёт; без этих ключей ссылки вели бы на главную сети. Файл главнее
     for key in ("privacy", "rules", "terms", "contacts"):
         raw["paths"].setdefault(key, "/" + key)
+    email = raw.get("abuse_email")  # почта для правообладателей: файл главнее, нет или пусто — по умолчанию
+    raw["abuse_email"] = email.strip() if isinstance(email, str) and email.strip() else ABUSE_EMAIL
     raw.setdefault("uploads", {})
     raw.setdefault("fallbacks", {"avatar": "/img/noava.png"})
     return raw

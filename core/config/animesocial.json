@@ -3,6 +3,7 @@
 
   "site_name": "AnimeSocial",
   "site_url": "https://animesocial.online",
+  "abuse_email": "abuse@animesocial.online",
 
   "paths": {
     "home":     "/",

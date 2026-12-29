@@ -1,7 +1,8 @@
 """
 Страницы сайта (core/modules/site_pages.py): /about, /rules, /privacy, /copyright прямым адресом — 200 и текст в
 разметке, свои title и canonical, HEAD — тот же ответ; подвал оболочки — ссылки на них и «© x0doit»; страницы сети —
-из paths animesocial.json; карточка команды — человек только по id, имя из team.json, из сети только аватар https,
+из paths animesocial.json; почта на /copyright — mailto из abuse_email там же, без ключа — адрес по умолчанию, ссылки
+на «Контакты» сети там нет; карточка команды — человек только по id, имя из team.json, из сети только аватар https,
 запасной вид (буква и ссылка по id) без человека, при сбое сети, бане и не https; всё экранировано. В текстах и title
 нет длинного тире, названий видеопровайдеров и «сторонних источников», подстановки все заполнены. Адреса страниц у
 роутера SPA (js/app/site-page.js) — те же. Без сети и без базы.
@@ -80,8 +81,8 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("Чепела", footer)
 
     def test_the_network_pages_come_from_animesocial_json(self):
-        rules, privacy, copyright_ = (site_pages.outlet(kind) for kind in ("rules", "privacy", "copyright"))
-        for key, text in (("rules", rules), ("terms", rules), ("privacy", privacy), ("contacts", copyright_)):
+        rules, privacy = (site_pages.outlet(kind) for kind in ("rules", "privacy"))
+        for key, text in (("rules", rules), ("terms", rules), ("privacy", privacy), ("contacts", privacy)):
             with self.subTest(key=key):
                 self.assertTrue(animesocial.get_config()["paths"][key].startswith("/"))
                 self.assertIn(f'href="{animesocial.path_for(key)}"', text)
@@ -94,6 +95,22 @@ class SitePages(unittest.TestCase):
         with patch.object(animesocial, "_load_raw", return_value=raw):
             for key in ("privacy", "rules", "terms", "contacts"):
                 self.assertEqual(animesocial.path_for(key), animesocial.absolute("/" + key))
+
+    def test_the_copyright_page_gives_the_abuse_address_from_the_file_or_the_default(self):
+        """На проде animesocial.json — файл владельца без abuse_email: адрес по умолчанию, не пустая ссылка."""
+        animesocial.get_config.cache_clear()
+        self.addCleanup(animesocial.get_config.cache_clear)
+        self.assertEqual(animesocial.ABUSE_EMAIL, "abuse@animesocial.online")
+        cases = {" legal@as.test ": "legal@as.test", None: animesocial.ABUSE_EMAIL, "": animesocial.ABUSE_EMAIL,
+                 '<b>"x': "&lt;b&gt;&quot;x"}
+        for value, shown in cases.items():
+            raw = {"site_url": "https://as.test", **({} if value is None else {"abuse_email": value})}
+            with self.subTest(value=value), patch.object(animesocial, "_load_raw", return_value=raw):
+                animesocial.get_config.cache_clear()
+                text = site_pages.outlet("copyright")
+                self.assertIn(f'<a href="mailto:{shown}">{shown}</a>', text)
+                self.assertNotIn("/contacts", text)
+                self.assertNotIn("Контакты", text)
 
     def test_texts_and_titles_have_no_dash_no_provider_and_no_empty_slot(self):
         for kind, (title, description) in site_pages.PAGES.items():
