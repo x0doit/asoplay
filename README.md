@@ -949,7 +949,7 @@ Copyright © Чепела Даниэль Максимович (x0doit). Все �
 
 Полный proprietary notice: [`COPYRIGHT`](./COPYRIGHT).
 
-Запросы по лицензированию: <https://crazydev.pro/>
+Запросы по лицензированию: <https://x0do.it/>
 
 ---
 
@@ -1937,4 +1937,4 @@ or any part of it.
 
 Full proprietary notice: [`COPYRIGHT`](./COPYRIGHT).
 
-Licensing inquiries: <https://crazydev.pro/>
+Licensing inquiries: <https://x0do.it/>

@@ -1,4 +1,4 @@
--- AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://crazydev.pro/).
+-- AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://x0do.it/).
 -- All rights reserved. See /COPYRIGHT for full terms.
 --
 -- Lists, privacy, activity and compatibility. Idempotent — safe to run again, after 0000_schema.sql.

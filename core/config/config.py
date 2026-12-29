@@ -56,7 +56,7 @@ LEGACY_VPN_FILES = (Path.home() / ".asoplay" / "vpn.json", ROOT / "vpn.txt")
 SITE_URL = os.environ.get("AV_SITE_URL", "http://127.0.0.1:8787").rstrip("/")
 SITE_NAME = os.environ.get("AV_SITE_NAME", "AsoPlay")
 AUTHOR_NAME = "Чепела Даниэль Максимович"
-AUTHOR_URL = "https://crazydev.pro/"
+AUTHOR_URL = "https://x0do.it/"
 # Страницы, которым можно ходить в API из браузера: AV_ALLOWED_ORIGINS — свой список через запятую или «*»,
 # без него — адреса локальной разработки
 _DEV_ORIGINS = [
