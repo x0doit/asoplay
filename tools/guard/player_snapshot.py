@@ -38,7 +38,7 @@ M3U8 = b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\n720/index.m3u8\n#EXT-X-KEY
 JS = b'fetch("https://plapi.cdnvideohub.com/api/v1/player?x=1");var s="/assets/a.js";import("./mod.js");'
 CASES = [
     ("clean_video_frame", "vk", ("https://vk.example/master.m3u8", "https://vk.com/"),
-     {"element_id": "av-vk-video", "sources": [{"label": "720p", "url": "https://vk.example/720.m3u8"}, {"label": "480p", "url": "https://vk.example/480.m3u8"}]}),
+     {"sources": [{"label": "720p", "url": "https://vk.example/720.m3u8"}, {"label": "480p", "url": "https://vk.example/480.m3u8"}]}),
     ("clean_video_frame", "cvh", ("https://cdn.cvh.example/hls/master.m3u8", "https://player.cdnvideohub.com/s2/stable/video.html", "https://cdn.cvh.example/p.jpg"),
      {"sources": [{"label": "Auto", "url": "https://cdn.cvh.example/hls/master.m3u8"}]}),
     ("cvh_error_frame", "message", ("Видео недоступно <b>сейчас</b>", "not_found"), {}),

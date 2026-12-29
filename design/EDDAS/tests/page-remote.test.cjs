@@ -1,8 +1,9 @@
 /*
  * Кадр библиотеки AsoPlayer на странице (js/player/remote.js): по hello кадра — связь через AsoPlayer.connect (здесь —
- * поддельная), на ready — громкость, качество и скорость из #asoplay и frame-ready, события — сообщениями прежнего
- * кадра, сообщения страницы прежнему кадру — командами кадра, снимок — ответом прежнего вида; окно-заместитель — только
- * после ответа кадра, для того же окна и адреса.
+ * поддельная), на ready — громкость, качество и скорость из #asoplay и frame-ready, события — сообщениями страницы
+ * того же вида, что у Kodik и моста, сообщения страницы кадру — командами кадра, снимок — ответом того же вида;
+ * заместитель окна — только после ответа кадра, для того же окна и адреса; «кадр готов» и просьбы пересоздать кадр
+ * страница берёт только через связь.
  *
  * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -59,11 +60,11 @@ async function linked(src, ready = { can: {} }) {
   return { ...made, link };
 }
 
-test("hello links the frame; ready gives the handoff and frame-ready; events come as the old frame's", async () => {
+test("hello links the frame; ready gives the handoff and frame-ready; events come as page messages", async () => {
   const { remoteHello, frameWindow } = await remote;
   const { p, iframe, heard } = player(`https://asoplay.test/seria/1/abc/720p?p=1#asoplay=${
     encodeURIComponent(JSON.stringify(HANDOFF))}`);
-  assert.equal(remoteHello(p, iframe, { type: "asoplay:frame-ready", seek: true }), false);  // прежний кадр — не здесь
+  assert.equal(remoteHello(p, iframe, { type: "asoplay:frame-ready", seek: true }), false);  // не hello — не здесь
   assert.equal(remoteHello(p, iframe, HELLO), true);
   await flush();
   const link = links.at(-1);
@@ -75,7 +76,7 @@ test("hello links the frame; ready gives the handoff and frame-ready; events com
   const shim = frameWindow(p);
   assert.notEqual(shim, iframe.contentWindow);
   link.emit("timeupdate", { time: 12, duration: 1400 });
-  link.emit("contextmenu", { x: 130, y: 80 });  // в координатах страницы; прежний разбор ждёт координаты кадра
+  link.emit("contextmenu", { x: 130, y: 80 });  // в координатах страницы; разбор меню ждёт координаты кадра
   link.emit("refresh", { reason: "source", time: 300, play: true, quality: "720p", rate: 1 });
   link.emit("failed", { reason: "load_failed", played: false });
   assert.deepEqual(heard.map((e) => [e.source === shim, e.data]), [
@@ -92,7 +93,7 @@ test("hello links the frame; ready gives the handoff and frame-ready; events com
   assert.equal(links.at(-1), link);
 });
 
-test("the page's old messages become frame commands; a snapshot answers as the old frame did", async () => {
+test("the page's messages become frame commands; a snapshot answers in the same form", async () => {
   const { frameWindow } = await remote;
   const { p, link, heard } = await linked();
   assert.deepEqual([link.sent, heard.length], [[], 1]);  // без #asoplay кадру нечего передать
@@ -135,4 +136,17 @@ test("another address or window takes the stand-in away; dropRemote and the next
   remoteHello(p, fresh, HELLO);
   await flush();
   assert.deepEqual([second.destroyed, links.at(-1).iframe === fresh], [true, true]);
+});
+
+test("frame-ready and the reload requests count only through the link, not from a frame window", async () => {
+  const { frameWindow, strayFrameMessage } = await remote;
+  const { p, iframe } = await linked();
+  const stray = (source, data) => strayFrameMessage(p, { source, data });
+  const win = iframe.contentWindow;
+  assert.deepEqual([stray(frameWindow(p), { type: "asoplay:frame-ready" }), stray(win, { type: "asoplay:frame-ready" }),
+    stray(win, { type: "asoplay:frame-reload", time: 1 }), stray(win, { key: "kodik_player_time_update", value: 3 }),
+    stray(win, { type: "asoplay:frame-error", reason: "not_found" })], [false, true, true, false, false]);
+  const kodik = player("https://asoplay.test/seria/1/abc/720p?p=1");  // Kodik: hello нет — связи нет
+  assert.equal(strayFrameMessage(kodik.p, { source: kodik.iframe.contentWindow,
+    data: { type: "asoplay:frame-ready", seek: true } }), true);
 });

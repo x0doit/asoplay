@@ -98,8 +98,9 @@ export const midwayMethods = {
   /** Плашка перехода к озвучке target с секунды at: плеер перематывает (наш кадр сказал seek, Kodik) — «Переключили
    *  на «…» с m:ss», иначе ««…» — с начала (вы были на m:ss)»; без позиции (at ≤ 0) — без времени, как в H2 */
   _midwayPlate(target, at) {
-    // _seekKind здесь верен: наш кадр шлёт frame-ready, разбирая документ (player/frame/05-page.js:112), то есть до
-    // load, а плашка — через паузу после load
+    // _seekKind здесь обычно уже верен: кадр библиотеки говорит ready, разбирая документ, страница отвечает портом,
+    // как только библиотека загружена (её берут вместе с кадром, warmRemote), а плашка — через паузу после load. Не
+    // успела — плашка скажет «с начала», а кадр на ready всё же перемотает (_midwayReady)
     const name = this._shortDubLabel(target), known = at > 0;
     if (this._seekKind) {
       this._flashPlayerNotice(`Переключили на «${name}»${known ? ` с ${clock(at)}` : ""}`, false, SWITCH_NOTICE_MS);

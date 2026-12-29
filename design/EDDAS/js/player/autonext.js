@@ -8,7 +8,7 @@
 
 import { armNextPlay } from "./next-play.js";
 import { libraryKeys } from "./library.js";
-import { remoteHello } from "./remote.js";
+import { remoteHello, strayFrameMessage } from "./remote.js";
 import { syncSkips } from "./skip.js";
 import * as realtime from "../shared/realtime.js";
 import { screenElement } from "../shared/screen.js";
@@ -52,6 +52,7 @@ export const autoNextMethods = {
       if (!fromDirectFrame && !fromFrameOrigin) return;
       const d = e.data;
       if (e.source === iframe.contentWindow && remoteHello(this, iframe, d)) return;  // кадр библиотеки
+      if (strayFrameMessage(this, e)) return;  // «кадр готов» и просьбы пересоздать — только через связь
       if (d && typeof d === "object" && this._frameReload.message(d, e)) return;
       if (d && typeof d === "object" && this._handlePlayerContextMenuMessage(d)) return;
       if (d && typeof d === "object" && this._handlePlayerScreenshotMessage(d)) return;

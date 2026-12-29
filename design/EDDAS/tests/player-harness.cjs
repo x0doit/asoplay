@@ -152,4 +152,13 @@ function skipsDouble(box, source, options) {
   return { set(given) { data = given; draw(); }, destroy() {} };
 }
 
-module.exports = { browserModule, harness, last, playerModules, skipsDouble };
+/** Сообщение нашего кадра iframe в проверке — через живую связь с кадром библиотеки (js/player/remote.js): «кадр
+ *  готов» и просьбы пересоздать страница берёт только так. Связь — у нынешнего окна плеера и его адреса (новый адрес —
+ *  новая связь, как после hello); старое окно не связывается: его связь страница сняла */
+function viaLink(p, iframe) {
+  const now = p._remote;
+  if (!iframe || p._iframeEl !== iframe || (now?.iframe === iframe && now.src === iframe.src)) return;
+  p._remote = { iframe, src: iframe.src, live: true, shim: iframe.contentWindow, link: { panel: null, destroy() {} } };
+}
+
+module.exports = { browserModule, harness, last, playerModules, skipsDouble, viaLink };

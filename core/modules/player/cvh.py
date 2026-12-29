@@ -203,7 +203,6 @@ async def _cvh_frame(request: Request, iframe_url: str) -> Response:
         source_items[0]["url"],
         _video_url(vk_id),
         poster_url,
-        element_id="av-cvh-video",
         sources=source_items,
         page_origins=_page_origins(request),
         library=frame_lib.asked(request),

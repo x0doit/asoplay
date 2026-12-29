@@ -64,7 +64,7 @@ class Loader(unittest.TestCase):
                 player_frame._template("t.html", {"one"}, part=("p.js",))
 
     def test_served_templates_carry_no_header(self):
-        for text in (player_frame._FRAME_PAGE, player_frame._BRIDGE_PAGE, player_frame._ERROR_PAGE,
+        for text in (player_frame._BRIDGE_PAGE, player_frame._ERROR_PAGE, player_frame._RELOAD_PAGE,
                      player_frame._SHIELD_LOGGER_JS):
             self.assertNotIn(AUTHOR, text)
             self.assertNotIn("design/EDDAS/player", text)

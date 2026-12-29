@@ -1,15 +1,13 @@
 /*
- * Кадр библиотеки AsoPlayer. Наш кадр с меткой p=1 в адресе (FRAME_MARK, её ставит createIframe — js/player/frame.js)
- * сервер отдаёт кадром библиотеки (core/modules/player/frame_lib.py), если сборка у него есть, иначе — прежним
- * (player/frame/*.js). Какой пришёл, страница узнаёт по первому слову кадра: кадр библиотеки говорит hello своего
- * протокола (remoteHello из _onMessage, js/player/autonext.js) — тогда страница связывается с ним через
- * AsoPlayer.connect. Библиотека грузится лениво (js/player/library.js), заранее — с каждым нашим кадром (warmRemote);
- * не загрузилась — кадр играет сам, без страницы, а следующий кадр попробует снова. События кадра становятся
- * сообщениями прежнего кадра и идут тем же путём (_onMessage), а сообщения страницы прежнему кадру — командами кадра:
- * окно кадра для страницы (frameWindow) — заместитель с postMessage. Так страница одна для обоих кадров, пока прежний
- * не убран (шаг C). На ready — сначала громкость, качество и скорость из #asoplay адреса кадра (прежний кадр брал их
- * сам), затем frame-ready: что кадр умеет (can) и разметка кнопок потока Kodik (hostData.marks). Новый адрес или окно
- * кадра — связь заново, прежняя снимается (dropRemote).
+ * Кадр библиотеки AsoPlayer — наш кадр плеера (сервер: core/modules/player/frame_lib.py). Кадр говорит hello своего
+ * протокола (remoteHello из _onMessage, js/player/autonext.js) — страница связывается с ним через AsoPlayer.connect.
+ * Библиотека грузится лениво (js/player/library.js), заранее — с каждым нашим кадром (warmRemote); не загрузилась —
+ * кадр играет сам, без страницы, а следующий кадр попробует снова. События кадра становятся сообщениями страницы того
+ * же вида, что у Kodik и моста (ключи kodik_player_*, типы asoplay:*), и идут тем же путём (_onMessage), а сообщения
+ * страницы кадру — командами кадра: окно кадра для страницы (frameWindow) — заместитель с postMessage. «Кадр готов» и
+ * просьбы пересоздать кадр — только через связь (strayFrameMessage): из окна кадра их больше никто не шлёт. На ready —
+ * сначала громкость, качество и скорость из #asoplay адреса кадра, затем frame-ready: что кадр умеет (can) и разметка
+ * кнопок потока Kodik (hostData.marks). Новый адрес или окно кадра — связь заново, прежняя снимается (dropRemote).
  *
  * Автор: Чепела Даниэль Максимович.
  * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
@@ -17,11 +15,13 @@
 
 import { asoPlayer } from "./library.js";
 
-export const FRAME_MARK = "p=1";  // метка адреса нашего кадра: кадр библиотеки (тот же MARK в frame_lib.py)
+// Метка адреса нашего кадра (MARK в frame_lib.py): сервер шага B по ней отдавал кадр библиотеки — с ней откат шага C
+// не вернёт вкладкам прежний кадр
+export const FRAME_MARK = "p=1";
 
 const durationMessage = (d) => (d.duration > 0 ? [{ key: "kodik_player_duration_update", value: d.duration }] : []);
 
-// События кадра библиотеки → сообщения прежнего кадра (как их шлёт player/frame/*.js); ready и contextmenu — ниже
+// События кадра библиотеки → сообщения страницы (_onMessage); ready и contextmenu — ниже
 const OLD_EVENTS = {
   timeupdate: (d) => [...durationMessage(d), { key: "kodik_player_time_update", value: d.time }],
   durationchange: durationMessage,
@@ -42,7 +42,7 @@ const OLD_EVENTS = {
   failed: (d) => [{ type: "asoplay:frame-error", reason: d.reason, played: d.played }],
 };
 
-// Сообщения страницы прежнему кадру → команды кадра библиотеки; снимок — в frameCommand
+// Сообщения страницы кадру → команды кадра библиотеки; снимок — в frameCommand
 const OLD_COMMANDS = new Map([
   ["asoplay:seek", (link, m) => link.seek(m.time)],
   ["asoplay:play", (link) => link.play().catch(() => {})],  // браузер не пустил показ без нажатия — на кадре ▶
@@ -65,8 +65,8 @@ function readHandoff(src) {
   }
 }
 
-/** ready кадра: громкость, качество и скорость из #asoplay — как их брал прежний кадр (кадр, пересозданный по его
- *  просьбе, получает там качество и скорость прежнего, js/player/frame-reload.js), — затем frame-ready */
+/** ready кадра: громкость, качество и скорость из #asoplay (кадр, пересозданный по его просьбе, получает там качество
+ *  и скорость прежнего окна, js/player/frame-reload.js), затем frame-ready */
 function readyMessages(remote, d) {
   const link = remote.link, handoff = readHandoff(remote.src);
   if (typeof handoff.volume === "number" && handoff.volume >= 0 && handoff.volume <= 1) {
@@ -82,15 +82,15 @@ function readyMessages(remote, d) {
   return [message];
 }
 
-/** Сообщение прежнего вида — в _onMessage от окна-заместителя, если связь ещё та и кадр тот же */
+/** Сообщение страницы — в _onMessage от окна-заместителя, если связь ещё та и кадр тот же */
 function feedOld(player, remote, message) {
   if (player.destroyed || player._remote !== remote || player._iframeEl !== remote.iframe) return;
   player._onMessage({ source: remote.shim, origin: "", data: message });
 }
 
 /** Событие кадра: ready, меню и панель — свои, остальное — по таблице OLD_EVENTS. Меню: кадр шлёт точку в
- *  координатах страницы, разбор прежнего кадра ждёт её в координатах кадра. Панель (её замер — у связи) — кнопкам
- *  поверх видео (onFramePanel), и на ready тоже */
+ *  координатах страницы, разбор меню (как у моста Kodik) ждёт её в координатах кадра. Панель (её замер — у связи) —
+ *  кнопкам поверх видео (onFramePanel), и на ready тоже */
 function hearFrame(player, remote, name, data) {
   const d = data && typeof data === "object" ? data : {};
   if (player.destroyed || player._remote !== remote) return;
@@ -110,9 +110,9 @@ function hearFrame(player, remote, name, data) {
   if (name === "ready") player._onFramePanel?.();  // панель кадра стала видна странице
 }
 
-/** Сообщение страницы прежнему кадру — команда кадра. Снимок: ответ прежнего вида (asoplay:screenshot или
- *  asoplay:screenshot-error) тем же путём, что события; отказ кадра (code — строка) — его текстом, обрыв связи — без
- *  текста («Скриншот недоступен»). Незнакомое — мимо */
+/** Сообщение страницы кадру — команда кадра. Снимок: ответ (asoplay:screenshot или asoplay:screenshot-error) тем же
+ *  путём, что события; отказ кадра (code — строка) — его текстом, обрыв связи — без текста («Скриншот недоступен»).
+ *  Незнакомое — мимо */
 function frameCommand(player, remote, message) {
   if (player._remote !== remote || !message || typeof message !== "object") return;
   if (message.type === "asoplay:capture-screenshot") {
@@ -150,8 +150,8 @@ export function remoteHello(player, iframe, data) {
 }
 
 /** Окно нашего кадра для сообщений страницы: заместитель, если кадр библиотеки в этом окне и с этим адресом уже
- *  ответил через порт; иначе окно iframe (прежний кадр, Kodik — и документ, чьё hello пришло, когда в окне был уже
- *  другой); кадра нет — null */
+ *  ответил через порт; иначе окно iframe (Kodik, наш кадр до ответа — и документ, чьё hello пришло, когда в окне был
+ *  уже другой); кадра нет — null */
 export function frameWindow(player) {
   const iframe = player._iframeEl, remote = player._remote;
   if (!iframe) return null;
@@ -159,7 +159,7 @@ export function frameWindow(player) {
 }
 
 /** Панель кадра библиотеки, над которой AsoPlayer.skips ставит кнопки ({ right, bottom, height }: px от правого и
- *  нижнего края кадра), или null — прежний кадр, связи ещё нет, панели не видно */
+ *  нижнего края кадра), или null — связи ещё нет, панели не видно */
 export function framePanel(player) {
   const iframe = player._iframeEl, remote = player._remote;
   return remote?.live && remote.iframe === iframe && remote.src === iframe?.src ? remote.link.panel : null;
@@ -168,6 +168,16 @@ export function framePanel(player) {
 /** Смена панели кадра библиотеки (ready, panelchange) — в fn(): одна на плеер, её ставит js/player/skip.js */
 export function onFramePanel(player, fn) {
   player._onFramePanel = fn;
+}
+
+// «Кадр готов» и просьбы пересоздать кадр: шлёт только наш кадр — событиями через связь (OLD_EVENTS, readyMessages)
+const LINK_ONLY = new Set(["asoplay:frame-ready", "asoplay:frame-check", "asoplay:frame-reload",
+  "asoplay:frame-reload-wish", "asoplay:frame-reload-cancel"]);
+
+/** Такое сообщение не через связь (из окна кадра: Kodik, чужой документ) — не разбирать: оно сделало бы чужой кадр
+ *  нашим (перемотка, клавиши, пересоздание) */
+export function strayFrameMessage(player, event) {
+  return LINK_ONLY.has(event.data?.type) && (!player._remote?.shim || event.source !== player._remote.shim);
 }
 
 /** Снять связь с кадром: новый адрес или окно кадра, уход со страницы */

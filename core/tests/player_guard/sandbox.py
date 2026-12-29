@@ -8,11 +8,15 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Часть core/tests/player_guard: вход (core/tests/test_player_guard.py) собирает части по порядку.
 """
 import unittest
+from unittest.mock import patch
 
 import httpx
 
-from core.modules.player import fetch as player_fetch, frame as player_frame
+from core.modules.player import fetch as player_fetch, frame as player_frame, frame_lib
 from core.tests.player_guard.stubs import AKSOR, SANDBOX, Upstream, request
+
+
+LIB_PAGE = '<html><script type="application/json" id="asoplayer-config">{}</script></html>'
 
 
 class Sandbox(unittest.IsolatedAsyncioTestCase):
@@ -26,7 +30,8 @@ class Sandbox(unittest.IsolatedAsyncioTestCase):
         with upstream.patched():
             result = await player_fetch._fetch(request(), AKSOR, AKSOR, frame=True)
         self.assert_sandboxed(result.headers["content-security-policy"])
-        frame = player_frame._clean_video_frame("https://vd1.okcdn.ru/v.mp4", "https://vk.com/", element_id="av-test")
+        with patch.object(frame_lib, "_LIB_PAGE", LIB_PAGE):  # сборка кадра — своя: настоящая вне git
+            frame = player_frame._clean_video_frame("https://vd1.okcdn.ru/v.mp4", "https://vk.com/")
         self.assert_sandboxed(frame.headers["content-security-policy"])
 
     async def test_answers_a_browser_opens_as_a_page_get_a_bare_sandbox(self):
