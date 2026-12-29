@@ -20,11 +20,15 @@ export function _accountKv(s) {
 }
 
 /** Страница «Настройки»: «Общие» (аккаунт, автосписки, любимая озвучка, тема) или при tab «privacy»
- *  «Конфиденциальность»; гость — окно входа и /login?next=/my/settings. Переключатели сохраняют
+ *  «Конфиденциальность»; гость — окно входа и /login?next= с этой же вкладкой. Переключатели сохраняют
  *  store.setAutoAddLists и store.setPrivacy, тема — applyTheme; вкладки темы следят за av:theme */
 export async function viewMySettings(tab) {
   ctx.setActive("my-settings");
-  if (!ctx.state.user) { openGate("settings"); ctx.nav("/login?next=/my/settings", { replace: true }); return; }
+  if (!ctx.state.user) {
+    openGate("settings");
+    ctx.nav(`/login?next=/my/settings${tab === "privacy" ? "/privacy" : ""}`, { replace: true });
+    return;
+  }
   const s = ctx.state.user;
   const privacy = { ...PRIVACY_DEFAULTS, ...(ctx.state.privacy || {}) };
   const autoLists = ctx.state.autoAddLists !== false;
