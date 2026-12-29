@@ -12,7 +12,6 @@
 }
 
 .site-page__body {
-  max-width: 760px;
   font: 400 15px/1.6 var(--font-sans);
   color: var(--text);
 }
