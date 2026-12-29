@@ -16,8 +16,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Маршруты оболочки SPA (главная, каталог, личные разделы) и постоянные переходы со старых адресов личных разделов
 (/favorites, /watching, /history, /my/watching, /my/history) — register_shell_routes; core/static.py ставит их
 последними, после всех API. Главная и разделы /top, /season, /trending, /movies без строки запроса — со своими head и
-разметкой (core/modules/page_heads.py, catalog_markup.py). Все они отвечают и на HEAD (PAGE_METHODS): тот же ответ,
-тело снимает сервер.
+разметкой (core/modules/page_heads.py, catalog_markup.py), страницы сайта /about, /rules, /privacy, /copyright — тоже
+(core/modules/site_pages.py). Все они отвечают и на HEAD (PAGE_METHODS): тот же ответ, тело снимает сервер.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from core.config.config import SITE_NAME
 from core.functions import crawlers, site_settings
-from core.modules import catalog_markup, genre_markup, page_heads, title_cache, title_links, title_render
+from core.modules import catalog_markup, genre_markup, page_heads, site_pages, title_cache, title_links, title_render
 
 router = APIRouter()
 # Методы HTML-страниц: HEAD — тот же ответ без тела (его снимает сервер); им адрес проверяют роботы и сервисы ссылок
@@ -124,6 +124,7 @@ def register_shell_routes(app) -> None:
         _attach_section(app, kind)
     for path in ("/filter", "/random", "/login", "/search"):
         _attach_shell(app, path)
+    site_pages.attach(app, PAGE_METHODS)  # /about, /rules, /privacy, /copyright
 
     @app.api_route("/catalog", methods=PAGE_METHODS, response_class=HTMLResponse, include_in_schema=False)
     def _catalog_shell():

@@ -19,11 +19,13 @@ import { viewCatalog } from "./catalog.js";
 import { viewRandom, viewGenre } from "./pager.js";
 import { nextRoute, nav, routeVersion } from "./route.js";
 import { viewAnime } from "./anime-view.js";
+import { SITE_PATH, viewSitePage } from "./site-page.js";
 
 // ---------- router ----------
-// Сетки: адрес рисует сетку и личное вошедшего (шесть /account/*) не читает — ни импортов из account, ни store или
-// state.* аккаунта. При первом входе страницы вошедший видит их сразу, а любой другой адрес, пока личное идёт
-// (account.personalPending), ждёт его: иначе кнопки и звёзды мигнули бы «гость → свой». По адресу на строку
+// Сетки и страницы сайта: адрес рисует сетку или текст сервера и личное вошедшего (шесть /account/*) не читает — ни
+// импортов из account, ни store или state.* аккаунта. При первом входе страницы вошедший видит их сразу, а любой
+// другой адрес, пока личное идёт (account.personalPending), ждёт его: иначе кнопки и звёзды мигнули бы
+// «гость → свой». По адресу на строку
 const GRIDS = [
   /^\/?$/,               // viewHome (app/home.js)
   /^\/top$/,             // viewCatalog (app/catalog.js)
@@ -34,6 +36,7 @@ const GRIDS = [
   /^\/filter$/,          // viewCatalog("search")
   /^\/search$/,          // viewCatalog("search")
   /^\/genre\/\d+\/.+$/,  // viewGenre (app/pager.js)
+  SITE_PATH,             // viewSitePage (app/site-page.js): /about, /rules, /privacy, /copyright
 ];
 
 /** Страница по адресу. Сначала уборка прежней: лист «Ещё» и поиск в шапке закрываются, в поле поиска — запрос из
@@ -43,7 +46,8 @@ const GRIDS = [
  *  закрывается. Пока идёт личное вошедшего (первый вход страницы), адрес не из сеток (GRIDS) ждёт его под
  *  «Загружаем…» (тайтл с каркасом сервера — под каркасом), а ушли, пока ждали, — ничего. Затем путь: «/» — главная; /top, /season, /trending и /movies —
  *  каталог этого вида, /catalog,
- *  /filter и /search — поиск, все со строкой запроса; /random — случайный тайтл; /login — вход; старый /favorites
+ *  /filter и /search — поиск, все со строкой запроса; /random — случайный тайтл; /login — вход; /about, /rules,
+ *  /privacy и /copyright — страницы сайта, их текст рисует сервер; старый /favorites
  *  ведёт на /my/favorites, а /watching, /history, /my/watching и /my/history — на /my/continue, заменой записи
  *  истории; разделы /my/: избранное, «Продолжить», списки (и список одного вида), настройки (и их раздел
  *  приватности), друзья; /@имя — профиль, /@имя/lists — он же, сразу у списков; /anime/{id} и /anime/{id}-{slug} —
@@ -81,6 +85,7 @@ export async function router() {
   if (path === "/catalog" || path === "/filter" || path === "/search") return viewCatalog("search", query);
   if (path === "/random") return viewRandom();
   if (path === "/login") return account.viewLogin(params);
+  if (SITE_PATH.test(path)) return viewSitePage(path.slice(1));
 
   // Старые URL → мягкий редирект на новые
   if (path === "/favorites") { nav("/my/favorites", { replace: true }); return; }

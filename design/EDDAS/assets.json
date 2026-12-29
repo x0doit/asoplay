@@ -7,6 +7,7 @@
       "css/fontawesome.css",
       "css/base/01-layout.css",
       "css/base/02-tiles.css",
+      "css/base/03-pages.css",
       "css/catalog/01-home.css",
       "css/catalog/02-search.css",
       "css/title/01-header.css",

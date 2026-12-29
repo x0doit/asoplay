@@ -11,7 +11,11 @@
     "recover":  "/recover",
     "profile":  "/profile{user_id}",
     "messages": "/im",
-    "cabinet":  "/settings"
+    "cabinet":  "/settings",
+    "privacy":  "/privacy",
+    "rules":    "/rules",
+    "terms":    "/terms",
+    "contacts": "/contacts"
   },
 
   "uploads": {

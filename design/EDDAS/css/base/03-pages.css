@@ -1,0 +1,95 @@
+/*
+ * Страницы сайта (/about, /rules, /privacy, /copyright; core/modules/site_pages.py): текст в панели и карточки
+ * команды на странице «О сайте».
+ *
+ * Автор: Чепела Даниэль Максимович.
+ * AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
+ */
+
+/* Длинный заголовок («Информация для правообладателей») переносится, а не режется */
+.site-page .page-head__title {
+  white-space: normal;
+}
+
+.site-page__body {
+  max-width: 760px;
+  font: 400 15px/1.6 var(--font-sans);
+  color: var(--text);
+}
+
+.site-page__body > :first-child {
+  margin-top: 0;
+}
+
+.site-page__body > :last-child {
+  margin-bottom: 0;
+}
+
+.site-page__body h2 {
+  margin: var(--space-6) 0 var(--space-2);
+  font: 600 18px/1.3 var(--font-sans);
+  color: var(--text-strong);
+}
+
+.site-page__body p,
+.site-page__body ul {
+  margin: 0 0 var(--space-3);
+}
+
+.site-page__body ul {
+  padding-left: var(--space-5);
+}
+
+.site-page__body li + li {
+  margin-top: var(--space-1);
+}
+
+/* Команда: карточка — ссылка на профиль в сети, аватар (буква, поверх неё фото) и подписи */
+.team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team__card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: inherit;
+}
+
+.team__ava {
+  width: 56px;
+  height: 56px;
+  font-size: 20px;
+}
+
+/* Буква лежит под фото: фото не загрузилось — видна буква */
+.team__ava img {
+  position: absolute;
+  inset: 0;
+}
+
+.team__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.team__name {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.team__role,
+.team__title {
+  font-size: 13px;
+  color: var(--text-muted);
+}

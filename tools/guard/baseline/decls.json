@@ -1521,6 +1521,9 @@
  "NETWORK_ERRORS": [
   "= bb2a3e218dcc"
  ],
+ "NETWORK_PAGES": [
+  "= 3aae7a9d8b6f"
+ ],
  "NET_FAILS": [
   "= 77de68daecd8"
  ],
@@ -1649,7 +1652,8 @@
   "= f83a383c0fa8"
  ],
  "PAGES": [
-  "= da4b9237bacc"
+  "= da4b9237bacc",
+  "= f09f6342f3fa"
  ],
  "PAGE_500": [
   "= 4e33b7ce33cb"
@@ -2679,6 +2683,12 @@
  "TAIL": [
   "= 9351b61c4edb"
  ],
+ "TEAM_JSON": [
+  "= d328d53747f3"
+ ],
+ "TEXTS": [
+  "= d01e64909f87"
+ ],
  "TEXT_MAX": [
   "= 9f9af029585b",
   "= e26973e6ee8a"
@@ -3140,6 +3150,9 @@
  "_CHROME_UA": [
   "= d3a1bafa2196"
  ],
+ "_COMMENT": [
+  "= bc158f69d766"
+ ],
  "_CONFIG_SLOT": [
   "= f69fb06fa92b"
  ],
@@ -3573,7 +3586,8 @@
   "= f5f3c6625bf8"
  ],
  "_SLOT": [
-  "= c101fe481f61"
+  "= c101fe481f61",
+  "= e05207a6e096"
  ],
  "_SLOT_WAIT": [
   "= c23f7da70705"
@@ -3865,6 +3879,9 @@
  "_asked": [
   "def(scope) -> str"
  ],
+ "_attach": [
+  "def(app, kind: str, methods: list[str]) -> None"
+ ],
  "_attach_redirect": [
   "def(app, path: str, target: str) -> None"
  ],
@@ -3888,6 +3905,9 @@
  ],
  "_auto_off": [
   "def() -> selfcheck_offs.Offs"
+ ],
+ "_avatar": [
+  "def(user_id: int) -> str"
  ],
  "_bad": [
   "def(message: str) -> AdminError"
@@ -3965,6 +3985,9 @@
  ],
  "_capped": [
   "def(timeout: Any) -> httpx.Timeout"
+ ],
+ "_card": [
+  "def(member: dict[str, Any]) -> str"
  ],
  "_catalog": [
   "async def(coro: Any) -> Any"
@@ -4119,6 +4142,9 @@
  "_erase": [
   "def(conn: Any, record: int, user_id: int, full: bool) -> dict[str, int]"
  ],
+ "_esc": [
+  "def(value: Any) -> str"
+ ],
  "_evict_soon": [
   "def() -> None"
  ],
@@ -4175,6 +4201,7 @@
  ],
  "_fill": [
   "async def(doc: str, address: str) -> Any",
+  "def(slot: str) -> str",
   "def(template: str, **values: str) -> str"
  ],
  "_find_xray": [
@@ -4537,6 +4564,9 @@
  "_media_type": [
   "def(path: str) -> str"
  ],
+ "_members": [
+  "def() -> list[dict[str, Any]]"
+ ],
  "_memory": [
   "= a902315319ba",
   "= a902315319ba"
@@ -4578,6 +4608,9 @@
  ],
  "_network": [
   "= c50c2fdd5566"
+ ],
+ "_network_name": [
+  "def() -> str"
  ],
  "_network_reason": [
   "def(exc: BaseException) -> str"
@@ -5624,6 +5657,9 @@
  ],
  "asoplay_shield_js": [
   "@router.get('/asoplay-shield.js', include_in_schema=False) def()"
+ ],
+ "attach": [
+  "def(app, methods: Sequence[str]) -> None"
  ],
  "attempt": [
   "def(key: str, ok: bool | None, address: str) -> None"
@@ -6678,6 +6714,7 @@
   "= 9a6a5b08b0f5",
   "= 9a6a5b08b0f5",
   "= 9d8fc02d77ae",
+  "= a09553ecbfca",
   "= a4c65cd75c4e",
   "= a4c65cd75c4e",
   "= a4c65cd75c4e",
@@ -6900,6 +6937,9 @@
  ],
  "our_side": [
   "def() -> list[dict[str, Any]]"
+ ],
+ "outlet": [
+  "def(kind: str) -> str"
  ],
  "over_limit": [
   "= 3fc45cc8dde3"
@@ -7286,7 +7326,8 @@
  ],
  "render": [
   "def(info: dict[str, Any], f: dict[str, Any], recs: str) -> str",
-  "def(info: dict[str, Any], recs: str='') -> str"
+  "def(info: dict[str, Any], recs: str='') -> str",
+  "def(outlet: str, *, title: str | None, description: str | None, canonical: str, og_title: str) -> HTMLResponse"
  ],
  "render_generic": [
   "def(*, title: str | None=None, description: str | None=None, robots: str | None=None) -> HTMLResponse"
@@ -7340,6 +7381,7 @@
  ],
  "respond": [
   "async def(genre_id: int, name: str, query: str) -> HTMLResponse | RedirectResponse",
+  "def(kind: str) -> HTMLResponse",
   "def(kind: str, outlet: str, page: int=1) -> HTMLResponse"
  ],
  "resync_watch_history_from_latest_progress": [
@@ -7821,6 +7863,9 @@
  ],
  "tcp_info.sink": [
   "= 278b71dfbf4c"
+ ],
+ "team_html": [
+  "def() -> str"
  ],
  "tell": [
   "def(user_id: int, what: str, *, activity: bool=False, **values: Any) -> None"

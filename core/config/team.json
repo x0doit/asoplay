@@ -1,0 +1,6 @@
+{
+  "_about": "AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://x0do.it/). All rights reserved. See /COPYRIGHT. The AsoPlay team on the «О сайте» page (core/modules/site_pages.py): the person's id in Anime Social, the name and the captions. The name and the captions come from here; from the network (by id only) come the avatar and the profile link.",
+  "members": [
+    {"id": 1866, "name": "x0doit", "role": "Руководитель отдела", "title": "Владелец / Fullstack-разработчик"}
+  ]
+}
