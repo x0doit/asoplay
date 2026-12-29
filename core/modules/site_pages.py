@@ -8,7 +8,8 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Ответ — оболочка SPA со своим head (core/modules/page_heads.py, render) и разметкой страницы на месте noscript, как у
 главной: 200, GET и HEAD, no-cache. Текст — core/modules/site_texts/{страница}.html, комментарии из него не выходят.
 Подстановки: {{as:name}} — имя Anime Social, {{as:privacy}}, {{as:rules}}, {{as:terms}}, {{as:contacts}} — её страницы
-из paths core/config/animesocial.json, {{session_days}} и {{flow_minutes}} — сроки cookie из настроек,
+из paths core/config/animesocial.json, {{as:abuse_email}} — почта для правообладателей оттуда же (abuse_email, без
+него — animesocial.ABUSE_EMAIL), {{session_days}} и {{flow_minutes}} — сроки cookie из настроек,
 {{events_days}} — сколько живут события для сети (as_events.WINDOW), {{team}} — карточки команды. В SPA
 страница та же: js/app/site-page.js берёт разметку из ответа на тот же адрес.
 
@@ -48,7 +49,7 @@ PAGES = {
     "copyright": ("Информация для правообладателей", "Как правообладателю сообщить о нарушении прав на AsoPlay."),
 }
 NETWORK_PAGES = ("privacy", "rules", "terms", "contacts")  # ключи paths в animesocial.json
-_SLOT = re.compile(r"\{\{([a-z_]+(?::[a-z]+)?)\}\}")
+_SLOT = re.compile(r"\{\{([a-z_]+(?::[a-z_]+)?)\}\}")
 _COMMENT = re.compile(r"<!--.*?-->\s*", re.S)
 
 
@@ -74,6 +75,8 @@ def _fill(slot: str) -> str:
         return str(as_events.WINDOW.days)
     if slot == "as:name":
         return _esc(_network_name())
+    if slot == "as:abuse_email":
+        return _esc(animesocial.get_config()["abuse_email"])
     if slot.startswith("as:") and slot[3:] in NETWORK_PAGES:
         return _esc(animesocial.path_for(slot[3:]))
     raise KeyError(f"unknown slot {{{{{slot}}}}}")

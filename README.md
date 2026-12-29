@@ -65,9 +65,10 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   конфиденциальности», «Информация для правообладателей») — ссылками в подвале каждой страницы, вместе с
   «© x0doit». Сервер отдаёт их со своими title, description и canonical и с текстом в разметке; переход внутри
   SPA берёт ту же разметку. Страницы Anime Social в текстах (правила, соглашение, политика, контакты) — из `paths`
-  в `core/config/animesocial.json`. На странице «О сайте» — команда из `core/config/team.json`: имя и подписи из
-  файла, аватар — из сети по id через API v2 (только https; человека нет или сеть не ответила — буква), ссылка —
-  на профиль по id.
+  в `core/config/animesocial.json`, почта для правообладателей на `/copyright` — из ключа `abuse_email` там же
+  (нет ключа — адрес по умолчанию из `core/config/animesocial.py`). На странице «О сайте» — команда из
+  `core/config/team.json`: имя и подписи из файла, аватар — из сети по id через API v2 (только https; человека нет
+  или сеть не ответила — буква), ссылка — на профиль по id.
 - **AsoPlayer** с несколькими источниками, резервным поиском по доступным
   провайдерам, быстрыми скриншотами, фирменным контекстным меню и безопасной
   обработкой iframe `postMessage`. У основного провайдера серия начинается с самого высокого качества,
@@ -1028,9 +1029,10 @@ stored in MySQL.
   information for right holders), linked from the footer of every page next to «© x0doit». The server answers
   them with their own title, description and canonical URL and the text in the markup; a move inside the SPA takes
   the same markup. The Anime Social pages the texts point to (rules, terms, privacy, contacts) come from `paths` in
-  `core/config/animesocial.json`. The about page shows the team from `core/config/team.json`: the name and the
-  captions come from the file, the avatar from the network by id through API v2 (https only; no such person or no
-  answer gives a letter), the link goes to the profile by id.
+  `core/config/animesocial.json`, and the address for right holders on `/copyright` from its `abuse_email` key (no
+  key gives the default address from `core/config/animesocial.py`). The about page shows the team from
+  `core/config/team.json`: the name and the captions come from the file, the avatar from the network by id through
+  API v2 (https only; no such person or no answer gives a letter), the link goes to the profile by id.
 - **AsoPlayer** with multiple sources, fallback search across supported video
   providers, quick screenshots, branded context menu and safe iframe
   `postMessage` handling. With the primary provider, an episode starts at the highest quality, then at the one
