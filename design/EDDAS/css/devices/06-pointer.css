@@ -27,6 +27,8 @@
   a.ed-tile:hover { color: inherit; }
   .app-menu__head:hover { background: var(--hover); color: var(--text-strong); }
   .to-top:hover { background: var(--hover); }
+  .app-footer__links a:hover { color: var(--text-strong); }
+  .team__card:hover { background: var(--hover); color: inherit; }
   .section-head__link:hover { color: var(--brand-hover); }
   .tile-action:hover { background: var(--scrim); color: var(--on-brand-fill); filter: brightness(1.15); }
   .season-tab:hover { border-color: var(--border-strong); color: var(--text); }

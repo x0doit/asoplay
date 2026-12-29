@@ -63,6 +63,7 @@ function boot(path) {
     loadingBlock: () => '', heroTimer: 0, state: {},
     viewHome: page('home'), viewCatalog: page('catalog'), viewRandom: page('random'), viewGenre: page('genre'),
     viewAnime: page('anime'), images: { configure: noop, install: noop }, BACKEND: '', imgUrl: s => s,
+    SITE_PATH: /^\/(about|rules|privacy|copyright)$/, viewSitePage: page('site'),
     site: { apply: noop, isHidden: () => false, isAdult: () => false }, makeCard: noop, enrichWithShiki: noop,
     api: { pingBackend: async () => ({ ok: true, sources: [], cooling: [] }) }, setActiveNav: noop, Player: class {},
   });

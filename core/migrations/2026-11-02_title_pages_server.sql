@@ -1,4 +1,4 @@
--- AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://crazydev.pro/).
+-- AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://x0do.it/).
 -- All rights reserved. See /COPYRIGHT for full terms.
 --
 -- Кеш страниц тайтлов пишет только сервер, из своего каталога (core/modules/title_cache.py). До этого любой

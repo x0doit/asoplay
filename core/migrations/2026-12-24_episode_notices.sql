@@ -1,4 +1,4 @@
--- AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://crazydev.pro/).
+-- AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://x0do.it/).
 -- All rights reserved. See /COPYRIGHT for full terms.
 --
 -- Уведомления «Вышла N-я серия «…»» (core/functions/new_episodes.py): что о каждом тайтле уже сказали людям и когда

@@ -28,11 +28,12 @@ const videoTime = async frame => (frame ? frame.evaluate(() => document.querySel
 const until = (page, fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout }).then(() => true, () => false);
 
 // Страница тайтла с подменами; signed — вошедший зритель qa-viewer; path — тайтл (по умолчанию «Фрирен»); account —
-// своё состояние подмен аккаунта (история, позиции в сериях); scale — масштаб экрана на компьютере (1,25 — 125 %)
+// своё состояние подмен аккаунта (история, позиции в сериях); scale — масштаб экрана на компьютере (1,25 — 125 %).
+// У телефона плотность 1: при эмуляции плотности 2 Chrome без окна рисует изолированный кадр плеера в половину размера
 async function openTitle(browser, { width = 1600, height = 900, phone = false, signed = true, db, path = "/anime/52991",
   scheme = "light", account, scale = 1 }) {
   const ctx = await browser.newContext({ viewport: { width, height }, locale: "ru-RU", colorScheme: scheme,
-    isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : scale });
+    isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 1 : scale });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(String(e.message).slice(0, 160)));

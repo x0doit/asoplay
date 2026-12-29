@@ -61,6 +61,13 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
   «Хентая» и «Эротики» — meta rating=adult. Адреса жанров — в sitemap, каталог
   `/catalog` — noindex, follow. Жанры на странице тайтла — ссылки на эти страницы
   (подчёркиваются только под мышью).
+- **Страницы сайта** `/about`, `/rules`, `/privacy` и `/copyright` («О сайте», «Правила сайта», «Политика
+  конфиденциальности», «Информация для правообладателей») — ссылками в подвале каждой страницы, вместе с
+  «© x0doit». Сервер отдаёт их со своими title, description и canonical и с текстом в разметке; переход внутри
+  SPA берёт ту же разметку. Страницы Anime Social в текстах (правила, соглашение, политика, контакты) — из `paths`
+  в `core/config/animesocial.json`. На странице «О сайте» — команда из `core/config/team.json`: имя и подписи из
+  файла, аватар — из сети по id через API v2 (только https; человека нет или сеть не ответила — буква), ссылка —
+  на профиль по id.
 - **AsoPlayer** с несколькими источниками, резервным поиском по доступным
   провайдерам, быстрыми скриншотами, фирменным контекстным меню и безопасной
   обработкой iframe `postMessage`. У основного провайдера серия начинается с самого высокого качества,
@@ -188,8 +195,8 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 
 AsoPlayer, наш видеоплеер на обычном JavaScript без зависимостей, вынесен в
 отдельную библиотеку с публичным репозиторием
-[x0doit/asoplayer](https://github.com/x0doit/asoplayer): выпуск 0.1.2 вышел
-28.12.2026. Страница AsoPlay просит кадр с плеером библиотеки (метка `p=1` в
+[x0doit/asoplayer](https://github.com/x0doit/asoplayer): выпуск 0.1.3 вышел
+29.12.2026. Страница AsoPlay просит кадр с плеером библиотеки (метка `p=1` в
 адресе кадра) и говорит с ним через `AsoPlayer.connect`. Клавиши страницы и кнопки
 поверх видео тоже из библиотеки (`AsoPlayer.keys`, `AsoPlayer.skips`). Сборка
 библиотеки лежит вне git: кадр в `design/EDDAS/player/vendor/asoplayer/`, модуль
@@ -270,7 +277,8 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   ├── app.js              вход: публичный router, каталог, тайтл, player
 │   │   ├── account.js          auth UI, личные разделы, store, профили
 │   │   ├── app/trailer.js      окно трейлера на странице тайтла
-│   │   ├── vendor/asoplayer/   модуль и стили библиотеки AsoPlayer 0.1.2 с LICENSE и SOURCE.txt
+│   │   ├── app/site-page.js    страницы сайта: разметка сервера, в SPA — из ответа сервера на тот же адрес
+│   │   ├── vendor/asoplayer/   модуль и стили библиотеки AsoPlayer 0.1.3 с LICENSE и SOURCE.txt
 │   │   │                       (вне git, в выкладке)
 │   │   ├── player/             resume.js — «Продолжить с m:ss»;
 │   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек;
@@ -315,7 +323,7 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │                           основного провайдера как наша карточка плеера с колонкой чата, разметка его кнопок и
 │   │                           видна ли его «Пропустить» (странице); vendor/hls/: hls.js 1.7.5 с
 │   │                           LICENSE (вне git, в выкладке; отдаёт /player/hls.js); vendor/asoplayer/: кадр
-│   │                           библиотеки AsoPlayer 0.1.2 с LICENSE и SOURCE.txt (вне git, в выкладке)
+│   │                           библиотеки AsoPlayer 0.1.3 с LICENSE и SOURCE.txt (вне git, в выкладке)
 │   └── tests/                  проверки фронтенда (Node): читают модули из design/EDDAS/js
 ├── core/                       бэкенд, пакет Python: запуск python -m core
 │   ├── __main__.py             родитель (classes/supervisor.py): держит адрес и порт и по SIGHUP меняет процесс
@@ -359,6 +367,9 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: страница тайтла (краулеру вне кеша — 503), маршруты оболочки SPA,
 │   │   │                       главная и разделы со своей разметкой; HTML-страницы — и на HEAD
+│   │   ├── site_pages.py       страницы сайта /about, /rules, /privacy, /copyright: head, текст из site_texts/,
+│   │   │                       команда на «О сайте» (team.json, аватар из сети по id)
+│   │   ├── site_texts/         тексты страниц сайта: HTML с подстановками адресов Anime Social
 │   │   ├── title_render.py     HTML страницы тайтла: мета-теги, Open Graph, JSON-LD, каркас по снимку; общая оболочка
 │   │   │                       и заглушка 404
 │   │   ├── title_markup.py     каркас страницы тайтла по снимку записи — разметка первой отрисовки страницы; плеер,
@@ -493,6 +504,7 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   ├── sections/           окружение по областям: social.py (связь с соцсетью), vpn.py, adblock.py
 │   │   ├── animesocial.py      AnimeSocial URL/media configuration
 │   │   ├── animesocial.json    public URL/media mapping для AnimeSocial
+│   │   ├── team.json           команда на странице «О сайте»: id в Anime Social, имя и подписи
 │   │   ├── db.php              формат DB-конфига AnimeSocial
 │   │   ├── public_suffix_list.dat Public Suffix List от Mozilla (MPL-2.0, шапку не трогать); обновить — скачать
 │   │   │                       https://publicsuffix.org/list/public_suffix_list.dat на его место, перезапустить
@@ -541,7 +553,7 @@ Async-обработчики и шаги запуска отдают работ�
 - **Auth:** существующая users-таблица AnimeSocial + локальные `aviev_sessions`.
 - **Metadata:** Jikan, AniList, Shikimori.
 - **Embedded parser:** Jikan 5.0.0, PHP 8.4.4+ с DOM и mbstring.
-- **Player:** AsoPlayer 0.1.2, своя библиотека ([x0doit/asoplayer](https://github.com/x0doit/asoplayer)), сборка
+- **Player:** AsoPlayer 0.1.3, своя библиотека ([x0doit/asoplayer](https://github.com/x0doit/asoplayer)), сборка
   вне git; hls.js 1.7.5 там, где браузер сам HLS не играет.
 - **Player layer:** same-origin iframe/media proxy, sandbox bridge,
   request-level ad filtering.
@@ -949,7 +961,7 @@ Copyright © Чепела Даниэль Максимович (x0doit). Все �
 
 Полный proprietary notice: [`COPYRIGHT`](./COPYRIGHT).
 
-Запросы по лицензированию: <https://crazydev.pro/>
+Запросы по лицензированию: <https://x0do.it/>
 
 ---
 
@@ -1012,6 +1024,13 @@ stored in MySQL.
   answer; Hentai and Erotica carry meta rating=adult. Genre addresses are in the
   sitemap; the `/catalog` page is noindex, follow. The genres on a title page
   link to these pages (underlined only under the mouse).
+- **Site pages** `/about`, `/rules`, `/privacy` and `/copyright` (about the site, site rules, privacy policy,
+  information for right holders), linked from the footer of every page next to «© x0doit». The server answers
+  them with their own title, description and canonical URL and the text in the markup; a move inside the SPA takes
+  the same markup. The Anime Social pages the texts point to (rules, terms, privacy, contacts) come from `paths` in
+  `core/config/animesocial.json`. The about page shows the team from `core/config/team.json`: the name and the
+  captions come from the file, the avatar from the network by id through API v2 (https only; no such person or no
+  answer gives a letter), the link goes to the profile by id.
 - **AsoPlayer** with multiple sources, fallback search across supported video
   providers, quick screenshots, branded context menu and safe iframe
   `postMessage` handling. With the primary provider, an episode starts at the highest quality, then at the one
@@ -1147,7 +1166,7 @@ network, so both services look like one family. The functionality is unchanged.
 
 AsoPlayer, our dependency-free web video player, now lives in its own library with
 a public repository, [x0doit/asoplayer](https://github.com/x0doit/asoplayer):
-release 0.1.2 came out on Dec 28, 2026. The AsoPlay page asks for a frame with the
+release 0.1.3 came out on Dec 29, 2026. The AsoPlay page asks for a frame with the
 library's player (the `p=1` mark in the frame address) and talks to it through
 `AsoPlayer.connect`; the page keys and the buttons over the video come from the
 library too (`AsoPlayer.keys`, `AsoPlayer.skips`). The library build is kept
@@ -1233,7 +1252,8 @@ Key capabilities:
 │   │   ├── app.js              entry: public router, catalog, title page, player
 │   │   ├── account.js          auth UI, personal sections, store, profiles
 │   │   ├── app/trailer.js      the trailer dialog on the title page
-│   │   ├── vendor/asoplayer/   the AsoPlayer 0.1.2 library module and styles with LICENSE and SOURCE.txt
+│   │   ├── app/site-page.js    the site pages: the server's markup, in the SPA taken from the server's answer
+│   │   ├── vendor/asoplayer/   the AsoPlayer 0.1.3 library module and styles with LICENSE and SOURCE.txt
 │   │   │                       (outside git, in the deploy)
 │   │   ├── player/             resume.js — "Продолжить с m:ss";
 │   │   │                       kinds.js — a switched-off player kind leaves the dub picker;
@@ -1278,7 +1298,7 @@ Key capabilities:
 │   │                           in bridge/: the full screen of the primary provider's player as our player card with the
 │   │                           chat column, its button markup and whether its skip shows (to the page);
 │   │                           vendor/hls/ — hls.js 1.7.5 with its LICENSE (outside git, in the deploy; served at
-│   │                           /player/hls.js); vendor/asoplayer/ — the AsoPlayer 0.1.2 library frame with its
+│   │                           /player/hls.js); vendor/asoplayer/ — the AsoPlayer 0.1.3 library frame with its
 │   │                           LICENSE and SOURCE.txt (outside git, in the deploy)
 │   └── tests/                  frontend checks (Node): they read the modules from design/EDDAS/js
 ├── core/                       backend, a Python package: started with python -m core
@@ -1323,6 +1343,9 @@ Key capabilities:
 │   ├── modules/
 │   │   ├── title_pages.py      /anime/{id}-{slug}/: the title page (503 to a crawler when not cached), the SPA shell
 │   │   │                       routes, home and sections with their markup; HTML pages answer HEAD too
+│   │   ├── site_pages.py       the site pages /about, /rules, /privacy, /copyright: head, the text from site_texts/,
+│   │   │                       the team on the about page (team.json, the avatar from the network by id)
+│   │   ├── site_texts/         the site pages' texts: HTML with the Anime Social addresses filled in
 │   │   ├── title_render.py     title page HTML: meta tags, Open Graph, JSON-LD, the skeleton from the snapshot; the
 │   │   │                       generic shell and the 404 stub
 │   │   ├── title_markup.py     the title page skeleton from the record's snapshot, the markup of the page's first
@@ -1461,6 +1484,7 @@ Key capabilities:
 │   │   ├── sections/           environment by area: social.py (the social network link), vpn.py, adblock.py
 │   │   ├── animesocial.py      AnimeSocial URL/media configuration
 │   │   ├── animesocial.json    AnimeSocial public URL/media mapping
+│   │   ├── team.json           the team on the about page: the Anime Social id, the name and the captions
 │   │   ├── db.php              AnimeSocial DB config format
 │   │   ├── public_suffix_list.dat Mozilla's Public Suffix List (MPL-2.0, keep its header); to update, download
 │   │   │                       https://publicsuffix.org/list/public_suffix_list.dat over it and restart
@@ -1512,7 +1536,7 @@ start the server open a connection per call.
 - **Auth:** existing AnimeSocial users table + project-local `aviev_sessions`.
 - **Metadata:** Jikan, AniList, Shikimori.
 - **Embedded parser:** Jikan 5.0.0, PHP 8.4.4+ with DOM and mbstring.
-- **Player:** AsoPlayer 0.1.2, our own library ([x0doit/asoplayer](https://github.com/x0doit/asoplayer)), its
+- **Player:** AsoPlayer 0.1.3, our own library ([x0doit/asoplayer](https://github.com/x0doit/asoplayer)), its
   build kept outside git; hls.js 1.7.5 where the browser cannot play HLS itself.
 - **Player layer:** same-origin iframe/media proxy, sandbox bridge,
   request-level ad filtering.
@@ -1937,4 +1961,4 @@ or any part of it.
 
 Full proprietary notice: [`COPYRIGHT`](./COPYRIGHT).
 
-Licensing inquiries: <https://crazydev.pro/>
+Licensing inquiries: <https://x0do.it/>

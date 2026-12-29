@@ -1,4 +1,4 @@
--- AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://crazydev.pro/).
+-- AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://x0do.it/).
 -- All rights reserved. See /COPYRIGHT for full terms.
 --
 -- Стирание тех, кого Anime Social удалила насовсем (core/functions/erasures.py, clients.md §18). Применить до

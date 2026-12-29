@@ -47,6 +47,7 @@
 
   .app-footer {
     margin-top: var(--space-6);
+    padding-right: calc(var(--space-4) + var(--space-10) + var(--space-2));  /* «Наверх» здесь ближе к краю */
   }
 
   .to-top {

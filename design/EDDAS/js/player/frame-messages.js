@@ -155,10 +155,11 @@ export const frameMessageMethods = {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     else if (ownScreen()) { exitOwnScreen(); reply(false); }
     else if (box?.requestFullscreen) {
+      this._chat?.screenAsked();  // где стоит страница — до запроса: при входе браузер может её сдвинуть
       reply(true);
       box.requestFullscreen().catch(() => reply(false, true));
     }
-    else if (box && ownScreenOnly()) { enterOwnScreen(box); reply(true); }
+    else if (box && ownScreenOnly()) { this._chat?.screenAsked(); enterOwnScreen(box); reply(true); }
     else reply(false, true);
     return true;
   },

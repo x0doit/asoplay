@@ -1,4 +1,4 @@
--- AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://crazydev.pro/).
+-- AsoPlay — proprietary. (c) Chepela Daniel Maximovich (x0doit, https://x0do.it/).
 -- All rights reserved. See /COPYRIGHT for full terms.
 --
 -- Хранилище картинок /proxy/img: файл на диске на каждый адрес, строка о нём здесь.
