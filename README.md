@@ -195,8 +195,8 @@ JavaScript, бэкенд работает на Python/FastAPI, а пользов
 
 AsoPlayer, наш видеоплеер на обычном JavaScript без зависимостей, вынесен в
 отдельную библиотеку с публичным репозиторием
-[x0doit/asoplayer](https://github.com/x0doit/asoplayer): выпуск 0.1.2 вышел
-28.12.2026. Страница AsoPlay просит кадр с плеером библиотеки (метка `p=1` в
+[x0doit/asoplayer](https://github.com/x0doit/asoplayer): выпуск 0.1.3 вышел
+29.12.2026. Страница AsoPlay просит кадр с плеером библиотеки (метка `p=1` в
 адресе кадра) и говорит с ним через `AsoPlayer.connect`. Клавиши страницы и кнопки
 поверх видео тоже из библиотеки (`AsoPlayer.keys`, `AsoPlayer.skips`). Сборка
 библиотеки лежит вне git: кадр в `design/EDDAS/player/vendor/asoplayer/`, модуль
@@ -278,7 +278,7 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   ├── account.js          auth UI, личные разделы, store, профили
 │   │   ├── app/trailer.js      окно трейлера на странице тайтла
 │   │   ├── app/site-page.js    страницы сайта: разметка сервера, в SPA — из ответа сервера на тот же адрес
-│   │   ├── vendor/asoplayer/   модуль и стили библиотеки AsoPlayer 0.1.2 с LICENSE и SOURCE.txt
+│   │   ├── vendor/asoplayer/   модуль и стили библиотеки AsoPlayer 0.1.3 с LICENSE и SOURCE.txt
 │   │   │                       (вне git, в выкладке)
 │   │   ├── player/             resume.js — «Продолжить с m:ss»;
 │   │   │                       kinds.js — выключенный вид плеера уходит из выбора озвучек;
@@ -323,7 +323,7 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │                           основного провайдера как наша карточка плеера с колонкой чата, разметка его кнопок и
 │   │                           видна ли его «Пропустить» (странице); vendor/hls/: hls.js 1.7.5 с
 │   │                           LICENSE (вне git, в выкладке; отдаёт /player/hls.js); vendor/asoplayer/: кадр
-│   │                           библиотеки AsoPlayer 0.1.2 с LICENSE и SOURCE.txt (вне git, в выкладке)
+│   │                           библиотеки AsoPlayer 0.1.3 с LICENSE и SOURCE.txt (вне git, в выкладке)
 │   └── tests/                  проверки фронтенда (Node): читают модули из design/EDDAS/js
 ├── core/                       бэкенд, пакет Python: запуск python -m core
 │   ├── __main__.py             родитель (classes/supervisor.py): держит адрес и порт и по SIGHUP меняет процесс
@@ -553,7 +553,7 @@ Async-обработчики и шаги запуска отдают работ�
 - **Auth:** существующая users-таблица AnimeSocial + локальные `aviev_sessions`.
 - **Metadata:** Jikan, AniList, Shikimori.
 - **Embedded parser:** Jikan 5.0.0, PHP 8.4.4+ с DOM и mbstring.
-- **Player:** AsoPlayer 0.1.2, своя библиотека ([x0doit/asoplayer](https://github.com/x0doit/asoplayer)), сборка
+- **Player:** AsoPlayer 0.1.3, своя библиотека ([x0doit/asoplayer](https://github.com/x0doit/asoplayer)), сборка
   вне git; hls.js 1.7.5 там, где браузер сам HLS не играет.
 - **Player layer:** same-origin iframe/media proxy, sandbox bridge,
   request-level ad filtering.
@@ -1166,7 +1166,7 @@ network, so both services look like one family. The functionality is unchanged.
 
 AsoPlayer, our dependency-free web video player, now lives in its own library with
 a public repository, [x0doit/asoplayer](https://github.com/x0doit/asoplayer):
-release 0.1.2 came out on Dec 28, 2026. The AsoPlay page asks for a frame with the
+release 0.1.3 came out on Dec 29, 2026. The AsoPlay page asks for a frame with the
 library's player (the `p=1` mark in the frame address) and talks to it through
 `AsoPlayer.connect`; the page keys and the buttons over the video come from the
 library too (`AsoPlayer.keys`, `AsoPlayer.skips`). The library build is kept
@@ -1253,7 +1253,7 @@ Key capabilities:
 │   │   ├── account.js          auth UI, personal sections, store, profiles
 │   │   ├── app/trailer.js      the trailer dialog on the title page
 │   │   ├── app/site-page.js    the site pages: the server's markup, in the SPA taken from the server's answer
-│   │   ├── vendor/asoplayer/   the AsoPlayer 0.1.2 library module and styles with LICENSE and SOURCE.txt
+│   │   ├── vendor/asoplayer/   the AsoPlayer 0.1.3 library module and styles with LICENSE and SOURCE.txt
 │   │   │                       (outside git, in the deploy)
 │   │   ├── player/             resume.js — "Продолжить с m:ss";
 │   │   │                       kinds.js — a switched-off player kind leaves the dub picker;
@@ -1298,7 +1298,7 @@ Key capabilities:
 │   │                           in bridge/: the full screen of the primary provider's player as our player card with the
 │   │                           chat column, its button markup and whether its skip shows (to the page);
 │   │                           vendor/hls/ — hls.js 1.7.5 with its LICENSE (outside git, in the deploy; served at
-│   │                           /player/hls.js); vendor/asoplayer/ — the AsoPlayer 0.1.2 library frame with its
+│   │                           /player/hls.js); vendor/asoplayer/ — the AsoPlayer 0.1.3 library frame with its
 │   │                           LICENSE and SOURCE.txt (outside git, in the deploy)
 │   └── tests/                  frontend checks (Node): they read the modules from design/EDDAS/js
 ├── core/                       backend, a Python package: started with python -m core
@@ -1536,7 +1536,7 @@ start the server open a connection per call.
 - **Auth:** existing AnimeSocial users table + project-local `aviev_sessions`.
 - **Metadata:** Jikan, AniList, Shikimori.
 - **Embedded parser:** Jikan 5.0.0, PHP 8.4.4+ with DOM and mbstring.
-- **Player:** AsoPlayer 0.1.2, our own library ([x0doit/asoplayer](https://github.com/x0doit/asoplayer)), its
+- **Player:** AsoPlayer 0.1.3, our own library ([x0doit/asoplayer](https://github.com/x0doit/asoplayer)), its
   build kept outside git; hls.js 1.7.5 where the browser cannot play HLS itself.
 - **Player layer:** same-origin iframe/media proxy, sandbox bridge,
   request-level ad filtering.
