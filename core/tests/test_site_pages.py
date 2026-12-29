@@ -86,6 +86,15 @@ class SitePages(unittest.TestCase):
                 self.assertTrue(animesocial.get_config()["paths"][key].startswith("/"))
                 self.assertIn(f'href="{animesocial.path_for(key)}"', text)
 
+    def test_the_network_pages_keep_their_paths_without_the_keys_in_the_file(self):
+        """На проде animesocial.json — файл владельца без этих ключей: ссылки всё равно на страницы, не на «/»."""
+        animesocial.get_config.cache_clear()
+        self.addCleanup(animesocial.get_config.cache_clear)
+        raw = {"site_url": "https://as.test", "paths": {"home": "/"}}
+        with patch.object(animesocial, "_load_raw", return_value=raw):
+            for key in ("privacy", "rules", "terms", "contacts"):
+                self.assertEqual(animesocial.path_for(key), animesocial.absolute("/" + key))
+
     def test_texts_and_titles_have_no_dash_no_provider_and_no_empty_slot(self):
         for kind, (title, description) in site_pages.PAGES.items():
             with self.subTest(kind=kind):

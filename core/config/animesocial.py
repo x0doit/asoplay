@@ -35,6 +35,7 @@ def _load_raw() -> dict[str, Any]:
             "paths": {
                 "home": "/", "login": "/login", "register": "/register",
                 "recover": "/recover", "profile": "/profile{user_id}",
+                "privacy": "/privacy", "rules": "/rules", "terms": "/terms", "contacts": "/contacts",
             },
             "uploads": {
                 "avatar_small":  "/uploads/accounts/{user_id}/photo/50_{photo}",
@@ -65,6 +66,10 @@ def get_config() -> dict[str, Any]:
 
     raw.setdefault("site_name", "AnimeSocial")
     raw.setdefault("paths", {})
+    # Страницы сети для подвала и страниц сайта (core/modules/site_pages.py): на проде animesocial.json — файл
+    # владельца, выкладка его не везёт; без этих ключей ссылки вели бы на главную сети. Файл главнее
+    for key in ("privacy", "rules", "terms", "contacts"):
+        raw["paths"].setdefault(key, "/" + key)
     raw.setdefault("uploads", {})
     raw.setdefault("fallbacks", {"avatar": "/img/noava.png"})
     return raw

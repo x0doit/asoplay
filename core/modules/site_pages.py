@@ -8,8 +8,9 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Ответ — оболочка SPA со своим head (core/modules/page_heads.py, render) и разметкой страницы на месте noscript, как у
 главной: 200, GET и HEAD, no-cache. Текст — core/modules/site_texts/{страница}.html, комментарии из него не выходят.
 Подстановки: {{as:name}} — имя Anime Social, {{as:privacy}}, {{as:rules}}, {{as:terms}}, {{as:contacts}} — её страницы
-из paths core/config/animesocial.json, {{session_days}} и {{flow_minutes}} — сроки cookie из настроек, {{team}} —
-карточки команды. В SPA страница та же: js/app/site-page.js берёт разметку из ответа на тот же адрес.
+из paths core/config/animesocial.json, {{session_days}} и {{flow_minutes}} — сроки cookie из настроек,
+{{events_days}} — сколько живут события для сети (as_events.WINDOW), {{team}} — карточки команды. В SPA
+страница та же: js/app/site-page.js берёт разметку из ответа на тот же адрес.
 
 Команда — core/config/team.json: id человека в Anime Social, имя и подписи. Имя и подписи — из файла; из сети по id
 (API v2 с ключами клиента, core/classes/accounts.py: by_id и его память) — только аватар, и только https. Человек
@@ -32,7 +33,7 @@ from fastapi.responses import HTMLResponse
 from core.classes import accounts
 from core.config import animesocial, config
 from core.config.config import SITE_NAME, SITE_URL
-from core.functions import social_login
+from core.functions import as_events, social_login
 from core.modules import page_heads
 
 log = logging.getLogger("asoplay.site_pages")
@@ -69,6 +70,8 @@ def _fill(slot: str) -> str:
         return str(config.SESSION_TTL_DAYS)
     if slot == "flow_minutes":
         return str(social_login.FLOW_TTL // 60)
+    if slot == "events_days":
+        return str(as_events.WINDOW.days)
     if slot == "as:name":
         return _esc(_network_name())
     if slot.startswith("as:") and slot[3:] in NETWORK_PAGES:
