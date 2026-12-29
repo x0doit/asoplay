@@ -9,6 +9,7 @@
 
 import { $, errorPage, loadingBlock } from "./base.js";
 import { routeVersion } from "./route.js";
+import { setActiveNav } from "./home.js";
 
 /** Адрес страницы сайта; в скобках — её имя */
 export const SITE_PATH = /^\/(about|rules|privacy|copyright)$/;
@@ -17,6 +18,7 @@ export const SITE_PATH = /^\/(about|rules|privacy|copyright)$/;
  *  разметка и заголовок вкладки из ответа сервера на тот же адрес; ушли, пока ждали, — ничего; сервер не ответил
  *  или ответ без разметки — страница ошибки, как у других страниц */
 export async function viewSitePage(kind) {
+  setActiveNav(null);
   const selector = `#outlet > [data-ssr="page:${kind}"]`;
   if ($(selector)) return;
   const route = routeVersion;

@@ -32,15 +32,15 @@
 }
 
 .site-page__body p,
-.site-page__body ul {
+.site-page__body ul:not(.team) {
   margin: 0 0 var(--space-3);
 }
 
-.site-page__body ul {
+.site-page__body ul:not(.team) {
   padding-left: var(--space-5);
 }
 
-.site-page__body li + li {
+.site-page__body ul:not(.team) > li + li {
   margin-top: var(--space-1);
 }
 
