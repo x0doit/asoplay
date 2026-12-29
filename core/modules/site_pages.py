@@ -10,8 +10,10 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Подстановки: {{as:name}} — имя Anime Social, {{as:privacy}}, {{as:rules}}, {{as:terms}}, {{as:contacts}} — её страницы
 из paths core/config/animesocial.json, {{as:abuse_email}} — почта для правообладателей оттуда же (abuse_email, без
 него — animesocial.ABUSE_EMAIL), {{session_days}} и {{flow_minutes}} — сроки cookie из настроек,
-{{events_days}} — сколько живут события для сети (as_events.WINDOW), {{team}} — карточки команды. В SPA
-страница та же: js/app/site-page.js берёт разметку из ответа на тот же адрес.
+{{events_days}} — сколько живут события для сети (as_events.WINDOW), {{team}} — карточки команды, {{screens}} —
+экраны сайта (core/modules/site_side.py). Карточка справа с главными кнопками — site_texts/{страница}.card.html, с
+теми же подстановками; раскладку, рисунок и оглавление собирает core/modules/site_side.py. В SPA страница та же:
+js/app/site-page.js берёт разметку из ответа на тот же адрес.
 
 Команда — core/config/team.json: id человека в Anime Social, имя и подписи. Имя и подписи — из файла; из сети по id
 (API v2 с ключами клиента, core/classes/accounts.py: by_id и его память) — только аватар, и только https. Человек
@@ -35,7 +37,7 @@ from core.classes import accounts
 from core.config import animesocial, config
 from core.config.config import SITE_NAME, SITE_URL
 from core.functions import as_events, social_login
-from core.modules import page_heads
+from core.modules import page_heads, site_side
 
 log = logging.getLogger("asoplay.site_pages")
 
@@ -67,6 +69,8 @@ def _fill(slot: str) -> str:
     """Значение подстановки {{slot}}; чужая подстановка — ошибка: текст с опечаткой не уходит людям."""
     if slot == "team":
         return team_html()
+    if slot == "screens":
+        return site_side.screens_html()
     if slot == "session_days":
         return str(config.SESSION_TTL_DAYS)
     if slot == "flow_minutes":
@@ -82,15 +86,16 @@ def _fill(slot: str) -> str:
     raise KeyError(f"unknown slot {{{{{slot}}}}}")
 
 
+def _text(name: str) -> str:
+    """Файл site_texts/name без комментариев, с подстановками."""
+    text = _COMMENT.sub("", (TEXTS / name).read_text(encoding="utf-8"))
+    return _SLOT.sub(lambda found: _fill(found.group(1)), text).strip()
+
+
 def outlet(kind: str) -> str:
-    """Разметка страницы kind для #outlet: шапка с заголовком и текст из site_texts с подстановками."""
-    title = PAGES[kind][0]
-    text = _COMMENT.sub("", (TEXTS / f"{kind}.html").read_text(encoding="utf-8"))
-    body = _SLOT.sub(lambda found: _fill(found.group(1)), text).strip()
-    return (f'<article class="page-stack site-page" data-ssr="page:{kind}">\n'
-            f'<div class="page-head"><div class="page-head__text"><h1 class="page-head__title">{_esc(title)}</h1>'
-            f'</div></div>\n<div class="ed-panel"><div class="ed-panel__body site-page__body">\n{body}\n</div></div>\n'
-            f'</article>')
+    """Разметка страницы kind для #outlet: заголовок, текст и карточка из site_texts с подстановками, рисунок и
+    оглавление (site_side.page)."""
+    return site_side.page(kind, PAGES[kind][0], _text(f"{kind}.html"), _text(f"{kind}.card.html"))
 
 
 def respond(kind: str) -> HTMLResponse:

@@ -57,6 +57,9 @@
  "ANY_MAX": [
   "= 77de68daecd8"
  ],
+ "ART": [
+  "= ed6690f5a50b"
+ ],
  "ASApiError": [
   "class(Exception)"
  ],
@@ -1151,6 +1154,9 @@
  "IDLE_MAX": [
   "= df1f005bd0e9"
  ],
+ "IMG": [
+  "= 694c2a02d4b2"
+ ],
  "IMG_HOSTS": [
   "= 4c48fbf539f6"
  ],
@@ -1607,6 +1613,9 @@
  ],
  "OPEN_TIMEOUT": [
   "= b1d5781111d8"
+ ],
+ "OTHERS": [
+  "= 4e04973d0e3b"
  ],
  "Offs": [
   "class()"
@@ -2180,6 +2189,15 @@
  ],
  "SCANS": [
   "= da4b9237bacc"
+ ],
+ "SCREENS": [
+  "= e86b8f6e1111"
+ ],
+ "SCREEN_SIZES": [
+  "= 94cad4ef2833"
+ ],
+ "SCREEN_WIDTHS": [
+  "= 05adbac71e50"
  ],
  "SEED": [
   "= 1190c80eed01"
@@ -3271,6 +3289,9 @@
  ],
  "_HAPPY_EYEBALLS_DELAY": [
   "= bdedc3fe4985"
+ ],
+ "_HEAD": [
+  "= aada5dea2bda"
  ],
  "_HEADERS": [
   "= 93b739516f64"
@@ -5259,6 +5280,7 @@
   "def(name: str, slots: set[str], **parts: tuple[str, ...]) -> str"
  ],
  "_text": [
+  "def(name: str) -> str",
   "def(name: str) -> str"
  ],
  "_thread_title": [
@@ -5621,6 +5643,9 @@
  ],
  "apply_round": [
   "def(group: Group, probes: dict[str, Probe], viewers: Viewers, manual: set[str], now: int, mode: str) -> list[Change]"
+ ],
+ "art_html": [
+  "def(kind: str) -> str"
  ],
  "as_api_url": [
   "def() -> str"
@@ -6957,6 +6982,7 @@
   "async def(source: str, gap: float) -> None"
  ],
  "page": [
+  "def(kind: str, title: str, body: str, card: str) -> str",
   "def(mal_id: int) -> tuple[str, str]"
  ],
  "page_url": [
@@ -7509,6 +7535,9 @@
  "save_times": [
   "def(group: Group, found: dict[int, tuple[Edges, int, dict[str, Any]]], now: datetime) -> Saved"
  ],
+ "screens_html": [
+  "def() -> str"
+ ],
  "script_json": [
   "def(data: Any, *, compact: bool=False) -> str"
  ],
@@ -7918,6 +7947,9 @@
  ],
  "to_window": [
   "def(now: datetime, *, current: bool=True) -> float"
+ ],
+ "toc_html": [
+  "def(kind: str, body: str) -> str"
  ],
  "token_key": [
   "def() -> str"
