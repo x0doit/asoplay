@@ -26,11 +26,11 @@ from core.modules import site_pages
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE_PAGE_JS = ROOT / "design" / "EDDAS" / "js" / "app" / "site-page.js"
-OWNER = 1866
+OWNER = 1
 FORBIDDEN = re.compile(r"kodik|\bvk\b|вконтакте|cvh|alloha|aksor|сторонн|—|–", re.I)
 
 
-def _person(avatar="https://as.test/uploads/accounts/1866/photo/100_a.jpg", **extra):
+def _person(avatar="https://as.test/uploads/accounts/1/photo/100_a.jpg", **extra):
     """Ответ accounts.by_id: человек открытого профиля."""
     return {"id": OWNER, "name": "Чужое Имя", "avatar": avatar, "deactivated": None, "deleted": False, **extra}
 
@@ -109,7 +109,7 @@ class SitePages(unittest.TestCase):
         card = site_pages.team_html()
         self.by_id.assert_called_once_with(OWNER)
         self.assertNotIn("resolve_handle", Path(site_pages.__file__).read_text(encoding="utf-8"))  # alias не спрашивают
-        self.assertIn('<img src="https://as.test/uploads/accounts/1866/photo/100_a.jpg" alt=""', card)
+        self.assertIn('<img src="https://as.test/uploads/accounts/1/photo/100_a.jpg" alt=""', card)
         self.assertIn(f'href="{animesocial.profile_url(OWNER)}"', card)
         self.assertIn('<span class="team__name">x0doit</span>', card)
         self.assertIn("Руководитель отдела", card)
@@ -143,7 +143,7 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("<b>", card)
 
     def test_a_broken_team_file_or_member_leaves_no_card(self):
-        self._team([{"id": "1866", "name": "x"}, {"id": OWNER, "name": " "}, "x0doit"])
+        self._team([{"id": "1", "name": "x"}, {"id": OWNER, "name": " "}, "x0doit"])
         self.assertEqual(site_pages.team_html(), "")
         self.by_id.assert_not_called()
         with patch.object(site_pages, "TEAM_JSON", Path(tempfile.gettempdir()) / "no-such-team.json"), \
