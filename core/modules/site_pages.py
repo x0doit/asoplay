@@ -10,10 +10,13 @@ AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 Подстановки: {{as:name}} — имя Anime Social, {{as:privacy}}, {{as:rules}}, {{as:terms}}, {{as:contacts}} — её страницы
 из paths core/config/animesocial.json, {{as:abuse_email}} — почта для правообладателей оттуда же (abuse_email, без
 него — animesocial.ABUSE_EMAIL), {{session_days}} и {{flow_minutes}} — сроки cookie из настроек,
-{{events_days}} — сколько живут события для сети (as_events.WINDOW), {{team}} — карточки команды, {{screens}} —
-экраны сайта (core/modules/site_side.py). Карточка справа с главными кнопками — site_texts/{страница}.card.html, с
-теми же подстановками; раскладку, рисунок и оглавление собирает core/modules/site_side.py. В SPA страница та же:
-js/app/site-page.js берёт разметку из ответа на тот же адрес.
+{{events_days}} — сколько живут события для сети (as_events.WINDOW), {{team}} — карточки команды. Экраны сайта
+(core/modules/site_side.py) встают на место пустого блока SCREENS_MARK в тексте /about: это не подстановка, код,
+который её не знает, отдаёт блок пустым. Карточка справа с главными кнопками — site_texts/{страница}.card.html, с
+теми же подстановками; раскладку, рисунок и оглавление собирает core/modules/site_side.py. Тексты и карточки
+читаются один раз, при загрузке модуля, как шаблоны кадра плеера: процесс отвечает своими текстами и при замене кода
+без простоя, пропавший файл — ошибка загрузки (её ловит проверка импорта до SIGHUP), а подстановки и версии картинок
+считаются на каждый запрос. В SPA страница та же: js/app/site-page.js берёт разметку из ответа на тот же адрес.
 
 Команда — core/config/team.json: id человека в Anime Social, имя и подписи. Имя и подписи — из файла; из сети по id
 (API v2 с ключами клиента, core/classes/accounts.py: by_id и его память) — только аватар, и только https. Человек
@@ -53,6 +56,10 @@ PAGES = {
 NETWORK_PAGES = ("privacy", "rules", "terms", "contacts")  # ключи paths в animesocial.json
 _SLOT = re.compile(r"\{\{([a-z_]+(?::[a-z_]+)?)\}\}")
 _COMMENT = re.compile(r"<!--.*?-->\s*", re.S)
+SCREENS_MARK = "<div data-site-screens></div>"  # место экранов сайта в тексте /about
+# Тексты и карточки без комментариев — один раз, при загрузке: файла нет — ошибка загрузки
+_FILES = {name: _COMMENT.sub("", (TEXTS / name).read_text(encoding="utf-8"))
+          for kind in PAGES for name in (f"{kind}.html", f"{kind}.card.html")}
 
 
 def _esc(value: Any) -> str:
@@ -69,8 +76,6 @@ def _fill(slot: str) -> str:
     """Значение подстановки {{slot}}; чужая подстановка — ошибка: текст с опечаткой не уходит людям."""
     if slot == "team":
         return team_html()
-    if slot == "screens":
-        return site_side.screens_html()
     if slot == "session_days":
         return str(config.SESSION_TTL_DAYS)
     if slot == "flow_minutes":
@@ -87,9 +92,9 @@ def _fill(slot: str) -> str:
 
 
 def _text(name: str) -> str:
-    """Файл site_texts/name без комментариев, с подстановками."""
-    text = _COMMENT.sub("", (TEXTS / name).read_text(encoding="utf-8"))
-    return _SLOT.sub(lambda found: _fill(found.group(1)), text).strip()
+    """Текст site_texts/name (прочитан при загрузке) с подстановками; экраны сайта — на месте SCREENS_MARK."""
+    text = _SLOT.sub(lambda found: _fill(found.group(1)), _FILES[name]).strip()
+    return text.replace(SCREENS_MARK, site_side.screens_html()) if SCREENS_MARK in text else text
 
 
 def outlet(kind: str) -> str:
