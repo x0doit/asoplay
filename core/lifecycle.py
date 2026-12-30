@@ -6,7 +6,8 @@
 AsoPlay — proprietary, все права защищены (см. /COPYRIGHT).
 
 core.py зовёт startup и shutdown из обработчиков FastAPI. Группы:
-- процесса — у каждого процесса своё: пул соединений с базой (первым при старте, последним при остановке), реестр
+- процесса — у каждого процесса своё: память процесса (core/classes/memory.py: первой при старте, до первых потоков,
+  последней при остановке), пул соединений с базой (сразу за ней при старте, перед ней при остановке), реестр
   источников, решения панели, каталог, реклама, клиент плеера, хаб вкладок без связи с соцсетью, связи title_cache;
 - «связь и задачи» — связь с соцсетью и фоновые задачи: пакет присутствия, стирания, события просмотра, уведомления
   о новых сериях, правило 30 дней, хранилище картинок, самопроверка;
@@ -23,7 +24,7 @@ import time
 
 from core.admin import summary as admin_summary
 from core.api.sections import catalog as catalog_routes
-from core.classes import db, http, http_cache, image_proxy
+from core.classes import db, http, http_cache, image_proxy, memory
 from core.classes.adblock import engine as adblock
 from core.classes.jikan import catalog as jikan_catalog
 from core.classes.vpn import bridge as vpn_bridge
@@ -54,6 +55,7 @@ def _bridge_up() -> None:
 async def startup() -> None:
     """Обычный старт: мост и его сторож, группа процесса, связь и задачи. Новый процесс замены — запрет моста и группа
     процесса; дальше его ступени (link_and_tasks, bridge)."""
+    memory.start()  # первой строкой, до первых потоков: предел куч glibc считает один раз (core/classes/memory.py)
     db.pool_on()  # пул соединений — до первого обращения к базе; без запуска сервера connect() открывает на вызов
     if deferred:
         vpn_bridge.banned = True
@@ -164,4 +166,5 @@ async def shutdown() -> None:
     await episode_lists.shutdown()  # до клиентов источников: идущие запросы списков серий ещё держат их
     await routing.shutdown()
     vpn_bridge.shutdown()
-    db.pool_off()  # последним: остановки выше ещё пишут в базу; занятые соединения закроются при возврате
+    db.pool_off()  # после остановок выше: они ещё пишут в базу; занятые соединения закроются при возврате
+    memory.stop()  # последней: поток возврата памяти начался первым
