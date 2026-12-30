@@ -57,6 +57,9 @@
  "ANY_MAX": [
   "= 77de68daecd8"
  ],
+ "ARENA_MAX": [
+  "= da4b9237bacc"
+ ],
  "ART": [
   "= ed6690f5a50b"
  ],
@@ -582,6 +585,9 @@
  ],
  "ERASE": [
   "= 79872539cc6c"
+ ],
+ "EVERY": [
+  "= afea213dc1b7"
  ],
  "EXIT_WAIT": [
   "= a73a04f9586b"
@@ -1211,6 +1217,9 @@
  "JITTER": [
   "= de684af709f3"
  ],
+ "JOIN": [
+  "= 743da23f34ee"
+ ],
  "JOIN_TIMEOUT": [
   "= a33beb1398d6"
  ],
@@ -1305,6 +1314,9 @@
  ],
  "LIMIT_MS": [
   "= 6f5080758471"
+ ],
+ "LINE_EVERY": [
+  "= c1dfd96eea8c"
  ],
  "LIST_KINDS": [
   "= e8f4b9b6b0df"
@@ -1473,6 +1485,9 @@
  ],
  "MODULE": [
   "= 7ac60e669245"
+ ],
+ "M_ARENA_MAX": [
+  "= 413eb32104d6"
  ],
  "Mark": [
   "class()"
@@ -4469,6 +4484,9 @@
   "def(text: str) -> float | None",
   "def(video: dict) -> float"
  ],
+ "_libc": [
+  "def() -> Any"
+ ],
  "_limit": [
   "= e5a9f5e0754b"
  ],
@@ -5069,6 +5087,9 @@
  "_rules": [
   "@lru_cache(maxsize=1) def() -> tuple[frozenset[str], frozenset[str], frozenset[str]]"
  ],
+ "_run": [
+  "def(libc: Any, stop_event: threading.Event) -> None"
+ ],
  "_running": [
   "= 9aadf8ef192d",
   "= c6d6acc28078"
@@ -5224,6 +5245,7 @@
  "_stop": [
   "= 65ca2c3f8054",
   "= 65ca2c3f8054",
+  "= 6eef6648406c",
   "def(kind: str, until: datetime, why: str, level: int=logging.WARNING) -> None"
  ],
  "_streak": [
@@ -5288,6 +5310,9 @@
  "_text": [
   "def(name: str) -> str",
   "def(name: str) -> str"
+ ],
+ "_thread": [
+  "= 6eef6648406c"
  ],
  "_thread_title": [
   "async def(mal_id: int, episode: int | None) -> tuple[str, str]"
@@ -6777,6 +6802,7 @@
   "= b868a9c74338",
   "= bd836eb04249",
   "= bd836eb04249",
+  "= c887cac49561",
   "= cc6e10537509",
   "= cc6e10537509",
   "= d4a1c99740de",
@@ -7499,6 +7525,9 @@
  "rows": [
   "def() -> dict[int, Row]"
  ],
+ "rss_anon": [
+  "def() -> int | None"
+ ],
  "ru_int": [
   "def(value: Any) -> str"
  ],
@@ -7807,7 +7836,8 @@
   "def(info: dict[str, Any]) -> bool"
  ],
  "start": [
-  "def() -> None"
+  "def() -> None",
+  "def(libc: Any=None) -> bool"
  ],
  "start_watchdog": [
   "def() -> None"
@@ -7852,7 +7882,8 @@
   "def(row: Row, now: datetime) -> timedelta"
  ],
  "stop": [
-  "async def() -> None"
+  "async def() -> None",
+  "def() -> None"
  ],
  "stop_watchdog": [
   "def() -> None"

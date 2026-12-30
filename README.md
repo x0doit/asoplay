@@ -486,6 +486,7 @@ AsoPlayer, наш видеоплеер на обычном JavaScript без з�
 │   │   ├── drain.py            уход процесса при замене: «Connection: close» и обрыв потоков видео
 │   │   ├── proxy_flow.py       сколько видео зрителей идёт через прокси плеера: Мбит/с за последние секунды
 │   │   ├── gc_watch.py         сторож сборки мусора: полная сборка дольше предела — строка WARNING
+│   │   ├── memory.py           память процесса на Linux: две кучи glibc, возврат свободного раз в 10 минут
 │   │   ├── accounts.py         люди соцсети через её API: открытый профиль по @handle без почты и логина
 │   │   ├── as_api.py           клиент API v2 AnimeSocial
 │   │   ├── as_sessions.py      сессии соцсети у сессий AsoPlay (токены, обновление, выход); включён ли вход
@@ -557,6 +558,11 @@ Async-обработчики и шаги запуска отдают работ�
 получает тот же 503, что при недоступной базе, а в журнал не чаще раза в минуту идёт строка WARNING. Фоновые
 задачи с `GET_LOCK` (стирание, уборка картинок, правило 30 дней, самопроверка, поиск опенинга) держат свои
 соединения вне пула. Проверки и `tools/` без запуска сервера открывают соединение на каждый вызов.
+
+Память процесса на Linux (`core/classes/memory.py`) настраивается первым шагом запуска, до первых потоков: у glibc
+не больше двух куч на все потоки. Раз в 10 минут отдельный поток возвращает серверу свободную память (`malloc_trim`),
+раз в час пишет в журнал строку INFO: память процесса до и после возврата и число выделенных блоков Python. На
+других системах модуль ничего не делает.
 
 ---
 
@@ -1482,6 +1488,7 @@ Key capabilities:
 │   │   ├── drain.py            a process leaving on a swap: «Connection: close» and cut video streams
 │   │   ├── proxy_flow.py       how much viewers' video goes through the player proxy: Mbit/s over the last seconds
 │   │   ├── gc_watch.py         garbage collection watch: a full collection over the limit is one WARNING line
+│   │   ├── memory.py           process memory on Linux: two glibc heaps, free memory back every 10 minutes
 │   │   ├── accounts.py         social network people through its API: the public profile by @handle, no e-mail or login
 │   │   ├── as_api.py           AnimeSocial API v2 client
 │   │   ├── as_sessions.py      social network sessions of AsoPlay sessions (tokens, refresh, logout); login on/off
@@ -1555,6 +1562,11 @@ a place and, if none frees up, gets the same 503 as with an unreachable database
 at most once a minute. Background tasks with `GET_LOCK` (erasures, the image cleanup, the 30-day rule, the
 self-check, the opening search) keep connections of their own outside the pool. Checks and `tools/` that do not
 start the server open a connection per call.
+
+Process memory on Linux (`core/classes/memory.py`) is set up as the first start step, before the first threads:
+glibc keeps at most two heaps for all threads. Every 10 minutes a separate thread gives free memory back to the
+server (`malloc_trim`), and once an hour it writes an INFO line to the log: the process memory before and after
+and the number of allocated Python blocks. On other systems the module does nothing.
 
 ---
 
